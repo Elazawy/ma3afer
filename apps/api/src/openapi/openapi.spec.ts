@@ -1,0 +1,85 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { OpenAPIObject } from '@nestjs/swagger';
+import { generateOpenApiDocument } from './generate-openapi-document';
+import { serializeOpenApiDocument, shouldExposeOpenApi } from './openapi';
+
+describe('OpenAPI 3 document generation', () => {
+  let doc: OpenAPIObject;
+
+  beforeAll(async () => {
+    doc = await generateOpenApiDocument();
+  });
+
+  it('emits a valid OpenAPI 3 specification with Ma3afer API metadata', () => {
+    expect(doc.openapi).toMatch(/^3\.0\./);
+    expect(doc.info.title).toBe('Ma3afer API');
+  });
+
+  it('documents GET /health with 200 and 503 HealthResponseDto responses and omits root boilerplate', () => {
+    expect(doc.paths['/']).toBeUndefined();
+
+    const healthGet = doc.paths['/health']?.get;
+    expect(healthGet).toBeDefined();
+    expect(healthGet?.operationId).toBe('getHealth');
+    expect(healthGet?.responses['200']).toMatchObject({
+      content: {
+        'application/json': {
+          schema: { $ref: '#/components/schemas/HealthResponseDto' },
+        },
+      },
+    });
+    expect(healthGet?.responses['503']).toMatchObject({
+      content: {
+        'application/json': {
+          schema: { $ref: '#/components/schemas/HealthResponseDto' },
+        },
+      },
+    });
+  });
+
+  it('defines HealthResponseDto with status, database, and timestamp properties', () => {
+    const schema = doc.components?.schemas?.HealthResponseDto;
+    expect(schema).toBeDefined();
+    expect(
+      schema && 'properties' in schema
+        ? Object.keys(schema.properties ?? {})
+        : [],
+    ).toEqual(expect.arrayContaining(['status', 'database', 'timestamp']));
+  });
+
+  it('serializes deterministically with sorted keys and a trailing newline', async () => {
+    const first = serializeOpenApiDocument(doc);
+    const second = serializeOpenApiDocument(await generateOpenApiDocument());
+    expect(first).toBe(second);
+    expect(first.endsWith('\n')).toBe(true);
+    expect(() => JSON.parse(first) as unknown).not.toThrow();
+  });
+
+  it('matches the committed apps/api/openapi.json artifact', () => {
+    const committedPath = resolve(__dirname, '..', '..', 'openapi.json');
+    const committed = readFileSync(committedPath, 'utf8');
+    expect(serializeOpenApiDocument(doc)).toBe(committed);
+  });
+});
+
+describe('shouldExposeOpenApi', () => {
+  it('exposes OpenAPI docs when NODE_ENV is unset, development, or test', () => {
+    expect(shouldExposeOpenApi({})).toBe(true);
+    expect(shouldExposeOpenApi({ NODE_ENV: 'development' })).toBe(true);
+    expect(shouldExposeOpenApi({ NODE_ENV: 'test' })).toBe(true);
+  });
+
+  it('hides OpenAPI docs in production by default', () => {
+    expect(shouldExposeOpenApi({ NODE_ENV: 'production' })).toBe(false);
+  });
+
+  it('exposes OpenAPI docs in production when ENABLE_OPENAPI_DOCS=true', () => {
+    expect(
+      shouldExposeOpenApi({
+        NODE_ENV: 'production',
+        ENABLE_OPENAPI_DOCS: 'true',
+      }),
+    ).toBe(true);
+  });
+});

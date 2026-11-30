@@ -1,16 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import {
+  asPiasters,
   egpToPiasters,
-  formatEgpFromPiasters,
   nonNegativePiastersSchema,
-  PIASTERS_PER_EGP,
   piastersSchema,
   piastersToEgp,
+  type Piasters,
 } from './money.js';
 
 describe('EGP piaster helpers', () => {
-  it('defines PIASTERS_PER_EGP as 100', () => {
-    expect(PIASTERS_PER_EGP).toBe(100);
+  describe('asPiasters', () => {
+    it('accepts safe integers and normalizes -0 to 0', () => {
+      expect(asPiasters(0)).toBe(0);
+      expect(asPiasters(1000)).toBe(1000);
+      expect(asPiasters(-250)).toBe(-250);
+      expect(Object.is(asPiasters(-0), -0)).toBe(false);
+    });
+
+    it.each([
+      10.5,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.MAX_SAFE_INTEGER + 1,
+    ])('rejects non-safe-integer value: %s', (value) => {
+      expect(() => asPiasters(value)).toThrow();
+    });
   });
 
   describe('egpToPiasters', () => {
@@ -42,10 +56,10 @@ describe('EGP piaster helpers', () => {
 
   describe('piastersToEgp', () => {
     it('converts integer piasters to EGP', () => {
-      expect(piastersToEgp(0)).toBe(0);
-      expect(piastersToEgp(1000)).toBe(10);
-      expect(piastersToEgp(1999)).toBe(19.99);
-      expect(piastersToEgp(-250)).toBe(-2.5);
+      expect(piastersToEgp(asPiasters(0))).toBe(0);
+      expect(piastersToEgp(asPiasters(1000))).toBe(10);
+      expect(piastersToEgp(asPiasters(1999))).toBe(19.99);
+      expect(piastersToEgp(asPiasters(-250))).toBe(-2.5);
     });
 
     it.each([
@@ -54,51 +68,25 @@ describe('EGP piaster helpers', () => {
       Number.POSITIVE_INFINITY,
       Number.MAX_SAFE_INTEGER + 1,
     ])('rejects non-safe-integer piasters: %s', (value) => {
-      expect(() => piastersToEgp(value)).toThrow();
-    });
-  });
-
-  describe('formatEgpFromPiasters', () => {
-    it('formats piasters with default ar-EG currency suffix', () => {
-      expect(formatEgpFromPiasters(0)).toBe('0.00 ج.م');
-      expect(formatEgpFromPiasters(1000)).toBe('10.00 ج.م');
-      expect(formatEgpFromPiasters(1905)).toBe('19.05 ج.م');
-      expect(formatEgpFromPiasters(-250)).toBe('-2.50 ج.م');
-      expect(formatEgpFromPiasters(-5)).toBe('-0.05 ج.م');
-    });
-
-    it('supports en-EG locale and omitting the currency label', () => {
-      expect(formatEgpFromPiasters(1000, { locale: 'en-EG' })).toBe(
-        '10.00 EGP',
-      );
-      expect(formatEgpFromPiasters(1000, { includeCurrency: false })).toBe(
-        '10.00',
-      );
-      expect(
-        formatEgpFromPiasters(-250, {
-          locale: 'en-EG',
-          includeCurrency: false,
-        }),
-      ).toBe('-2.50');
-    });
-
-    it('rejects non-safe-integer values', () => {
-      expect(() => formatEgpFromPiasters(12.5)).toThrow();
-      expect(() => formatEgpFromPiasters(Number.NaN)).toThrow();
+      expect(() => piastersToEgp(value as Piasters)).toThrow();
     });
   });
 
   describe('Zod piaster schemas', () => {
-    it('piastersSchema accepts safe integers (including negative) and rejects floats', () => {
-      expect(piastersSchema.parse(1000)).toBe(1000);
-      expect(piastersSchema.parse(-250)).toBe(-250);
+    it('piastersSchema parses safe integers as Piasters and rejects floats', () => {
+      const positive: Piasters = piastersSchema.parse(1000);
+      const negative: Piasters = piastersSchema.parse(-250);
+      expect(positive).toBe(1000);
+      expect(negative).toBe(-250);
       expect(piastersSchema.safeParse(10.5).success).toBe(false);
       expect(piastersSchema.safeParse(Number.NaN).success).toBe(false);
     });
 
-    it('nonNegativePiastersSchema accepts 0 and positive integers and rejects negative numbers', () => {
-      expect(nonNegativePiastersSchema.parse(0)).toBe(0);
-      expect(nonNegativePiastersSchema.parse(5000)).toBe(5000);
+    it('nonNegativePiastersSchema parses 0 and positive integers as Piasters and rejects negative numbers', () => {
+      const zero: Piasters = nonNegativePiastersSchema.parse(0);
+      const positive: Piasters = nonNegativePiastersSchema.parse(5000);
+      expect(zero).toBe(0);
+      expect(positive).toBe(5000);
       expect(nonNegativePiastersSchema.safeParse(-1).success).toBe(false);
       expect(nonNegativePiastersSchema.safeParse(10.5).success).toBe(false);
     });

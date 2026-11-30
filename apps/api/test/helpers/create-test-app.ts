@@ -1,30 +1,18 @@
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { config as loadDotenv } from 'dotenv';
 import type { PoolConfig } from 'pg';
 import type { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
-import { setupOpenApi } from '../../src/openapi/build-openapi-document';
+import { setupOpenApi } from '../../src/openapi/openapi';
 import {
   DB_POOL_CONFIG,
   resolveDbPoolConfig,
 } from '../../src/prisma/db-pool.config';
-
-const apiRoot = resolve(__dirname, '..', '..');
-
-function loadTestEnvironment(): void {
-  for (const filename of ['.env.test.local', '.env']) {
-    const filePath = resolve(apiRoot, filename);
-    if (existsSync(filePath)) {
-      loadDotenv({ path: filePath, quiet: true });
-    }
-  }
-}
+import { loadTestEnvironment, resolveTestDatabaseUrl } from './test-database';
 
 export interface CreateTestAppOptions {
   poolConfig?: PoolConfig;
+  env?: NodeJS.ProcessEnv;
 }
 
 /**
@@ -38,13 +26,7 @@ export async function createTestApp(
 
   let poolConfig = options.poolConfig;
   if (!poolConfig) {
-    const connectionString =
-      process.env.TEST_DATABASE_URL?.trim() || process.env.DATABASE_URL?.trim();
-    if (!connectionString) {
-      throw new Error(
-        'TEST_DATABASE_URL (or DATABASE_URL) must be set to run API integration tests.',
-      );
-    }
+    const connectionString = resolveTestDatabaseUrl(process.env);
     poolConfig = resolveDbPoolConfig({
       ...process.env,
       DATABASE_URL: connectionString,
@@ -59,7 +41,22 @@ export async function createTestApp(
     .compile();
 
   const app = moduleFixture.createNestApplication<INestApplication<App>>();
-  setupOpenApi(app);
+  setupOpenApi(app, options.env);
   await app.init();
   return app;
+}
+
+/**
+ * Boots a test application for a single test callback and always closes it afterward.
+ */
+export async function withTestApp<T>(
+  fn: (app: INestApplication<App>) => Promise<T>,
+  options: CreateTestAppOptions = {},
+): Promise<T> {
+  const app = await createTestApp(options);
+  try {
+    return await fn(app);
+  } finally {
+    await app.close();
+  }
 }

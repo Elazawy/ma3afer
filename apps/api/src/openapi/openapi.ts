@@ -36,9 +36,29 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
 }
 
 /**
- * Mounts the OpenAPI JSON endpoint (`/openapi.json`) and interactive docs (`/docs`).
+ * Returns whether OpenAPI JSON and Swagger UI should be exposed for the given environment.
+ * Disabled in production unless explicitly enabled via `ENABLE_OPENAPI_DOCS=true`.
  */
-export function setupOpenApi(app: INestApplication): OpenAPIObject {
+export function shouldExposeOpenApi(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (env.ENABLE_OPENAPI_DOCS === 'true') {
+    return true;
+  }
+  return env.NODE_ENV !== 'production';
+}
+
+/**
+ * Mounts the OpenAPI JSON endpoint (`/openapi.json`) and interactive docs (`/docs`)
+ * when enabled for the current environment.
+ */
+export function setupOpenApi(
+  app: INestApplication,
+  env: NodeJS.ProcessEnv = process.env,
+): OpenAPIObject | null {
+  if (!shouldExposeOpenApi(env)) {
+    return null;
+  }
   const document = buildOpenApiDocument(app);
   SwaggerModule.setup('docs', app, document, {
     jsonDocumentUrl: 'openapi.json',

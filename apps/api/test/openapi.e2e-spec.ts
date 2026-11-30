@@ -1,34 +1,34 @@
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import type { App } from 'supertest/types';
-import { createTestApp } from './helpers/create-test-app';
+import { withTestApp } from './helpers/create-test-app';
 
 describe('OpenAPI HTTP endpoint (e2e)', () => {
-  let app: INestApplication<App>;
+  it('GET /openapi.json serves valid OpenAPI 3 JSON covering /health in non-production', async () => {
+    await withTestApp(async (app) => {
+      const response = await request(app.getHttpServer())
+        .get('/openapi.json')
+        .expect(200);
 
-  afterEach(async () => {
-    if (app) {
-      await app.close();
-    }
-  });
-
-  it('GET /openapi.json serves valid OpenAPI 3 JSON covering /health', async () => {
-    app = await createTestApp();
-
-    const response = await request(app.getHttpServer())
-      .get('/openapi.json')
-      .expect(200);
-
-    expect(response.body).toMatchObject({
-      openapi: expect.stringMatching(/^3\.0\./) as unknown,
-      info: { title: 'Ma3afer API' },
-      paths: {
-        '/health': {
-          get: {
-            operationId: 'getHealth',
+      expect(response.body).toMatchObject({
+        openapi: expect.stringMatching(/^3\.0\./) as unknown,
+        info: { title: 'Ma3afer API' },
+        paths: {
+          '/health': {
+            get: {
+              operationId: 'getHealth',
+            },
           },
         },
-      },
+      });
     });
+  });
+
+  it('returns 404 for /openapi.json and /docs in production unless explicitly enabled', async () => {
+    await withTestApp(
+      async (app) => {
+        await request(app.getHttpServer()).get('/openapi.json').expect(404);
+        await request(app.getHttpServer()).get('/docs').expect(404);
+      },
+      { env: { NODE_ENV: 'production' } },
+    );
   });
 });

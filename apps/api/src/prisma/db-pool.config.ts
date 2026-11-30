@@ -1,8 +1,13 @@
 import type { PoolConfig } from 'pg';
 
 export const HEROKU_ESSENTIAL_0_MAX_CONNECTIONS = 20;
+export const DEPLOY_OVERLAP_PROCESSES = 2;
+export const RESERVED_DB_CONNECTIONS = 6;
+export const DB_POOL_MAX_LIMIT = Math.floor(
+  (HEROKU_ESSENTIAL_0_MAX_CONNECTIONS - RESERVED_DB_CONNECTIONS) /
+    DEPLOY_OVERLAP_PROCESSES,
+);
 export const DEFAULT_DB_POOL_MAX = 5;
-export const MAX_ALLOWED_DB_POOL_MAX = 10;
 export const DEFAULT_DB_POOL_IDLE_TIMEOUT_MS = 30_000;
 export const DEFAULT_DB_POOL_CONNECTION_TIMEOUT_MS = 5_000;
 
@@ -27,7 +32,7 @@ function parsePositiveIntEnv(
   }
   if (maxValue !== undefined && parsed > maxValue) {
     throw new Error(
-      `${key} (${parsed}) exceeds the safe limit (${maxValue}) for Heroku Postgres Essential-0's ${HEROKU_ESSENTIAL_0_MAX_CONNECTIONS}-connection ceiling (ADR-0005)`,
+      `${key} (${parsed}) exceeds the per-process safe limit (${maxValue}) for Heroku Postgres Essential-0's ${HEROKU_ESSENTIAL_0_MAX_CONNECTIONS}-connection ceiling across ${DEPLOY_OVERLAP_PROCESSES}-dyno rolling deploys with ${RESERVED_DB_CONNECTIONS} reserved connections (ADR-0005)`,
     );
   }
   return parsed;
@@ -35,8 +40,9 @@ function parsePositiveIntEnv(
 
 /**
  * Resolves bounded `pg.Pool` configuration sized safely within Heroku Postgres
- * Essential-0's 20-connection limit (ADR-0005), leaving headroom for rolling deploys,
- * migrations, and `pg-boss`.
+ * Essential-0's 20-connection limit (ADR-0005), capping each process at 7
+ * connections (14 across 2 overlapping rolling-deploy dynos) to keep at least
+ * 6 connections free for `pg-boss`, release migrations, and operational headroom.
  */
 export function resolveDbPoolConfig(
   env: NodeJS.ProcessEnv = process.env,
@@ -54,7 +60,7 @@ export function resolveDbPoolConfig(
       env,
       'DB_POOL_MAX',
       DEFAULT_DB_POOL_MAX,
-      MAX_ALLOWED_DB_POOL_MAX,
+      DB_POOL_MAX_LIMIT,
     ),
     idleTimeoutMillis: parsePositiveIntEnv(
       env,

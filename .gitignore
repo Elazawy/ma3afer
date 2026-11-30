@@ -12,10 +12,9 @@ build/
 
 # Local environment files
 .env
-.env.local
-.env.*.local
+.env.*
 !.env.example
-!apps/api/.env.example
+!**/.env.example
 
 # Generated artifacts
 apps/api/src/generated/

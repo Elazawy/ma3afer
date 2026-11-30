@@ -4,12 +4,11 @@ import {
   Logger,
   OnModuleDestroy,
   OnModuleInit,
-  Optional,
 } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool, type PoolConfig } from 'pg';
 import { PrismaClient } from '../generated/prisma/client';
-import { DB_POOL_CONFIG, resolveDbPoolConfig } from './db-pool.config';
+import { DB_POOL_CONFIG } from './db-pool.config';
 
 @Injectable()
 export class PrismaService
@@ -19,13 +18,8 @@ export class PrismaService
   private readonly logger = new Logger(PrismaService.name);
   private readonly pool: Pool;
 
-  constructor(
-    @Optional()
-    @Inject(DB_POOL_CONFIG)
-    poolConfig?: PoolConfig,
-  ) {
-    const resolvedConfig = poolConfig ?? resolveDbPoolConfig(process.env);
-    const pool = new Pool(resolvedConfig);
+  constructor(@Inject(DB_POOL_CONFIG) poolConfig: PoolConfig) {
+    const pool = new Pool(poolConfig);
     super({ adapter: new PrismaPg(pool) });
     this.pool = pool;
     this.pool.on('error', (error) => {

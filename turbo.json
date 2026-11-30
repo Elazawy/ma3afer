@@ -6,6 +6,7 @@
     "DB_POOL_MAX",
     "DB_POOL_IDLE_TIMEOUT_MS",
     "DB_POOL_CONNECTION_TIMEOUT_MS",
+    "ENABLE_OPENAPI_DOCS",
     "PORT"
   ],
   "tasks": {

@@ -5,9 +5,15 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import type { HealthStatus } from '@ma3afer/shared';
 import type { Response } from 'express';
 import { HealthResponseDto } from './health-response.dto';
 import { HealthService } from './health.service';
+
+const HTTP_STATUS_BY_HEALTH: Record<HealthStatus, HttpStatus> = {
+  ok: HttpStatus.OK,
+  degraded: HttpStatus.SERVICE_UNAVAILABLE,
+};
 
 @ApiTags('health')
 @Controller('health')
@@ -25,9 +31,7 @@ export class HealthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<HealthResponseDto> {
     const result = await this.healthService.check();
-    if (result.status !== 'ok') {
-      res.status(HttpStatus.SERVICE_UNAVAILABLE);
-    }
+    res.status(HTTP_STATUS_BY_HEALTH[result.status]);
     return result;
   }
 }

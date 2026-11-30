@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   egyptianPhoneSchema,
-  formatEgyptianPhoneLocal,
   isValidEgyptianPhone,
   normalizeEgyptianPhone,
+  type EgyptianPhone,
 } from './phone.js';
 
 describe('Egyptian mobile phone helpers', () => {
@@ -22,7 +22,8 @@ describe('Egyptian mobile phone helpers', () => {
       ['+٢٠١١٩٨٧٦٥٤٣٢', '+201198765432'],
       ['۰۱۲۳۴۵۶۷۸۹۰', '+201234567890'],
     ])('normalizes %s to %s', (input, expected) => {
-      expect(normalizeEgyptianPhone(input)).toBe(expected);
+      const normalized: EgyptianPhone = normalizeEgyptianPhone(input);
+      expect(normalized).toBe(expected);
     });
 
     it.each([
@@ -52,22 +53,12 @@ describe('Egyptian mobile phone helpers', () => {
     });
   });
 
-  describe('formatEgyptianPhoneLocal', () => {
-    it('formats valid numbers as 11-digit local Egyptian mobile format', () => {
-      expect(formatEgyptianPhoneLocal('+201012345678')).toBe('01012345678');
-      expect(formatEgyptianPhoneLocal('00201198765432')).toBe('01198765432');
-      expect(formatEgyptianPhoneLocal('٠١٢-٣٤٥٦-٧٨٩٠')).toBe('01234567890');
-    });
-
-    it('throws for invalid numbers', () => {
-      expect(() => formatEgyptianPhoneLocal('01312345678')).toThrow();
-    });
-  });
-
   describe('egyptianPhoneSchema', () => {
-    it('parses and normalizes valid Egyptian mobile numbers to E.164', () => {
-      expect(egyptianPhoneSchema.parse('٠١٠-١٢٣٤-٥٦٧٨')).toBe('+201012345678');
-      expect(egyptianPhoneSchema.parse('01555551234')).toBe('+201555551234');
+    it('parses and normalizes valid Egyptian mobile numbers to branded E.164', () => {
+      const phone1: EgyptianPhone = egyptianPhoneSchema.parse('٠١٠-١٢٣٤-٥٦٧٨');
+      const phone2: EgyptianPhone = egyptianPhoneSchema.parse('01555551234');
+      expect(phone1).toBe('+201012345678');
+      expect(phone2).toBe('+201555551234');
     });
 
     it('returns a validation failure for invalid Egyptian mobile numbers', () => {

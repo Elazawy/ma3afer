@@ -12,6 +12,10 @@
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e",
     "openapi:export": "turbo run openapi:export",
+    "openapi:generate": "pnpm openapi:export && pnpm --filter @ma3afer/web openapi:generate",
+    "openapi:check": "pnpm --filter @ma3afer/shared build && pnpm --filter @ma3afer/api test -- openapi.spec.ts && pnpm --filter @ma3afer/web openapi:check",
+    "build:cloudflare": "pnpm --filter @ma3afer/shared build && pnpm --filter @ma3afer/web build:cloudflare",
+    "check:bundle-size": "pnpm --filter @ma3afer/web check:bundle-size",
     "dev": "turbo run dev"
   },
   "devDependencies": {

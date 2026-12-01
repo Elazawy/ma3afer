@@ -7,7 +7,9 @@
     "DB_POOL_IDLE_TIMEOUT_MS",
     "DB_POOL_CONNECTION_TIMEOUT_MS",
     "ENABLE_OPENAPI_DOCS",
-    "PORT"
+    "PORT",
+    "API_BASE_URL",
+    "NEXT_PUBLIC_API_BASE_URL"
   ],
   "tasks": {
     "build": {

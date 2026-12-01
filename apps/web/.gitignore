@@ -1,0 +1,15 @@
+# Next.js & OpenNext build outputs
+.next/
+.open-next/
+.wrangler/
+out/
+next-env.d.ts
+cloudflare-env.d.ts
+
+# Impeccable runtime/working directories (keep PRODUCT.md, DESIGN.md, config.json, design.json, surfaces/ tracked)
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/build/
+.impeccable/config.local.json
+.impeccable/reference/

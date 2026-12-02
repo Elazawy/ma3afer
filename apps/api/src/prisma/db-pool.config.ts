@@ -39,6 +39,28 @@ function parsePositiveIntEnv(
 }
 
 /**
+ * Resolves `pg.Pool` TLS configuration from `DATABASE_SSL` for managed Postgres
+ * providers (e.g. `no-verify` for Heroku Postgres Essential-0 self-signed certs).
+ */
+export function resolveDbSslConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): PoolConfig['ssl'] | undefined {
+  const raw = env.DATABASE_SSL?.trim().toLowerCase();
+  if (!raw || raw === 'disable' || raw === 'false') {
+    return undefined;
+  }
+  if (raw === 'no-verify') {
+    return { rejectUnauthorized: false };
+  }
+  if (raw === 'require' || raw === 'verify-full' || raw === 'true') {
+    return { rejectUnauthorized: true };
+  }
+  throw new Error(
+    `DATABASE_SSL must be one of "disable", "no-verify", "require", or "verify-full", received: "${env.DATABASE_SSL}"`,
+  );
+}
+
+/**
  * Resolves bounded `pg.Pool` configuration sized safely within Heroku Postgres
  * Essential-0's 20-connection limit (ADR-0005), capping each process at 7
  * connections (14 across 2 overlapping rolling-deploy dynos) to keep at least
@@ -53,6 +75,8 @@ export function resolveDbPoolConfig(
       'DATABASE_URL is not set. Copy .env.example to .env and fill it in.',
     );
   }
+
+  const ssl = resolveDbSslConfig(env);
 
   return {
     connectionString,
@@ -73,5 +97,6 @@ export function resolveDbPoolConfig(
       DEFAULT_DB_POOL_CONNECTION_TIMEOUT_MS,
     ),
     allowExitOnIdle: true,
+    ...(ssl ? { ssl } : {}),
   };
 }

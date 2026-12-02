@@ -1,0 +1,149 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Lint, Typecheck, Build, Tests & OpenAPI Drift
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Restore Turborepo cache
+        uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-quality-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            turbo-quality-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint workspace
+        run: pnpm lint
+
+      - name: Typecheck workspace
+        run: pnpm typecheck
+
+      - name: Build workspace
+        run: pnpm build
+
+      - name: Run unit and script tests
+        run: pnpm test
+
+      - name: Verify OpenAPI contract sync
+        run: pnpm openapi:check
+
+  api-integration:
+    name: API Postgres Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ma3afer
+          POSTGRES_PASSWORD: ma3afer_ci_password
+          POSTGRES_DB: ma3afer_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ma3afer -d ma3afer_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Restore Turborepo cache
+        uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-api-int-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            turbo-api-int-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply Prisma migrations to CI Postgres
+        env:
+          DATABASE_URL: postgresql://ma3afer:ma3afer_ci_password@127.0.0.1:5432/ma3afer_test?schema=public
+        run: |
+          pnpm --filter @ma3afer/api prisma:migrate:deploy
+          pnpm --filter @ma3afer/api exec prisma migrate status
+
+      - name: Run API integration test suite
+        env:
+          TEST_DATABASE_URL: postgresql://ma3afer:ma3afer_ci_password@127.0.0.1:5432/ma3afer_test?schema=public
+        run: pnpm test:e2e
+
+  web-cloudflare-bundle:
+    name: Cloudflare Worker Build & 3 MiB Bundle Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Restore Turborepo cache
+        uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-cf-bundle-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            turbo-cf-bundle-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build web app for Cloudflare Workers (OpenNext)
+        run: pnpm build:cloudflare
+
+      - name: Check production Worker bundle size (< 3 MiB)
+        run: pnpm --filter @ma3afer/web check:bundle-size -- --env production
+
+      - name: Check staging Worker bundle size (< 3 MiB)
+        run: pnpm --filter @ma3afer/web check:bundle-size -- --env staging

@@ -14,7 +14,9 @@ build/
 .env
 .env.*
 !.env.example
+!.env.*.example
 !**/.env.example
+!**/.env.*.example
 
 # Generated artifacts
 apps/api/src/generated/

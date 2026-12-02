@@ -1,0 +1,220 @@
+name: Deploy Staging
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+
+jobs:
+  verify-ci-gate:
+    name: Verify CI Passed
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    outputs:
+      target_sha: ${{ steps.resolve.outputs.target_sha }}
+    steps:
+      - name: Resolve target commit and verify CI status
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          GITHUB_SHA_FALLBACK: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            if [ "$WORKFLOW_RUN_CONCLUSION" != "success" ]; then
+              echo "CI workflow did not succeed (conclusion=$WORKFLOW_RUN_CONCLUSION)."
+              exit 1
+            fi
+            TARGET_SHA="$WORKFLOW_RUN_SHA"
+          else
+            TARGET_SHA="$GITHUB_SHA_FALLBACK"
+            PASS_COUNT=$(gh run list \
+              --repo "$REPO" \
+              --workflow ci.yml \
+              --commit "$TARGET_SHA" \
+              --status completed \
+              --json conclusion \
+              --jq '[.[] | select(.conclusion == "success")] | length')
+            if [ "$PASS_COUNT" -lt 1 ]; then
+              echo "No successful CI run found for commit $TARGET_SHA. Refusing to deploy staging."
+              exit 1
+            fi
+          fi
+          echo "target_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
+
+  deploy-api-staging:
+    name: Deploy API & Migrate DB (GCP Cloud Run + Cloud SQL)
+    runs-on: ubuntu-latest
+    needs: [verify-ci-gate]
+    environment: staging
+    outputs:
+      api_url: ${{ steps.resolve-url.outputs.api_url }}
+    steps:
+      - name: Checkout verified commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-ci-gate.outputs.target_sha }}
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Setup Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+
+      - name: Build and push staging API image
+        env:
+          IMAGE_BASE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_ARTIFACT_REGISTRY_REPO }}/ma3afer-api
+          TARGET_SHA: ${{ needs.verify-ci-gate.outputs.target_sha }}
+        run: |
+          docker build \
+            -f apps/api/Dockerfile \
+            --target web \
+            -t "${IMAGE_BASE}:${TARGET_SHA}" \
+            -t "${IMAGE_BASE}:staging-latest" \
+            .
+          docker push "${IMAGE_BASE}:${TARGET_SHA}"
+          docker push "${IMAGE_BASE}:staging-latest"
+
+      - name: Deploy and execute Cloud Run Prisma migration job
+        env:
+          IMAGE_URI: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_ARTIFACT_REGISTRY_REPO }}/ma3afer-api:${{ needs.verify-ci-gate.outputs.target_sha }}
+        run: |
+          gcloud run jobs deploy ma3afer-api-migrate-staging \
+            --project="${{ vars.GCP_PROJECT_ID }}" \
+            --image="$IMAGE_URI" \
+            --region="${{ vars.GCP_REGION }}" \
+            --command=./node_modules/.bin/prisma \
+            --args=migrate,deploy \
+            --memory=512Mi \
+            --cpu=1 \
+            --max-retries=0 \
+            --task-timeout=300s \
+            --set-cloudsql-instances="${{ vars.GCP_CLOUD_SQL_CONNECTION_NAME }}" \
+            --set-secrets="DATABASE_URL=${{ secrets.GCP_DATABASE_URL_SECRET }}:latest" \
+            --set-env-vars="NODE_ENV=production,NODE_OPTIONS=--max-old-space-size=384" \
+            --quiet
+          gcloud run jobs execute ma3afer-api-migrate-staging \
+            --project="${{ vars.GCP_PROJECT_ID }}" \
+            --region="${{ vars.GCP_REGION }}" \
+            --wait \
+            --quiet
+
+      - name: Deploy Cloud Run staging API service
+        env:
+          IMAGE_URI: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_ARTIFACT_REGISTRY_REPO }}/ma3afer-api:${{ needs.verify-ci-gate.outputs.target_sha }}
+        run: |
+          gcloud run deploy ma3afer-api-staging \
+            --project="${{ vars.GCP_PROJECT_ID }}" \
+            --image="$IMAGE_URI" \
+            --region="${{ vars.GCP_REGION }}" \
+            --platform=managed \
+            --port=3000 \
+            --memory=512Mi \
+            --cpu=1 \
+            --min-instances=0 \
+            --max-instances=2 \
+            --allow-unauthenticated \
+            --add-cloudsql-instances="${{ vars.GCP_CLOUD_SQL_CONNECTION_NAME }}" \
+            --set-secrets="DATABASE_URL=${{ secrets.GCP_DATABASE_URL_SECRET }}:latest" \
+            --set-env-vars="NODE_ENV=production,HOST=0.0.0.0,DB_POOL_MAX=5,DB_POOL_IDLE_TIMEOUT_MS=30000,DB_POOL_CONNECTION_TIMEOUT_MS=5000,DATABASE_SSL=disable,ENABLE_OPENAPI_DOCS=true,NODE_OPTIONS=--max-old-space-size=384" \
+            --quiet
+
+      - name: Resolve staging API URL
+        id: resolve-url
+        env:
+          CONFIGURED_URL: ${{ vars.STAGING_API_BASE_URL }}
+        run: |
+          if [ -n "$CONFIGURED_URL" ]; then
+            API_URL="${CONFIGURED_URL%/}"
+          else
+            API_URL=$(gcloud run services describe ma3afer-api-staging \
+              --project="${{ vars.GCP_PROJECT_ID }}" \
+              --region="${{ vars.GCP_REGION }}" \
+              --format='value(status.url)')
+          fi
+          echo "api_url=$API_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js 24 for smoke test
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Smoke test staging API /health
+        run: node scripts/smoke-test-health.mjs "${{ steps.resolve-url.outputs.api_url }}/health"
+
+  deploy-web-staging:
+    name: Deploy Web (Cloudflare Workers Staging)
+    runs-on: ubuntu-latest
+    needs: [verify-ci-gate, deploy-api-staging]
+    environment: staging
+    steps:
+      - name: Checkout verified commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify-ci-gate.outputs.target_sha }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build OpenNext Cloudflare bundle for staging
+        env:
+          API_BASE_URL: ${{ needs.deploy-api-staging.outputs.api_url }}
+          NEXT_PUBLIC_API_BASE_URL: ${{ needs.deploy-api-staging.outputs.api_url }}
+        run: |
+          pnpm --filter @ma3afer/shared build
+          pnpm --filter @ma3afer/web exec opennextjs-cloudflare build --env staging
+
+      - name: Check staging Worker bundle size (< 3 MiB)
+        run: pnpm --filter @ma3afer/web check:bundle-size -- --env staging
+
+      - name: Deploy web Worker to Cloudflare staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_URL: ${{ needs.deploy-api-staging.outputs.api_url }}
+        run: |
+          pnpm --filter @ma3afer/web exec opennextjs-cloudflare deploy \
+            --env staging \
+            --var "API_BASE_URL:${API_URL}" \
+            --var "NEXT_PUBLIC_API_BASE_URL:${API_URL}"
+
+      - name: Smoke test staging web landing page
+        env:
+          STAGING_WEB_URL: ${{ vars.STAGING_WEB_URL }}
+        run: |
+          TARGET_URL="${STAGING_WEB_URL:-https://staging.mo3afer.com}"
+          node scripts/smoke-test-health.mjs --mode web "${TARGET_URL%/}"

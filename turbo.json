@@ -2,11 +2,13 @@
   "$schema": "https://turborepo.dev/schema.json",
   "globalPassThroughEnv": [
     "DATABASE_URL",
+    "DATABASE_SSL",
     "TEST_DATABASE_URL",
     "DB_POOL_MAX",
     "DB_POOL_IDLE_TIMEOUT_MS",
     "DB_POOL_CONNECTION_TIMEOUT_MS",
     "ENABLE_OPENAPI_DOCS",
+    "HOST",
     "PORT",
     "API_BASE_URL",
     "NEXT_PUBLIC_API_BASE_URL"

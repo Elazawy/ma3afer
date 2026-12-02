@@ -1,0 +1,59 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: ma3afer-api-staging
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "2"
+        run.googleapis.com/cloudsql-instances: "__GCP_CLOUD_SQL_CONNECTION_NAME__"
+    spec:
+      containerConcurrency: 80
+      timeoutSeconds: 60
+      containers:
+        - image: "__GCP_API_IMAGE__"
+          ports:
+            - containerPort: 3000
+          resources:
+            limits:
+              cpu: "1"
+              memory: "512Mi"
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: HOST
+              value: "0.0.0.0"
+            - name: DB_POOL_MAX
+              value: "5"
+            - name: DB_POOL_IDLE_TIMEOUT_MS
+              value: "30000"
+            - name: DB_POOL_CONNECTION_TIMEOUT_MS
+              value: "5000"
+            - name: DATABASE_SSL
+              value: "disable"
+            - name: ENABLE_OPENAPI_DOCS
+              value: "true"
+            - name: NODE_OPTIONS
+              value: "--max-old-space-size=384"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: "__GCP_DATABASE_URL_SECRET__"
+                  key: "latest"
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            periodSeconds: 30
+            failureThreshold: 3

@@ -1,0 +1,25 @@
+setup:
+  addons:
+    - plan: heroku-postgresql:essential-0
+      as: DATABASE
+  config:
+    NODE_ENV: production
+    HOST: 0.0.0.0
+    DB_POOL_MAX: "5"
+    DB_POOL_IDLE_TIMEOUT_MS: "30000"
+    DB_POOL_CONNECTION_TIMEOUT_MS: "5000"
+    DATABASE_SSL: no-verify
+    ENABLE_OPENAPI_DOCS: "false"
+    NODE_OPTIONS: --max-old-space-size=384
+
+build:
+  docker:
+    web: apps/api/Dockerfile
+
+release:
+  image: web
+  command:
+    - ./node_modules/.bin/prisma migrate deploy
+
+run:
+  web: node dist/main.js

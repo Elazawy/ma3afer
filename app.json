@@ -1,0 +1,52 @@
+{
+  "name": "Ma3afer API",
+  "description": "Ma3afer NestJS + Prisma REST API deployed on Heroku EU (ADR-0005).",
+  "stack": "container",
+  "region": "eu",
+  "formation": {
+    "web": {
+      "quantity": 1,
+      "size": "basic"
+    }
+  },
+  "addons": [
+    {
+      "plan": "heroku-postgresql:essential-0",
+      "as": "DATABASE"
+    }
+  ],
+  "env": {
+    "NODE_ENV": {
+      "description": "Node.js runtime environment.",
+      "value": "production"
+    },
+    "HOST": {
+      "description": "Bind address inside the container.",
+      "value": "0.0.0.0"
+    },
+    "DB_POOL_MAX": {
+      "description": "Bounded pg.Pool connections per dyno (1..7, ADR-0005).",
+      "value": "5"
+    },
+    "DB_POOL_IDLE_TIMEOUT_MS": {
+      "description": "Idle PostgreSQL client timeout in milliseconds.",
+      "value": "30000"
+    },
+    "DB_POOL_CONNECTION_TIMEOUT_MS": {
+      "description": "PostgreSQL connection acquisition timeout in milliseconds.",
+      "value": "5000"
+    },
+    "DATABASE_SSL": {
+      "description": "TLS mode for Heroku Postgres Essential-0 managed certificates.",
+      "value": "no-verify"
+    },
+    "ENABLE_OPENAPI_DOCS": {
+      "description": "Keep Swagger UI and /openapi.json disabled in production.",
+      "value": "false"
+    },
+    "NODE_OPTIONS": {
+      "description": "V8 heap ceiling sized for a 512 MB Heroku Basic dyno.",
+      "value": "--max-old-space-size=384"
+    }
+  }
+}

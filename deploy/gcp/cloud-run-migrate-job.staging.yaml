@@ -1,0 +1,36 @@
+apiVersion: run.googleapis.com/v1
+kind: Job
+metadata:
+  name: ma3afer-api-migrate-staging
+spec:
+  template:
+    metadata:
+      annotations:
+        run.googleapis.com/cloudsql-instances: "__GCP_CLOUD_SQL_CONNECTION_NAME__"
+    spec:
+      taskCount: 1
+      template:
+        spec:
+          maxRetries: 0
+          timeoutSeconds: 300
+          containers:
+            - image: "__GCP_API_IMAGE__"
+              command:
+                - "./node_modules/.bin/prisma"
+              args:
+                - "migrate"
+                - "deploy"
+              resources:
+                limits:
+                  cpu: "1"
+                  memory: "512Mi"
+              env:
+                - name: NODE_ENV
+                  value: "production"
+                - name: NODE_OPTIONS
+                  value: "--max-old-space-size=384"
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: "__GCP_DATABASE_URL_SECRET__"
+                      key: "latest"

@@ -2,16 +2,96 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ma3afer-web",
   "main": ".open-next/worker.js",
-  "compatibility_date": "2025-11-01",
+  "compatibility_date": "2026-11-27",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "minify": true,
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
   },
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
       "service": "ma3afer-web"
     }
-  ]
+  ],
+  "vars": {
+    "API_BASE_URL": "http://127.0.0.1:3000",
+    "NEXT_PUBLIC_API_BASE_URL": "http://localhost:3000"
+  },
+  "env": {
+    "staging": {
+      "name": "ma3afer-web-staging",
+      "workers_dev": true,
+      "routes": [
+        {
+          "pattern": "staging.mo3afer.com",
+          "custom_domain": true
+        }
+      ],
+      "observability": {
+        "enabled": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1
+        },
+        "traces": {
+          "enabled": true,
+          "head_sampling_rate": 0.25
+        }
+      },
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "ma3afer-web-staging"
+        }
+      ],
+      "vars": {
+        "API_BASE_URL": "https://staging-api.mo3afer.com",
+        "NEXT_PUBLIC_API_BASE_URL": "https://staging-api.mo3afer.com"
+      }
+    },
+    "production": {
+      "name": "ma3afer-web",
+      "workers_dev": false,
+      "routes": [
+        {
+          "pattern": "mo3afer.com",
+          "custom_domain": true
+        }
+      ],
+      "observability": {
+        "enabled": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1
+        },
+        "traces": {
+          "enabled": true,
+          "head_sampling_rate": 0.1
+        }
+      },
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "ma3afer-web"
+        }
+      ],
+      "vars": {
+        "API_BASE_URL": "https://api.mo3afer.com",
+        "NEXT_PUBLIC_API_BASE_URL": "https://api.mo3afer.com"
+      }
+    }
+  }
 }

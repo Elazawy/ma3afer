@@ -71,4 +71,49 @@ describe('resolveDbPoolConfig (ADR-0005)', () => {
       ).toThrow(/DB_POOL_CONNECTION_TIMEOUT_MS/);
     },
   );
+
+  it.each([undefined, '', '   ', 'disable', 'DISABLE', 'false', 'False'])(
+    'omits ssl configuration when DATABASE_SSL=%p',
+    (sslMode) => {
+      const config = resolveDbPoolConfig({
+        ...baseEnv,
+        ...(sslMode === undefined ? {} : { DATABASE_SSL: sslMode }),
+      });
+      expect(config.ssl).toBeUndefined();
+    },
+  );
+
+  it.each(['no-verify', ' NO-VERIFY '])(
+    'configures TLS without CA verification when DATABASE_SSL=%p',
+    (sslMode) => {
+      const config = resolveDbPoolConfig({
+        ...baseEnv,
+        DATABASE_SSL: sslMode,
+      });
+      expect(config.ssl).toEqual({ rejectUnauthorized: false });
+    },
+  );
+
+  it.each(['require', 'REQUIRE', 'verify-full', 'true'])(
+    'configures strict TLS verification when DATABASE_SSL=%p',
+    (sslMode) => {
+      const config = resolveDbPoolConfig({
+        ...baseEnv,
+        DATABASE_SSL: sslMode,
+      });
+      expect(config.ssl).toEqual({ rejectUnauthorized: true });
+    },
+  );
+
+  it.each(['yes', '1', 'allow', 'prefer'])(
+    'rejects unsupported DATABASE_SSL="%s"',
+    (invalidSslMode) => {
+      expect(() =>
+        resolveDbPoolConfig({
+          ...baseEnv,
+          DATABASE_SSL: invalidSslMode,
+        }),
+      ).toThrow(/DATABASE_SSL/);
+    },
+  );
 });

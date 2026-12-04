@@ -14,12 +14,15 @@ COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY apps/api/prisma apps/api/prisma
 COPY apps/api/prisma7.config.ts apps/api/prisma7.config.ts
+COPY apps/api/tsconfig.json apps/api/tsconfig.json
+COPY apps/api/tsconfig.build.json apps/api/tsconfig.build.json
 RUN pnpm install --frozen-lockfile --filter @ma3afer/api...
 
 FROM deps AS builder
 COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN pnpm --filter @ma3afer/shared build \
+  && pnpm --filter @ma3afer/api prisma:generate \
   && pnpm --filter @ma3afer/api build
 
 FROM base AS prod-deps

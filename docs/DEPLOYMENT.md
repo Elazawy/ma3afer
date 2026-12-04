@@ -55,7 +55,11 @@ Create two GitHub Environments under **Settings → Environments** using [`.env.
 
 1. Provision a Cloud SQL PostgreSQL instance (e.g. `ma3afer-staging`) and database `ma3afer_staging`, and store the Unix-socket `DATABASE_URL` from [`apps/api/.env.staging.example`](../apps/api/.env.staging.example) in Google Secret Manager (`GCP_DATABASE_URL_SECRET`).
 2. Create an Artifact Registry Docker repository (`GCP_ARTIFACT_REGISTRY_REPO`) in `GCP_REGION`.
-3. Configure Workload Identity Federation (`GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`) granting Artifact Registry writer, Cloud Run developer, Cloud SQL client, and Secret Manager secret accessor roles to the GitHub Actions deployer.
+3. Configure Workload Identity Federation (`GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`) granting Artifact Registry writer, Cloud Run developer, Cloud SQL client, and Secret Manager secret accessor roles to the GitHub Actions deployer. After the first `ma3afer-api-staging` service creation, grant public invocation once:
+   ```bash
+   gcloud run services add-iam-policy-binding ma3afer-api-staging \
+     --region=$GCP_REGION --member=allUsers --role=roles/run.invoker
+   ```
 4. Map the custom domain `staging-api.mo3afer.com` to the `ma3afer-api-staging` Cloud Run service (`gcloud beta run domain-mappings create --service=ma3afer-api-staging --domain=staging-api.mo3afer.com --region=$GCP_REGION`) and add the resulting DNS record in Cloudflare (`STAGING_API_BASE_URL=https://staging-api.mo3afer.com`).
 5. Declarative reference manifests live in [`deploy/gcp/cloud-run-service.staging.yaml`](../deploy/gcp/cloud-run-service.staging.yaml) and [`deploy/gcp/cloud-run-migrate-job.staging.yaml`](../deploy/gcp/cloud-run-migrate-job.staging.yaml). During staging deploys, [`.github/workflows/deploy-staging.yml`](../.github/workflows/deploy-staging.yml) executes `ma3afer-api-migrate-staging` (`prisma migrate deploy`) to completion before rolling out `ma3afer-api-staging`, then smoke-tests `/health`.
 

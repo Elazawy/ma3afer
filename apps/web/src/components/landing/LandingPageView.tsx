@@ -8,6 +8,7 @@ import { GlossaryRail } from './GlossaryRail';
 
 interface LandingPageViewProps {
   messages: AppMessages;
+  authSlot?: ReactNode;
   healthSlot: ReactNode;
 }
 
@@ -34,6 +35,7 @@ const brandEmblem = (
 
 export function LandingPageView({
   messages,
+  authSlot,
   healthSlot,
 }: LandingPageViewProps): React.JSX.Element {
   return (
@@ -68,6 +70,15 @@ export function LandingPageView({
             aria-label={messages.nav.homeLabel}
             className="flex flex-wrap items-center gap-2.5 border-t border-[var(--color-ink)] pt-2.5 text-xs font-extrabold sm:gap-4 sm:text-sm md:border-t-0 md:pt-0"
           >
+            <a
+              href="#account-session"
+              className="whitespace-nowrap underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-ink)]"
+            >
+              {messages.nav.accountLabel}
+            </a>
+            <span aria-hidden="true" className="text-[var(--color-flare-slab)]">
+              {'//'}
+            </span>
             <a
               href="#grades"
               className="whitespace-nowrap underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-ink)]"
@@ -186,6 +197,7 @@ export function LandingPageView({
           </div>
 
           <aside className="space-y-6 lg:col-span-5 lg:border-s-2 lg:border-[var(--color-ink)] lg:ps-8">
+            {authSlot}
             <GlossaryRail glossary={messages.glossary} />
             {healthSlot}
           </aside>

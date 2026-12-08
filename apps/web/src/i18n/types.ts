@@ -34,6 +34,7 @@ export interface AppMessages {
   };
   readonly nav: {
     readonly homeLabel: string;
+    readonly accountLabel: string;
     readonly tracksLabel: string;
     readonly structureLabel: string;
     readonly healthLabel: string;
@@ -96,6 +97,40 @@ export interface AppMessages {
       };
     };
     readonly timestampUnavailable: string;
+  };
+  readonly auth: {
+    readonly sectionTitle: string;
+    readonly signedInTitle: string;
+    readonly loadingMessage: string;
+    readonly unauthenticatedHeadline: string;
+    readonly unauthenticatedDescription: string;
+    readonly signInWithGoogleCta: string;
+    readonly signOutCta: string;
+    readonly signingOutLabel: string;
+    readonly retryCta: string;
+    readonly roleLabel: string;
+    readonly onboardingLabel: string;
+    readonly roles: {
+      readonly STUDENT: string;
+      readonly TEACHER: string;
+      readonly ADMIN: string;
+    };
+    readonly onboardingStates: {
+      readonly completed: string;
+      readonly pending: string;
+    };
+    readonly badges: {
+      readonly guest: string;
+      readonly active: string;
+      readonly loading: string;
+      readonly error: string;
+    };
+    readonly errors: {
+      readonly googleCancelled: string;
+      readonly networkError: string;
+      readonly unexpectedError: string;
+      readonly signOutFailed: string;
+    };
   };
   readonly glossary: {
     readonly sectionTitle: string;

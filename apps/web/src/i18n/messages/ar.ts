@@ -19,6 +19,7 @@ export const arMessages: AppMessages = {
   },
   nav: {
     homeLabel: 'الرئيسية',
+    accountLabel: 'الحساب',
     tracksLabel: 'الصفوف والشعب',
     structureLabel: 'آلية الدراسة',
     healthLabel: 'حالة المنصة',
@@ -127,6 +128,44 @@ export const arMessages: AppMessages = {
       },
     },
     timestampUnavailable: 'غير متوفر حالياً',
+  },
+  auth: {
+    sectionTitle: 'الدخول إلى حسابك',
+    signedInTitle: 'الجلسة النشطة',
+    loadingMessage: 'جارٍ التحقق من حالة الجلسة عبر الخادم...',
+    unauthenticatedHeadline: 'ابدأ رحلتك في معافر بحساب جوجل',
+    unauthenticatedDescription:
+      'سجّل دخولك بأمان عبر جوجل لفتح حسابك ومتابعة المحاضرات والباقات وحفظ تقدمك الدراسي.',
+    signInWithGoogleCta: 'تسجيل الدخول بحساب جوجل',
+    signOutCta: 'تسجيل الخروج',
+    signingOutLabel: 'جارٍ تسجيل الخروج...',
+    retryCta: 'إعادة المحاولة',
+    roleLabel: 'الدور',
+    onboardingLabel: 'استكمال البيانات',
+    roles: {
+      STUDENT: 'طالب',
+      TEACHER: 'معلم',
+      ADMIN: 'مسؤول',
+    },
+    onboardingStates: {
+      completed: 'مكتمل',
+      pending: 'بانتظار استكمال البيانات',
+    },
+    badges: {
+      guest: 'زائر',
+      active: 'جلسة نشطة',
+      loading: 'جارٍ الفحص',
+      error: 'تعذر التحقق',
+    },
+    errors: {
+      googleCancelled:
+        'تم إلغاء تسجيل الدخول عبر جوجل. يمكنك المحاولة مرة أخرى في أي وقت.',
+      networkError:
+        'تعذر الاتصال بخادم الجلسات حالياً. تأكد من تشغيل الخادم وأعد المحاولة.',
+      unexpectedError:
+        'تعذر التحقق من حالة الجلسة الحالية. حاول مرة أخرى بعد لحظات.',
+      signOutFailed: 'تعذر إتمام تسجيل الخروج الآن. حاول مرة أخرى.',
+    },
   },
   glossary: {
     sectionTitle: 'مسرد المنصة',

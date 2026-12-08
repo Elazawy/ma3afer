@@ -14,6 +14,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
+    "admin:promote": "ts-node -r tsconfig-paths/register src/scripts/promote-admin.ts",
+    "admin:promote:prod": "node dist/scripts/promote-admin.js",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
@@ -36,7 +38,9 @@
     "@nestjs/swagger": "^11.4.8",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.8",
+    "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
     "prisma": "^7.10.1",
     "reflect-metadata": "^0.2.2",
@@ -48,8 +52,10 @@
     "@nestjs/cli": "^11.0.0",
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "^11.0.1",
+    "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.0.0",
@@ -79,7 +85,9 @@
     "transform": {
       "^.+\\.(t|j)s$": [
         "ts-jest",
-        { "tsconfig": "<rootDir>/../tsconfig.jest.json" }
+        {
+          "tsconfig": "<rootDir>/../tsconfig.jest.json"
+        }
       ]
     },
     "moduleNameMapper": {

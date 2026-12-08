@@ -48,6 +48,63 @@ describe('OpenAPI 3 document generation', () => {
     ).toEqual(expect.arrayContaining(['status', 'database', 'timestamp']));
   });
 
+  it('documents auth lifecycle routes and CurrentUserResponseDto / LogoutResponseDto schemas', () => {
+    expect(doc.paths['/auth/google']?.get?.operationId).toBe('startGoogleAuth');
+    expect(doc.paths['/auth/google/callback']?.get?.operationId).toBe(
+      'handleGoogleAuthCallback',
+    );
+
+    const authMeGet = doc.paths['/auth/me']?.get;
+    expect(authMeGet?.operationId).toBe('getCurrentUser');
+    expect(authMeGet?.responses['200']).toMatchObject({
+      content: {
+        'application/json': {
+          schema: { $ref: '#/components/schemas/CurrentUserResponseDto' },
+        },
+      },
+    });
+    expect(authMeGet?.responses['401']).toBeDefined();
+
+    const authRefreshPost = doc.paths['/auth/refresh']?.post;
+    expect(authRefreshPost?.operationId).toBe('refreshAuthSession');
+    expect(authRefreshPost?.responses['200']).toMatchObject({
+      content: {
+        'application/json': {
+          schema: { $ref: '#/components/schemas/CurrentUserResponseDto' },
+        },
+      },
+    });
+    expect(authRefreshPost?.responses['401']).toBeDefined();
+
+    const authLogoutPost = doc.paths['/auth/logout']?.post;
+    expect(authLogoutPost?.operationId).toBe('logout');
+    expect(authLogoutPost?.responses['200']).toMatchObject({
+      content: {
+        'application/json': {
+          schema: { $ref: '#/components/schemas/LogoutResponseDto' },
+        },
+      },
+    });
+
+    const userSchema = doc.components?.schemas?.CurrentUserResponseDto;
+    expect(userSchema).toBeDefined();
+    expect(
+      userSchema && 'properties' in userSchema
+        ? Object.keys(userSchema.properties ?? {})
+        : [],
+    ).toEqual(
+      expect.arrayContaining([
+        'id',
+        'email',
+        'displayName',
+        'avatarUrl',
+        'role',
+        'onboardingCompleted',
+      ]),
+    );
+    expect(doc.components?.schemas?.LogoutResponseDto).toBeDefined();
+  });
+
   it('serializes deterministically with sorted keys and a trailing newline', async () => {
     const first = serializeOpenApiDocument(doc);
     const second = serializeOpenApiDocument(await generateOpenApiDocument());

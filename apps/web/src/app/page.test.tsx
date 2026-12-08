@@ -8,12 +8,23 @@ import {
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n';
+import type { CurrentSessionResult } from '@/lib/api/auth';
 import type { SystemHealthResult } from '@/lib/api/health';
 
 const mockFetchSystemHealth = vi.fn<() => Promise<SystemHealthResult>>();
+const mockFetchCurrentSession = vi.fn<() => Promise<CurrentSessionResult>>();
 
 vi.mock('@/lib/api/health', () => ({
   fetchSystemHealth: () => mockFetchSystemHealth(),
+}));
+
+vi.mock('@/lib/api/auth', () => ({
+  fetchCurrentSession: () => mockFetchCurrentSession(),
+  signOutSession: async () => ({ ok: true }),
+  getGoogleSignInUrl: (options?: { returnTo?: string }) =>
+    options?.returnTo
+      ? `http://localhost:3000/auth/google?returnTo=${encodeURIComponent(options.returnTo)}`
+      : 'http://localhost:3000/auth/google',
 }));
 
 interface LandingSlotProps {
@@ -44,6 +55,8 @@ describe('HomePage (SSR landing page seam)', () => {
 
   beforeEach(() => {
     mockFetchSystemHealth.mockReset();
+    mockFetchCurrentSession.mockReset();
+    mockFetchCurrentSession.mockResolvedValue({ state: 'unauthenticated' });
   });
 
   it('renders static Arabic RTL landing shell synchronously with a Suspense fallback', async () => {
@@ -93,6 +106,11 @@ describe('HomePage (SSR landing page seam)', () => {
     );
     expect(screen.getByText(messages.brand.name)).toBeInTheDocument();
     expect(screen.getByText(messages.hero.primaryCta)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('link', {
+        name: messages.auth.signInWithGoogleCta,
+      }),
+    ).toBeInTheDocument();
 
     const statusRegion = screen.getByRole('status');
     expect(statusRegion).toHaveTextContent(

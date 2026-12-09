@@ -1,6 +1,53 @@
 {
   "components": {
     "schemas": {
+      "CurrentUserResponseDto": {
+        "properties": {
+          "avatarUrl": {
+            "example": "https://lh3.googleusercontent.com/a/example",
+            "nullable": true,
+            "type": "string"
+          },
+          "displayName": {
+            "example": "أحمد علي",
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "example": "student@example.com",
+            "format": "email",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "format": "uuid",
+            "type": "string"
+          },
+          "onboardingCompleted": {
+            "example": false,
+            "type": "boolean"
+          },
+          "role": {
+            "enum": [
+              "STUDENT",
+              "TEACHER",
+              "ADMIN"
+            ],
+            "example": "STUDENT",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "avatarUrl",
+          "role",
+          "onboardingCompleted"
+        ],
+        "type": "object"
+      },
       "HealthResponseDto": {
         "properties": {
           "database": {
@@ -31,6 +78,18 @@
           "timestamp"
         ],
         "type": "object"
+      },
+      "LogoutResponseDto": {
+        "properties": {
+          "ok": {
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "type": "object"
       }
     }
   },
@@ -42,6 +101,146 @@
   },
   "openapi": "3.0.0",
   "paths": {
+    "/auth/google": {
+      "get": {
+        "operationId": "startGoogleAuth",
+        "parameters": [
+          {
+            "description": "Relative path on the web app to redirect to after sign-in",
+            "in": "query",
+            "name": "returnTo",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirects to Google OAuth consent endpoint"
+          }
+        },
+        "summary": "Initiate Google OAuth sign-in flow",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/google/callback": {
+      "get": {
+        "operationId": "handleGoogleAuthCallback",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Sets httpOnly session cookies and redirects back to web app"
+          },
+          "401": {
+            "description": "OAuth state validation or token exchange failed"
+          }
+        },
+        "summary": "Handle Google OAuth callback, create/reuse user, and set httpOnly session cookies",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogoutResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Revoke the active RefreshSession and clear auth cookies",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "operationId": "getCurrentUser",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Missing, expired, or revoked session cookie"
+          }
+        },
+        "summary": "Return the currently authenticated user and onboarding state",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "refreshAuthSession",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Missing, expired, revoked, or replayed refresh token"
+          }
+        },
+        "summary": "Rotate the refresh session and issue fresh httpOnly auth cookies",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "getHealth",

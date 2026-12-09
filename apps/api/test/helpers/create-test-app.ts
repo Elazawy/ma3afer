@@ -3,7 +3,17 @@ import { Test } from '@nestjs/testing';
 import type { PoolConfig } from 'pg';
 import type { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
-import { setupOpenApi } from '../../src/openapi/openapi';
+import {
+  AUTH_CONFIG,
+  resolveAuthConfig,
+  type AuthConfig,
+} from '../../src/auth/auth.config';
+import { AUTH_CLOCK, type AuthClock } from '../../src/auth/clock';
+import {
+  GOOGLE_OAUTH_CLIENT,
+  type GoogleOAuthClient,
+} from '../../src/auth/google-oauth.client';
+import { configureApp } from '../../src/configure-app';
 import {
   DB_POOL_CONFIG,
   resolveDbPoolConfig,
@@ -13,6 +23,9 @@ import { loadTestEnvironment, resolveTestDatabaseUrl } from './test-database';
 export interface CreateTestAppOptions {
   poolConfig?: PoolConfig;
   env?: NodeJS.ProcessEnv;
+  authConfig?: Partial<AuthConfig>;
+  googleOAuthClient?: GoogleOAuthClient;
+  clock?: AuthClock;
 }
 
 /**
@@ -33,15 +46,34 @@ export async function createTestApp(
     });
   }
 
-  const moduleFixture = await Test.createTestingModule({
+  let builder = Test.createTestingModule({
     imports: [AppModule],
   })
     .overrideProvider(DB_POOL_CONFIG)
-    .useValue(poolConfig)
-    .compile();
+    .useValue(poolConfig);
+
+  if (options.authConfig) {
+    const resolved = {
+      ...resolveAuthConfig({ NODE_ENV: 'test', ...options.env }),
+      ...options.authConfig,
+    };
+    builder = builder.overrideProvider(AUTH_CONFIG).useValue(resolved);
+  }
+
+  if (options.googleOAuthClient) {
+    builder = builder
+      .overrideProvider(GOOGLE_OAUTH_CLIENT)
+      .useValue(options.googleOAuthClient);
+  }
+
+  if (options.clock) {
+    builder = builder.overrideProvider(AUTH_CLOCK).useValue(options.clock);
+  }
+
+  const moduleFixture = await builder.compile();
 
   const app = moduleFixture.createNestApplication<INestApplication<App>>();
-  setupOpenApi(app, options.env);
+  configureApp(app, { env: options.env });
   await app.init();
   return app;
 }

@@ -59,6 +59,7 @@ describe('i18n catalog', () => {
       },
       nav: {
         homeLabel: 'Home',
+        accountLabel: 'Account',
         tracksLabel: 'Tracks',
         structureLabel: 'Structure',
         healthLabel: 'System Health',
@@ -121,6 +122,40 @@ describe('i18n catalog', () => {
           },
         },
         timestampUnavailable: 'Unavailable',
+      },
+      auth: {
+        sectionTitle: 'Account Sign-In',
+        signedInTitle: 'Active Session',
+        loadingMessage: 'Checking session status...',
+        unauthenticatedHeadline: 'Sign in with Google',
+        unauthenticatedDescription: 'Use your Google account to continue.',
+        signInWithGoogleCta: 'Sign in with Google',
+        signOutCta: 'Sign out',
+        signingOutLabel: 'Signing out...',
+        retryCta: 'Retry',
+        roleLabel: 'Role',
+        onboardingLabel: 'Onboarding',
+        roles: {
+          STUDENT: 'Student',
+          TEACHER: 'Teacher',
+          ADMIN: 'Admin',
+        },
+        onboardingStates: {
+          completed: 'Completed',
+          pending: 'Pending onboarding',
+        },
+        badges: {
+          guest: 'Guest',
+          active: 'Signed in',
+          loading: 'Checking',
+          error: 'Unavailable',
+        },
+        errors: {
+          googleCancelled: 'Google sign-in was cancelled.',
+          networkError: 'Could not reach the auth API.',
+          unexpectedError: 'Unexpected auth response.',
+          signOutFailed: 'Could not sign out.',
+        },
       },
       glossary: {
         sectionTitle: 'Glossary',

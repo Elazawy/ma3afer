@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> **Amended by [ADR-0006](./0006-pause-staging-until-mvp.md):** staging is paused until the MVP is complete; `main` deploys directly to production.
+
 # 0005: Multi-Cloud Hosting Split Aligned with Recurring vs. One-Time Credits
 
 Production infrastructure is placed strictly on **recurring** credits and free tiers—Cloudflare Workers (OpenNext) for `mo3afer.com` plus DNS/CDN/WAF, Heroku EU Basic dyno ($7/mo) + Postgres Essential-0 ($5/mo) for `api.mo3afer.com` (within the $13/mo recurring student credit), and GCP ($10/mo recurring) for off-site Postgres backups and Cloud Run fallback—while staging (`staging.mo3afer.com` on Cloudflare Workers `staging` environment and `staging-api.mo3afer.com` on GCP Cloud Run + Cloud SQL for PostgreSQL) and load testing run on GCP credits ($80 one-time + $10/mo recurring).

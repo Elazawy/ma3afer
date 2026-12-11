@@ -1,13 +1,10 @@
-name: Deploy Staging
+name: Deploy Staging (paused)
 
+# PAUSED (ADR-0006): staging is switched off until the MVP spec is complete to
+# save GCP credits. The automatic `workflow_run` trigger has been removed; the
+# workflow is kept (manual dispatch only) so staging can be re-enabled by
+# restoring the trigger once GCP Cloud Run + Cloud SQL are re-provisioned.
 on:
-  workflow_run:
-    workflows:
-      - CI
-    types:
-      - completed
-    branches:
-      - main
   workflow_dispatch: {}
 
 concurrency:

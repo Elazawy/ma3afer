@@ -1,9 +1,15 @@
 name: Deploy Production
 
+# Pre-MVP (ADR-0006): staging is paused, so every green CI run on `main`
+# deploys straight to production (Heroku EU + Cloudflare Workers).
 on:
-  release:
+  workflow_run:
+    workflows:
+      - CI
     types:
-      - published
+      - completed
+    branches:
+      - main
   workflow_dispatch: {}
 
 concurrency:
@@ -18,24 +24,41 @@ jobs:
   verify-ci-gate:
     name: Verify CI Passed
     runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    outputs:
+      target_sha: ${{ steps.resolve.outputs.target_sha }}
     steps:
-      - name: Verify CI succeeded for target commit
+      - name: Resolve target commit and verify CI status
+        id: resolve
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          GITHUB_SHA_FALLBACK: ${{ github.sha }}
           REPO: ${{ github.repository }}
         run: |
-          PASS_COUNT=$(gh run list \
-            --repo "$REPO" \
-            --workflow ci.yml \
-            --commit "$TARGET_SHA" \
-            --status completed \
-            --json conclusion \
-            --jq '[.[] | select(.conclusion == "success")] | length')
-          if [ "$PASS_COUNT" -lt 1 ]; then
-            echo "No successful CI run found for commit $TARGET_SHA. Refusing production deploy."
-            exit 1
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            if [ "$WORKFLOW_RUN_CONCLUSION" != "success" ]; then
+              echo "CI workflow did not succeed (conclusion=$WORKFLOW_RUN_CONCLUSION)."
+              exit 1
+            fi
+            TARGET_SHA="$WORKFLOW_RUN_SHA"
+          else
+            TARGET_SHA="$GITHUB_SHA_FALLBACK"
+            PASS_COUNT=$(gh run list \
+              --repo "$REPO" \
+              --workflow ci.yml \
+              --commit "$TARGET_SHA" \
+              --status completed \
+              --json conclusion \
+              --jq '[.[] | select(.conclusion == "success")] | length')
+            if [ "$PASS_COUNT" -lt 1 ]; then
+              echo "No successful CI run found for commit $TARGET_SHA. Refusing production deploy."
+              exit 1
+            fi
           fi
+          echo "target_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
 
   deploy-api-production:
     name: Deploy API & Migrate DB (Heroku EU)
@@ -46,7 +69,7 @@ jobs:
       - name: Checkout verified commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.verify-ci-gate.outputs.target_sha }}
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v4
@@ -87,13 +110,13 @@ jobs:
   deploy-web-production:
     name: Deploy Web (Cloudflare Workers Production)
     runs-on: ubuntu-latest
-    needs: [deploy-api-production]
+    needs: [verify-ci-gate, deploy-api-production]
     environment: production
     steps:
       - name: Checkout verified commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.verify-ci-gate.outputs.target_sha }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4

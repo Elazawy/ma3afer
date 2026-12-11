@@ -144,6 +144,3 @@ jobs:
 
       - name: Check production Worker bundle size (< 3 MiB)
         run: pnpm --filter @ma3afer/web check:bundle-size -- --env production
-
-      - name: Check staging Worker bundle size (< 3 MiB)
-        run: pnpm --filter @ma3afer/web check:bundle-size -- --env staging

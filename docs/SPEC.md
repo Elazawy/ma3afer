@@ -18,8 +18,8 @@ Independent teachers apply to join the platform, publish recorded video lectures
 - **Production domain**: `mo3afer.com` (registered via Cloudflare Registrar)
   - Web application: `https://mo3afer.com`
   - API: `https://api.mo3afer.com`
-  - Staging web: `https://staging.mo3afer.com`
-  - Staging API: `https://staging-api.mo3afer.com`
+  - Staging web: `https://staging.mo3afer.com` (paused until MVP is complete, ADR-0006)
+  - Staging API: `https://staging-api.mo3afer.com` (paused until MVP is complete, ADR-0006)
 - **Future domain**: `ma3afer.com.eg` (after Egyptian company registration, useful for trust and payment gateway KYC)
 
 ### Localization & Target Platform
@@ -336,7 +336,7 @@ Managed with **pnpm workspaces + Turborepo**:
 | **Edge, DNS, WAF & Web** | Cloudflare Free (DNS, CDN, WAF, Workers via OpenNext) | Free | `mo3afer.com`. Enforce bundle-size budget (< 3 MiB compressed) & 10 ms CPU discipline in CI. |
 | **Production API & DB** | Heroku EU — Basic Dyno ($7) + Postgres Essential-0 ($5) | $12/mo (covered by $13/mo Heroku student credit) | `api.mo3afer.com`. Basic dyno never sleeps (critical for Paymob webhooks). Essential-0 = 1 GB / 20 connections; configure strict connection pooling. No Redis. |
 | **Backups & Web Fallback** | GCP ($10/mo recurring credit) | Covered by recurring credit | Daily automated off-site Postgres backups to Cloud Storage; fallback Cloud Run host for Next.js if Cloudflare Workers free limits are exceeded; future background jobs (e.g., PDF watermarking). |
-| **Staging** | GCP (Cloud Run + Cloud SQL for PostgreSQL) + Cloudflare Workers (`staging` env) | GCP credits ($80 one-time / $10/mo recurring) | `staging.mo3afer.com` (web) and `staging-api.mo3afer.com` (API) for QA and teacher demos. Never used for production. |
+| **Staging** | GCP (Cloud Run + Cloud SQL for PostgreSQL) + Cloudflare Workers (`staging` env) | GCP credits ($80 one-time / $10/mo recurring) | `staging.mo3afer.com` (web) and `staging-api.mo3afer.com` (API) for QA and teacher demos. Never used for production. **Paused until the MVP is complete (ADR-0006)**: `main` deploys directly to production meanwhile. |
 | **Reserve** | GCP ($80 one-time credit) | One-time credit | Reserved for pre-launch load testing or post-MVP AI experiments. |
 | **Video & Files** | Bunny Stream + Bunny Storage/CDN | Out-of-pocket pay-as-you-go | Direct browser uploads, MediaCage DRM, signed URLs. |
 | **WhatsApp OTP** | Meta WhatsApp Cloud API | Out-of-pocket per conversation | Auth template only at first monetary action. |
@@ -347,7 +347,8 @@ Managed with **pnpm workspaces + Turborepo**:
 1. Register `mo3afer.com` via Cloudflare Registrar.
 2. Initiate Meta Business verification and WhatsApp authentication template approval early.
 3. Verify commercial/production terms of Heroku-for-Students credits before public commercial launch; upgrade to standard billing if required.
-4. Register Paymob merchant account (Egypt) and verify webhook HMAC signing in staging.
+4. Register Paymob merchant account (Egypt) and verify webhook HMAC signing (in production with Paymob sandbox while staging is paused, ADR-0006).
+5. Re-enable staging, switch production back to release-gated deploys, and wipe pre-launch test data from production (ADR-0006).
 
 ---
 
@@ -368,7 +369,7 @@ Tests target **external behavior at the highest practical seam** rather than int
 
 | Milestone | Scope | Exit Criteria |
 |---|---|---|
-| **M0 — Foundation** | pnpm + Turborepo setup, `packages/shared`, project agent skills installation (`impeccable` from `impeccable.style` & `vercel-react-best-practices` from `vercel-labs/agent-skills`), OpenAPI client generation, CI (lint, typecheck, tests, OpenNext bundle check), deploy skeletons (Heroku EU, Cloudflare Workers, GCP Cloud Run/Cloud SQL staging), Google OAuth + httpOnly cookie sessions, Student onboarding, Registered Device limit (2 devices + 30-day self-removal). | A user signs in with Google on staging, completes onboarding, sees device enforcement on a 3rd device, and CI deploys cleanly. |
+| **M0 — Foundation** | pnpm + Turborepo setup, `packages/shared`, project agent skills installation (`impeccable` from `impeccable.style` & `vercel-react-best-practices` from `vercel-labs/agent-skills`), OpenAPI client generation, CI (lint, typecheck, tests, OpenNext bundle check), deploy skeletons (Heroku EU, Cloudflare Workers, GCP Cloud Run/Cloud SQL staging), Google OAuth + httpOnly cookie sessions, Student onboarding, Registered Device limit (2 devices + 30-day self-removal). | A user signs in with Google on production (staging paused, ADR-0006), completes onboarding, sees device enforcement on a 3rd device, and CI deploys cleanly. |
 | **M1 — Catalog & Teachers** | Admin CRUD for Grades, Tracks, Subjects, Subject Offerings; Teacher Application submission & Admin review (`DRAFT → SUBMITTED → APPROVED/REJECTED`); Teaching Permissions management. | An applicant submits a Teacher Application, an Admin approves it with Teaching Permissions, and the Teacher accesses the Teacher Dashboard. |
 | **M2 — Content & Discovery** | Courses, Sections, Lectures, ordered Lecture Items; direct browser upload to Bunny Stream (`UPLOADING → READY`) & Bunny Storage PDFs; Quiz builder (MCQ/T-F, images, LaTeX/KaTeX); Course review workflow (3-course rule) & Academic Year cloning; public SSR discovery (catalog, search, Teacher profiles, Course pages, Free Previews). | A Teacher builds and submits a Course, Admin approves it, and an unauthenticated visitor discovers it via SSR pages and plays a Free Preview. |
 | **M3 — Money, Ledger & Codes** | Double-entry ledger engine; Student Wallet; WhatsApp OTP verification gate (1-phone-1-account); Paymob Top-Up flow + HMAC webhook; Lecture & Package creation and Wallet purchases (including overlap warnings & live Package entitlements); Admin Recharge Code batches (CSV/PDF export, Teacher tagging); Teacher Content Code batches (upfront commission). | A Student verifies their phone via WhatsApp, tops up via Paymob sandbox or Recharge Code, buys a Lecture/Package, redeems a Content Code, and all ledger accounts reconcile to zero. |

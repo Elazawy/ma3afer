@@ -8,8 +8,10 @@ This document covers the multi-cloud deployment split defined in [ADR-0005](./ad
 |---|---|---|---|
 | **Production Web** | `apps/web` (OpenNext) | `https://mo3afer.com` | Cloudflare Workers Free (`production` env) |
 | **Production API & DB** | `apps/api` (NestJS + Prisma 7) | `https://api.mo3afer.com` | Heroku EU Basic dyno (512 MB, non-sleeping) + Heroku Postgres Essential-0 (20 connections, no Redis) |
-| **Staging Web** | `apps/web` (OpenNext) | `https://staging.mo3afer.com` | Cloudflare Workers (`staging` env) |
-| **Staging API & DB** | `apps/api` (NestJS + Prisma 7) | `https://staging-api.mo3afer.com` | GCP Cloud Run + Cloud SQL for PostgreSQL |
+| **Staging Web** *(paused)* | `apps/web` (OpenNext) | `https://staging.mo3afer.com` | Cloudflare Workers (`staging` env) |
+| **Staging API & DB** *(paused)* | `apps/api` (NestJS + Prisma 7) | `https://staging-api.mo3afer.com` | GCP Cloud Run + Cloud SQL for PostgreSQL |
+
+> **Staging is paused until the MVP is complete ([ADR-0006](./adr/0006-pause-staging-until-mvp.md)).** Every push to `main` that passes CI deploys directly to production (Heroku EU + Cloudflare Workers) via [`.github/workflows/deploy-production.yml`](../.github/workflows/deploy-production.yml). [`.github/workflows/deploy-staging.yml`](../.github/workflows/deploy-staging.yml) is manual-dispatch only, and the staging sections below are kept for re-enabling staging before public launch.
 
 ## CI Quality Gates (`.github/workflows/ci.yml`)
 
@@ -17,7 +19,7 @@ Every push to `main` and every pull request targeting `main` runs three parallel
 
 1. **`quality`**: `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test` (workspace Vitest/Jest suites + `test:scripts`), and `pnpm openapi:check` (fails on uncommitted OpenAPI spec/client drift).
 2. **`api-integration`**: provisions `postgres:16-alpine`, applies `prisma migrate deploy` and checks `prisma migrate status`, then executes `pnpm test:e2e` against `TEST_DATABASE_URL`.
-3. **`web-cloudflare-bundle`**: builds `apps/web` with `@opennextjs/cloudflare` and checks `wrangler deploy --dry-run --minify` compressed output for both `production` and `staging` environments against the **3 MiB** Cloudflare Workers Free limit.
+3. **`web-cloudflare-bundle`**: builds `apps/web` with `@opennextjs/cloudflare` and checks `wrangler deploy --dry-run --minify` compressed output for the `production` environment against the **3 MiB** Cloudflare Workers Free limit.
 
 ## One-Time Cloud Provisioning
 
@@ -25,8 +27,8 @@ Every push to `main` and every pull request targeting `main` runs three parallel
 
 Create two GitHub Environments under **Settings → Environments** using [`.env.deploy.example`](../.env.deploy.example):
 
-- `staging`: automatic deployments after `CI` succeeds on `main`.
-- `production`: configure **Required reviewers** so production deploys require manual approval (plus a published GitHub Release or manual `workflow_dispatch`).
+- `production`: automatic deployments after `CI` succeeds on a push to `main` (or manual `workflow_dispatch`). Optionally configure **Required reviewers** if each deploy should wait for manual approval.
+- `staging` *(paused, ADR-0006)*: only needed again when staging is re-enabled.
 
 ### 2. Heroku EU Production (`api.mo3afer.com`)
 
@@ -51,7 +53,9 @@ Create two GitHub Environments under **Settings → Environments** using [`.env.
 3. Attach the custom domain `api.mo3afer.com`, enable Automated Certificate Management (`heroku certs:auto:enable`), and point Cloudflare DNS (CNAME) to the Heroku DNS target.
 4. During production deploys, [`.github/workflows/deploy-production.yml`](../.github/workflows/deploy-production.yml) builds both `release` and `web` targets from [`apps/api/Dockerfile`](../apps/api/Dockerfile), pushes them to `registry.heroku.com`, runs [`scripts/heroku-release.mjs`](../scripts/heroku-release.mjs) so `prisma migrate deploy` executes in the Heroku release phase before `web` starts, and verifies `https://api.mo3afer.com/health` returns HTTP 200 via [`scripts/smoke-test-health.mjs`](../scripts/smoke-test-health.mjs).
 
-### 3. GCP Cloud Run + Cloud SQL Staging (`staging-api.mo3afer.com`)
+### 3. GCP Cloud Run + Cloud SQL Staging (`staging-api.mo3afer.com`) — paused (ADR-0006)
+
+Skip this section until staging is re-enabled. To re-enable: re-provision the resources below, restore the `workflow_run` trigger in `deploy-staging.yml`, restore the staging bundle check in `ci.yml`, and switch `deploy-production.yml` back to release-gated deploys.
 
 1. Provision a Cloud SQL PostgreSQL instance (e.g. `ma3afer-staging`) and database `ma3afer_staging`, and store the Unix-socket `DATABASE_URL` from [`apps/api/.env.staging.example`](../apps/api/.env.staging.example) in Google Secret Manager (`GCP_DATABASE_URL_SECRET`).
 2. Create an Artifact Registry Docker repository (`GCP_ARTIFACT_REGISTRY_REPO`) in `GCP_REGION`.

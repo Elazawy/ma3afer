@@ -39,6 +39,8 @@ export class SessionAuthGuard implements CanActivate {
     }
 
     request.authUser = principal.user;
+    request.authSessionId = principal.sessionId;
+    request.authDeviceId = principal.deviceId;
     return true;
   }
 }

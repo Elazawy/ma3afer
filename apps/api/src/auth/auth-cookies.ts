@@ -4,6 +4,9 @@ import { getCookieNames, type AuthConfig } from './auth.config';
 const OAUTH_STATE_COOKIE_PATH = '/auth/google';
 const REFRESH_COOKIE_PATH = '/auth';
 const ACCESS_COOKIE_PATH = '/';
+const DEVICE_COOKIE_PATH = '/auth';
+const DEVICE_CHALLENGE_COOKIE_PATH = '/auth/device-limit';
+const DEVICE_COOKIE_TTL_MS = 400 * 86_400_000;
 
 function buildSharedDomainOption(
   config: AuthConfig,
@@ -36,6 +39,26 @@ function buildRefreshCookieOptions(config: AuthConfig): CookieOptions {
     secure: config.cookieSecure,
     sameSite: config.cookieSameSite,
     path: REFRESH_COOKIE_PATH,
+    ...buildSharedDomainOption(config),
+  };
+}
+
+function buildDeviceCookieOptions(config: AuthConfig): CookieOptions {
+  return {
+    httpOnly: true,
+    secure: config.cookieSecure,
+    sameSite: config.cookieSameSite,
+    path: DEVICE_COOKIE_PATH,
+    ...buildSharedDomainOption(config),
+  };
+}
+
+function buildDeviceChallengeCookieOptions(config: AuthConfig): CookieOptions {
+  return {
+    httpOnly: true,
+    secure: config.cookieSecure,
+    sameSite: config.cookieSameSite,
+    path: DEVICE_CHALLENGE_COOKIE_PATH,
     ...buildSharedDomainOption(config),
   };
 }
@@ -98,4 +121,45 @@ export function clearSessionCookies(res: Response, config: AuthConfig): void {
   const { access, refresh } = getCookieNames(config);
   res.clearCookie(access, buildAccessCookieOptions(config));
   res.clearCookie(refresh, buildRefreshCookieOptions(config));
+}
+
+/**
+ * Persists the browser's Registered Device identifier in an httpOnly cookie scoped to `/auth`.
+ */
+export function setDeviceCookie(
+  res: Response,
+  config: AuthConfig,
+  deviceIdentifier: string,
+): void {
+  const { device } = getCookieNames(config);
+  res.cookie(device, deviceIdentifier, {
+    ...buildDeviceCookieOptions(config),
+    maxAge: DEVICE_COOKIE_TTL_MS,
+  });
+}
+
+/**
+ * Sets the short-lived httpOnly device-limit challenge cookie scoped to `/auth/device-limit`.
+ */
+export function setDeviceChallengeCookie(
+  res: Response,
+  config: AuthConfig,
+  challengeToken: string,
+): void {
+  const { deviceChallenge } = getCookieNames(config);
+  res.cookie(deviceChallenge, challengeToken, {
+    ...buildDeviceChallengeCookieOptions(config),
+    maxAge: config.deviceChallengeTtlSeconds * 1000,
+  });
+}
+
+/**
+ * Clears the device-limit challenge cookie using exact matching cookie attributes.
+ */
+export function clearDeviceChallengeCookie(
+  res: Response,
+  config: AuthConfig,
+): void {
+  const { deviceChallenge } = getCookieNames(config);
+  res.clearCookie(deviceChallenge, buildDeviceChallengeCookieOptions(config));
 }

@@ -1,5 +1,6 @@
 import {
   currentUserSchema,
+  deviceIdentifierSchema,
   isSafeRelativePath,
   logoutResponseSchema,
   type CurrentUser,
@@ -36,11 +37,12 @@ const inFlightRefreshByBaseUrl = new Map<
 >();
 
 /**
- * Builds the Google OAuth initiation URL on the API server, appending a safe `returnTo` path if provided.
+ * Builds the Google OAuth initiation URL on the API server, appending safe `returnTo` and `deviceId` params if provided.
  */
 export function getGoogleSignInUrl(options?: {
   baseUrl?: string;
   returnTo?: string;
+  deviceId?: string;
 }): string {
   const baseUrl = (options?.baseUrl ?? getBrowserApiBaseUrl())
     .trim()
@@ -48,6 +50,12 @@ export function getGoogleSignInUrl(options?: {
   const url = new URL(`${baseUrl}/auth/google`);
   if (isSafeRelativePath(options?.returnTo)) {
     url.searchParams.set('returnTo', options.returnTo);
+  }
+  if (options?.deviceId) {
+    const parsedDevice = deviceIdentifierSchema.safeParse(options.deviceId);
+    if (parsedDevice.success) {
+      url.searchParams.set('deviceId', parsedDevice.data);
+    }
   }
   return url.toString();
 }

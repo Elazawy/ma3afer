@@ -105,6 +105,44 @@ describe('OpenAPI 3 document generation', () => {
     expect(doc.components?.schemas?.LogoutResponseDto).toBeDefined();
   });
 
+  it('documents catalog, onboarding, student home, and device-limit routes and DTOs', () => {
+    expect(doc.paths['/catalog/grades']?.get?.operationId).toBe(
+      'getAcademicCatalog',
+    );
+    expect(doc.paths['/onboarding/student']?.post?.operationId).toBe(
+      'completeStudentOnboarding',
+    );
+    expect(doc.paths['/onboarding/teacher']?.post?.operationId).toBe(
+      'selectTeacherOnboarding',
+    );
+    expect(doc.paths['/student/home']?.get?.operationId).toBe('getStudentHome');
+    expect(doc.paths['/auth/device-limit']?.get?.operationId).toBe(
+      'getDeviceLimitStatus',
+    );
+    expect(doc.paths['/auth/device-limit/self-remove']?.post?.operationId).toBe(
+      'selfRemoveBlockedDevice',
+    );
+    expect(doc.paths['/devices']?.get?.operationId).toBe(
+      'listRegisteredDevices',
+    );
+    expect(doc.paths['/devices/{deviceId}']?.delete?.operationId).toBe(
+      'removeRegisteredDevice',
+    );
+    expect(
+      doc.paths['/auth/google/callback']?.get?.responses['403'],
+    ).toBeDefined();
+
+    expect(doc.components?.schemas?.AcademicCatalogResponseDto).toBeDefined();
+    expect(doc.components?.schemas?.CompleteStudentOnboardingDto).toBeDefined();
+    expect(doc.components?.schemas?.StudentHomeResponseDto).toBeDefined();
+    expect(doc.components?.schemas?.TeacherOnboardingResponseDto).toBeDefined();
+    expect(doc.components?.schemas?.DeviceListResponseDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.DeviceLimitBlockedResponseDto,
+    ).toBeDefined();
+    expect(doc.components?.schemas?.SelfRemoveDeviceResponseDto).toBeDefined();
+  });
+
   it('serializes deterministically with sorted keys and a trailing newline', async () => {
     const first = serializeOpenApiDocument(doc);
     const second = serializeOpenApiDocument(await generateOpenApiDocument());

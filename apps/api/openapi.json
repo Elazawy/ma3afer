@@ -1,6 +1,86 @@
 {
   "components": {
     "schemas": {
+      "AcademicCatalogResponseDto": {
+        "properties": {
+          "grades": {
+            "items": {
+              "$ref": "#/components/schemas/GradeWithTracksDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "grades"
+        ],
+        "type": "object"
+      },
+      "CompleteStudentOnboardingDto": {
+        "properties": {
+          "fullNameAr": {
+            "example": "أحمد محمد علي",
+            "type": "string"
+          },
+          "governorate": {
+            "enum": [
+              "CAIRO",
+              "GIZA",
+              "ALEXANDRIA",
+              "QALYUBIA",
+              "SHARQIA",
+              "DAKAHLIA",
+              "GHARBIA",
+              "MONUFIA",
+              "BEHEIRA",
+              "KAFR_EL_SHEIKH",
+              "DAMIETTA",
+              "PORT_SAID",
+              "ISMAILIA",
+              "SUEZ",
+              "FAYOUM",
+              "BENI_SUEF",
+              "MINYA",
+              "ASYUT",
+              "SOHAG",
+              "QENA",
+              "LUXOR",
+              "ASWAN",
+              "RED_SEA",
+              "NEW_VALLEY",
+              "MATROUH",
+              "NORTH_SINAI",
+              "SOUTH_SINAI"
+            ],
+            "example": "CAIRO",
+            "type": "string"
+          },
+          "gradeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "parentPhone": {
+            "example": "01198765432",
+            "type": "string"
+          },
+          "phone": {
+            "example": "01012345678",
+            "type": "string"
+          },
+          "trackId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fullNameAr",
+          "phone",
+          "parentPhone",
+          "gradeId",
+          "trackId",
+          "governorate"
+        ],
+        "type": "object"
+      },
       "CurrentUserResponseDto": {
         "properties": {
           "avatarUrl": {
@@ -48,6 +128,162 @@
         ],
         "type": "object"
       },
+      "DeviceLimitBlockedResponseDto": {
+        "properties": {
+          "activeDevices": {
+            "items": {
+              "$ref": "#/components/schemas/RegisteredDeviceDto"
+            },
+            "type": "array"
+          },
+          "canSelfRemove": {
+            "example": true,
+            "type": "boolean"
+          },
+          "canSignInNow": {
+            "example": false,
+            "type": "boolean"
+          },
+          "code": {
+            "enum": [
+              "DEVICE_LIMIT_REACHED"
+            ],
+            "example": "DEVICE_LIMIT_REACHED",
+            "type": "string"
+          },
+          "lastSelfRemovedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "maxDevices": {
+            "example": 2,
+            "type": "number"
+          },
+          "message": {
+            "example": "تم الوصول إلى الحد الأقصى للأجهزة المسجلة (جهازان). يرجى إزالة أحد الأجهزة المسجلة للمتابعة.",
+            "type": "string"
+          },
+          "nextSelfRemovalAvailableAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "maxDevices",
+          "activeDevices",
+          "canSelfRemove",
+          "lastSelfRemovedAt",
+          "nextSelfRemovalAvailableAt",
+          "canSignInNow"
+        ],
+        "type": "object"
+      },
+      "DeviceListResponseDto": {
+        "properties": {
+          "canSelfRemove": {
+            "example": true,
+            "type": "boolean"
+          },
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/RegisteredDeviceDto"
+            },
+            "type": "array"
+          },
+          "exempt": {
+            "example": false,
+            "type": "boolean"
+          },
+          "lastSelfRemovedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "maxDevices": {
+            "example": 2,
+            "type": "number"
+          },
+          "nextSelfRemovalAvailableAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "exempt",
+          "maxDevices",
+          "devices",
+          "canSelfRemove",
+          "lastSelfRemovedAt",
+          "nextSelfRemovalAvailableAt"
+        ],
+        "type": "object"
+      },
+      "GradeSummaryDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nameAr": {
+            "example": "الصف الثاني الثانوي",
+            "type": "string"
+          },
+          "slug": {
+            "example": "secondary-2",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 2,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "nameAr",
+          "sortOrder"
+        ],
+        "type": "object"
+      },
+      "GradeWithTracksDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nameAr": {
+            "example": "الصف الثاني الثانوي",
+            "type": "string"
+          },
+          "slug": {
+            "example": "secondary-2",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 2,
+            "type": "number"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/TrackItemDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "nameAr",
+          "sortOrder",
+          "tracks"
+        ],
+        "type": "object"
+      },
       "HealthResponseDto": {
         "properties": {
           "database": {
@@ -90,6 +326,262 @@
           "ok"
         ],
         "type": "object"
+      },
+      "RegisteredDeviceDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isCurrent": {
+            "example": true,
+            "type": "boolean"
+          },
+          "label": {
+            "example": "Chrome · Windows",
+            "type": "string"
+          },
+          "lastActiveAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "userAgent": {
+            "example": "Mozilla/5.0",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "userAgent",
+          "lastActiveAt",
+          "createdAt",
+          "isCurrent"
+        ],
+        "type": "object"
+      },
+      "SelfRemoveDeviceInputDto": {
+        "properties": {
+          "deviceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId"
+        ],
+        "type": "object"
+      },
+      "SelfRemoveDeviceResponseDto": {
+        "properties": {
+          "lastSelfRemovedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "nextSelfRemovalAvailableAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "ok": {
+            "enum": [
+              true
+            ],
+            "example": true,
+            "type": "boolean"
+          },
+          "removedCurrentDevice": {
+            "example": false,
+            "type": "boolean"
+          },
+          "removedDeviceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "removedDeviceId",
+          "removedCurrentDevice",
+          "lastSelfRemovedAt",
+          "nextSelfRemovalAvailableAt"
+        ],
+        "type": "object"
+      },
+      "StudentHomeResponseDto": {
+        "properties": {
+          "maxRegisteredDevices": {
+            "example": 2,
+            "type": "number"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/StudentProfileDto"
+          },
+          "registeredDevicesCount": {
+            "example": 1,
+            "type": "number"
+          },
+          "user": {
+            "$ref": "#/components/schemas/CurrentUserResponseDto"
+          }
+        },
+        "required": [
+          "user",
+          "profile",
+          "registeredDevicesCount",
+          "maxRegisteredDevices"
+        ],
+        "type": "object"
+      },
+      "StudentProfileDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fullNameAr": {
+            "example": "أحمد محمد علي",
+            "type": "string"
+          },
+          "governorate": {
+            "enum": [
+              "CAIRO",
+              "GIZA",
+              "ALEXANDRIA",
+              "QALYUBIA",
+              "SHARQIA",
+              "DAKAHLIA",
+              "GHARBIA",
+              "MONUFIA",
+              "BEHEIRA",
+              "KAFR_EL_SHEIKH",
+              "DAMIETTA",
+              "PORT_SAID",
+              "ISMAILIA",
+              "SUEZ",
+              "FAYOUM",
+              "BENI_SUEF",
+              "MINYA",
+              "ASYUT",
+              "SOHAG",
+              "QENA",
+              "LUXOR",
+              "ASWAN",
+              "RED_SEA",
+              "NEW_VALLEY",
+              "MATROUH",
+              "NORTH_SINAI",
+              "SOUTH_SINAI"
+            ],
+            "example": "CAIRO",
+            "type": "string"
+          },
+          "governorateNameAr": {
+            "example": "القاهرة",
+            "type": "string"
+          },
+          "grade": {
+            "$ref": "#/components/schemas/GradeSummaryDto"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "parentPhone": {
+            "example": "+201198765432",
+            "type": "string"
+          },
+          "phone": {
+            "example": "+201012345678",
+            "type": "string"
+          },
+          "phoneVerified": {
+            "example": false,
+            "type": "boolean"
+          },
+          "track": {
+            "$ref": "#/components/schemas/TrackItemDto"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullNameAr",
+          "phone",
+          "phoneVerified",
+          "parentPhone",
+          "governorate",
+          "governorateNameAr",
+          "grade",
+          "track",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "TeacherOnboardingResponseDto": {
+        "properties": {
+          "nextRoute": {
+            "enum": [
+              "/teacher/apply"
+            ],
+            "example": "/teacher/apply",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/CurrentUserResponseDto"
+          }
+        },
+        "required": [
+          "user",
+          "nextRoute"
+        ],
+        "type": "object"
+      },
+      "TrackItemDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nameAr": {
+            "example": "مسار الطب وعلوم الحياة",
+            "type": "string"
+          },
+          "slug": {
+            "example": "baccalaureate-medicine-life-sciences",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 3,
+            "type": "number"
+          },
+          "system": {
+            "enum": [
+              "GENERAL_SECONDARY",
+              "BACCALAUREATE"
+            ],
+            "example": "BACCALAUREATE",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "nameAr",
+          "system",
+          "sortOrder"
+        ],
+        "type": "object"
       }
     }
   },
@@ -101,10 +593,82 @@
   },
   "openapi": "3.0.0",
   "paths": {
+    "/auth/device-limit": {
+      "get": {
+        "operationId": "getDeviceLimitStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLimitBlockedResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or expired device-limit challenge cookie"
+          }
+        },
+        "summary": "Return the 2 active Registered Devices and cooldown status for a blocked Student sign-in",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/device-limit/self-remove": {
+      "post": {
+        "operationId": "selfRemoveBlockedDevice",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelfRemoveDeviceInputDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfRemoveDeviceResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Missing or expired device-limit challenge cookie"
+          },
+          "403": {
+            "description": "30-day self-removal cooldown active or untrusted origin"
+          }
+        },
+        "summary": "Self-remove 1 Registered Device from a blocked-device challenge session (once every 30 days)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/google": {
       "get": {
         "operationId": "startGoogleAuth",
         "parameters": [
+          {
+            "description": "Browser-persisted Registered Device identifier",
+            "in": "query",
+            "name": "deviceId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "description": "Relative path on the web app to redirect to after sign-in",
             "in": "query",
@@ -161,9 +725,19 @@
           },
           "401": {
             "description": "OAuth state validation or token exchange failed"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLimitBlockedResponseDto"
+                }
+              }
+            },
+            "description": "Student has reached the maximum of 2 active Registered Devices"
           }
         },
-        "summary": "Handle Google OAuth callback, create/reuse user, and set httpOnly session cookies",
+        "summary": "Handle Google OAuth callback, enforce Student Registered Device limit, and set httpOnly session cookies",
         "tags": [
           "auth"
         ]
@@ -241,6 +815,97 @@
         ]
       }
     },
+    "/catalog/grades": {
+      "get": {
+        "operationId": "getAcademicCatalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicCatalogResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "List seeded Egyptian General Secondary & Baccalaureate Grades and Tracks",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/devices": {
+      "get": {
+        "operationId": "listRegisteredDevices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceListResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Onboarding required"
+          }
+        },
+        "summary": "List active Registered Devices and 30-day self-removal status for the current user",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}": {
+      "delete": {
+        "operationId": "removeRegisteredDevice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfRemoveDeviceResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "30-day self-removal cooldown active or untrusted origin"
+          },
+          "404": {
+            "description": "Registered Device not found"
+          }
+        },
+        "summary": "Self-remove one Registered Device (1 per 30 days for Students) and immediately revoke its sessions",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "getHealth",
@@ -270,6 +935,109 @@
         "summary": "Check API and PostgreSQL database health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/onboarding/student": {
+      "post": {
+        "operationId": "completeStudentOnboarding",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteStudentOnboardingDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentHomeResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid Egyptian phone number, Arabic name, or Grade/Track"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin onboarding not applicable or untrusted origin"
+          },
+          "409": {
+            "description": "Onboarding already completed"
+          }
+        },
+        "summary": "Submit mandatory Student onboarding details and unlock Student home",
+        "tags": [
+          "onboarding"
+        ]
+      }
+    },
+    "/onboarding/teacher": {
+      "post": {
+        "operationId": "selectTeacherOnboarding",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherOnboardingResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin onboarding not applicable or untrusted origin"
+          },
+          "409": {
+            "description": "Onboarding already completed"
+          }
+        },
+        "summary": "Record Teacher role intent and route user to the Teacher Application entry shell",
+        "tags": [
+          "onboarding"
+        ]
+      }
+    },
+    "/student/home": {
+      "get": {
+        "operationId": "getStudentHome",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentHomeResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Onboarding incomplete or Student role required"
+          }
+        },
+        "summary": "Return the authenticated, onboarded Student home payload and profile",
+        "tags": [
+          "student"
         ]
       }
     }

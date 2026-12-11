@@ -19,7 +19,11 @@ export default function HomePage(): React.JSX.Element {
     <LandingPageView
       messages={messages}
       authSlot={
-        <AuthSessionPanel copy={messages.auth} apiBaseUrl={apiBaseUrl} />
+        <AuthSessionPanel
+          copy={messages.auth}
+          apiBaseUrl={apiBaseUrl}
+          returnTo="/student"
+        />
       }
       healthSlot={
         <Suspense

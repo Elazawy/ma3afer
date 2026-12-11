@@ -43,19 +43,33 @@ export function isValidEgyptianPhone(input: string): boolean {
   }
 }
 
-/**
- * Zod schema validating an Egyptian mobile number and normalizing it to E.164 (`+201XXXXXXXXX`).
- */
-export const egyptianPhoneSchema = z
-  .string()
-  .transform((value, ctx): EgyptianPhone => {
+export const EGYPTIAN_PHONE_ERROR_AR =
+  'يرجى إدخال رقم هاتف مصري صحيح يبدأ بـ 010 أو 011 أو 012 أو 015 ويتكون من 11 رقماً.';
+
+function createEgyptianPhoneSchema(errorMessage: string) {
+  return z.string().transform((value, ctx): EgyptianPhone => {
     try {
       return normalizeEgyptianPhone(value);
     } catch {
       ctx.addIssue({
         code: 'custom',
-        message: 'Invalid Egyptian mobile number',
+        message: errorMessage,
       });
       return z.NEVER;
     }
   });
+}
+
+/**
+ * Zod schema validating an Egyptian mobile number and normalizing it to E.164 (`+201XXXXXXXXX`).
+ */
+export const egyptianPhoneSchema = createEgyptianPhoneSchema(
+  'Invalid Egyptian mobile number',
+);
+
+/**
+ * Zod schema validating an Egyptian mobile number with an Arabic validation message.
+ */
+export const egyptianPhoneArSchema = createEgyptianPhoneSchema(
+  EGYPTIAN_PHONE_ERROR_AR,
+);

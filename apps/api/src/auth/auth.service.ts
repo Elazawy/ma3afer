@@ -5,9 +5,18 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { sanitizeReturnTo, type CurrentUser } from '@ma3afer/shared';
+import {
+  DEVICE_ERROR_CODES,
+  sanitizeReturnTo,
+  type CurrentUser,
+  type DeviceLimitBlockedResponse,
+  type SelfRemoveDeviceResponse,
+} from '@ma3afer/shared';
+import { formatDeviceLabel, normalizeUserAgent } from '../devices/device-label';
+import { DevicesService } from '../devices/devices.service';
 import {
   AuthProvider,
+  DeviceStatus,
   Prisma,
   UserRole,
   type User,
@@ -20,10 +29,11 @@ import {
   type GoogleOAuthClient,
   type GoogleOAuthProfile,
 } from './google-oauth.client';
-import { TokenService } from './token.service';
+import { TokenService, type DeviceChallengeClaims } from './token.service';
 
 export interface AuthenticatedPrincipal {
   readonly sessionId: string;
+  readonly deviceId: string | null;
   readonly user: CurrentUser;
 }
 
@@ -33,11 +43,18 @@ export interface AuthSessionResult {
   readonly refreshToken: string;
 }
 
-export interface CompleteGoogleSignInResult extends AuthSessionResult {
-  readonly returnTo: string;
-}
-
-const MAX_USER_AGENT_LENGTH = 512;
+export type CompleteGoogleSignInResult =
+  | (AuthSessionResult & {
+      readonly status: 'ok';
+      readonly returnTo: string;
+      readonly deviceIdentifier: string;
+    })
+  | {
+      readonly status: 'device_limit_blocked';
+      readonly payload: DeviceLimitBlockedResponse;
+      readonly challengeToken: string;
+      readonly deviceIdentifier: string;
+    };
 
 /**
  * Maps a persisted Prisma `User` record to the public `CurrentUser` API contract.
@@ -62,14 +79,6 @@ function constantTimeEquals(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB);
 }
 
-function normalizeUserAgent(userAgent?: string): string | null {
-  const trimmed = userAgent?.trim();
-  if (!trimmed) {
-    return null;
-  }
-  return trimmed.slice(0, MAX_USER_AGENT_LENGTH);
-}
-
 function isUniqueConstraintError(error: unknown): boolean {
   return (
     error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -82,6 +91,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokenService: TokenService,
+    private readonly devicesService: DevicesService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
     @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
     @Inject(GOOGLE_OAUTH_CLIENT)
@@ -95,7 +105,10 @@ export class AuthService {
   /**
    * Starts the Google OAuth PKCE flow and produces the authorization redirect URL and signed state cookie.
    */
-  beginGoogleSignIn(rawReturnTo?: string): {
+  beginGoogleSignIn(
+    rawReturnTo?: string,
+    deviceId: string = randomUUID(),
+  ): {
     authorizationUrl: string;
     stateCookieValue: string;
   } {
@@ -114,13 +127,15 @@ export class AuthService {
       state,
       codeVerifier,
       returnTo,
+      deviceId,
     });
 
     return { authorizationUrl, stateCookieValue };
   }
 
   /**
-   * Completes the Google OAuth callback, creates or reuses the User + AuthIdentity, and issues a RefreshSession.
+   * Completes the Google OAuth callback, enforces the Student 2-device limit,
+   * creates or reuses the User + AuthIdentity + Device, and issues a RefreshSession.
    */
   async completeGoogleSignIn(params: {
     code?: string;
@@ -161,27 +176,75 @@ export class AuthService {
     const expiresAt = new Date(
       now.getTime() + this.config.refreshTokenTtlDays * 86_400_000,
     );
+    const normalizedReturnTo = sanitizeReturnTo(statePayload.returnTo);
 
-    const session = await this.prisma.refreshSession.create({
-      data: {
-        userId: user.id,
-        familyId: randomUUID(),
-        tokenHash,
-        expiresAt,
-        userAgent: normalizeUserAgent(params.userAgent),
-      },
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT id FROM users WHERE id = ${user.id}::uuid FOR UPDATE`;
+
+      const lockedUser = await tx.user.findUniqueOrThrow({
+        where: { id: user.id },
+      });
+
+      const deviceResult =
+        await this.devicesService.authorizeAndRegisterDeviceInTx(tx, {
+          user: lockedUser,
+          deviceIdentifier: statePayload.deviceId,
+          userAgent: params.userAgent,
+          now,
+        });
+
+      if (!deviceResult.allowed) {
+        return {
+          status: 'device_limit_blocked' as const,
+          payload: deviceResult.payload,
+        };
+      }
+
+      const session = await tx.refreshSession.create({
+        data: {
+          userId: lockedUser.id,
+          deviceId: deviceResult.device.id,
+          familyId: randomUUID(),
+          tokenHash,
+          expiresAt,
+          userAgent: normalizeUserAgent(params.userAgent),
+        },
+      });
+
+      return {
+        status: 'ok' as const,
+        user: lockedUser,
+        session,
+      };
     });
 
+    if (outcome.status === 'device_limit_blocked') {
+      const challengeToken = this.tokenService.signDeviceChallengeToken({
+        userId: user.id,
+        deviceIdentifier: statePayload.deviceId,
+        returnTo: normalizedReturnTo,
+      });
+
+      return {
+        status: 'device_limit_blocked',
+        payload: outcome.payload,
+        challengeToken,
+        deviceIdentifier: statePayload.deviceId,
+      };
+    }
+
     const accessToken = this.tokenService.signAccessToken({
-      userId: user.id,
-      sessionId: session.id,
+      userId: outcome.user.id,
+      sessionId: outcome.session.id,
     });
 
     return {
-      user: toCurrentUser(user),
+      status: 'ok',
+      user: toCurrentUser(outcome.user),
       accessToken,
       refreshToken: rawRefreshToken,
-      returnTo: sanitizeReturnTo(statePayload.returnTo),
+      returnTo: normalizedReturnTo,
+      deviceIdentifier: statePayload.deviceId,
     };
   }
 
@@ -279,7 +342,7 @@ export class AuthService {
   }
 
   /**
-   * Validates an access JWT and confirms its backing `RefreshSession` is still active and unrevoked.
+   * Validates an access JWT and confirms its backing `RefreshSession` and `Device` are active.
    */
   async authenticateAccessToken(
     accessToken: string | undefined,
@@ -295,7 +358,7 @@ export class AuthService {
 
     const session = await this.prisma.refreshSession.findUnique({
       where: { id: claims.sessionId },
-      include: { user: true },
+      include: { user: true, device: true },
     });
 
     const now = this.clock.now();
@@ -303,13 +366,16 @@ export class AuthService {
       !session ||
       session.userId !== claims.userId ||
       session.revokedAt !== null ||
-      session.expiresAt.getTime() <= now.getTime()
+      session.expiresAt.getTime() <= now.getTime() ||
+      (session.device !== null &&
+        session.device.status === DeviceStatus.REVOKED)
     ) {
       return null;
     }
 
     return {
       sessionId: session.id,
+      deviceId: session.deviceId,
       user: toCurrentUser(session.user),
     };
   }
@@ -328,7 +394,7 @@ export class AuthService {
     const tokenHash = this.tokenService.hashToken(rawRefreshToken);
     const existing = await this.prisma.refreshSession.findUnique({
       where: { tokenHash },
-      include: { user: true },
+      include: { user: true, device: true },
     });
 
     if (!existing) {
@@ -345,6 +411,13 @@ export class AuthService {
       throw new UnauthorizedException('Refresh token has been revoked.');
     }
 
+    if (
+      existing.device !== null &&
+      existing.device.status === DeviceStatus.REVOKED
+    ) {
+      throw new UnauthorizedException('Registered device has been revoked.');
+    }
+
     if (existing.expiresAt.getTime() <= now.getTime()) {
       await this.prisma.refreshSession.updateMany({
         where: { id: existing.id, revokedAt: null },
@@ -358,6 +431,7 @@ export class AuthService {
     const nextExpiresAt = new Date(
       now.getTime() + this.config.refreshTokenTtlDays * 86_400_000,
     );
+    const normalizedUa = normalizeUserAgent(userAgent);
 
     const rotationResult = await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.refreshSession.updateMany({
@@ -376,10 +450,11 @@ export class AuthService {
       const nextSession = await tx.refreshSession.create({
         data: {
           userId: existing.userId,
+          deviceId: existing.deviceId,
           familyId: existing.familyId,
           tokenHash: nextTokenHash,
           expiresAt: nextExpiresAt,
-          userAgent: normalizeUserAgent(userAgent) ?? existing.userAgent,
+          userAgent: normalizedUa ?? existing.userAgent,
         },
       });
 
@@ -387,6 +462,21 @@ export class AuthService {
         where: { id: existing.id },
         data: { replacedById: nextSession.id },
       });
+
+      if (existing.deviceId) {
+        await tx.device.updateMany({
+          where: { id: existing.deviceId, status: DeviceStatus.ACTIVE },
+          data: {
+            lastActiveAt: now,
+            ...(normalizedUa
+              ? {
+                  userAgent: normalizedUa,
+                  label: formatDeviceLabel(normalizedUa),
+                }
+              : {}),
+          },
+        });
+      }
 
       return { rotated: true as const, nextSession };
     });
@@ -407,8 +497,60 @@ export class AuthService {
     };
   }
 
+  private verifyChallengeTokenOrThrow(
+    challengeToken: string | undefined,
+  ): DeviceChallengeClaims {
+    if (!challengeToken) {
+      throw new UnauthorizedException({
+        statusCode: 401,
+        error: 'Unauthorized',
+        code: DEVICE_ERROR_CODES.DEVICE_CHALLENGE_REQUIRED,
+        message: 'لا توجد جلسة تحقق نشطة للأجهزة. يرجى إعادة تسجيل الدخول.',
+      });
+    }
+
+    const claims = this.tokenService.verifyDeviceChallengeToken(challengeToken);
+    if (!claims) {
+      throw new UnauthorizedException({
+        statusCode: 401,
+        error: 'Unauthorized',
+        code: DEVICE_ERROR_CODES.DEVICE_CHALLENGE_REQUIRED,
+        message:
+          'انتهت صلاحية جلسة التحقق من الأجهزة. يرجى إعادة تسجيل الدخول.',
+      });
+    }
+
+    return claims;
+  }
+
+  /**
+   * Returns active Registered Devices and cooldown status for a blocked-device challenge cookie.
+   */
+  getDeviceLimitStatus(
+    challengeToken: string | undefined,
+  ): Promise<DeviceLimitBlockedResponse> {
+    const claims = this.verifyChallengeTokenOrThrow(challengeToken);
+    return this.devicesService.getDeviceLimitStatusForUser(claims.userId);
+  }
+
+  /**
+   * Self-removes one Registered Device on behalf of a blocked-device challenge session.
+   */
+  selfRemoveFromDeviceLimitChallenge(
+    challengeToken: string | undefined,
+    targetDeviceId: string,
+  ): Promise<SelfRemoveDeviceResponse> {
+    const claims = this.verifyChallengeTokenOrThrow(challengeToken);
+    return this.devicesService.selfRemoveDevice(
+      claims.userId,
+      targetDeviceId,
+      null,
+    );
+  }
+
   /**
    * Revokes the active session family in PostgreSQL using either the refresh or access cookie.
+   * Does not revoke the Registered Device record itself.
    */
   async signOut(tokens: {
     accessToken?: string;

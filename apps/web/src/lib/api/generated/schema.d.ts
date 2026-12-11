@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/auth/device-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Return the 2 active Registered Devices and cooldown status for a blocked Student sign-in */
+        get: operations["getDeviceLimitStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/device-limit/self-remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Self-remove 1 Registered Device from a blocked-device challenge session (once every 30 days) */
+        post: operations["selfRemoveBlockedDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/google": {
         parameters: {
             query?: never;
@@ -28,7 +62,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Handle Google OAuth callback, create/reuse user, and set httpOnly session cookies */
+        /** Handle Google OAuth callback, enforce Student Registered Device limit, and set httpOnly session cookies */
         get: operations["handleGoogleAuthCallback"];
         put?: never;
         post?: never;
@@ -89,6 +123,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/grades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List seeded Egyptian General Secondary & Baccalaureate Grades and Tracks */
+        get: operations["getAcademicCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active Registered Devices and 30-day self-removal status for the current user */
+        get: operations["listRegisteredDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/{deviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Self-remove one Registered Device (1 per 30 days for Students) and immediately revoke its sessions */
+        delete: operations["removeRegisteredDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -106,10 +191,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/onboarding/student": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit mandatory Student onboarding details and unlock Student home */
+        post: operations["completeStudentOnboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/teacher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Teacher role intent and route user to the Teacher Application entry shell */
+        post: operations["selectTeacherOnboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Return the authenticated, onboarded Student home payload and profile */
+        get: operations["getStudentHome"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcademicCatalogResponseDto: {
+            grades: components["schemas"]["GradeWithTracksDto"][];
+        };
+        CompleteStudentOnboardingDto: {
+            /** @example أحمد محمد علي */
+            fullNameAr: string;
+            /**
+             * @example CAIRO
+             * @enum {string}
+             */
+            governorate: "CAIRO" | "GIZA" | "ALEXANDRIA" | "QALYUBIA" | "SHARQIA" | "DAKAHLIA" | "GHARBIA" | "MONUFIA" | "BEHEIRA" | "KAFR_EL_SHEIKH" | "DAMIETTA" | "PORT_SAID" | "ISMAILIA" | "SUEZ" | "FAYOUM" | "BENI_SUEF" | "MINYA" | "ASYUT" | "SOHAG" | "QENA" | "LUXOR" | "ASWAN" | "RED_SEA" | "NEW_VALLEY" | "MATROUH" | "NORTH_SINAI" | "SOUTH_SINAI";
+            /** Format: uuid */
+            gradeId: string;
+            /** @example 01198765432 */
+            parentPhone: string;
+            /** @example 01012345678 */
+            phone: string;
+            /** Format: uuid */
+            trackId: string;
+        };
         CurrentUserResponseDto: {
             /** @example https://lh3.googleusercontent.com/a/example */
             avatarUrl: string | null;
@@ -133,6 +289,60 @@ export interface components {
              */
             role: "STUDENT" | "TEACHER" | "ADMIN";
         };
+        DeviceLimitBlockedResponseDto: {
+            activeDevices: components["schemas"]["RegisteredDeviceDto"][];
+            /** @example true */
+            canSelfRemove: boolean;
+            /** @example false */
+            canSignInNow: boolean;
+            /**
+             * @example DEVICE_LIMIT_REACHED
+             * @enum {string}
+             */
+            code: "DEVICE_LIMIT_REACHED";
+            /** Format: date-time */
+            lastSelfRemovedAt: string | null;
+            /** @example 2 */
+            maxDevices: number;
+            /** @example تم الوصول إلى الحد الأقصى للأجهزة المسجلة (جهازان). يرجى إزالة أحد الأجهزة المسجلة للمتابعة. */
+            message: string;
+            /** Format: date-time */
+            nextSelfRemovalAvailableAt: string | null;
+        };
+        DeviceListResponseDto: {
+            /** @example true */
+            canSelfRemove: boolean;
+            devices: components["schemas"]["RegisteredDeviceDto"][];
+            /** @example false */
+            exempt: boolean;
+            /** Format: date-time */
+            lastSelfRemovedAt: string | null;
+            /** @example 2 */
+            maxDevices: number;
+            /** Format: date-time */
+            nextSelfRemovalAvailableAt: string | null;
+        };
+        GradeSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example الصف الثاني الثانوي */
+            nameAr: string;
+            /** @example secondary-2 */
+            slug: string;
+            /** @example 2 */
+            sortOrder: number;
+        };
+        GradeWithTracksDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example الصف الثاني الثانوي */
+            nameAr: string;
+            /** @example secondary-2 */
+            slug: string;
+            /** @example 2 */
+            sortOrder: number;
+            tracks: components["schemas"]["TrackItemDto"][];
+        };
         HealthResponseDto: {
             /**
              * @example up
@@ -154,6 +364,95 @@ export interface components {
             /** @example true */
             ok: boolean;
         };
+        RegisteredDeviceDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @example true */
+            isCurrent: boolean;
+            /** @example Chrome · Windows */
+            label: string;
+            /** Format: date-time */
+            lastActiveAt: string;
+            /** @example Mozilla/5.0 */
+            userAgent: string | null;
+        };
+        SelfRemoveDeviceInputDto: {
+            /** Format: uuid */
+            deviceId: string;
+        };
+        SelfRemoveDeviceResponseDto: {
+            /** Format: date-time */
+            lastSelfRemovedAt: string | null;
+            /** Format: date-time */
+            nextSelfRemovalAvailableAt: string | null;
+            /**
+             * @example true
+             * @enum {boolean}
+             */
+            ok: true;
+            /** @example false */
+            removedCurrentDevice: boolean;
+            /** Format: uuid */
+            removedDeviceId: string;
+        };
+        StudentHomeResponseDto: {
+            /** @example 2 */
+            maxRegisteredDevices: number;
+            profile: components["schemas"]["StudentProfileDto"];
+            /** @example 1 */
+            registeredDevicesCount: number;
+            user: components["schemas"]["CurrentUserResponseDto"];
+        };
+        StudentProfileDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /** @example أحمد محمد علي */
+            fullNameAr: string;
+            /**
+             * @example CAIRO
+             * @enum {string}
+             */
+            governorate: "CAIRO" | "GIZA" | "ALEXANDRIA" | "QALYUBIA" | "SHARQIA" | "DAKAHLIA" | "GHARBIA" | "MONUFIA" | "BEHEIRA" | "KAFR_EL_SHEIKH" | "DAMIETTA" | "PORT_SAID" | "ISMAILIA" | "SUEZ" | "FAYOUM" | "BENI_SUEF" | "MINYA" | "ASYUT" | "SOHAG" | "QENA" | "LUXOR" | "ASWAN" | "RED_SEA" | "NEW_VALLEY" | "MATROUH" | "NORTH_SINAI" | "SOUTH_SINAI";
+            /** @example القاهرة */
+            governorateNameAr: string;
+            grade: components["schemas"]["GradeSummaryDto"];
+            /** Format: uuid */
+            id: string;
+            /** @example +201198765432 */
+            parentPhone: string;
+            /** @example +201012345678 */
+            phone: string;
+            /** @example false */
+            phoneVerified: boolean;
+            track: components["schemas"]["TrackItemDto"];
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        TeacherOnboardingResponseDto: {
+            /**
+             * @example /teacher/apply
+             * @enum {string}
+             */
+            nextRoute: "/teacher/apply";
+            user: components["schemas"]["CurrentUserResponseDto"];
+        };
+        TrackItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example مسار الطب وعلوم الحياة */
+            nameAr: string;
+            /** @example baccalaureate-medicine-life-sciences */
+            slug: string;
+            /** @example 3 */
+            sortOrder: number;
+            /**
+             * @example BACCALAUREATE
+             * @enum {string}
+             */
+            system: "GENERAL_SECONDARY" | "BACCALAUREATE";
+        };
     };
     responses: never;
     parameters: never;
@@ -163,9 +462,74 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getDeviceLimitStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceLimitBlockedResponseDto"];
+                };
+            };
+            /** @description Missing or expired device-limit challenge cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    selfRemoveBlockedDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelfRemoveDeviceInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfRemoveDeviceResponseDto"];
+                };
+            };
+            /** @description Missing or expired device-limit challenge cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 30-day self-removal cooldown active or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     startGoogleAuth: {
         parameters: {
             query?: {
+                /** @description Browser-persisted Registered Device identifier */
+                deviceId?: string;
                 /** @description Relative path on the web app to redirect to after sign-in */
                 returnTo?: string;
             };
@@ -210,6 +574,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Student has reached the maximum of 2 active Registered Devices */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceLimitBlockedResponseDto"];
+                };
             };
         };
     };
@@ -284,6 +657,100 @@ export interface operations {
             };
         };
     };
+    getAcademicCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcademicCatalogResponseDto"];
+                };
+            };
+        };
+    };
+    listRegisteredDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceListResponseDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Onboarding required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeRegisteredDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfRemoveDeviceResponseDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 30-day self-removal cooldown active or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registered Device not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getHealth: {
         parameters: {
             query?: never;
@@ -308,6 +775,130 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HealthResponseDto"];
                 };
+            };
+        };
+    };
+    completeStudentOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteStudentOnboardingDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentHomeResponseDto"];
+                };
+            };
+            /** @description Invalid Egyptian phone number, Arabic name, or Grade/Track */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin onboarding not applicable or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Onboarding already completed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    selectTeacherOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherOnboardingResponseDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin onboarding not applicable or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Onboarding already completed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getStudentHome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentHomeResponseDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Onboarding incomplete or Student role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

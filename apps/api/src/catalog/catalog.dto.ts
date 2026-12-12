@@ -20,8 +20,10 @@ import {
   type GradeSummary,
   type GradeTrackDeleteResponse,
   type GradeTrackSubjectsResponse,
+  type GradeWithOfferedSubjects,
   type GradeWithTracks,
   type SubjectItem,
+  type TeachingCatalogResponse,
   type TrackItem,
   type TrackSystem,
   type UpdateGradeInput,
@@ -323,4 +325,17 @@ export class GradeTrackSubjectsResponseDto implements GradeTrackSubjectsResponse
 
   @ApiProperty({ type: [SubjectItemDto] })
   subjects!: SubjectItemDto[];
+}
+
+export class GradeWithOfferedSubjectsDto
+  extends GradeSummaryDto
+  implements GradeWithOfferedSubjects
+{
+  @ApiProperty({ type: [SubjectItemDto] })
+  subjects!: SubjectItemDto[];
+}
+
+export class TeachingCatalogResponseDto implements TeachingCatalogResponse {
+  @ApiProperty({ type: [GradeWithOfferedSubjectsDto] })
+  grades!: GradeWithOfferedSubjectsDto[];
 }

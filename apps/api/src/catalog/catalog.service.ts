@@ -30,6 +30,8 @@ import {
   type CatalogErrorCode,
   type GradeTrackDeleteResponse,
   type GradeTrackSubjectsResponse,
+  type SubjectItem,
+  type TeachingCatalogResponse,
 } from '@ma3afer/shared';
 import { parseWithZod } from '../common/zod-validation';
 import type { Prisma } from '../generated/prisma/client';
@@ -373,6 +375,51 @@ export class CatalogService {
   }
 
   /**
+   * Returns all Grades paired with deduplicated Subjects currently offered
+   * via at least one Subject Offering for Teacher Application selection.
+   */
+  async getTeachingCatalog(): Promise<TeachingCatalogResponse> {
+    const grades = await this.prisma.grade.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      include: {
+        subjectOfferings: {
+          orderBy: [
+            { sortOrder: 'asc' },
+            { subject: { sortOrder: 'asc' } },
+            { subject: { nameAr: 'asc' } },
+          ],
+          include: {
+            subject: true,
+          },
+        },
+      },
+    });
+
+    return {
+      grades: grades.map((grade) => {
+        const seenSubjects = new Map<string, SubjectItem>();
+        for (const offering of grade.subjectOfferings) {
+          if (!seenSubjects.has(offering.subjectId)) {
+            seenSubjects.set(offering.subjectId, {
+              id: offering.subject.id,
+              slug: offering.subject.slug,
+              nameAr: offering.subject.nameAr,
+              sortOrder: offering.subject.sortOrder,
+            });
+          }
+        }
+        return {
+          id: grade.id,
+          slug: grade.slug,
+          nameAr: grade.nameAr,
+          sortOrder: grade.sortOrder,
+          subjects: [...seenSubjects.values()],
+        };
+      }),
+    };
+  }
+
+  /**
    * Lists all Grades along with their paired Tracks and real usage counts for Admin management.
    */
   async listAdminGrades(): Promise<AdminGradesResponse> {
@@ -462,7 +509,11 @@ export class CatalogService {
           where: { id: gradeId },
           include: {
             _count: {
-              select: { studentProfiles: true, subjectOfferings: true },
+              select: {
+                studentProfiles: true,
+                subjectOfferings: true,
+                teacherApplicationSelections: true,
+              },
             },
           },
         });
@@ -482,12 +533,18 @@ export class CatalogService {
           );
         }
 
+        if (grade._count.teacherApplicationSelections > 0) {
+          throwInUse(
+            `لا يمكن حذف الصف الدراسي "${grade.nameAr}" لوجود ${grade._count.teacherApplicationSelections} طلب انضمام معلم مرتبط به.`,
+          );
+        }
+
         await tx.grade.delete({ where: { id: gradeId } });
       });
     } catch (error) {
       if (getPrismaErrorMeta(error).code === 'P2003') {
         throwInUse(
-          'لا يمكن حذف هذا الصف الدراسي لارتباطه بملفات طلاب أو مقررات مواد قائمة.',
+          'لا يمكن حذف هذا الصف الدراسي لارتباطه بملفات طلاب أو مقررات مواد أو طلبات معلمين قائمة.',
         );
       }
       throw error;
@@ -830,7 +887,10 @@ export class CatalogService {
           where: { id: subjectId },
           include: {
             _count: {
-              select: { subjectOfferings: true },
+              select: {
+                subjectOfferings: true,
+                teacherApplicationSelections: true,
+              },
             },
           },
         });
@@ -844,11 +904,19 @@ export class CatalogService {
           );
         }
 
+        if (subject._count.teacherApplicationSelections > 0) {
+          throwInUse(
+            `لا يمكن حذف المادة "${subject.nameAr}" لوجود ${subject._count.teacherApplicationSelections} طلب انضمام معلم مرتبط بها.`,
+          );
+        }
+
         await tx.subject.delete({ where: { id: subjectId } });
       });
     } catch (error) {
       if (getPrismaErrorMeta(error).code === 'P2003') {
-        throwInUse('لا يمكن حذف هذه المادة لارتباطها بمقررات مواد قائمة.');
+        throwInUse(
+          'لا يمكن حذف هذه المادة لارتباطها بمقررات مواد أو طلبات معلمين قائمة.',
+        );
       }
       throw error;
     }

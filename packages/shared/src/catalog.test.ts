@@ -20,8 +20,10 @@ import {
   getGovernorateNameAr,
   gradeTrackDeleteResponseSchema,
   gradeTrackSubjectsResponseSchema,
+  gradeWithOfferedSubjectsSchema,
   listSubjectOfferingsQuerySchema,
   subjectItemSchema,
+  teachingCatalogResponseSchema,
   trackSystemSchema,
   updateGradeInputSchema,
   updateSubjectInputSchema,
@@ -275,5 +277,15 @@ describe('Academic catalog & Egyptian governorates contracts', () => {
       gradeId: publicSubjects.grade.id,
       trackId: publicSubjects.track.id,
     });
+
+    const teachingGrade = gradeWithOfferedSubjectsSchema.parse({
+      ...publicSubjects.grade,
+      subjects: [subject],
+    });
+    expect(
+      teachingCatalogResponseSchema.parse({
+        grades: [teachingGrade],
+      }).grades[0]?.subjects,
+    ).toEqual([subject]);
   });
 });

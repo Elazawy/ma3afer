@@ -225,13 +225,102 @@ export interface AppMessages {
   };
   readonly teacherApply: {
     readonly pageTitle: string;
-    readonly badge: string;
-    readonly headline: string;
-    readonly description: string;
+    readonly pageSubtitle: string;
     readonly exemptNote: string;
-    readonly checklistHeading: string;
-    readonly checklistItems: readonly string[];
+    readonly loadingMessage: string;
+    readonly loadError: string;
     readonly backHomeCta: string;
+    readonly statuses: {
+      readonly DRAFT: string;
+      readonly SUBMITTED: string;
+      readonly APPROVED: string;
+      readonly REJECTED: string;
+    };
+    readonly checklist: {
+      readonly heading: string;
+      readonly readyCountLabel: string;
+      readonly completeLabel: string;
+      readonly pendingLabel: string;
+      readonly items: {
+        readonly phone: string;
+        readonly yearsOfExperience: string;
+        readonly sampleVideoUrl: string;
+        readonly requestedSelections: string;
+        readonly nationalIdDocument: string;
+      };
+    };
+    readonly form: {
+      readonly contactHeading: string;
+      readonly contactSubtitle: string;
+      readonly phoneLabel: string;
+      readonly phonePlaceholder: string;
+      readonly phoneHint: string;
+      readonly yearsOfExperienceLabel: string;
+      readonly yearsOfExperiencePlaceholder: string;
+      readonly sampleVideoUrlLabel: string;
+      readonly sampleVideoUrlPlaceholder: string;
+      readonly sampleVideoUrlHint: string;
+      readonly selectionsHeading: string;
+      readonly selectionsSubtitle: string;
+      readonly selectionsEmptyCatalog: string;
+      readonly noSubjectsForGrade: string;
+      readonly staleSelectionsTitle: string;
+      readonly staleSelectionsBody: string;
+      readonly removeStaleSelectionCta: string;
+      readonly selectedCountLabel: string;
+      readonly evidenceHeading: string;
+      readonly evidencePrivacyNote: string;
+      readonly evidenceAcceptedTypesHint: string;
+      readonly uploadDocumentLabel: string;
+      readonly replaceDocumentLabel: string;
+      readonly uploadingLabel: string;
+      readonly viewDocumentCta: string;
+      readonly deleteDocumentCta: string;
+      readonly deletingDocumentLabel: string;
+      readonly confirmDeleteDocumentLabel: string;
+      readonly confirmDeleteDocumentAction: string;
+      readonly cancelDeleteDocumentAction: string;
+      readonly fileNameLabel: string;
+      readonly fileSizeLabel: string;
+      readonly uploadedAtLabel: string;
+      readonly saveDraftCta: string;
+      readonly savingDraftLabel: string;
+      readonly submitCta: string;
+      readonly submittingLabel: string;
+    };
+    readonly submittedView: {
+      readonly heading: string;
+      readonly description: string;
+      readonly approvedNotice: string;
+      readonly rejectedNotice: string;
+      readonly submittedAtLabel: string;
+      readonly phoneLabel: string;
+      readonly yearsOfExperienceLabel: string;
+      readonly yearsUnit: string;
+      readonly sampleVideoLabel: string;
+      readonly openVideoCta: string;
+      readonly selectionsLabel: string;
+      readonly nationalIdLabel: string;
+      readonly viewPrivateDocumentCta: string;
+    };
+    readonly notices: {
+      readonly draftSaved: string;
+      readonly documentUploaded: string;
+      readonly documentRemoved: string;
+      readonly submittedSuccess: string;
+    };
+    readonly errors: {
+      readonly saveFailed: string;
+      readonly submitFailed: string;
+      readonly incompleteBeforeSubmit: string;
+      readonly invalidCatalogSelection: string;
+      readonly unsupportedFileType: string;
+      readonly fileTooLarge: string;
+      readonly uploadFailed: string;
+      readonly deleteDocumentFailed: string;
+      readonly networkError: string;
+      readonly notEditable: string;
+    };
   };
   readonly adminShell: {
     readonly pageTitle: string;

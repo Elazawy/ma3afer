@@ -228,6 +228,53 @@ describe('OpenAPI 3 document generation', () => {
     expect(doc.components?.schemas?.GradeTrackDeleteResponseDto).toBeDefined();
   });
 
+  it('documents public teaching-options route and Teacher Application lifecycle & private evidence routes and DTOs', () => {
+    expect(doc.paths['/catalog/teaching-options']?.get?.operationId).toBe(
+      'getTeachingCatalog',
+    );
+    expect(doc.paths['/teacher/application']?.get?.operationId).toBe(
+      'getMyTeacherApplication',
+    );
+    expect(doc.paths['/teacher/application']?.put?.operationId).toBe(
+      'saveTeacherApplicationDraft',
+    );
+    expect(doc.paths['/teacher/application/submit']?.post?.operationId).toBe(
+      'submitTeacherApplication',
+    );
+    expect(
+      doc.paths['/teacher/application/national-id']?.put?.operationId,
+    ).toBe('uploadTeacherApplicationNationalId');
+    expect(
+      doc.paths['/teacher/application/national-id']?.delete?.operationId,
+    ).toBe('removeTeacherApplicationNationalId');
+    expect(
+      doc.paths['/teacher/application/national-id']?.get?.operationId,
+    ).toBe('downloadMyTeacherApplicationNationalId');
+    expect(
+      doc.paths['/teacher/applications/{applicationId}']?.get?.operationId,
+    ).toBe('getTeacherApplicationById');
+    expect(
+      doc.paths['/teacher/applications/{applicationId}/national-id']?.get
+        ?.operationId,
+    ).toBe('downloadTeacherApplicationNationalIdById');
+
+    expect(doc.components?.schemas?.TeachingCatalogResponseDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.SaveTeacherApplicationDraftDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.MyTeacherApplicationResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.TeacherApplicationResponseDto,
+    ).toBeDefined();
+    expect(doc.components?.schemas?.NationalIdDocumentSummaryDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.TeacherApplicationSelectionItemDto,
+    ).toBeDefined();
+    expect(doc.components?.schemas?.TeacherApplicationDto).toBeDefined();
+  });
+
   it('serializes deterministically with sorted keys and a trailing newline', async () => {
     const first = serializeOpenApiDocument(doc);
     const second = serializeOpenApiDocument(await generateOpenApiDocument());

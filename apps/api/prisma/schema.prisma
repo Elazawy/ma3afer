@@ -30,6 +30,13 @@ enum DeviceStatus {
   REVOKED
 }
 
+enum TeacherApplicationStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
 model User {
   id                        String           @id @default(uuid()) @db.Uuid
   email                     String?          @unique
@@ -43,6 +50,7 @@ model User {
   authIdentities            AuthIdentity[]
   refreshSessions           RefreshSession[]
   studentProfile            StudentProfile?
+  teacherApplication        TeacherApplication?
   devices                   Device[]
 
   @@map("users")
@@ -88,15 +96,16 @@ model RefreshSession {
 }
 
 model Grade {
-  id               String            @id @default(uuid()) @db.Uuid
-  slug             String            @unique
-  nameAr           String            @map("name_ar")
-  sortOrder        Int               @map("sort_order")
-  createdAt        DateTime          @default(now()) @map("created_at")
-  updatedAt        DateTime          @updatedAt @map("updated_at")
-  gradeTracks      GradeTrack[]
-  studentProfiles  StudentProfile[]
-  subjectOfferings SubjectOffering[]
+  id                             String                        @id @default(uuid()) @db.Uuid
+  slug                           String                        @unique
+  nameAr                         String                        @map("name_ar")
+  sortOrder                      Int                           @map("sort_order")
+  createdAt                      DateTime                      @default(now()) @map("created_at")
+  updatedAt                      DateTime                      @updatedAt @map("updated_at")
+  gradeTracks                    GradeTrack[]
+  studentProfiles                StudentProfile[]
+  subjectOfferings               SubjectOffering[]
+  teacherApplicationSelections   TeacherApplicationSelection[]
 
   @@map("grades")
 }
@@ -131,13 +140,14 @@ model GradeTrack {
 }
 
 model Subject {
-  id               String            @id @default(uuid()) @db.Uuid
-  slug             String            @unique
-  nameAr           String            @map("name_ar")
-  sortOrder        Int               @map("sort_order")
-  createdAt        DateTime          @default(now()) @map("created_at")
-  updatedAt        DateTime          @updatedAt @map("updated_at")
-  subjectOfferings SubjectOffering[]
+  id                             String                        @id @default(uuid()) @db.Uuid
+  slug                           String                        @unique
+  nameAr                         String                        @map("name_ar")
+  sortOrder                      Int                           @map("sort_order")
+  createdAt                      DateTime                      @default(now()) @map("created_at")
+  updatedAt                      DateTime                      @updatedAt @map("updated_at")
+  subjectOfferings               SubjectOffering[]
+  teacherApplicationSelections   TeacherApplicationSelection[]
 
   @@map("subjects")
 }
@@ -200,4 +210,40 @@ model Device {
   @@unique([userId, deviceIdentifier])
   @@index([userId, status])
   @@map("devices")
+}
+
+model TeacherApplication {
+  id                    String                        @id @default(uuid()) @db.Uuid
+  userId                String                        @unique @map("user_id") @db.Uuid
+  status                TeacherApplicationStatus      @default(DRAFT)
+  phone                 String?
+  yearsOfExperience     Int?                          @map("years_of_experience")
+  sampleVideoUrl        String?                       @map("sample_video_url")
+  nationalIdStorageKey  String?                       @map("national_id_storage_key")
+  nationalIdFileName    String?                       @map("national_id_file_name")
+  nationalIdMimeType    String?                       @map("national_id_mime_type")
+  nationalIdSizeBytes   Int?                          @map("national_id_size_bytes")
+  nationalIdUploadedAt  DateTime?                     @map("national_id_uploaded_at")
+  submittedAt           DateTime?                     @map("submitted_at")
+  createdAt             DateTime                      @default(now()) @map("created_at")
+  updatedAt             DateTime                      @updatedAt @map("updated_at")
+  user                  User                          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requestedSelections   TeacherApplicationSelection[]
+
+  @@index([status, submittedAt])
+  @@map("teacher_applications")
+}
+
+model TeacherApplicationSelection {
+  applicationId  String             @map("application_id") @db.Uuid
+  subjectId      String             @map("subject_id") @db.Uuid
+  gradeId        String             @map("grade_id") @db.Uuid
+  createdAt      DateTime           @default(now()) @map("created_at")
+  application    TeacherApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  subject        Subject            @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  grade          Grade              @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+
+  @@id([applicationId, subjectId, gradeId])
+  @@index([subjectId, gradeId])
+  @@map("teacher_application_selections")
 }

@@ -104,6 +104,20 @@ export type GradeTrackSubjectsResponse = z.infer<
   typeof gradeTrackSubjectsResponseSchema
 >;
 
+export const gradeWithOfferedSubjectsSchema = gradeSummarySchema.extend({
+  subjects: z.array(subjectItemSchema),
+});
+export type GradeWithOfferedSubjects = z.infer<
+  typeof gradeWithOfferedSubjectsSchema
+>;
+
+export const teachingCatalogResponseSchema = z.object({
+  grades: z.array(gradeWithOfferedSubjectsSchema),
+});
+export type TeachingCatalogResponse = z.infer<
+  typeof teachingCatalogResponseSchema
+>;
+
 export const createGradeInputSchema = z.object({
   nameAr: catalogNameArSchema,
   slug: catalogSlugSchema.optional(),

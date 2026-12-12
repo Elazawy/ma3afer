@@ -143,6 +143,91 @@ describe('OpenAPI 3 document generation', () => {
     expect(doc.components?.schemas?.SelfRemoveDeviceResponseDto).toBeDefined();
   });
 
+  it('documents public Grade-Track subjects route and Admin catalog CRUD routes and DTOs', () => {
+    expect(
+      doc.paths['/catalog/grades/{gradeId}/tracks/{trackId}/subjects']?.get
+        ?.operationId,
+    ).toBe('getGradeTrackSubjects');
+    expect(doc.paths['/admin/catalog/grades']?.get?.operationId).toBe(
+      'listAdminGrades',
+    );
+    expect(doc.paths['/admin/catalog/grades']?.post?.operationId).toBe(
+      'createGrade',
+    );
+    expect(
+      doc.paths['/admin/catalog/grades/{gradeId}']?.patch?.operationId,
+    ).toBe('updateGrade');
+    expect(
+      doc.paths['/admin/catalog/grades/{gradeId}']?.delete?.operationId,
+    ).toBe('deleteGrade');
+    expect(doc.paths['/admin/catalog/tracks']?.get?.operationId).toBe(
+      'listAdminTracks',
+    );
+    expect(doc.paths['/admin/catalog/tracks']?.post?.operationId).toBe(
+      'createTrack',
+    );
+    expect(
+      doc.paths['/admin/catalog/tracks/{trackId}']?.patch?.operationId,
+    ).toBe('updateTrack');
+    expect(
+      doc.paths['/admin/catalog/tracks/{trackId}']?.delete?.operationId,
+    ).toBe('deleteTrack');
+    expect(
+      doc.paths['/admin/catalog/grades/{gradeId}/tracks']?.post?.operationId,
+    ).toBe('associateTrackWithGrade');
+    expect(
+      doc.paths['/admin/catalog/grades/{gradeId}/tracks/{trackId}']?.delete
+        ?.operationId,
+    ).toBe('disassociateTrackFromGrade');
+    expect(doc.paths['/admin/catalog/subjects']?.get?.operationId).toBe(
+      'listAdminSubjects',
+    );
+    expect(doc.paths['/admin/catalog/subjects']?.post?.operationId).toBe(
+      'createSubject',
+    );
+    expect(
+      doc.paths['/admin/catalog/subjects/{subjectId}']?.patch?.operationId,
+    ).toBe('updateSubject');
+    expect(
+      doc.paths['/admin/catalog/subjects/{subjectId}']?.delete?.operationId,
+    ).toBe('deleteSubject');
+    expect(
+      doc.paths['/admin/catalog/subject-offerings']?.get?.operationId,
+    ).toBe('listAdminSubjectOfferings');
+    expect(
+      doc.paths['/admin/catalog/subject-offerings']?.post?.operationId,
+    ).toBe('createSubjectOffering');
+    expect(
+      doc.paths['/admin/catalog/subject-offerings/{offeringId}']?.patch
+        ?.operationId,
+    ).toBe('updateSubjectOffering');
+    expect(
+      doc.paths['/admin/catalog/subject-offerings/{offeringId}']?.delete
+        ?.operationId,
+    ).toBe('deleteSubjectOffering');
+
+    expect(
+      doc.components?.schemas?.GradeTrackSubjectsResponseDto,
+    ).toBeDefined();
+    expect(doc.components?.schemas?.AdminGradesResponseDto).toBeDefined();
+    expect(doc.components?.schemas?.AdminTracksResponseDto).toBeDefined();
+    expect(doc.components?.schemas?.AdminSubjectsResponseDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.AdminSubjectOfferingsResponseDto,
+    ).toBeDefined();
+    expect(doc.components?.schemas?.CreateGradeDto).toBeDefined();
+    expect(doc.components?.schemas?.UpdateGradeDto).toBeDefined();
+    expect(doc.components?.schemas?.CreateTrackDto).toBeDefined();
+    expect(doc.components?.schemas?.UpdateTrackDto).toBeDefined();
+    expect(doc.components?.schemas?.AssociateGradeTrackDto).toBeDefined();
+    expect(doc.components?.schemas?.CreateSubjectDto).toBeDefined();
+    expect(doc.components?.schemas?.UpdateSubjectDto).toBeDefined();
+    expect(doc.components?.schemas?.CreateSubjectOfferingDto).toBeDefined();
+    expect(doc.components?.schemas?.UpdateSubjectOfferingDto).toBeDefined();
+    expect(doc.components?.schemas?.CatalogDeleteResponseDto).toBeDefined();
+    expect(doc.components?.schemas?.GradeTrackDeleteResponseDto).toBeDefined();
+  });
+
   it('serializes deterministically with sorted keys and a trailing newline', async () => {
     const first = serializeOpenApiDocument(doc);
     const second = serializeOpenApiDocument(await generateOpenApiDocument());

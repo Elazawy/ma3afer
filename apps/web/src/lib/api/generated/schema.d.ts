@@ -4,6 +4,184 @@
  */
 
 export interface paths {
+    "/admin/catalog/grades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all Grades, their paired Tracks, and usage counts (Admin) */
+        get: operations["listAdminGrades"];
+        put?: never;
+        /** Create a Grade in the academic catalog (Admin) */
+        post: operations["createGrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalog/grades/{gradeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an unused Grade from the academic catalog (Admin) */
+        delete: operations["deleteGrade"];
+        options?: never;
+        head?: never;
+        /** Update a Grade name, slug, or sort order (Admin) */
+        patch: operations["updateGrade"];
+        trace?: never;
+    };
+    "/admin/catalog/grades/{gradeId}/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Associate an existing Track with an existing Grade (Admin) */
+        post: operations["associateTrackWithGrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalog/grades/{gradeId}/tracks/{trackId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disassociate an unused Track from a Grade (Admin) */
+        delete: operations["disassociateTrackFromGrade"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalog/subject-offerings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Subject Offerings, optionally filtered by Grade, Track, or Subject (Admin) */
+        get: operations["listAdminSubjectOfferings"];
+        put?: never;
+        /** Offer a Subject for a valid Grade-Track pairing in the catalog (Admin) */
+        post: operations["createSubjectOffering"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalog/subject-offerings/{offeringId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a Subject Offering from the academic catalog (Admin) */
+        delete: operations["deleteSubjectOffering"];
+        options?: never;
+        head?: never;
+        /** Update a Subject Offering target Subject, Grade-Track pairing, or sort order (Admin) */
+        patch: operations["updateSubjectOffering"];
+        trace?: never;
+    };
+    "/admin/catalog/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all Subjects and their Subject Offering counts (Admin) */
+        get: operations["listAdminSubjects"];
+        put?: never;
+        /** Create a Subject in the academic catalog (Admin) */
+        post: operations["createSubject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalog/subjects/{subjectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an unused Subject from the academic catalog (Admin) */
+        delete: operations["deleteSubject"];
+        options?: never;
+        head?: never;
+        /** Update a Subject name, slug, or sort order (Admin) */
+        patch: operations["updateSubject"];
+        trace?: never;
+    };
+    "/admin/catalog/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all Tracks and their usage counts (Admin) */
+        get: operations["listAdminTracks"];
+        put?: never;
+        /** Create a Track in the academic catalog (Admin) */
+        post: operations["createTrack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalog/tracks/{trackId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an unused Track from the academic catalog (Admin) */
+        delete: operations["deleteTrack"];
+        options?: never;
+        head?: never;
+        /** Update a Track name, slug, system, or sort order (Admin) */
+        patch: operations["updateTrack"];
+        trace?: never;
+    };
     "/auth/device-limit": {
         parameters: {
             query?: never;
@@ -140,6 +318,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/grades/{gradeId}/tracks/{trackId}/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Subjects currently offered for a valid Grade and Track pairing */
+        get: operations["getGradeTrackSubjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devices": {
         parameters: {
             query?: never;
@@ -249,6 +444,115 @@ export interface components {
         AcademicCatalogResponseDto: {
             grades: components["schemas"]["GradeWithTracksDto"][];
         };
+        AdminGradeItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example الصف الثاني الثانوي */
+            nameAr: string;
+            /** @example secondary-2 */
+            slug: string;
+            /** @example 2 */
+            sortOrder: number;
+            /** @example 0 */
+            studentCount: number;
+            /** @example 0 */
+            subjectOfferingCount: number;
+            tracks: components["schemas"]["AdminGradeTrackItemDto"][];
+        };
+        AdminGradeTrackItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example مسار الطب وعلوم الحياة */
+            nameAr: string;
+            /** @example baccalaureate-medicine-life-sciences */
+            slug: string;
+            /** @example 3 */
+            sortOrder: number;
+            /** @example 0 */
+            studentCount: number;
+            /** @example 0 */
+            subjectOfferingCount: number;
+            /**
+             * @example BACCALAUREATE
+             * @enum {string}
+             */
+            system: "GENERAL_SECONDARY" | "BACCALAUREATE";
+        };
+        AdminGradesResponseDto: {
+            grades: components["schemas"]["AdminGradeItemDto"][];
+        };
+        AdminSubjectItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example الفيزياء */
+            nameAr: string;
+            /** @example 2 */
+            offeringCount: number;
+            /** @example physics */
+            slug: string;
+            /** @example 1 */
+            sortOrder: number;
+        };
+        AdminSubjectOfferingItemDto: {
+            grade: components["schemas"]["GradeSummaryDto"];
+            /** Format: uuid */
+            gradeId: string;
+            /** Format: uuid */
+            id: string;
+            /** @example 1 */
+            sortOrder: number;
+            subject: components["schemas"]["SubjectItemDto"];
+            /** Format: uuid */
+            subjectId: string;
+            track: components["schemas"]["TrackItemDto"];
+            /** Format: uuid */
+            trackId: string;
+        };
+        AdminSubjectOfferingsResponseDto: {
+            offerings: components["schemas"]["AdminSubjectOfferingItemDto"][];
+        };
+        AdminSubjectsResponseDto: {
+            subjects: components["schemas"]["AdminSubjectItemDto"][];
+        };
+        AdminTrackItemDto: {
+            /** @example 1 */
+            gradeCount: number;
+            /** Format: uuid */
+            id: string;
+            /** @example مسار الطب وعلوم الحياة */
+            nameAr: string;
+            /** @example baccalaureate-medicine-life-sciences */
+            slug: string;
+            /** @example 3 */
+            sortOrder: number;
+            /** @example 0 */
+            studentCount: number;
+            /** @example 0 */
+            subjectOfferingCount: number;
+            /**
+             * @example BACCALAUREATE
+             * @enum {string}
+             */
+            system: "GENERAL_SECONDARY" | "BACCALAUREATE";
+        };
+        AdminTracksResponseDto: {
+            tracks: components["schemas"]["AdminTrackItemDto"][];
+        };
+        AssociateGradeTrackDto: {
+            /** @example 1 */
+            sortOrder?: number;
+            /** Format: uuid */
+            trackId: string;
+        };
+        CatalogDeleteResponseDto: {
+            /**
+             * @example true
+             * @enum {boolean}
+             */
+            deleted: true;
+            /** Format: uuid */
+            id: string;
+        };
         CompleteStudentOnboardingDto: {
             /** @example أحمد محمد علي */
             fullNameAr: string;
@@ -265,6 +569,45 @@ export interface components {
             phone: string;
             /** Format: uuid */
             trackId: string;
+        };
+        CreateGradeDto: {
+            /** @example الصف الأول الثانوي */
+            nameAr: string;
+            /** @example secondary-1 */
+            slug?: string;
+            /** @example 1 */
+            sortOrder?: number;
+        };
+        CreateSubjectDto: {
+            /** @example الفيزياء */
+            nameAr: string;
+            /** @example physics */
+            slug?: string;
+            /** @example 1 */
+            sortOrder?: number;
+        };
+        CreateSubjectOfferingDto: {
+            /** Format: uuid */
+            gradeId: string;
+            /** @example 1 */
+            sortOrder?: number;
+            /** Format: uuid */
+            subjectId: string;
+            /** Format: uuid */
+            trackId: string;
+        };
+        CreateTrackDto: {
+            /** @example علمي علوم */
+            nameAr: string;
+            /** @example scientific-sciences */
+            slug?: string;
+            /** @example 1 */
+            sortOrder?: number;
+            /**
+             * @example GENERAL_SECONDARY
+             * @enum {string}
+             */
+            system: "GENERAL_SECONDARY" | "BACCALAUREATE";
         };
         CurrentUserResponseDto: {
             /** @example https://lh3.googleusercontent.com/a/example */
@@ -331,6 +674,22 @@ export interface components {
             slug: string;
             /** @example 2 */
             sortOrder: number;
+        };
+        GradeTrackDeleteResponseDto: {
+            /**
+             * @example true
+             * @enum {boolean}
+             */
+            deleted: true;
+            /** Format: uuid */
+            gradeId: string;
+            /** Format: uuid */
+            trackId: string;
+        };
+        GradeTrackSubjectsResponseDto: {
+            grade: components["schemas"]["GradeSummaryDto"];
+            subjects: components["schemas"]["SubjectItemDto"][];
+            track: components["schemas"]["TrackItemDto"];
         };
         GradeWithTracksDto: {
             /** Format: uuid */
@@ -430,6 +789,16 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        SubjectItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example الفيزياء */
+            nameAr: string;
+            /** @example physics */
+            slug: string;
+            /** @example 1 */
+            sortOrder: number;
+        };
         TeacherOnboardingResponseDto: {
             /**
              * @example /teacher/apply
@@ -453,6 +822,45 @@ export interface components {
              */
             system: "GENERAL_SECONDARY" | "BACCALAUREATE";
         };
+        UpdateGradeDto: {
+            /** @example الصف الأول الثانوي (محدّث) */
+            nameAr?: string;
+            /** @example secondary-1-updated */
+            slug?: string;
+            /** @example 1 */
+            sortOrder?: number;
+        };
+        UpdateSubjectDto: {
+            /** @example الفيزياء الحديثة */
+            nameAr?: string;
+            /** @example modern-physics */
+            slug?: string;
+            /** @example 2 */
+            sortOrder?: number;
+        };
+        UpdateSubjectOfferingDto: {
+            /** Format: uuid */
+            gradeId?: string;
+            /** @example 2 */
+            sortOrder?: number;
+            /** Format: uuid */
+            subjectId?: string;
+            /** Format: uuid */
+            trackId?: string;
+        };
+        UpdateTrackDto: {
+            /** @example علمي علوم (محدّث) */
+            nameAr?: string;
+            /** @example scientific-sciences-updated */
+            slug?: string;
+            /** @example 2 */
+            sortOrder?: number;
+            /**
+             * @example GENERAL_SECONDARY
+             * @enum {string}
+             */
+            system?: "GENERAL_SECONDARY" | "BACCALAUREATE";
+        };
     };
     responses: never;
     parameters: never;
@@ -462,6 +870,934 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listAdminGrades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGradesResponseDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createGrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGradeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGradeItemDto"];
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Duplicate Grade slug */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteGrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gradeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogDeleteResponseDto"];
+                };
+            };
+            /** @description Invalid gradeId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Grade not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Grade is in use by Student profiles or Subject Offerings */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateGrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gradeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGradeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGradeItemDto"];
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Grade not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Duplicate Grade slug */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    associateTrackWithGrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gradeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssociateGradeTrackDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGradeItemDto"];
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Grade or Track not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Grade-Track pairing already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    disassociateTrackFromGrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gradeId: string;
+                trackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GradeTrackDeleteResponseDto"];
+                };
+            };
+            /** @description Invalid gradeId or trackId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Grade-Track pairing not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Grade-Track pairing is in use by Student profiles or Subject Offerings */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAdminSubjectOfferings: {
+        parameters: {
+            query?: {
+                subjectId?: string;
+                trackId?: string;
+                gradeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSubjectOfferingsResponseDto"];
+                };
+            };
+            /** @description Invalid filter query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createSubjectOffering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSubjectOfferingDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSubjectOfferingItemDto"];
+                };
+            };
+            /** @description Validation error or invalid Grade-Track pairing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Subject not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Duplicate Subject Offering */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteSubjectOffering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offeringId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogDeleteResponseDto"];
+                };
+            };
+            /** @description Invalid offeringId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Subject Offering not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateSubjectOffering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offeringId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSubjectOfferingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSubjectOfferingItemDto"];
+                };
+            };
+            /** @description Validation error or invalid Grade-Track pairing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Subject Offering or Subject not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Duplicate Subject Offering */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAdminSubjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSubjectsResponseDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createSubject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSubjectDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSubjectItemDto"];
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Duplicate Subject slug */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteSubject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogDeleteResponseDto"];
+                };
+            };
+            /** @description Invalid subjectId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Subject not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Subject is in use by Subject Offerings */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateSubject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSubjectDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSubjectItemDto"];
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Subject not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Duplicate Subject slug */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAdminTracks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTracksResponseDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTrackDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTrackItemDto"];
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Duplicate Track slug */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogDeleteResponseDto"];
+                };
+            };
+            /** @description Invalid trackId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Track not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Track is in use by Student profiles or Subject Offerings */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTrackDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTrackItemDto"];
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Track not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Duplicate Track slug */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getDeviceLimitStatus: {
         parameters: {
             query?: never;
@@ -673,6 +2009,42 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AcademicCatalogResponseDto"];
                 };
+            };
+        };
+    };
+    getGradeTrackSubjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gradeId: string;
+                trackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GradeTrackSubjectsResponseDto"];
+                };
+            };
+            /** @description Invalid gradeId or trackId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Grade-Track pairing not found in catalog */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

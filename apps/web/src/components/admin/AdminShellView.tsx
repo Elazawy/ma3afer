@@ -13,6 +13,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
 import { fetchCurrentSession } from '@/lib/api/auth';
 import { cn } from '@/lib/utils';
+import { AdminCatalogWorkspace } from './AdminCatalogWorkspace';
 
 interface AdminShellViewProps {
   messages: AppMessages;
@@ -107,33 +108,37 @@ export function AdminShellView({
       ) : null}
 
       {state.kind === 'ready' ? (
-        <section className="space-y-5 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6">
-          <h2 className="text-xl font-black">
-            {'// '}
-            {copy.headline}
-          </h2>
-          <p className="max-w-[65ch] font-body text-base font-bold leading-relaxed">
-            {copy.description}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/settings/devices"
-              className={cn(
-                buttonVariants({ variant: 'default', size: 'default' }),
-              )}
-            >
-              {copy.devicesCta}
-            </Link>
-            <Link
-              href="/"
-              className={cn(
-                buttonVariants({ variant: 'outline', size: 'default' }),
-              )}
-            >
-              {copy.backHomeCta}
-            </Link>
-          </div>
-        </section>
+        <div className="space-y-6">
+          <section className="space-y-5 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6">
+            <h2 className="text-xl font-black">
+              {'// '}
+              {copy.headline}
+            </h2>
+            <p className="max-w-[65ch] font-body text-base font-bold leading-relaxed">
+              {copy.description}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/settings/devices"
+                className={cn(
+                  buttonVariants({ variant: 'default', size: 'default' }),
+                )}
+              >
+                {copy.devicesCta}
+              </Link>
+              <Link
+                href="/"
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'default' }),
+                )}
+              >
+                {copy.backHomeCta}
+              </Link>
+            </div>
+          </section>
+
+          <AdminCatalogWorkspace messages={messages} apiBaseUrl={apiBaseUrl} />
+        </div>
       ) : null}
     </WorkspaceFrame>
   );

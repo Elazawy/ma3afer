@@ -287,4 +287,139 @@ describe('OnboardingFlow', () => {
       expect(mockReplace).toHaveBeenCalledWith('/admin');
     });
   });
+
+  it('disables the track selector with a clear Arabic hint when a selected Grade has no paired Tracks, and reflects newly saved Admin choices', async () => {
+    mockFetchAcademicCatalog.mockResolvedValueOnce({
+      grades: [
+        {
+          id: '10000000-0000-4000-8000-000000000011',
+          slug: 'prep-empty',
+          nameAr: 'الصف التمهيدي بدون شعب',
+          sortOrder: 1,
+          tracks: [],
+        },
+        {
+          id: '10000000-0000-4000-8000-000000000012',
+          slug: 'prep-ready',
+          nameAr: 'الصف المعدّل إدارياً',
+          sortOrder: 2,
+          tracks: [
+            {
+              id: '20000000-0000-4000-8000-000000000022',
+              slug: 'track-edited',
+              nameAr: 'مسار مضاف حديثاً',
+              system: 'BACCALAUREATE',
+              sortOrder: 1,
+            },
+          ],
+        },
+      ],
+    });
+    mockSubmitStudentOnboarding.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        user: {
+          id: '550e8400-e29b-41d4-a716-446655440000',
+          email: 'student@mo3afer.com',
+          displayName: 'كريم أحمد',
+          avatarUrl: null,
+          role: 'STUDENT',
+          onboardingCompleted: true,
+        },
+        profile: {
+          id: '550e8400-e29b-41d4-a716-446655440005',
+          fullNameAr: 'كريم أحمد',
+          phone: '+201012345678',
+          phoneVerified: false,
+          parentPhone: '+201198765432',
+          governorate: 'CAIRO',
+          governorateNameAr: 'القاهرة',
+          grade: {
+            id: '10000000-0000-4000-8000-000000000012',
+            slug: 'prep-ready',
+            nameAr: 'الصف المعدّل إدارياً',
+            sortOrder: 2,
+          },
+          track: {
+            id: '20000000-0000-4000-8000-000000000022',
+            slug: 'track-edited',
+            nameAr: 'مسار مضاف حديثاً',
+            system: 'BACCALAUREATE',
+            sortOrder: 1,
+          },
+          createdAt: '2026-12-12T10:00:00.000Z',
+          updatedAt: '2026-12-12T10:00:00.000Z',
+        },
+        registeredDevicesCount: 1,
+        maxRegisteredDevices: 2,
+      },
+    });
+
+    render(<OnboardingFlow messages={messages} />);
+
+    const gradeSelect = await screen.findByLabelText(
+      messages.onboarding.studentForm.gradeLabel,
+    );
+    fireEvent.change(gradeSelect, {
+      target: { value: '10000000-0000-4000-8000-000000000011' },
+    });
+
+    const trackSelect = screen.getByLabelText(
+      messages.onboarding.studentForm.trackLabel,
+    ) as HTMLSelectElement;
+    expect(trackSelect).toBeDisabled();
+    expect(trackSelect).toHaveTextContent(
+      messages.onboarding.studentForm.noTracksForGradeHint,
+    );
+
+    // Switch to the updated Grade with the newly paired Track and submit
+    fireEvent.change(gradeSelect, {
+      target: { value: '10000000-0000-4000-8000-000000000012' },
+    });
+    expect(trackSelect).not.toBeDisabled();
+    expect(
+      screen.getByRole('option', { name: 'مسار مضاف حديثاً' }),
+    ).toBeInTheDocument();
+
+    fireEvent.change(
+      screen.getByLabelText(messages.onboarding.studentForm.fullNameLabel),
+      { target: { value: 'كريم أحمد' } },
+    );
+    fireEvent.change(
+      screen.getByLabelText(messages.onboarding.studentForm.phoneLabel),
+      { target: { value: '01012345678' } },
+    );
+    fireEvent.change(
+      screen.getByLabelText(messages.onboarding.studentForm.parentPhoneLabel),
+      { target: { value: '01198765432' } },
+    );
+    fireEvent.change(trackSelect, {
+      target: { value: '20000000-0000-4000-8000-000000000022' },
+    });
+    fireEvent.change(
+      screen.getByLabelText(messages.onboarding.studentForm.governorateLabel),
+      { target: { value: 'CAIRO' } },
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: messages.onboarding.studentForm.submitCta,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockSubmitStudentOnboarding).toHaveBeenCalledWith(
+        {
+          fullNameAr: 'كريم أحمد',
+          phone: '+201012345678',
+          parentPhone: '+201198765432',
+          gradeId: '10000000-0000-4000-8000-000000000012',
+          trackId: '20000000-0000-4000-8000-000000000022',
+          governorate: 'CAIRO',
+        },
+        { baseUrl: undefined },
+      );
+      expect(mockReplace).toHaveBeenCalledWith('/student');
+    });
+  });
 });

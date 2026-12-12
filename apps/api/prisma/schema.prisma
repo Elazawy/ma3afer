@@ -88,43 +88,77 @@ model RefreshSession {
 }
 
 model Grade {
-  id              String           @id @default(uuid()) @db.Uuid
-  slug            String           @unique
-  nameAr          String           @map("name_ar")
-  sortOrder       Int              @map("sort_order")
-  createdAt       DateTime         @default(now()) @map("created_at")
-  updatedAt       DateTime         @updatedAt @map("updated_at")
-  gradeTracks     GradeTrack[]
-  studentProfiles StudentProfile[]
+  id               String            @id @default(uuid()) @db.Uuid
+  slug             String            @unique
+  nameAr           String            @map("name_ar")
+  sortOrder        Int               @map("sort_order")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+  gradeTracks      GradeTrack[]
+  studentProfiles  StudentProfile[]
+  subjectOfferings SubjectOffering[]
 
   @@map("grades")
 }
 
 model Track {
-  id              String           @id @default(uuid()) @db.Uuid
-  slug            String           @unique
-  nameAr          String           @map("name_ar")
-  system          TrackSystem
-  sortOrder       Int              @map("sort_order")
-  createdAt       DateTime         @default(now()) @map("created_at")
-  updatedAt       DateTime         @updatedAt @map("updated_at")
-  gradeTracks     GradeTrack[]
-  studentProfiles StudentProfile[]
+  id               String            @id @default(uuid()) @db.Uuid
+  slug             String            @unique
+  nameAr           String            @map("name_ar")
+  system           TrackSystem
+  sortOrder        Int               @map("sort_order")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+  gradeTracks      GradeTrack[]
+  studentProfiles  StudentProfile[]
+  subjectOfferings SubjectOffering[]
 
   @@map("tracks")
 }
 
 model GradeTrack {
-  gradeId         String           @map("grade_id") @db.Uuid
-  trackId         String           @map("track_id") @db.Uuid
-  sortOrder       Int              @map("sort_order")
-  grade           Grade            @relation(fields: [gradeId], references: [id], onDelete: Cascade)
-  track           Track            @relation(fields: [trackId], references: [id], onDelete: Cascade)
-  studentProfiles StudentProfile[]
+  gradeId          String            @map("grade_id") @db.Uuid
+  trackId          String            @map("track_id") @db.Uuid
+  sortOrder        Int               @map("sort_order")
+  grade            Grade             @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  track            Track             @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  studentProfiles  StudentProfile[]
+  subjectOfferings SubjectOffering[]
 
   @@id([gradeId, trackId])
   @@index([gradeId, sortOrder])
   @@map("grade_tracks")
+}
+
+model Subject {
+  id               String            @id @default(uuid()) @db.Uuid
+  slug             String            @unique
+  nameAr           String            @map("name_ar")
+  sortOrder        Int               @map("sort_order")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+  subjectOfferings SubjectOffering[]
+
+  @@map("subjects")
+}
+
+model SubjectOffering {
+  id         String     @id @default(uuid()) @db.Uuid
+  subjectId  String     @map("subject_id") @db.Uuid
+  gradeId    String     @map("grade_id") @db.Uuid
+  trackId    String     @map("track_id") @db.Uuid
+  sortOrder  Int        @map("sort_order")
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+  subject    Subject    @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  grade      Grade      @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  track      Track      @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  gradeTrack GradeTrack @relation(fields: [gradeId, trackId], references: [gradeId, trackId], onDelete: Restrict)
+
+  @@unique([subjectId, gradeId, trackId])
+  @@index([gradeId, trackId, sortOrder])
+  @@index([subjectId])
+  @@map("subject_offerings")
 }
 
 model StudentProfile {

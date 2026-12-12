@@ -1,6 +1,234 @@
-import { Injectable } from '@nestjs/common';
-import type { AcademicCatalogResponse } from '@ma3afer/shared';
+import { randomBytes } from 'node:crypto';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  CATALOG_ERROR_CODES,
+  associateGradeTrackInputSchema,
+  createGradeInputSchema,
+  createSubjectInputSchema,
+  createSubjectOfferingInputSchema,
+  createTrackInputSchema,
+  listSubjectOfferingsQuerySchema,
+  updateGradeInputSchema,
+  updateSubjectInputSchema,
+  updateSubjectOfferingInputSchema,
+  updateTrackInputSchema,
+  type AcademicCatalogResponse,
+  type AdminGradeItem,
+  type AdminGradesResponse,
+  type AdminSubjectItem,
+  type AdminSubjectOfferingItem,
+  type AdminSubjectOfferingsResponse,
+  type AdminSubjectsResponse,
+  type AdminTrackItem,
+  type AdminTracksResponse,
+  type CatalogDeleteResponse,
+  type GradeTrackDeleteResponse,
+  type GradeTrackSubjectsResponse,
+} from '@ma3afer/shared';
+import { parseWithZod } from '../common/zod-validation';
+import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+
+function getPrismaErrorCode(error: unknown): string | undefined {
+  if (!error || typeof error !== 'object') {
+    return undefined;
+  }
+  const record = error as { code?: unknown; cause?: unknown };
+  if (typeof record.code === 'string') {
+    return record.code;
+  }
+  if (record.cause && typeof record.cause === 'object') {
+    const cause = record.cause as { code?: unknown };
+    if (typeof cause.code === 'string') {
+      return cause.code;
+    }
+  }
+  return undefined;
+}
+
+function generateCatalogSlug(prefix: 'grade' | 'track' | 'subject'): string {
+  return `${prefix}-${randomBytes(4).toString('hex')}`;
+}
+
+function throwNotFound(message: string): never {
+  throw new NotFoundException({
+    statusCode: 404,
+    error: 'Not Found',
+    code: CATALOG_ERROR_CODES.CATALOG_NOT_FOUND,
+    message,
+  });
+}
+
+function throwDuplicate(message: string): never {
+  throw new ConflictException({
+    statusCode: 409,
+    error: 'Conflict',
+    code: CATALOG_ERROR_CODES.CATALOG_DUPLICATE,
+    message,
+  });
+}
+
+function throwInUse(message: string): never {
+  throw new ConflictException({
+    statusCode: 409,
+    error: 'Conflict',
+    code: CATALOG_ERROR_CODES.CATALOG_IN_USE,
+    message,
+  });
+}
+
+function throwInvalidGradeTrackPairing(message: string): never {
+  throw new BadRequestException({
+    statusCode: 400,
+    error: 'Bad Request',
+    code: CATALOG_ERROR_CODES.INVALID_GRADE_TRACK_PAIRING,
+    message,
+  });
+}
+
+const ADMIN_GRADE_INCLUDE = {
+  _count: {
+    select: {
+      studentProfiles: true,
+      subjectOfferings: true,
+    },
+  },
+  gradeTracks: {
+    orderBy: [{ sortOrder: 'asc' }, { track: { sortOrder: 'asc' } }],
+    include: {
+      track: true,
+      _count: {
+        select: {
+          studentProfiles: true,
+          subjectOfferings: true,
+        },
+      },
+    },
+  },
+} satisfies Prisma.GradeInclude;
+
+type AdminGradeRecord = Prisma.GradeGetPayload<{
+  include: typeof ADMIN_GRADE_INCLUDE;
+}>;
+
+const ADMIN_TRACK_INCLUDE = {
+  _count: {
+    select: {
+      gradeTracks: true,
+      studentProfiles: true,
+      subjectOfferings: true,
+    },
+  },
+} satisfies Prisma.TrackInclude;
+
+type AdminTrackRecord = Prisma.TrackGetPayload<{
+  include: typeof ADMIN_TRACK_INCLUDE;
+}>;
+
+function toAdminGradeItem(grade: AdminGradeRecord): AdminGradeItem {
+  return {
+    id: grade.id,
+    slug: grade.slug,
+    nameAr: grade.nameAr,
+    sortOrder: grade.sortOrder,
+    studentCount: grade._count.studentProfiles,
+    subjectOfferingCount: grade._count.subjectOfferings,
+    tracks: grade.gradeTracks.map((gt) => ({
+      id: gt.track.id,
+      slug: gt.track.slug,
+      nameAr: gt.track.nameAr,
+      system: gt.track.system,
+      sortOrder: gt.sortOrder,
+      studentCount: gt._count.studentProfiles,
+      subjectOfferingCount: gt._count.subjectOfferings,
+    })),
+  };
+}
+
+function toAdminTrackItem(track: AdminTrackRecord): AdminTrackItem {
+  return {
+    id: track.id,
+    slug: track.slug,
+    nameAr: track.nameAr,
+    system: track.system,
+    sortOrder: track.sortOrder,
+    gradeCount: track._count.gradeTracks,
+    studentCount: track._count.studentProfiles,
+    subjectOfferingCount: track._count.subjectOfferings,
+  };
+}
+
+const ADMIN_SUBJECT_INCLUDE = {
+  _count: {
+    select: {
+      subjectOfferings: true,
+    },
+  },
+} satisfies Prisma.SubjectInclude;
+
+type AdminSubjectRecord = Prisma.SubjectGetPayload<{
+  include: typeof ADMIN_SUBJECT_INCLUDE;
+}>;
+
+const ADMIN_SUBJECT_OFFERING_INCLUDE = {
+  subject: true,
+  grade: true,
+  gradeTrack: {
+    include: {
+      track: true,
+    },
+  },
+} satisfies Prisma.SubjectOfferingInclude;
+
+type AdminSubjectOfferingRecord = Prisma.SubjectOfferingGetPayload<{
+  include: typeof ADMIN_SUBJECT_OFFERING_INCLUDE;
+}>;
+
+function toAdminSubjectItem(subject: AdminSubjectRecord): AdminSubjectItem {
+  return {
+    id: subject.id,
+    slug: subject.slug,
+    nameAr: subject.nameAr,
+    sortOrder: subject.sortOrder,
+    offeringCount: subject._count.subjectOfferings,
+  };
+}
+
+function toAdminSubjectOfferingItem(
+  offering: AdminSubjectOfferingRecord,
+): AdminSubjectOfferingItem {
+  return {
+    id: offering.id,
+    subjectId: offering.subjectId,
+    gradeId: offering.gradeId,
+    trackId: offering.trackId,
+    sortOrder: offering.sortOrder,
+    subject: {
+      id: offering.subject.id,
+      slug: offering.subject.slug,
+      nameAr: offering.subject.nameAr,
+      sortOrder: offering.subject.sortOrder,
+    },
+    grade: {
+      id: offering.grade.id,
+      slug: offering.grade.slug,
+      nameAr: offering.grade.nameAr,
+      sortOrder: offering.grade.sortOrder,
+    },
+    track: {
+      id: offering.gradeTrack.track.id,
+      slug: offering.gradeTrack.track.slug,
+      nameAr: offering.gradeTrack.track.nameAr,
+      system: offering.gradeTrack.track.system,
+      sortOrder: offering.gradeTrack.sortOrder,
+    },
+  };
+}
 
 @Injectable()
 export class CatalogService {
@@ -11,10 +239,10 @@ export class CatalogService {
    */
   async getAcademicCatalog(): Promise<AcademicCatalogResponse> {
     const grades = await this.prisma.grade.findMany({
-      orderBy: { sortOrder: 'asc' },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
       include: {
         gradeTracks: {
-          orderBy: { sortOrder: 'asc' },
+          orderBy: [{ sortOrder: 'asc' }, { track: { sortOrder: 'asc' } }],
           include: { track: true },
         },
       },
@@ -35,5 +263,735 @@ export class CatalogService {
         })),
       })),
     };
+  }
+
+  /**
+   * Returns the ordered Subjects currently offered for a valid Grade and Track pairing.
+   */
+  async getGradeTrackSubjects(
+    gradeId: string,
+    trackId: string,
+  ): Promise<GradeTrackSubjectsResponse> {
+    const gradeTrack = await this.prisma.gradeTrack.findUnique({
+      where: {
+        gradeId_trackId: {
+          gradeId,
+          trackId,
+        },
+      },
+      include: {
+        grade: true,
+        track: true,
+        subjectOfferings: {
+          orderBy: [
+            { sortOrder: 'asc' },
+            { subject: { sortOrder: 'asc' } },
+            { subject: { nameAr: 'asc' } },
+          ],
+          include: {
+            subject: true,
+          },
+        },
+      },
+    });
+
+    if (!gradeTrack) {
+      throwNotFound('الربط بين الصف الدراسي والشعبة المطلوبة غير موجود.');
+    }
+
+    return {
+      grade: {
+        id: gradeTrack.grade.id,
+        slug: gradeTrack.grade.slug,
+        nameAr: gradeTrack.grade.nameAr,
+        sortOrder: gradeTrack.grade.sortOrder,
+      },
+      track: {
+        id: gradeTrack.track.id,
+        slug: gradeTrack.track.slug,
+        nameAr: gradeTrack.track.nameAr,
+        system: gradeTrack.track.system,
+        sortOrder: gradeTrack.sortOrder,
+      },
+      subjects: gradeTrack.subjectOfferings.map((offering) => ({
+        id: offering.subject.id,
+        slug: offering.subject.slug,
+        nameAr: offering.subject.nameAr,
+        sortOrder: offering.sortOrder,
+      })),
+    };
+  }
+
+  /**
+   * Lists all Grades along with their paired Tracks and real usage counts for Admin management.
+   */
+  async listAdminGrades(): Promise<AdminGradesResponse> {
+    const grades = await this.prisma.grade.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      include: ADMIN_GRADE_INCLUDE,
+    });
+    return {
+      grades: grades.map(toAdminGradeItem),
+    };
+  }
+
+  /**
+   * Creates a new Grade in the academic catalog.
+   */
+  async createGrade(rawBody: unknown): Promise<AdminGradeItem> {
+    const input = parseWithZod(createGradeInputSchema, rawBody);
+
+    try {
+      const grade = await this.prisma.$transaction(async (tx) => {
+        const sortOrder =
+          input.sortOrder ??
+          ((await tx.grade.aggregate({ _max: { sortOrder: true } }))._max
+            .sortOrder ?? 0) + 1;
+
+        return tx.grade.create({
+          data: {
+            nameAr: input.nameAr,
+            slug: input.slug ?? generateCatalogSlug('grade'),
+            sortOrder,
+          },
+          include: ADMIN_GRADE_INCLUDE,
+        });
+      });
+
+      return toAdminGradeItem(grade);
+    } catch (error) {
+      if (getPrismaErrorCode(error) === 'P2002') {
+        throwDuplicate('يوجد صف دراسي مسجّل بنفس المعرّف المختصر (slug) بالفعل.');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Updates an existing Grade's name, slug, or sort order.
+   */
+  async updateGrade(
+    gradeId: string,
+    rawBody: unknown,
+  ): Promise<AdminGradeItem> {
+    const input = parseWithZod(updateGradeInputSchema, rawBody);
+
+    try {
+      const updated = await this.prisma.grade.update({
+        where: { id: gradeId },
+        data: {
+          ...(input.nameAr !== undefined ? { nameAr: input.nameAr } : {}),
+          ...(input.slug !== undefined ? { slug: input.slug } : {}),
+          ...(input.sortOrder !== undefined
+            ? { sortOrder: input.sortOrder }
+            : {}),
+        },
+        include: ADMIN_GRADE_INCLUDE,
+      });
+      return toAdminGradeItem(updated);
+    } catch (error) {
+      const code = getPrismaErrorCode(error);
+      if (code === 'P2025') {
+        throwNotFound('الصف الدراسي المطلوب غير موجود.');
+      }
+      if (code === 'P2002') {
+        throwDuplicate('يوجد صف دراسي مسجّل بنفس المعرّف المختصر (slug) بالفعل.');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Deletes an unused Grade. Refuses with an actionable 409 if referenced by
+   * any Student profile or Subject Offering.
+   */
+  async deleteGrade(gradeId: string): Promise<CatalogDeleteResponse> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const grade = await tx.grade.findUnique({
+          where: { id: gradeId },
+          include: {
+            _count: {
+              select: { studentProfiles: true, subjectOfferings: true },
+            },
+          },
+        });
+        if (!grade) {
+          throwNotFound('الصف الدراسي المطلوب غير موجود.');
+        }
+
+        if (grade._count.studentProfiles > 0) {
+          throwInUse(
+            `لا يمكن حذف الصف الدراسي "${grade.nameAr}" لوجود ${grade._count.studentProfiles} ملف طالب مرتبط به. يمكنك تعديل اسمه أو ترتيبه بدلاً من الحذف للحفاظ على بيانات الطلاب.`,
+          );
+        }
+
+        if (grade._count.subjectOfferings > 0) {
+          throwInUse(
+            `لا يمكن حذف الصف الدراسي "${grade.nameAr}" لوجود ${grade._count.subjectOfferings} مقرر مادة مرتبط به. يرجى إزالة المقررات المرتبطة أولاً قبل الحذف.`,
+          );
+        }
+
+        await tx.grade.delete({ where: { id: gradeId } });
+      });
+    } catch (error) {
+      if (getPrismaErrorCode(error) === 'P2003') {
+        throwInUse(
+          'لا يمكن حذف هذا الصف الدراسي لارتباطه بملفات طلاب أو مقررات مواد قائمة.',
+        );
+      }
+      throw error;
+    }
+
+    return { deleted: true, id: gradeId };
+  }
+
+  /**
+   * Lists all Tracks with their pairing and usage counts for Admin management.
+   */
+  async listAdminTracks(): Promise<AdminTracksResponse> {
+    const tracks = await this.prisma.track.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      include: ADMIN_TRACK_INCLUDE,
+    });
+    return {
+      tracks: tracks.map(toAdminTrackItem),
+    };
+  }
+
+  /**
+   * Creates a new Track in the academic catalog.
+   */
+  async createTrack(rawBody: unknown): Promise<AdminTrackItem> {
+    const input = parseWithZod(createTrackInputSchema, rawBody);
+
+    try {
+      const track = await this.prisma.$transaction(async (tx) => {
+        const sortOrder =
+          input.sortOrder ??
+          ((await tx.track.aggregate({ _max: { sortOrder: true } }))._max
+            .sortOrder ?? 0) + 1;
+
+        return tx.track.create({
+          data: {
+            nameAr: input.nameAr,
+            slug: input.slug ?? generateCatalogSlug('track'),
+            system: input.system,
+            sortOrder,
+          },
+          include: ADMIN_TRACK_INCLUDE,
+        });
+      });
+
+      return toAdminTrackItem(track);
+    } catch (error) {
+      if (getPrismaErrorCode(error) === 'P2002') {
+        throwDuplicate(
+          'توجد شعبة أو مسار مسجّل بنفس المعرّف المختصر (slug) بالفعل.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Updates an existing Track's name, slug, academic system, or sort order.
+   */
+  async updateTrack(
+    trackId: string,
+    rawBody: unknown,
+  ): Promise<AdminTrackItem> {
+    const input = parseWithZod(updateTrackInputSchema, rawBody);
+
+    try {
+      const updated = await this.prisma.track.update({
+        where: { id: trackId },
+        data: {
+          ...(input.nameAr !== undefined ? { nameAr: input.nameAr } : {}),
+          ...(input.slug !== undefined ? { slug: input.slug } : {}),
+          ...(input.system !== undefined ? { system: input.system } : {}),
+          ...(input.sortOrder !== undefined
+            ? { sortOrder: input.sortOrder }
+            : {}),
+        },
+        include: ADMIN_TRACK_INCLUDE,
+      });
+      return toAdminTrackItem(updated);
+    } catch (error) {
+      const code = getPrismaErrorCode(error);
+      if (code === 'P2025') {
+        throwNotFound('الشعبة أو المسار المطلوب غير موجود.');
+      }
+      if (code === 'P2002') {
+        throwDuplicate(
+          'توجد شعبة أو مسار مسجّل بنفس المعرّف المختصر (slug) بالفعل.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Deletes an unused Track. Refuses with an actionable 409 if referenced by
+   * any Student profile or Subject Offering.
+   */
+  async deleteTrack(trackId: string): Promise<CatalogDeleteResponse> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const track = await tx.track.findUnique({
+          where: { id: trackId },
+          include: {
+            _count: {
+              select: { studentProfiles: true, subjectOfferings: true },
+            },
+          },
+        });
+        if (!track) {
+          throwNotFound('الشعبة أو المسار المطلوب غير موجود.');
+        }
+
+        if (track._count.studentProfiles > 0) {
+          throwInUse(
+            `لا يمكن حذف الشعبة أو المسار "${track.nameAr}" لوجود ${track._count.studentProfiles} ملف طالب مرتبط به. يمكنك تعديل اسمه بدلاً من الحذف للحفاظ على بيانات الطلاب.`,
+          );
+        }
+
+        if (track._count.subjectOfferings > 0) {
+          throwInUse(
+            `لا يمكن حذف الشعبة أو المسار "${track.nameAr}" لوجود ${track._count.subjectOfferings} مقرر مادة مرتبط به. يرجى إزالة المقررات المرتبطة أولاً قبل الحذف.`,
+          );
+        }
+
+        await tx.track.delete({ where: { id: trackId } });
+      });
+    } catch (error) {
+      if (getPrismaErrorCode(error) === 'P2003') {
+        throwInUse(
+          'لا يمكن حذف هذه الشعبة أو المسار لارتباطها بملفات طلاب أو مقررات مواد قائمة.',
+        );
+      }
+      throw error;
+    }
+
+    return { deleted: true, id: trackId };
+  }
+
+  /**
+   * Associates an existing Track with an existing Grade.
+   */
+  async associateTrackWithGrade(
+    gradeId: string,
+    rawBody: unknown,
+  ): Promise<AdminGradeItem> {
+    const input = parseWithZod(associateGradeTrackInputSchema, rawBody);
+
+    try {
+      const grade = await this.prisma.$transaction(async (tx) => {
+        const existingGrade = await tx.grade.findUnique({
+          where: { id: gradeId },
+          select: { id: true },
+        });
+        if (!existingGrade) {
+          throwNotFound('الصف الدراسي المطلوب غير موجود.');
+        }
+
+        const existingTrack = await tx.track.findUnique({
+          where: { id: input.trackId },
+          select: { id: true },
+        });
+        if (!existingTrack) {
+          throwNotFound('الشعبة أو المسار المطلوب غير موجود.');
+        }
+
+        const sortOrder =
+          input.sortOrder ??
+          ((
+            await tx.gradeTrack.aggregate({
+              where: { gradeId },
+              _max: { sortOrder: true },
+            })
+          )._max.sortOrder ?? 0) + 1;
+
+        await tx.gradeTrack.create({
+          data: {
+            gradeId,
+            trackId: input.trackId,
+            sortOrder,
+          },
+        });
+
+        return tx.grade.findUniqueOrThrow({
+          where: { id: gradeId },
+          include: ADMIN_GRADE_INCLUDE,
+        });
+      });
+
+      return toAdminGradeItem(grade);
+    } catch (error) {
+      if (getPrismaErrorCode(error) === 'P2002') {
+        throwDuplicate('هذا المسار مرتبط بالفعل بهذا الصف الدراسي.');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Disassociates an unused Track from a Grade. Refuses with an actionable 409
+   * if referenced by any Student profile or Subject Offering.
+   */
+  async disassociateTrackFromGrade(
+    gradeId: string,
+    trackId: string,
+  ): Promise<GradeTrackDeleteResponse> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const gradeTrack = await tx.gradeTrack.findUnique({
+          where: { gradeId_trackId: { gradeId, trackId } },
+          include: {
+            grade: { select: { nameAr: true } },
+            track: { select: { nameAr: true } },
+            _count: {
+              select: { studentProfiles: true, subjectOfferings: true },
+            },
+          },
+        });
+        if (!gradeTrack) {
+          throwNotFound('الربط بين الصف الدراسي والشعبة المطلوبة غير موجود.');
+        }
+
+        if (gradeTrack._count.studentProfiles > 0) {
+          throwInUse(
+            `لا يمكن فك ارتباط "${gradeTrack.track.nameAr}" من "${gradeTrack.grade.nameAr}" لوجود ${gradeTrack._count.studentProfiles} ملف طالب مسجّل عليه. يظل الربط محفوظاً لحماية ملفات الطلاب.`,
+          );
+        }
+
+        if (gradeTrack._count.subjectOfferings > 0) {
+          throwInUse(
+            `لا يمكن فك ارتباط "${gradeTrack.track.nameAr}" من "${gradeTrack.grade.nameAr}" لوجود ${gradeTrack._count.subjectOfferings} مقرر مادة مسجّل عليه. يرجى إزالة المقررات المرتبطة بهذا الربط أولاً.`,
+          );
+        }
+
+        await tx.gradeTrack.delete({
+          where: { gradeId_trackId: { gradeId, trackId } },
+        });
+      });
+    } catch (error) {
+      if (getPrismaErrorCode(error) === 'P2003') {
+        throwInUse(
+          'لا يمكن فك هذا الربط بين الصف الدراسي والشعبة لارتباطه بملفات طلاب أو مقررات مواد قائمة.',
+        );
+      }
+      throw error;
+    }
+
+    return { deleted: true, gradeId, trackId };
+  }
+
+  /**
+   * Lists all Subjects with their Subject Offering counts for Admin management.
+   */
+  async listAdminSubjects(): Promise<AdminSubjectsResponse> {
+    const subjects = await this.prisma.subject.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      include: ADMIN_SUBJECT_INCLUDE,
+    });
+    return {
+      subjects: subjects.map(toAdminSubjectItem),
+    };
+  }
+
+  /**
+   * Creates a new Subject in the academic catalog.
+   */
+  async createSubject(rawBody: unknown): Promise<AdminSubjectItem> {
+    const input = parseWithZod(createSubjectInputSchema, rawBody);
+
+    try {
+      const subject = await this.prisma.$transaction(async (tx) => {
+        const sortOrder =
+          input.sortOrder ??
+          ((await tx.subject.aggregate({ _max: { sortOrder: true } }))._max
+            .sortOrder ?? 0) + 1;
+
+        return tx.subject.create({
+          data: {
+            nameAr: input.nameAr,
+            slug: input.slug ?? generateCatalogSlug('subject'),
+            sortOrder,
+          },
+          include: ADMIN_SUBJECT_INCLUDE,
+        });
+      });
+
+      return toAdminSubjectItem(subject);
+    } catch (error) {
+      if (getPrismaErrorCode(error) === 'P2002') {
+        throwDuplicate('توجد مادة مسجلة بنفس المعرّف المختصر (slug) بالفعل.');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Updates an existing Subject's name, slug, or sort order.
+   */
+  async updateSubject(
+    subjectId: string,
+    rawBody: unknown,
+  ): Promise<AdminSubjectItem> {
+    const input = parseWithZod(updateSubjectInputSchema, rawBody);
+
+    try {
+      const updated = await this.prisma.subject.update({
+        where: { id: subjectId },
+        data: {
+          ...(input.nameAr !== undefined ? { nameAr: input.nameAr } : {}),
+          ...(input.slug !== undefined ? { slug: input.slug } : {}),
+          ...(input.sortOrder !== undefined
+            ? { sortOrder: input.sortOrder }
+            : {}),
+        },
+        include: ADMIN_SUBJECT_INCLUDE,
+      });
+      return toAdminSubjectItem(updated);
+    } catch (error) {
+      const code = getPrismaErrorCode(error);
+      if (code === 'P2025') {
+        throwNotFound('المادة الدراسية المطلوبة غير موجودة.');
+      }
+      if (code === 'P2002') {
+        throwDuplicate('توجد مادة مسجلة بنفس المعرّف المختصر (slug) بالفعل.');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Deletes an unused Subject. Refuses with an actionable 409 if referenced by Subject Offerings.
+   */
+  async deleteSubject(subjectId: string): Promise<CatalogDeleteResponse> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const subject = await tx.subject.findUnique({
+          where: { id: subjectId },
+          include: {
+            _count: {
+              select: { subjectOfferings: true },
+            },
+          },
+        });
+        if (!subject) {
+          throwNotFound('المادة الدراسية المطلوبة غير موجودة.');
+        }
+
+        if (subject._count.subjectOfferings > 0) {
+          throwInUse(
+            `لا يمكن حذف المادة "${subject.nameAr}" لوجود ${subject._count.subjectOfferings} مقرر مرتبط بها. يرجى إزالة مقررات المادة المرتبطة أولاً.`,
+          );
+        }
+
+        await tx.subject.delete({ where: { id: subjectId } });
+      });
+    } catch (error) {
+      if (getPrismaErrorCode(error) === 'P2003') {
+        throwInUse('لا يمكن حذف هذه المادة لارتباطها بمقررات مواد قائمة.');
+      }
+      throw error;
+    }
+
+    return { deleted: true, id: subjectId };
+  }
+
+  /**
+   * Lists Subject Offerings for Admin management, optionally filtered by Grade, Track, or Subject.
+   */
+  async listAdminSubjectOfferings(
+    rawQuery: unknown,
+  ): Promise<AdminSubjectOfferingsResponse> {
+    const query = parseWithZod(listSubjectOfferingsQuerySchema, rawQuery);
+
+    const offerings = await this.prisma.subjectOffering.findMany({
+      where: {
+        ...(query.gradeId ? { gradeId: query.gradeId } : {}),
+        ...(query.trackId ? { trackId: query.trackId } : {}),
+        ...(query.subjectId ? { subjectId: query.subjectId } : {}),
+      },
+      orderBy: [
+        { grade: { sortOrder: 'asc' } },
+        { gradeTrack: { sortOrder: 'asc' } },
+        { sortOrder: 'asc' },
+        { createdAt: 'asc' },
+      ],
+      include: ADMIN_SUBJECT_OFFERING_INCLUDE,
+    });
+
+    return {
+      offerings: offerings.map(toAdminSubjectOfferingItem),
+    };
+  }
+
+  /**
+   * Creates a Subject Offering for a valid Grade-Track pairing.
+   */
+  async createSubjectOffering(
+    rawBody: unknown,
+  ): Promise<AdminSubjectOfferingItem> {
+    const input = parseWithZod(createSubjectOfferingInputSchema, rawBody);
+
+    try {
+      const offering = await this.prisma.$transaction(async (tx) => {
+        const subject = await tx.subject.findUnique({
+          where: { id: input.subjectId },
+          select: { id: true },
+        });
+        if (!subject) {
+          throwNotFound('المادة الدراسية المطلوبة غير موجودة.');
+        }
+
+        const gradeTrack = await tx.gradeTrack.findUnique({
+          where: {
+            gradeId_trackId: {
+              gradeId: input.gradeId,
+              trackId: input.trackId,
+            },
+          },
+          select: { gradeId: true },
+        });
+        if (!gradeTrack) {
+          throwInvalidGradeTrackPairing(
+            'الربط بين الصف الدراسي والشعبة أو المسار المحدد غير متاح في الكتالوج.',
+          );
+        }
+
+        const sortOrder =
+          input.sortOrder ??
+          ((
+            await tx.subjectOffering.aggregate({
+              where: { gradeId: input.gradeId, trackId: input.trackId },
+              _max: { sortOrder: true },
+            })
+          )._max.sortOrder ?? 0) + 1;
+
+        return tx.subjectOffering.create({
+          data: {
+            subjectId: input.subjectId,
+            gradeId: input.gradeId,
+            trackId: input.trackId,
+            sortOrder,
+          },
+          include: ADMIN_SUBJECT_OFFERING_INCLUDE,
+        });
+      });
+
+      return toAdminSubjectOfferingItem(offering);
+    } catch (error) {
+      if (getPrismaErrorCode(error) === 'P2002') {
+        throwDuplicate('هذه المادة مضافة بالفعل كمقرر لهذا الصف والشعبة.');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Updates an existing Subject Offering's target Subject, Grade-Track pairing, or sort order.
+   */
+  async updateSubjectOffering(
+    offeringId: string,
+    rawBody: unknown,
+  ): Promise<AdminSubjectOfferingItem> {
+    const input = parseWithZod(updateSubjectOfferingInputSchema, rawBody);
+
+    try {
+      const offering = await this.prisma.$transaction(async (tx) => {
+        const existing = await tx.subjectOffering.findUnique({
+          where: { id: offeringId },
+        });
+        if (!existing) {
+          throwNotFound('مقرر المادة المطلوب غير موجود.');
+        }
+
+        const nextSubjectId = input.subjectId ?? existing.subjectId;
+        const nextGradeId = input.gradeId ?? existing.gradeId;
+        const nextTrackId = input.trackId ?? existing.trackId;
+
+        if (nextSubjectId !== existing.subjectId) {
+          const subject = await tx.subject.findUnique({
+            where: { id: nextSubjectId },
+            select: { id: true },
+          });
+          if (!subject) {
+            throwNotFound('المادة الدراسية المطلوبة غير موجودة.');
+          }
+        }
+
+        if (
+          nextGradeId !== existing.gradeId ||
+          nextTrackId !== existing.trackId
+        ) {
+          const gradeTrack = await tx.gradeTrack.findUnique({
+            where: {
+              gradeId_trackId: {
+                gradeId: nextGradeId,
+                trackId: nextTrackId,
+              },
+            },
+            select: { gradeId: true },
+          });
+          if (!gradeTrack) {
+            throwInvalidGradeTrackPairing(
+              'الربط بين الصف الدراسي والشعبة أو المسار المحدد غير متاح في الكتالوج.',
+            );
+          }
+        }
+
+        return tx.subjectOffering.update({
+          where: { id: offeringId },
+          data: {
+            subjectId: nextSubjectId,
+            gradeId: nextGradeId,
+            trackId: nextTrackId,
+            ...(input.sortOrder !== undefined
+              ? { sortOrder: input.sortOrder }
+              : {}),
+          },
+          include: ADMIN_SUBJECT_OFFERING_INCLUDE,
+        });
+      });
+
+      return toAdminSubjectOfferingItem(offering);
+    } catch (error) {
+      if (getPrismaErrorCode(error) === 'P2002') {
+        throwDuplicate('هذه المادة مضافة بالفعل كمقرر لهذا الصف والشعبة.');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Deletes a Subject Offering.
+   */
+  async deleteSubjectOffering(
+    offeringId: string,
+  ): Promise<CatalogDeleteResponse> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const existing = await tx.subjectOffering.findUnique({
+          where: { id: offeringId },
+          select: { id: true },
+        });
+        if (!existing) {
+          throwNotFound('مقرر المادة المطلوب غير موجود.');
+        }
+
+        await tx.subjectOffering.delete({ where: { id: offeringId } });
+      });
+    } catch (error) {
+      if (getPrismaErrorCode(error) === 'P2003') {
+        throwInUse('لا يمكن حذف مقرر المادة لارتباطه ببيانات أخرى قائمة.');
+      }
+      throw error;
+    }
+
+    return { deleted: true, id: offeringId };
   }
 }

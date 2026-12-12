@@ -174,6 +174,8 @@ export interface AppMessages {
       readonly trackLabel: string;
       readonly trackPlaceholder: string;
       readonly selectGradeFirstHint: string;
+      readonly noTracksForGradeHint: string;
+      readonly invalidTrackSelectionError: string;
       readonly generalSystemGroupLabel: string;
       readonly baccalaureateSystemGroupLabel: string;
       readonly governorateLabel: string;
@@ -238,6 +240,100 @@ export interface AppMessages {
     readonly description: string;
     readonly devicesCta: string;
     readonly backHomeCta: string;
+  };
+  readonly adminCatalog: {
+    readonly sectionTitle: string;
+    readonly sectionSubtitle: string;
+    readonly tabs: {
+      readonly gradesTracks: string;
+      readonly subjectsOfferings: string;
+    };
+    readonly common: {
+      readonly loadingMessage: string;
+      readonly loadError: string;
+      readonly saveCta: string;
+      readonly savingLabel: string;
+      readonly cancelCta: string;
+      readonly editCta: string;
+      readonly deleteCta: string;
+      readonly deletingLabel: string;
+      readonly createCta: string;
+      readonly creatingLabel: string;
+      readonly slugLabel: string;
+      readonly slugPlaceholder: string;
+      readonly slugHint: string;
+      readonly sortOrderLabel: string;
+      readonly nameArLabel: string;
+      readonly systemLabel: string;
+      readonly systemLabels: {
+        readonly GENERAL_SECONDARY: string;
+        readonly BACCALAUREATE: string;
+      };
+      readonly studentCountLabel: string;
+      readonly offeringCountLabel: string;
+      readonly gradeCountLabel: string;
+      readonly actionFailedError: string;
+      readonly networkError: string;
+      readonly confirmDeleteLabel: string;
+      readonly confirmDeleteAction: string;
+    };
+    readonly grades: {
+      readonly heading: string;
+      readonly createTitle: string;
+      readonly namePlaceholder: string;
+      readonly emptyMessage: string;
+      readonly pairedTracksLabel: string;
+      readonly noPairedTracks: string;
+      readonly associateTrackLabel: string;
+      readonly selectTrackPlaceholder: string;
+      readonly associateCta: string;
+      readonly associatingLabel: string;
+      readonly disassociateCta: string;
+      readonly allTracksPairedHint: string;
+      readonly createdNotice: string;
+      readonly updatedNotice: string;
+      readonly deletedNotice: string;
+      readonly pairedNotice: string;
+      readonly disassociatedNotice: string;
+    };
+    readonly tracks: {
+      readonly heading: string;
+      readonly createTitle: string;
+      readonly namePlaceholder: string;
+      readonly emptyMessage: string;
+      readonly createdNotice: string;
+      readonly updatedNotice: string;
+      readonly deletedNotice: string;
+    };
+    readonly subjects: {
+      readonly heading: string;
+      readonly createTitle: string;
+      readonly namePlaceholder: string;
+      readonly emptyMessage: string;
+      readonly createdNotice: string;
+      readonly updatedNotice: string;
+      readonly deletedNotice: string;
+    };
+    readonly offerings: {
+      readonly heading: string;
+      readonly createTitle: string;
+      readonly subjectLabel: string;
+      readonly selectSubjectPlaceholder: string;
+      readonly gradeLabel: string;
+      readonly selectGradePlaceholder: string;
+      readonly trackLabel: string;
+      readonly selectTrackPlaceholder: string;
+      readonly filterGradeLabel: string;
+      readonly filterTrackLabel: string;
+      readonly allGradesOption: string;
+      readonly allTracksOption: string;
+      readonly noTracksForGradeHint: string;
+      readonly invalidGradeTrackError: string;
+      readonly emptyMessage: string;
+      readonly createdNotice: string;
+      readonly updatedNotice: string;
+      readonly deletedNotice: string;
+    };
   };
   readonly devicesSettings: {
     readonly pageTitle: string;

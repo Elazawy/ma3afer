@@ -15,6 +15,315 @@
         ],
         "type": "object"
       },
+      "AdminGradeItemDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nameAr": {
+            "example": "الصف الثاني الثانوي",
+            "type": "string"
+          },
+          "slug": {
+            "example": "secondary-2",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 2,
+            "type": "number"
+          },
+          "studentCount": {
+            "example": 0,
+            "type": "number"
+          },
+          "subjectOfferingCount": {
+            "example": 0,
+            "type": "number"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/AdminGradeTrackItemDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "nameAr",
+          "sortOrder",
+          "studentCount",
+          "subjectOfferingCount",
+          "tracks"
+        ],
+        "type": "object"
+      },
+      "AdminGradeTrackItemDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nameAr": {
+            "example": "مسار الطب وعلوم الحياة",
+            "type": "string"
+          },
+          "slug": {
+            "example": "baccalaureate-medicine-life-sciences",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 3,
+            "type": "number"
+          },
+          "studentCount": {
+            "example": 0,
+            "type": "number"
+          },
+          "subjectOfferingCount": {
+            "example": 0,
+            "type": "number"
+          },
+          "system": {
+            "enum": [
+              "GENERAL_SECONDARY",
+              "BACCALAUREATE"
+            ],
+            "example": "BACCALAUREATE",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "nameAr",
+          "system",
+          "sortOrder",
+          "studentCount",
+          "subjectOfferingCount"
+        ],
+        "type": "object"
+      },
+      "AdminGradesResponseDto": {
+        "properties": {
+          "grades": {
+            "items": {
+              "$ref": "#/components/schemas/AdminGradeItemDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "grades"
+        ],
+        "type": "object"
+      },
+      "AdminSubjectItemDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nameAr": {
+            "example": "الفيزياء",
+            "type": "string"
+          },
+          "offeringCount": {
+            "example": 2,
+            "type": "number"
+          },
+          "slug": {
+            "example": "physics",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "nameAr",
+          "sortOrder",
+          "offeringCount"
+        ],
+        "type": "object"
+      },
+      "AdminSubjectOfferingItemDto": {
+        "properties": {
+          "grade": {
+            "$ref": "#/components/schemas/GradeSummaryDto"
+          },
+          "gradeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 1,
+            "type": "number"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/SubjectItemDto"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "track": {
+            "$ref": "#/components/schemas/TrackItemDto"
+          },
+          "trackId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "subjectId",
+          "gradeId",
+          "trackId",
+          "sortOrder",
+          "subject",
+          "grade",
+          "track"
+        ],
+        "type": "object"
+      },
+      "AdminSubjectOfferingsResponseDto": {
+        "properties": {
+          "offerings": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSubjectOfferingItemDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "offerings"
+        ],
+        "type": "object"
+      },
+      "AdminSubjectsResponseDto": {
+        "properties": {
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSubjectItemDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "subjects"
+        ],
+        "type": "object"
+      },
+      "AdminTrackItemDto": {
+        "properties": {
+          "gradeCount": {
+            "example": 1,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nameAr": {
+            "example": "مسار الطب وعلوم الحياة",
+            "type": "string"
+          },
+          "slug": {
+            "example": "baccalaureate-medicine-life-sciences",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 3,
+            "type": "number"
+          },
+          "studentCount": {
+            "example": 0,
+            "type": "number"
+          },
+          "subjectOfferingCount": {
+            "example": 0,
+            "type": "number"
+          },
+          "system": {
+            "enum": [
+              "GENERAL_SECONDARY",
+              "BACCALAUREATE"
+            ],
+            "example": "BACCALAUREATE",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "nameAr",
+          "system",
+          "sortOrder",
+          "gradeCount",
+          "studentCount",
+          "subjectOfferingCount"
+        ],
+        "type": "object"
+      },
+      "AdminTracksResponseDto": {
+        "properties": {
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/AdminTrackItemDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "tracks"
+        ],
+        "type": "object"
+      },
+      "AssociateGradeTrackDto": {
+        "properties": {
+          "sortOrder": {
+            "example": 1,
+            "type": "number"
+          },
+          "trackId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trackId"
+        ],
+        "type": "object"
+      },
+      "CatalogDeleteResponseDto": {
+        "properties": {
+          "deleted": {
+            "enum": [
+              true
+            ],
+            "example": true,
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deleted",
+          "id"
+        ],
+        "type": "object"
+      },
       "CompleteStudentOnboardingDto": {
         "properties": {
           "fullNameAr": {
@@ -78,6 +387,101 @@
           "gradeId",
           "trackId",
           "governorate"
+        ],
+        "type": "object"
+      },
+      "CreateGradeDto": {
+        "properties": {
+          "nameAr": {
+            "example": "الصف الأول الثانوي",
+            "type": "string"
+          },
+          "slug": {
+            "example": "secondary-1",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "nameAr"
+        ],
+        "type": "object"
+      },
+      "CreateSubjectDto": {
+        "properties": {
+          "nameAr": {
+            "example": "الفيزياء",
+            "type": "string"
+          },
+          "slug": {
+            "example": "physics",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "nameAr"
+        ],
+        "type": "object"
+      },
+      "CreateSubjectOfferingDto": {
+        "properties": {
+          "gradeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 1,
+            "type": "number"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "trackId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subjectId",
+          "gradeId",
+          "trackId"
+        ],
+        "type": "object"
+      },
+      "CreateTrackDto": {
+        "properties": {
+          "nameAr": {
+            "example": "علمي علوم",
+            "type": "string"
+          },
+          "slug": {
+            "example": "scientific-sciences",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 1,
+            "type": "number"
+          },
+          "system": {
+            "enum": [
+              "GENERAL_SECONDARY",
+              "BACCALAUREATE"
+            ],
+            "example": "GENERAL_SECONDARY",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nameAr",
+          "system"
         ],
         "type": "object"
       },
@@ -247,6 +651,53 @@
           "slug",
           "nameAr",
           "sortOrder"
+        ],
+        "type": "object"
+      },
+      "GradeTrackDeleteResponseDto": {
+        "properties": {
+          "deleted": {
+            "enum": [
+              true
+            ],
+            "example": true,
+            "type": "boolean"
+          },
+          "gradeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "trackId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deleted",
+          "gradeId",
+          "trackId"
+        ],
+        "type": "object"
+      },
+      "GradeTrackSubjectsResponseDto": {
+        "properties": {
+          "grade": {
+            "$ref": "#/components/schemas/GradeSummaryDto"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectItemDto"
+            },
+            "type": "array"
+          },
+          "track": {
+            "$ref": "#/components/schemas/TrackItemDto"
+          }
+        },
+        "required": [
+          "grade",
+          "track",
+          "subjects"
         ],
         "type": "object"
       },
@@ -528,6 +979,33 @@
         ],
         "type": "object"
       },
+      "SubjectItemDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nameAr": {
+            "example": "الفيزياء",
+            "type": "string"
+          },
+          "slug": {
+            "example": "physics",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "nameAr",
+          "sortOrder"
+        ],
+        "type": "object"
+      },
       "TeacherOnboardingResponseDto": {
         "properties": {
           "nextRoute": {
@@ -582,6 +1060,86 @@
           "sortOrder"
         ],
         "type": "object"
+      },
+      "UpdateGradeDto": {
+        "properties": {
+          "nameAr": {
+            "example": "الصف الأول الثانوي (محدّث)",
+            "type": "string"
+          },
+          "slug": {
+            "example": "secondary-1-updated",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateSubjectDto": {
+        "properties": {
+          "nameAr": {
+            "example": "الفيزياء الحديثة",
+            "type": "string"
+          },
+          "slug": {
+            "example": "modern-physics",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 2,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateSubjectOfferingDto": {
+        "properties": {
+          "gradeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 2,
+            "type": "number"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "trackId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateTrackDto": {
+        "properties": {
+          "nameAr": {
+            "example": "علمي علوم (محدّث)",
+            "type": "string"
+          },
+          "slug": {
+            "example": "scientific-sciences-updated",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 2,
+            "type": "number"
+          },
+          "system": {
+            "enum": [
+              "GENERAL_SECONDARY",
+              "BACCALAUREATE"
+            ],
+            "example": "GENERAL_SECONDARY",
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     }
   },
@@ -593,6 +1151,838 @@
   },
   "openapi": "3.0.0",
   "paths": {
+    "/admin/catalog/grades": {
+      "get": {
+        "operationId": "listAdminGrades",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminGradesResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "List all Grades, their paired Tracks, and usage counts (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "post": {
+        "operationId": "createGrade",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGradeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminGradeItemDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "409": {
+            "description": "Duplicate Grade slug"
+          }
+        },
+        "summary": "Create a Grade in the academic catalog (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/grades/{gradeId}": {
+      "delete": {
+        "operationId": "deleteGrade",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gradeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogDeleteResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid gradeId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Grade not found"
+          },
+          "409": {
+            "description": "Grade is in use by Student profiles or Subject Offerings"
+          }
+        },
+        "summary": "Remove an unused Grade from the academic catalog (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "patch": {
+        "operationId": "updateGrade",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gradeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGradeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminGradeItemDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Grade not found"
+          },
+          "409": {
+            "description": "Duplicate Grade slug"
+          }
+        },
+        "summary": "Update a Grade name, slug, or sort order (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/grades/{gradeId}/tracks": {
+      "post": {
+        "operationId": "associateTrackWithGrade",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gradeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssociateGradeTrackDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminGradeItemDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Grade or Track not found"
+          },
+          "409": {
+            "description": "Grade-Track pairing already exists"
+          }
+        },
+        "summary": "Associate an existing Track with an existing Grade (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/grades/{gradeId}/tracks/{trackId}": {
+      "delete": {
+        "operationId": "disassociateTrackFromGrade",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gradeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "trackId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradeTrackDeleteResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid gradeId or trackId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Grade-Track pairing not found"
+          },
+          "409": {
+            "description": "Grade-Track pairing is in use by Student profiles or Subject Offerings"
+          }
+        },
+        "summary": "Disassociate an unused Track from a Grade (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/subject-offerings": {
+      "get": {
+        "operationId": "listAdminSubjectOfferings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "subjectId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trackId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "gradeId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSubjectOfferingsResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid filter query parameter"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "List Subject Offerings, optionally filtered by Grade, Track, or Subject (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "post": {
+        "operationId": "createSubjectOffering",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSubjectOfferingDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSubjectOfferingItemDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Validation error or invalid Grade-Track pairing"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Subject not found"
+          },
+          "409": {
+            "description": "Duplicate Subject Offering"
+          }
+        },
+        "summary": "Offer a Subject for a valid Grade-Track pairing in the catalog (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/subject-offerings/{offeringId}": {
+      "delete": {
+        "operationId": "deleteSubjectOffering",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offeringId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogDeleteResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid offeringId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Subject Offering not found"
+          }
+        },
+        "summary": "Remove a Subject Offering from the academic catalog (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "patch": {
+        "operationId": "updateSubjectOffering",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offeringId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSubjectOfferingDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSubjectOfferingItemDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Validation error or invalid Grade-Track pairing"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Subject Offering or Subject not found"
+          },
+          "409": {
+            "description": "Duplicate Subject Offering"
+          }
+        },
+        "summary": "Update a Subject Offering target Subject, Grade-Track pairing, or sort order (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/subjects": {
+      "get": {
+        "operationId": "listAdminSubjects",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSubjectsResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "List all Subjects and their Subject Offering counts (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "post": {
+        "operationId": "createSubject",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSubjectDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSubjectItemDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "409": {
+            "description": "Duplicate Subject slug"
+          }
+        },
+        "summary": "Create a Subject in the academic catalog (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/subjects/{subjectId}": {
+      "delete": {
+        "operationId": "deleteSubject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "subjectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogDeleteResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid subjectId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Subject not found"
+          },
+          "409": {
+            "description": "Subject is in use by Subject Offerings"
+          }
+        },
+        "summary": "Remove an unused Subject from the academic catalog (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "patch": {
+        "operationId": "updateSubject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "subjectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSubjectDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSubjectItemDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Subject not found"
+          },
+          "409": {
+            "description": "Duplicate Subject slug"
+          }
+        },
+        "summary": "Update a Subject name, slug, or sort order (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/tracks": {
+      "get": {
+        "operationId": "listAdminTracks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTracksResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "List all Tracks and their usage counts (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "post": {
+        "operationId": "createTrack",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTrackDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTrackItemDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "409": {
+            "description": "Duplicate Track slug"
+          }
+        },
+        "summary": "Create a Track in the academic catalog (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/tracks/{trackId}": {
+      "delete": {
+        "operationId": "deleteTrack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trackId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogDeleteResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid trackId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Track not found"
+          },
+          "409": {
+            "description": "Track is in use by Student profiles or Subject Offerings"
+          }
+        },
+        "summary": "Remove an unused Track from the academic catalog (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "patch": {
+        "operationId": "updateTrack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trackId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTrackDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTrackItemDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Track not found"
+          },
+          "409": {
+            "description": "Duplicate Track slug"
+          }
+        },
+        "summary": "Update a Track name, slug, system, or sort order (Admin)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
     "/auth/device-limit": {
       "get": {
         "operationId": "getDeviceLimitStatus",
@@ -832,6 +2222,53 @@
           }
         },
         "summary": "List seeded Egyptian General Secondary & Baccalaureate Grades and Tracks",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/catalog/grades/{gradeId}/tracks/{trackId}/subjects": {
+      "get": {
+        "operationId": "getGradeTrackSubjects",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gradeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "trackId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradeTrackSubjectsResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid gradeId or trackId"
+          },
+          "404": {
+            "description": "Grade-Track pairing not found in catalog"
+          }
+        },
+        "summary": "List Subjects currently offered for a valid Grade and Track pairing",
         "tags": [
           "catalog"
         ]

@@ -145,6 +145,8 @@ export function OnboardingFlow({
     [selectedGrade],
   );
 
+  const hasTracksForSelectedGrade = (selectedGrade?.tracks.length ?? 0) > 0;
+
   const handleGradeChange = (nextGradeId: string) => {
     setGradeId(nextGradeId);
     setTrackId('');
@@ -178,6 +180,16 @@ export function OnboardingFlow({
         parsed.error.issues[0]?.message ??
           messages.onboarding.errors.submitFailed,
       );
+      return;
+    }
+
+    const validPairing =
+      selectedGrade?.tracks.some((t) => t.id === parsed.data.trackId) ?? false;
+    if (!validPairing) {
+      const pairingMessage =
+        messages.onboarding.studentForm.invalidTrackSelectionError;
+      setFieldErrors({ trackId: pairingMessage });
+      setSubmitError(pairingMessage);
       return;
     }
 
@@ -508,18 +520,22 @@ export function OnboardingFlow({
                     id="student-track"
                     name="trackId"
                     value={trackId}
-                    disabled={!selectedGrade}
+                    disabled={!selectedGrade || !hasTracksForSelectedGrade}
                     onChange={(e) => setTrackId(e.target.value)}
                     className={cn(
                       fieldInputClassName,
-                      !selectedGrade ? 'opacity-60' : '',
+                      !selectedGrade || !hasTracksForSelectedGrade
+                        ? 'opacity-60'
+                        : '',
                     )}
                     required
                   >
                     <option value="">
-                      {selectedGrade
-                        ? copy.studentForm.trackPlaceholder
-                        : copy.studentForm.selectGradeFirstHint}
+                      {!selectedGrade
+                        ? copy.studentForm.selectGradeFirstHint
+                        : hasTracksForSelectedGrade
+                          ? copy.studentForm.trackPlaceholder
+                          : copy.studentForm.noTracksForGradeHint}
                     </option>
                     {generalTracks.length > 0 ? (
                       <optgroup

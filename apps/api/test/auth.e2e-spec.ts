@@ -171,6 +171,7 @@ describe('Auth & Cookie Session Lifecycle (e2e)', () => {
       avatarUrl: 'https://lh3.googleusercontent.com/a/avatar1',
       role: 'STUDENT',
       onboardingCompleted: false,
+      teacherApplicationStatus: null,
     });
 
     // Repeat login reuses the same User and AuthIdentity

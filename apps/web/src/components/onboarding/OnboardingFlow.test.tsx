@@ -119,6 +119,7 @@ describe('OnboardingFlow', () => {
         avatarUrl: null,
         role: 'STUDENT',
         onboardingCompleted: false,
+        teacherApplicationStatus: null,
       },
     });
     mockFetchAcademicCatalog.mockResolvedValue(sampleCatalog);
@@ -135,6 +136,7 @@ describe('OnboardingFlow', () => {
           avatarUrl: null,
           role: 'STUDENT',
           onboardingCompleted: true,
+          teacherApplicationStatus: null,
         },
         profile: {
           id: '550e8400-e29b-41d4-a716-446655440001',
@@ -244,6 +246,7 @@ describe('OnboardingFlow', () => {
           avatarUrl: null,
           role: 'TEACHER',
           onboardingCompleted: true,
+          teacherApplicationStatus: null,
         },
         nextRoute: '/teacher/apply',
       },
@@ -278,6 +281,7 @@ describe('OnboardingFlow', () => {
         avatarUrl: null,
         role: 'ADMIN',
         onboardingCompleted: false,
+        teacherApplicationStatus: null,
       },
     });
 
@@ -325,6 +329,7 @@ describe('OnboardingFlow', () => {
           avatarUrl: null,
           role: 'STUDENT',
           onboardingCompleted: true,
+          teacherApplicationStatus: null,
         },
         profile: {
           id: '550e8400-e29b-41d4-a716-446655440005',

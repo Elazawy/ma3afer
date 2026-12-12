@@ -13,6 +13,7 @@ export const IS_PUBLIC_KEY = 'ma3afer:isPublic';
 export const ALLOW_INCOMPLETE_ONBOARDING_KEY =
   'ma3afer:allowIncompleteOnboarding';
 export const ROLES_KEY = 'ma3afer:roles';
+export const REQUIRE_APPROVED_TEACHER_KEY = 'ma3afer:requireApprovedTeacher';
 
 /**
  * Marks a controller or route handler as publicly accessible without a session cookie.
@@ -29,6 +30,12 @@ export const AllowIncompleteOnboarding = () =>
  * Restricts an authenticated route to users holding one of the specified roles.
  */
 export const Roles = (...roles: UserRole[]) => SetMetadata(ROLES_KEY, roles);
+
+/**
+ * Restricts a Teacher route to applicants whose Teacher Application has been APPROVED.
+ */
+export const RequireApprovedTeacher = () =>
+  SetMetadata(REQUIRE_APPROVED_TEACHER_KEY, true);
 
 export interface RequestWithAuth extends Request {
   authUser?: SharedCurrentUser;

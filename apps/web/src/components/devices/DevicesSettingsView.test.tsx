@@ -52,6 +52,7 @@ describe('DevicesSettingsView', () => {
         avatarUrl: null,
         role: 'STUDENT',
         onboardingCompleted: true,
+        teacherApplicationStatus: null,
       },
     });
   });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { teacherApplicationStatusSchema } from './teacher-application.js';
 
 export const userRoleSchema = z.enum(['STUDENT', 'TEACHER', 'ADMIN']);
 export type UserRole = z.infer<typeof userRoleSchema>;
@@ -13,6 +14,7 @@ export const currentUserSchema = z.object({
   avatarUrl: z.string().nullable(),
   role: userRoleSchema,
   onboardingCompleted: z.boolean(),
+  teacherApplicationStatus: teacherApplicationStatusSchema.nullable(),
 });
 export type CurrentUser = z.infer<typeof currentUserSchema>;
 

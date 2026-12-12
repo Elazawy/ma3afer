@@ -44,6 +44,7 @@ import { UserRole } from '../generated/prisma/client';
 import {
   parseNationalIdMimeType,
   readBoundedBinaryBody,
+  streamPrivateNationalIdResponse,
 } from './national-id-file';
 import {
   MyTeacherApplicationResponseDto,
@@ -137,6 +138,32 @@ export class TeacherApplicationController {
     res.setHeader('Cache-Control', 'private, no-store');
     assertAllowedOrigin(req, this.config);
     return this.teacherApplicationService.submitApplication(user.id);
+  }
+
+  @Post('application/return-to-draft')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'returnTeacherApplicationToDraft',
+    summary:
+      'Return a REJECTED Teacher Application back to DRAFT so the applicant can revise and resubmit',
+  })
+  @ApiOkResponse({ type: TeacherApplicationResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Teacher role required or untrusted origin',
+  })
+  @ApiNotFoundResponse({ description: 'Teacher Application not found' })
+  @ApiConflictResponse({
+    description: 'Application is not in REJECTED status',
+  })
+  returnToDraft(
+    @CurrentUser() user: SharedCurrentUser,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TeacherApplicationResponseDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
+    return this.teacherApplicationService.returnToDraft(user.id);
   }
 
   @Put('application/national-id')
@@ -298,21 +325,10 @@ export class TeacherApplicationController {
     applicationId: string | undefined,
     res: Response,
   ): Promise<StreamableFile> {
-    res.setHeader('Cache-Control', 'private, no-store');
     const file = await this.teacherApplicationService.getOwnedNationalIdObject(
       userId,
       applicationId,
     );
-    const asciiSafeName =
-      file.fileName.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_') ||
-      'national-id';
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
-    res.setHeader('Content-Type', file.mimeType);
-    res.setHeader(
-      'Content-Disposition',
-      `inline; filename="${asciiSafeName}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
-    );
-    return new StreamableFile(file.body);
+    return streamPrivateNationalIdResponse(res, file);
   }
 }

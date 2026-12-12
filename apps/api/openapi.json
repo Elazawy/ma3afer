@@ -223,6 +223,306 @@
         ],
         "type": "object"
       },
+      "AdminTeacherApplicationApplicantDto": {
+        "properties": {
+          "avatarUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "avatarUrl"
+        ],
+        "type": "object"
+      },
+      "AdminTeacherApplicationCountsDto": {
+        "properties": {
+          "approved": {
+            "example": 1,
+            "type": "number"
+          },
+          "rejected": {
+            "example": 0,
+            "type": "number"
+          },
+          "submitted": {
+            "example": 2,
+            "type": "number"
+          }
+        },
+        "required": [
+          "submitted",
+          "approved",
+          "rejected"
+        ],
+        "type": "object"
+      },
+      "AdminTeacherApplicationDetailDto": {
+        "properties": {
+          "applicant": {
+            "$ref": "#/components/schemas/AdminTeacherApplicationApplicantDto"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "grantedPermissions": {
+            "items": {
+              "$ref": "#/components/schemas/TeachingPermissionItemDto"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nationalIdDocument": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NationalIdDocumentSummaryDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "phone": {
+            "example": "+201012345678",
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneVerified": {
+            "example": false,
+            "type": "boolean"
+          },
+          "phoneVerifiedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "rejectionReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "requestedSelections": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherApplicationSelectionItemDto"
+            },
+            "type": "array"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminTeacherApplicationReviewerDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "sampleVideoUrl": {
+            "example": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "SUBMITTED",
+              "APPROVED",
+              "REJECTED"
+            ],
+            "example": "DRAFT",
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "yearsOfExperience": {
+            "example": 6,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "phone",
+          "yearsOfExperience",
+          "sampleVideoUrl",
+          "nationalIdDocument",
+          "requestedSelections",
+          "submittedAt",
+          "phoneVerified",
+          "phoneVerifiedAt",
+          "reviewedAt",
+          "rejectionReason",
+          "createdAt",
+          "updatedAt",
+          "applicant",
+          "reviewedBy",
+          "grantedPermissions"
+        ],
+        "type": "object"
+      },
+      "AdminTeacherApplicationDetailResponseDto": {
+        "properties": {
+          "application": {
+            "$ref": "#/components/schemas/AdminTeacherApplicationDetailDto"
+          }
+        },
+        "required": [
+          "application"
+        ],
+        "type": "object"
+      },
+      "AdminTeacherApplicationListResponseDto": {
+        "properties": {
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/AdminTeacherApplicationSummaryDto"
+            },
+            "type": "array"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/AdminTeacherApplicationCountsDto"
+          }
+        },
+        "required": [
+          "applications",
+          "counts"
+        ],
+        "type": "object"
+      },
+      "AdminTeacherApplicationReviewerDto": {
+        "properties": {
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName"
+        ],
+        "type": "object"
+      },
+      "AdminTeacherApplicationSummaryDto": {
+        "properties": {
+          "applicant": {
+            "$ref": "#/components/schemas/AdminTeacherApplicationApplicantDto"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "grantedPermissionsCount": {
+            "example": 0,
+            "type": "number"
+          },
+          "hasNationalIdDocument": {
+            "example": true,
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneVerified": {
+            "example": false,
+            "type": "boolean"
+          },
+          "rejectionReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "requestedSelectionsCount": {
+            "example": 2,
+            "type": "number"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "SUBMITTED",
+              "APPROVED",
+              "REJECTED"
+            ],
+            "example": "SUBMITTED",
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "yearsOfExperience": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "applicant",
+          "phone",
+          "phoneVerified",
+          "yearsOfExperience",
+          "requestedSelectionsCount",
+          "grantedPermissionsCount",
+          "hasNationalIdDocument",
+          "submittedAt",
+          "reviewedAt",
+          "rejectionReason",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
       "AdminTrackItemDto": {
         "properties": {
           "gradeCount": {
@@ -285,6 +585,28 @@
         },
         "required": [
           "tracks"
+        ],
+        "type": "object"
+      },
+      "ApproveTeacherApplicationDto": {
+        "properties": {
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherApplicationSelectionInputDto"
+            },
+            "type": "array"
+          },
+          "phoneVerified": {
+            "enum": [
+              true
+            ],
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "phoneVerified",
+          "permissions"
         ],
         "type": "object"
       },
@@ -520,6 +842,17 @@
             ],
             "example": "STUDENT",
             "type": "string"
+          },
+          "teacherApplicationStatus": {
+            "enum": [
+              "DRAFT",
+              "SUBMITTED",
+              "APPROVED",
+              "REJECTED"
+            ],
+            "example": null,
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -528,7 +861,8 @@
           "displayName",
           "avatarUrl",
           "role",
-          "onboardingCompleted"
+          "onboardingCompleted",
+          "teacherApplicationStatus"
         ],
         "type": "object"
       },
@@ -900,6 +1234,20 @@
         ],
         "type": "object"
       },
+      "RejectTeacherApplicationDto": {
+        "properties": {
+          "reason": {
+            "example": "يرجى إعادة رفع صورة أوضح للبطاقة الشخصية.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "SaveTeacherApplicationDraftDto": {
         "properties": {
           "phone": {
@@ -1142,11 +1490,29 @@
             "nullable": true,
             "type": "string"
           },
+          "phoneVerified": {
+            "example": false,
+            "type": "boolean"
+          },
+          "phoneVerifiedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "rejectionReason": {
+            "nullable": true,
+            "type": "string"
+          },
           "requestedSelections": {
             "items": {
               "$ref": "#/components/schemas/TeacherApplicationSelectionItemDto"
             },
             "type": "array"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
           },
           "sampleVideoUrl": {
             "example": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
@@ -1187,6 +1553,10 @@
           "nationalIdDocument",
           "requestedSelections",
           "submittedAt",
+          "phoneVerified",
+          "phoneVerifiedAt",
+          "reviewedAt",
+          "rejectionReason",
           "createdAt",
           "updatedAt"
         ],
@@ -1250,6 +1620,75 @@
         ],
         "type": "object"
       },
+      "TeacherDashboardApplicationSummaryDto": {
+        "properties": {
+          "approvedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "phoneVerified": {
+            "example": true,
+            "type": "boolean"
+          },
+          "phoneVerifiedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "APPROVED"
+            ],
+            "example": "APPROVED",
+            "type": "string"
+          },
+          "yearsOfExperience": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "phone",
+          "phoneVerified",
+          "phoneVerifiedAt",
+          "yearsOfExperience",
+          "approvedAt"
+        ],
+        "type": "object"
+      },
+      "TeacherDashboardResponseDto": {
+        "properties": {
+          "application": {
+            "$ref": "#/components/schemas/TeacherDashboardApplicationSummaryDto"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/TeachingPermissionItemDto"
+            },
+            "type": "array"
+          },
+          "user": {
+            "$ref": "#/components/schemas/CurrentUserResponseDto"
+          }
+        },
+        "required": [
+          "user",
+          "application",
+          "permissions"
+        ],
+        "type": "object"
+      },
       "TeacherOnboardingResponseDto": {
         "properties": {
           "nextRoute": {
@@ -1280,6 +1719,41 @@
         },
         "required": [
           "grades"
+        ],
+        "type": "object"
+      },
+      "TeachingPermissionItemDto": {
+        "properties": {
+          "grade": {
+            "$ref": "#/components/schemas/GradeSummaryDto"
+          },
+          "gradeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "grantedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/SubjectItemDto"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "subjectId",
+          "gradeId",
+          "subject",
+          "grade",
+          "grantedAt"
         ],
         "type": "object"
       },
@@ -2241,6 +2715,272 @@
         ]
       }
     },
+    "/admin/teacher-applications": {
+      "get": {
+        "operationId": "listAdminTeacherApplications",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "SUBMITTED",
+                "APPROVED",
+                "REJECTED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTeacherApplicationListResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid status filter parameter"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "List submitted, approved, and rejected Teacher Applications with status counts (Admin)",
+        "tags": [
+          "admin-teacher-applications"
+        ]
+      }
+    },
+    "/admin/teacher-applications/{applicationId}": {
+      "get": {
+        "operationId": "getAdminTeacherApplication",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTeacherApplicationDetailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid applicationId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          },
+          "404": {
+            "description": "Submitted or reviewed Teacher Application not found"
+          }
+        },
+        "summary": "Retrieve full review details and requested Subject-Grade selections for a submitted Teacher Application (Admin)",
+        "tags": [
+          "admin-teacher-applications"
+        ]
+      }
+    },
+    "/admin/teacher-applications/{applicationId}/approve": {
+      "post": {
+        "operationId": "approveTeacherApplication",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveTeacherApplicationDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTeacherApplicationDetailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Validation error (phone check/permissions required) or invalid catalog selection"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Submitted Teacher Application not found"
+          },
+          "409": {
+            "description": "Application is not in SUBMITTED status"
+          }
+        },
+        "summary": "Confirm manual phone check, approve a SUBMITTED Teacher Application, and grant unique Teaching Permissions (Admin)",
+        "tags": [
+          "admin-teacher-applications"
+        ]
+      }
+    },
+    "/admin/teacher-applications/{applicationId}/national-id": {
+      "get": {
+        "operationId": "downloadAdminTeacherApplicationNationalId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid applicationId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          },
+          "404": {
+            "description": "Application or private National ID document not found"
+          }
+        },
+        "summary": "Retrieve private National ID evidence bytes for Admin review of a non-draft Teacher Application",
+        "tags": [
+          "admin-teacher-applications"
+        ]
+      }
+    },
+    "/admin/teacher-applications/{applicationId}/reject": {
+      "post": {
+        "operationId": "rejectTeacherApplication",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectTeacherApplicationDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTeacherApplicationDetailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Validation error (rejection reason required)"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Submitted Teacher Application not found"
+          },
+          "409": {
+            "description": "Application is not in SUBMITTED status"
+          }
+        },
+        "summary": "Reject a SUBMITTED Teacher Application with feedback so the applicant can revise and resubmit (Admin)",
+        "tags": [
+          "admin-teacher-applications"
+        ]
+      }
+    },
     "/auth/device-limit": {
       "get": {
         "operationId": "getDeviceLimitStatus",
@@ -2984,6 +3724,40 @@
         ]
       }
     },
+    "/teacher/application/return-to-draft": {
+      "post": {
+        "operationId": "returnTeacherApplicationToDraft",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Teacher Application not found"
+          },
+          "409": {
+            "description": "Application is not in REJECTED status"
+          }
+        },
+        "summary": "Return a REJECTED Teacher Application back to DRAFT so the applicant can revise and resubmit",
+        "tags": [
+          "teacher-application"
+        ]
+      }
+    },
     "/teacher/application/submit": {
       "post": {
         "operationId": "submitTeacherApplication",
@@ -3122,6 +3896,34 @@
         "summary": "Retrieve the private National ID document bytes for a Teacher Application owned by the caller",
         "tags": [
           "teacher-application"
+        ]
+      }
+    },
+    "/teacher/dashboard": {
+      "get": {
+        "operationId": "getTeacherDashboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherDashboardResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Teacher role and APPROVED Teacher Application status required"
+          }
+        },
+        "summary": "Retrieve the approved Teacher Dashboard summary and granted Subject-Grade Teaching Permissions",
+        "tags": [
+          "teacher-dashboard"
         ]
       }
     }

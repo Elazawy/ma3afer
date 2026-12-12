@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import type { TeacherApplication } from '@ma3afer/shared';
-import { CheckCircle2, ExternalLink } from 'lucide-react';
+import { CheckCircle2, ExternalLink, RotateCcw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
 import { cn } from '@/lib/utils';
 
@@ -12,17 +12,24 @@ interface TeacherApplicationSubmittedSummaryProps {
   messages: AppMessages;
   application: TeacherApplication;
   downloadUrl: string;
+  onReturnToDraft?: () => void;
+  returningToDraft?: boolean;
 }
 
 export function TeacherApplicationSubmittedSummary({
   messages,
   application,
   downloadUrl,
+  onReturnToDraft,
+  returningToDraft = false,
 }: TeacherApplicationSubmittedSummaryProps): React.JSX.Element {
   const copy = messages.teacherApply;
   const summaryCopy = copy.submittedView;
   const formattedSubmittedAt = application.submittedAt
     ? formatLocalizedTimestamp(application.submittedAt)
+    : null;
+  const formattedReviewedAt = application.reviewedAt
+    ? formatLocalizedTimestamp(application.reviewedAt)
     : null;
 
   return (
@@ -43,6 +50,47 @@ export function TeacherApplicationSubmittedSummary({
               : summaryCopy.description}
         </p>
       </div>
+
+      {application.status === 'REJECTED' ? (
+        <div className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
+          {application.rejectionReason ? (
+            <div className="space-y-1.5">
+              <p className="text-xs font-extrabold">
+                {summaryCopy.rejectedReasonLabel}
+              </p>
+              <p className="font-body text-sm font-bold leading-relaxed">
+                {application.rejectionReason}
+              </p>
+            </div>
+          ) : null}
+          {formattedReviewedAt ? (
+            <p className="font-body text-xs font-bold">
+              {summaryCopy.reviewedAtLabel}:{' '}
+              <bdi dir="ltr" className="tabular-telemetry font-mono font-bold">
+                {formattedReviewedAt}
+              </bdi>
+            </p>
+          ) : null}
+          {onReturnToDraft ? (
+            <Button
+              type="button"
+              variant="inverted"
+              disabled={returningToDraft}
+              onClick={onReturnToDraft}
+            >
+              <RotateCcw
+                className="h-4 w-4 shrink-0 rtl:scale-x-[-1]"
+                aria-hidden="true"
+              />
+              <span>
+                {returningToDraft
+                  ? summaryCopy.returningToDraftLabel
+                  : summaryCopy.returnToDraftCta}
+              </span>
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {formattedSubmittedAt ? (

@@ -14,10 +14,14 @@ import type { AppMessages } from '@/i18n';
 import { fetchCurrentSession } from '@/lib/api/auth';
 import { cn } from '@/lib/utils';
 import { AdminCatalogWorkspace } from './AdminCatalogWorkspace';
+import { AdminTeacherApplicationsWorkspace } from './AdminTeacherApplicationsWorkspace';
+
+export type AdminSection = 'catalog' | 'teacherApplications';
 
 interface AdminShellViewProps {
   messages: AppMessages;
   apiBaseUrl?: string;
+  initialSection?: AdminSection;
 }
 
 type State =
@@ -29,10 +33,13 @@ type State =
 export function AdminShellView({
   messages,
   apiBaseUrl,
+  initialSection = 'catalog',
 }: AdminShellViewProps): React.JSX.Element {
   const router = useRouter();
   const { signingOut, handleSignOut } = useWorkspaceSignOut(apiBaseUrl);
   const [state, setState] = useState<State>({ kind: 'loading' });
+  const [activeSection, setActiveSection] =
+    useState<AdminSection>(initialSection);
 
   const resolveSession = useCallback(async (): Promise<State> => {
     const session = await fetchCurrentSession({ baseUrl: apiBaseUrl });
@@ -137,7 +144,67 @@ export function AdminShellView({
             </div>
           </section>
 
-          <AdminCatalogWorkspace messages={messages} apiBaseUrl={apiBaseUrl} />
+          <div
+            role="tablist"
+            aria-label={copy.pageTitle}
+            className="flex flex-wrap gap-2 border-b-2 border-[var(--color-ink)] pb-4"
+          >
+            <button
+              type="button"
+              id="admin-section-tab-catalog"
+              role="tab"
+              aria-selected={activeSection === 'catalog'}
+              aria-controls="admin-section-panel"
+              onClick={() => setActiveSection('catalog')}
+              className={cn(
+                'border-2 border-[var(--color-ink)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
+                activeSection === 'catalog'
+                  ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
+                  : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
+              )}
+            >
+              {copy.tabs.catalog}
+            </button>
+
+            <button
+              type="button"
+              id="admin-section-tab-teacher-applications"
+              role="tab"
+              aria-selected={activeSection === 'teacherApplications'}
+              aria-controls="admin-section-panel"
+              onClick={() => setActiveSection('teacherApplications')}
+              className={cn(
+                'border-2 border-[var(--color-ink)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
+                activeSection === 'teacherApplications'
+                  ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
+                  : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
+              )}
+            >
+              {copy.tabs.teacherApplications}
+            </button>
+          </div>
+
+          <div
+            id="admin-section-panel"
+            role="tabpanel"
+            aria-labelledby={
+              activeSection === 'catalog'
+                ? 'admin-section-tab-catalog'
+                : 'admin-section-tab-teacher-applications'
+            }
+          >
+            {activeSection === 'catalog' ? (
+              <AdminCatalogWorkspace
+                messages={messages}
+                apiBaseUrl={apiBaseUrl}
+              />
+            ) : (
+              <AdminTeacherApplicationsWorkspace
+                messages={messages}
+                apiBaseUrl={apiBaseUrl}
+              />
+            )}
+          </div>
         </div>
       ) : null}
     </WorkspaceFrame>

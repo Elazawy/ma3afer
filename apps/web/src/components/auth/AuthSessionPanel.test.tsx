@@ -69,6 +69,7 @@ describe('AuthSessionPanel', () => {
         avatarUrl: null,
         role: 'STUDENT',
         onboardingCompleted: false,
+        teacherApplicationStatus: null,
       },
     });
     mockSignOutSession.mockResolvedValueOnce({ ok: true });
@@ -132,6 +133,7 @@ describe('AuthSessionPanel', () => {
           avatarUrl: null,
           role: 'ADMIN',
           onboardingCompleted: true,
+          teacherApplicationStatus: null,
         },
       });
 
@@ -150,5 +152,47 @@ describe('AuthSessionPanel', () => {
     expect(
       screen.getByText(messages.auth.onboardingStates.completed),
     ).toBeInTheDocument();
+  });
+
+  it('links approved Teachers to /teacher and pending/rejected Teachers to /teacher/apply', async () => {
+    mockFetchCurrentSession.mockResolvedValueOnce({
+      state: 'authenticated',
+      user: {
+        id: '550e8400-e29b-41d4-a716-446655440010',
+        email: 'approved.teacher@mo3afer.com',
+        displayName: 'أستاذ معتمد',
+        avatarUrl: null,
+        role: 'TEACHER',
+        onboardingCompleted: true,
+        teacherApplicationStatus: 'APPROVED',
+      },
+    });
+
+    const { unmount } = render(<AuthSessionPanel copy={messages.auth} />);
+    const dashboardLink = await screen.findByRole('link', {
+      name: messages.auth.routes.goToTeacherDashboardCta,
+    });
+    expect(dashboardLink).toHaveAttribute('href', '/teacher');
+
+    unmount();
+
+    mockFetchCurrentSession.mockResolvedValueOnce({
+      state: 'authenticated',
+      user: {
+        id: '550e8400-e29b-41d4-a716-446655440011',
+        email: 'pending.teacher@mo3afer.com',
+        displayName: 'أستاذ قيد المراجعة',
+        avatarUrl: null,
+        role: 'TEACHER',
+        onboardingCompleted: true,
+        teacherApplicationStatus: 'SUBMITTED',
+      },
+    });
+
+    render(<AuthSessionPanel copy={messages.auth} />);
+    const applyLink = await screen.findByRole('link', {
+      name: messages.auth.routes.goToTeacherApplyCta,
+    });
+    expect(applyLink).toHaveAttribute('href', '/teacher/apply');
   });
 });

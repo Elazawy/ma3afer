@@ -11,7 +11,9 @@ export function resolveAuthenticatedHomeRoute(user: CurrentUser): string {
     return '/onboarding';
   }
   if (user.role === 'TEACHER') {
-    return '/teacher/apply';
+    return user.teacherApplicationStatus === 'APPROVED'
+      ? '/teacher'
+      : '/teacher/apply';
   }
   return '/student';
 }

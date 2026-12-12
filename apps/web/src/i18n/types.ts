@@ -135,12 +135,15 @@ export interface AppMessages {
       readonly continueOnboardingCta: string;
       readonly goToStudentHomeCta: string;
       readonly goToTeacherApplyCta: string;
+      readonly goToTeacherDashboardCta: string;
       readonly goToAdminCta: string;
     };
   };
   readonly workspace: {
     readonly homeLink: string;
     readonly studentHomeLink: string;
+    readonly teacherDashboardLink: string;
+    readonly adminPortalLink: string;
     readonly devicesLink: string;
     readonly signOutCta: string;
     readonly signingOutLabel: string;
@@ -290,12 +293,17 @@ export interface AppMessages {
       readonly savingDraftLabel: string;
       readonly submitCta: string;
       readonly submittingLabel: string;
+      readonly rejectionFeedbackTitle: string;
     };
     readonly submittedView: {
       readonly heading: string;
       readonly description: string;
       readonly approvedNotice: string;
       readonly rejectedNotice: string;
+      readonly rejectedReasonLabel: string;
+      readonly reviewedAtLabel: string;
+      readonly returnToDraftCta: string;
+      readonly returningToDraftLabel: string;
       readonly submittedAtLabel: string;
       readonly phoneLabel: string;
       readonly yearsOfExperienceLabel: string;
@@ -311,10 +319,12 @@ export interface AppMessages {
       readonly documentUploaded: string;
       readonly documentRemoved: string;
       readonly submittedSuccess: string;
+      readonly returnedToDraft: string;
     };
     readonly errors: {
       readonly saveFailed: string;
       readonly submitFailed: string;
+      readonly returnToDraftFailed: string;
       readonly incompleteBeforeSubmit: string;
       readonly invalidCatalogSelection: string;
       readonly unsupportedFileType: string;
@@ -325,6 +335,29 @@ export interface AppMessages {
       readonly notEditable: string;
     };
   };
+  readonly teacherDashboard: {
+    readonly pageTitle: string;
+    readonly pageSubtitle: string;
+    readonly badge: string;
+    readonly loadingMessage: string;
+    readonly loadError: string;
+    readonly profileHeading: string;
+    readonly displayNameLabel: string;
+    readonly emailLabel: string;
+    readonly phoneLabel: string;
+    readonly phoneVerifiedBadge: string;
+    readonly phoneUnverifiedBadge: string;
+    readonly yearsOfExperienceLabel: string;
+    readonly yearsUnit: string;
+    readonly approvedAtLabel: string;
+    readonly permissionsHeading: string;
+    readonly permissionsSubtitle: string;
+    readonly permissionsCountLabel: string;
+    readonly permissionGrantedAtLabel: string;
+    readonly emptyPermissions: string;
+    readonly nextStepsHeading: string;
+    readonly nextStepsBody: string;
+  };
   readonly adminShell: {
     readonly pageTitle: string;
     readonly badge: string;
@@ -332,6 +365,86 @@ export interface AppMessages {
     readonly description: string;
     readonly devicesCta: string;
     readonly backHomeCta: string;
+    readonly tabs: {
+      readonly catalog: string;
+      readonly teacherApplications: string;
+    };
+  };
+  readonly adminTeacherApplications: {
+    readonly sectionTitle: string;
+    readonly sectionSubtitle: string;
+    readonly loadingMessage: string;
+    readonly loadError: string;
+    readonly detailLoadError: string;
+    readonly emptyQueueMessage: string;
+    readonly selectPromptMessage: string;
+    readonly tabs: {
+      readonly SUBMITTED: string;
+      readonly APPROVED: string;
+      readonly REJECTED: string;
+    };
+    readonly statuses: {
+      readonly DRAFT: string;
+      readonly SUBMITTED: string;
+      readonly APPROVED: string;
+      readonly REJECTED: string;
+    };
+    readonly queue: {
+      readonly unnamedApplicant: string;
+      readonly requestedCountLabel: string;
+      readonly grantedCountLabel: string;
+      readonly submittedAtLabel: string;
+      readonly reviewedAtLabel: string;
+      readonly openDetailCta: string;
+      readonly phoneVerifiedBadge: string;
+    };
+    readonly detail: {
+      readonly applicantHeading: string;
+      readonly emailLabel: string;
+      readonly phoneLabel: string;
+      readonly yearsOfExperienceLabel: string;
+      readonly yearsUnit: string;
+      readonly submittedAtLabel: string;
+      readonly reviewedAtLabel: string;
+      readonly reviewedByLabel: string;
+      readonly sampleVideoLabel: string;
+      readonly openVideoCta: string;
+      readonly evidenceHeading: string;
+      readonly evidencePrivacyNote: string;
+      readonly openEvidenceCta: string;
+      readonly noEvidenceLabel: string;
+      readonly requestedSelectionsHeading: string;
+      readonly staleSelectionBadge: string;
+      readonly grantedPermissionsHeading: string;
+      readonly noGrantedPermissions: string;
+      readonly rejectionReasonLabel: string;
+    };
+    readonly reviewForm: {
+      readonly decisionHeading: string;
+      readonly phoneVerifyLabel: string;
+      readonly phoneVerifyHint: string;
+      readonly permissionsSelectHeading: string;
+      readonly permissionsSelectHint: string;
+      readonly selectedPermissionsCountLabel: string;
+      readonly approveCta: string;
+      readonly approvingLabel: string;
+      readonly rejectHeading: string;
+      readonly rejectionReasonLabel: string;
+      readonly rejectionReasonPlaceholder: string;
+      readonly rejectCta: string;
+      readonly rejectingLabel: string;
+    };
+    readonly notices: {
+      readonly approvedSuccess: string;
+      readonly rejectedSuccess: string;
+    };
+    readonly errors: {
+      readonly phoneCheckRequired: string;
+      readonly permissionRequired: string;
+      readonly rejectionReasonRequired: string;
+      readonly actionFailed: string;
+      readonly networkError: string;
+    };
   };
   readonly adminCatalog: {
     readonly sectionTitle: string;

@@ -18,6 +18,10 @@ import {
   DB_POOL_CONFIG,
   resolveDbPoolConfig,
 } from '../../src/prisma/db-pool.config';
+import {
+  PRIVATE_EVIDENCE_STORAGE,
+  type PrivateEvidenceStorage,
+} from '../../src/storage/private-evidence-storage';
 import { loadTestEnvironment, resolveTestDatabaseUrl } from './test-database';
 
 export interface CreateTestAppOptions {
@@ -26,6 +30,7 @@ export interface CreateTestAppOptions {
   authConfig?: Partial<AuthConfig>;
   googleOAuthClient?: GoogleOAuthClient;
   clock?: AuthClock;
+  privateEvidenceStorage?: PrivateEvidenceStorage;
 }
 
 /**
@@ -68,6 +73,12 @@ export async function createTestApp(
 
   if (options.clock) {
     builder = builder.overrideProvider(AUTH_CLOCK).useValue(options.clock);
+  }
+
+  if (options.privateEvidenceStorage) {
+    builder = builder
+      .overrideProvider(PRIVATE_EVIDENCE_STORAGE)
+      .useValue(options.privateEvidenceStorage);
   }
 
   const moduleFixture = await builder.compile();

@@ -335,6 +335,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/teaching-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Grades with deduplicated Subjects backed by active Subject Offerings for Teacher Applications */
+        get: operations["getTeachingCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devices": {
         parameters: {
             query?: never;
@@ -429,6 +446,94 @@ export interface paths {
         };
         /** Return the authenticated, onboarded Student home payload and profile */
         get: operations["getStudentHome"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/application": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve the authenticated Teacher applicant own Teacher Application draft or submission */
+        get: operations["getMyTeacherApplication"];
+        /** Create or update the authenticated Teacher applicant DRAFT application fields and catalog selections */
+        put: operations["saveTeacherApplicationDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/application/national-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve the authenticated owner private National ID document bytes */
+        get: operations["downloadMyTeacherApplicationNationalId"];
+        /** Upload or replace the private National ID document (JPEG, PNG, WEBP, or PDF up to 5 MiB) on a DRAFT application */
+        put: operations["uploadTeacherApplicationNationalId"];
+        post?: never;
+        /** Remove the private National ID document from an editable DRAFT application */
+        delete: operations["removeTeacherApplicationNationalId"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/application/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit a complete, catalog-valid Teacher Application for Admin review (idempotent once SUBMITTED) */
+        post: operations["submitTeacherApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/applications/{applicationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve a specific Teacher Application strictly owned by the authenticated applicant */
+        get: operations["getTeacherApplicationById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/applications/{applicationId}/national-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve the private National ID document bytes for a Teacher Application owned by the caller */
+        get: operations["downloadTeacherApplicationNationalIdById"];
         put?: never;
         post?: never;
         delete?: never;
@@ -691,6 +796,17 @@ export interface components {
             subjects: components["schemas"]["SubjectItemDto"][];
             track: components["schemas"]["TrackItemDto"];
         };
+        GradeWithOfferedSubjectsDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example الصف الثاني الثانوي */
+            nameAr: string;
+            /** @example secondary-2 */
+            slug: string;
+            /** @example 2 */
+            sortOrder: number;
+            subjects: components["schemas"]["SubjectItemDto"][];
+        };
         GradeWithTracksDto: {
             /** Format: uuid */
             id: string;
@@ -723,6 +839,22 @@ export interface components {
             /** @example true */
             ok: boolean;
         };
+        MyTeacherApplicationResponseDto: {
+            application: components["schemas"]["TeacherApplicationDto"] | null;
+        };
+        NationalIdDocumentSummaryDto: {
+            /** @example national-id.png */
+            fileName: string;
+            /**
+             * @example image/png
+             * @enum {string}
+             */
+            mimeType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+            /** @example 102400 */
+            sizeBytes: number;
+            /** Format: date-time */
+            uploadedAt: string;
+        };
         RegisteredDeviceDto: {
             /** Format: date-time */
             createdAt: string;
@@ -736,6 +868,15 @@ export interface components {
             lastActiveAt: string;
             /** @example Mozilla/5.0 */
             userAgent: string | null;
+        };
+        SaveTeacherApplicationDraftDto: {
+            /** @example +201012345678 */
+            phone?: string | null;
+            requestedSelections?: components["schemas"]["TeacherApplicationSelectionInputDto"][];
+            /** @example https://www.youtube.com/watch?v=dQw4w9WgXcQ */
+            sampleVideoUrl?: string | null;
+            /** @example 6 */
+            yearsOfExperience?: number | null;
         };
         SelfRemoveDeviceInputDto: {
             /** Format: uuid */
@@ -799,6 +940,48 @@ export interface components {
             /** @example 1 */
             sortOrder: number;
         };
+        TeacherApplicationDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            nationalIdDocument: components["schemas"]["NationalIdDocumentSummaryDto"] | null;
+            /** @example +201012345678 */
+            phone: string | null;
+            requestedSelections: components["schemas"]["TeacherApplicationSelectionItemDto"][];
+            /** @example https://www.youtube.com/watch?v=dQw4w9WgXcQ */
+            sampleVideoUrl: string | null;
+            /**
+             * @example DRAFT
+             * @enum {string}
+             */
+            status: "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED";
+            /** Format: date-time */
+            submittedAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @example 6 */
+            yearsOfExperience: number | null;
+        };
+        TeacherApplicationResponseDto: {
+            application: components["schemas"]["TeacherApplicationDto"];
+        };
+        TeacherApplicationSelectionInputDto: {
+            /** Format: uuid */
+            gradeId: string;
+            /** Format: uuid */
+            subjectId: string;
+        };
+        TeacherApplicationSelectionItemDto: {
+            grade: components["schemas"]["GradeSummaryDto"];
+            /** Format: uuid */
+            gradeId: string;
+            /** @example true */
+            isCatalogValid: boolean;
+            subject: components["schemas"]["SubjectItemDto"];
+            /** Format: uuid */
+            subjectId: string;
+        };
         TeacherOnboardingResponseDto: {
             /**
              * @example /teacher/apply
@@ -806,6 +989,9 @@ export interface components {
              */
             nextRoute: "/teacher/apply";
             user: components["schemas"]["CurrentUserResponseDto"];
+        };
+        TeachingCatalogResponseDto: {
+            grades: components["schemas"]["GradeWithOfferedSubjectsDto"][];
         };
         TrackItemDto: {
             /** Format: uuid */
@@ -2048,6 +2234,25 @@ export interface operations {
             };
         };
     };
+    getTeachingCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingCatalogResponseDto"];
+                };
+            };
+        };
+    };
     listRegisteredDevices: {
         parameters: {
             query?: never;
@@ -2267,6 +2472,392 @@ export interface operations {
             };
             /** @description Onboarding incomplete or Student role required */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMyTeacherApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyTeacherApplicationResponseDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Onboarding required or Teacher role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveTeacherApplicationDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTeacherApplicationDraftDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherApplicationResponseDto"];
+                };
+            };
+            /** @description Validation error or invalid Subject-Grade catalog selection */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Application is already submitted and cannot be edited */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadMyTeacherApplicationNationalId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Application or National ID document not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    uploadTeacherApplicationNationalId: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional URL-encoded filename for display metadata */
+                "x-file-name"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/pdf": string;
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherApplicationResponseDto"];
+                };
+            };
+            /** @description Unsupported MIME type or invalid/corrupted document bytes */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Application is not in DRAFT state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description National ID document exceeds 5 MiB limit */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeTeacherApplicationNationalId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherApplicationResponseDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Draft application or National ID document not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Application is not in DRAFT state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    submitTeacherApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherApplicationResponseDto"];
+                };
+            };
+            /** @description Application is missing required fields/evidence or includes invalid catalog selections */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Application status is already terminal (APPROVED/REJECTED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getTeacherApplicationById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherApplicationResponseDto"];
+                };
+            };
+            /** @description Invalid applicationId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher Application not found or not owned by caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadTeacherApplicationNationalIdById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Invalid applicationId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Application or document not found or not owned by caller */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

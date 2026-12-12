@@ -277,21 +277,121 @@ export const arMessages: AppMessages = {
     loadError: 'تعذر تحميل بيانات الطالب حالياً. حاول إعادة المحاولة.',
   },
   teacherApply: {
-    pageTitle: 'بوابة طلب انضمام معلم',
-    badge: 'قيد التجهيز · M1',
-    headline: 'تم تسجيل رغبتك للانضمام كمعلم على معافر',
-    description:
-      'تم حفظ حسابك بصفة معلم. نموذج رفع المستندات ومراجعة الإدارة لتفعيل صلاحيات التدريس سيُتاح في المرحلة التالية من المنصة.',
+    pageTitle: 'طلب انضمام معلم',
+    pageSubtitle:
+      'احفظ بياناتك ومستنداتك كمسودة في أي وقت، ثم أرسل الطلب عند اكتماله لمراجعة فريق الإدارة.',
     exemptNote:
-      'حسابات المعلمين معفاة من حد الجهازين الخاص بالطلاب ويمكنك تسجيل الدخول من أكثر من جهاز.',
-    checklistHeading: 'مستندات وبيانات التقديم المطلوبة لاحقاً:',
-    checklistItems: [
-      'بيانات الهوية وصورة الرقم القومي.',
-      'تحديد المواد والصفوف المطلوب تدريسها.',
-      'سنوات الخبرة وفيديو شرح تجريبي.',
-      'رقم الهاتف ومراجعة فريق الإدارة لمنح صلاحيات التدريس.',
-    ],
+      'حسابات المعلمين معفاة من حد الجهازين الخاص بالطلاب ويمكنك استكمال الطلب من أكثر من جهاز.',
+    loadingMessage: 'جارٍ تحميل بيانات طلب انضمام المعلم...',
+    loadError: 'تعذر تحميل بيانات الطلب والكتالوج الدراسي حالياً.',
     backHomeCta: 'العودة إلى الرئيسية',
+    statuses: {
+      DRAFT: 'مسودة قيد الإعداد',
+      SUBMITTED: 'مرسل للمراجعة',
+      APPROVED: 'تمت الموافقة',
+      REJECTED: 'يحتاج إلى مراجعة',
+    },
+    checklist: {
+      heading: 'جاهزية الطلب للإرسال',
+      readyCountLabel: 'مكتمل',
+      completeLabel: 'مكتمل',
+      pendingLabel: 'مطلوب',
+      items: {
+        phone: 'رقم الهاتف المصري للتواصل والمراجعة',
+        yearsOfExperience: 'عدد سنوات الخبرة التدريسية',
+        sampleVideoUrl: 'رابط فيديو شرح تجريبي (HTTPS)',
+        requestedSelections: 'المواد والصفوف الدراسية المطلوبة',
+        nationalIdDocument: 'صورة أو ملف بطاقة الرقم القومي (خاص)',
+      },
+    },
+    form: {
+      contactHeading: 'البيانات الأساسية وفيديو الشرح',
+      contactSubtitle:
+        'يمكنك حفظ أي جزء من هذه البيانات كمسودة والعودة لاستكمالها لاحقاً.',
+      phoneLabel: 'رقم الهاتف المصري',
+      phonePlaceholder: '01012345678',
+      phoneHint: 'يراجعه المسؤول يدوياً للتواصل معك أثناء تقييم الطلب.',
+      yearsOfExperienceLabel: 'سنوات الخبرة في التدريس',
+      yearsOfExperiencePlaceholder: 'مثال: 6',
+      sampleVideoUrlLabel: 'رابط فيديو الشرح التجريبي (HTTPS)',
+      sampleVideoUrlPlaceholder: 'https://www.youtube.com/watch?v=...',
+      sampleVideoUrlHint:
+        'أدخل رابطاً آمناً يبدأ بـ https:// (مثل يوتيوب أو فيميو أو جوجل درايف).',
+      selectionsHeading: 'المواد والصفوف الدراسية المطلوبة',
+      selectionsSubtitle:
+        'اختر المواد المتاحة لكل صف دراسي من مقررات الكتالوج الحالية.',
+      selectionsEmptyCatalog:
+        'لا توجد مواد مضافة في مقررات الكتالوج حالياً. يرجى التواصل مع الإدارة.',
+      noSubjectsForGrade: 'لا توجد مقررات مواد متاحة لهذا الصف حالياً.',
+      staleSelectionsTitle: 'بعض اختياراتك المحفوظة لم تعد متاحة في الكتالوج',
+      staleSelectionsBody:
+        'تمت إزالة المقرر المرتبط بهذه الاختيارات من الكتالوج. أزلها أو استبدلها قبل إرسال الطلب.',
+      removeStaleSelectionCta: 'إزالة الاختيار',
+      selectedCountLabel: 'الاختيارات المحددة',
+      evidenceHeading: 'مستند بطاقة الرقم القومي (محفوظ بسرية تامة)',
+      evidencePrivacyNote:
+        'هذا المستند خاص بك وبفريق المراجعة فقط؛ لا يمكن لأي متقدم آخر أو زائر غير مسجّل الاطلاع عليه أو تحميله.',
+      evidenceAcceptedTypesHint:
+        'الصيغ المدعومة: JPG أو PNG أو WEBP أو PDF بحد أقصى 5 ميجابايت.',
+      maxFileSizeBadgeLabel: 'الحد الأقصى 5 م.ب',
+      kilobyteUnit: 'ك.ب',
+      megabyteUnit: 'م.ب',
+      uploadDocumentLabel: 'رفع مستند الرقم القومي',
+      replaceDocumentLabel: 'استبدال المستند',
+      uploadingLabel: 'جارٍ رفع المستند بأمان...',
+      viewDocumentCta: 'معاينة المستند المحفوظ',
+      deleteDocumentCta: 'حذف المستند',
+      deletingDocumentLabel: 'جارٍ الحذف...',
+      confirmDeleteDocumentLabel: 'هل تريد حذف مستند الرقم القومي من المسودة؟',
+      confirmDeleteDocumentAction: 'تأكيد الحذف',
+      cancelDeleteDocumentAction: 'إلغاء',
+      fileNameLabel: 'اسم الملف',
+      fileSizeLabel: 'الحجم',
+      uploadedAtLabel: 'تاريخ الرفع',
+      saveDraftCta: 'حفظ المسودة',
+      savingDraftLabel: 'جارٍ حفظ المسودة...',
+      submitCta: 'إرسال الطلب للمراجعة',
+      submittingLabel: 'جارٍ إرسال الطلب...',
+    },
+    submittedView: {
+      heading: 'تم إرسال طلب انضمامك بنجاح',
+      description:
+        'الطلب محفوظ الآن بحالة مرسل للمراجعة لدى فريق الإدارة ولا يمكن تعديله أثناء الفحص.',
+      approvedNotice: 'تمت الموافقة على طلبك ومنحك صلاحيات التدريس المحددة.',
+      rejectedNotice: 'تمت مراجعة الطلب ويحتاج إلى تعديلات من إدارة المنصة.',
+      submittedAtLabel: 'تاريخ الإرسال',
+      phoneLabel: 'رقم الهاتف',
+      yearsOfExperienceLabel: 'سنوات الخبرة',
+      yearsUnit: 'سنة',
+      sampleVideoLabel: 'رابط فيديو الشرح التجريبي',
+      openVideoCta: 'فتح رابط الفيديو',
+      selectionsLabel: 'المواد والصفوف المطلوبة',
+      nationalIdLabel: 'مستند الرقم القومي الخاص',
+      viewPrivateDocumentCta: 'فتح المستند المحفوظ',
+    },
+    notices: {
+      draftSaved:
+        'تم حفظ مسودة الطلب بنجاح. يمكنك العودة لاستكمالها في أي وقت.',
+      documentUploaded: 'تم رفع وحفظ مستند الرقم القومي في المسودة بنجاح.',
+      documentRemoved: 'تم حذف مستند الرقم القومي من المسودة.',
+      submittedSuccess: 'تم إرسال طلب انضمام المعلم للمراجعة بنجاح.',
+    },
+    errors: {
+      saveFailed: 'تعذر حفظ مسودة الطلب. تحقق من البيانات وأعد المحاولة.',
+      submitFailed: 'تعذر إرسال الطلب للمراجعة حالياً.',
+      incompleteBeforeSubmit:
+        'يرجى استكمال جميع البيانات والمستندات المطلوبة قبل إرسال الطلب.',
+      invalidCatalogSelection:
+        'توجد اختيارات مواد وصفوف غير متاحة في الكتالوج الحالي. راجع الاختيارات المحددة.',
+      unsupportedFileType:
+        'نوع الملف غير مدعوم. يرجى اختيار صورة (JPG/PNG/WEBP) أو ملف PDF.',
+      fileTooLarge: 'حجم الملف يتجاوز الحد الأقصى المسموح (5 ميجابايت).',
+      uploadFailed:
+        'تعذر رفع مستند الرقم القومي. تأكد من صحة الملف وحاول مجدداً.',
+      deleteDocumentFailed: 'تعذر حذف مستند الرقم القومي من المسودة.',
+      networkError: 'تعذر الاتصال بالخادم حالياً. حاول مرة أخرى.',
+      notEditable: 'تم إرسال هذا الطلب مسبقاً ولا يمكن تعديله.',
+    },
   },
   adminShell: {
     pageTitle: 'بوابة المسؤول',

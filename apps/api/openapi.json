@@ -701,6 +701,40 @@
         ],
         "type": "object"
       },
+      "GradeWithOfferedSubjectsDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nameAr": {
+            "example": "الصف الثاني الثانوي",
+            "type": "string"
+          },
+          "slug": {
+            "example": "secondary-2",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 2,
+            "type": "number"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectItemDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "nameAr",
+          "sortOrder",
+          "subjects"
+        ],
+        "type": "object"
+      },
       "GradeWithTracksDto": {
         "properties": {
           "id": {
@@ -778,6 +812,56 @@
         ],
         "type": "object"
       },
+      "MyTeacherApplicationResponseDto": {
+        "properties": {
+          "application": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TeacherApplicationDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "application"
+        ],
+        "type": "object"
+      },
+      "NationalIdDocumentSummaryDto": {
+        "properties": {
+          "fileName": {
+            "example": "national-id.png",
+            "type": "string"
+          },
+          "mimeType": {
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "application/pdf"
+            ],
+            "example": "image/png",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "example": 102400,
+            "type": "number"
+          },
+          "uploadedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileName",
+          "mimeType",
+          "sizeBytes",
+          "uploadedAt"
+        ],
+        "type": "object"
+      },
       "RegisteredDeviceDto": {
         "properties": {
           "createdAt": {
@@ -814,6 +898,34 @@
           "createdAt",
           "isCurrent"
         ],
+        "type": "object"
+      },
+      "SaveTeacherApplicationDraftDto": {
+        "properties": {
+          "phone": {
+            "example": "+201012345678",
+            "nullable": true,
+            "type": "string"
+          },
+          "requestedSelections": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherApplicationSelectionInputDto"
+            },
+            "type": "array"
+          },
+          "sampleVideoUrl": {
+            "example": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "nullable": true,
+            "type": "string"
+          },
+          "yearsOfExperience": {
+            "example": 6,
+            "maximum": 60,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          }
+        },
         "type": "object"
       },
       "SelfRemoveDeviceInputDto": {
@@ -1006,6 +1118,138 @@
         ],
         "type": "object"
       },
+      "TeacherApplicationDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nationalIdDocument": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NationalIdDocumentSummaryDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "phone": {
+            "example": "+201012345678",
+            "nullable": true,
+            "type": "string"
+          },
+          "requestedSelections": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherApplicationSelectionItemDto"
+            },
+            "type": "array"
+          },
+          "sampleVideoUrl": {
+            "example": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "SUBMITTED",
+              "APPROVED",
+              "REJECTED"
+            ],
+            "example": "DRAFT",
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "yearsOfExperience": {
+            "example": 6,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "phone",
+          "yearsOfExperience",
+          "sampleVideoUrl",
+          "nationalIdDocument",
+          "requestedSelections",
+          "submittedAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "TeacherApplicationResponseDto": {
+        "properties": {
+          "application": {
+            "$ref": "#/components/schemas/TeacherApplicationDto"
+          }
+        },
+        "required": [
+          "application"
+        ],
+        "type": "object"
+      },
+      "TeacherApplicationSelectionInputDto": {
+        "properties": {
+          "gradeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subjectId",
+          "gradeId"
+        ],
+        "type": "object"
+      },
+      "TeacherApplicationSelectionItemDto": {
+        "properties": {
+          "grade": {
+            "$ref": "#/components/schemas/GradeSummaryDto"
+          },
+          "gradeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isCatalogValid": {
+            "example": true,
+            "type": "boolean"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/SubjectItemDto"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subjectId",
+          "gradeId",
+          "subject",
+          "grade",
+          "isCatalogValid"
+        ],
+        "type": "object"
+      },
       "TeacherOnboardingResponseDto": {
         "properties": {
           "nextRoute": {
@@ -1022,6 +1266,20 @@
         "required": [
           "user",
           "nextRoute"
+        ],
+        "type": "object"
+      },
+      "TeachingCatalogResponseDto": {
+        "properties": {
+          "grades": {
+            "items": {
+              "$ref": "#/components/schemas/GradeWithOfferedSubjectsDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "grades"
         ],
         "type": "object"
       },
@@ -2274,6 +2532,28 @@
         ]
       }
     },
+    "/catalog/teaching-options": {
+      "get": {
+        "operationId": "getTeachingCatalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeachingCatalogResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "List Grades with deduplicated Subjects backed by active Subject Offerings for Teacher Applications",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/devices": {
       "get": {
         "operationId": "listRegisteredDevices",
@@ -2475,6 +2755,373 @@
         "summary": "Return the authenticated, onboarded Student home payload and profile",
         "tags": [
           "student"
+        ]
+      }
+    },
+    "/teacher/application": {
+      "get": {
+        "operationId": "getMyTeacherApplication",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTeacherApplicationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Onboarding required or Teacher role required"
+          }
+        },
+        "summary": "Retrieve the authenticated Teacher applicant own Teacher Application draft or submission",
+        "tags": [
+          "teacher-application"
+        ]
+      },
+      "put": {
+        "operationId": "saveTeacherApplicationDraft",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTeacherApplicationDraftDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Validation error or invalid Subject-Grade catalog selection"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Teacher role required or untrusted origin"
+          },
+          "409": {
+            "description": "Application is already submitted and cannot be edited"
+          }
+        },
+        "summary": "Create or update the authenticated Teacher applicant DRAFT application fields and catalog selections",
+        "tags": [
+          "teacher-application"
+        ]
+      }
+    },
+    "/teacher/application/national-id": {
+      "delete": {
+        "operationId": "removeTeacherApplicationNationalId",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Draft application or National ID document not found"
+          },
+          "409": {
+            "description": "Application is not in DRAFT state"
+          }
+        },
+        "summary": "Remove the private National ID document from an editable DRAFT application",
+        "tags": [
+          "teacher-application"
+        ]
+      },
+      "get": {
+        "operationId": "downloadMyTeacherApplicationNationalId",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Teacher role required"
+          },
+          "404": {
+            "description": "Application or National ID document not found"
+          }
+        },
+        "summary": "Retrieve the authenticated owner private National ID document bytes",
+        "tags": [
+          "teacher-application"
+        ]
+      },
+      "put": {
+        "operationId": "uploadTeacherApplicationNationalId",
+        "parameters": [
+          {
+            "description": "Optional URL-encoded filename for display metadata",
+            "in": "header",
+            "name": "x-file-name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/pdf": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Unsupported MIME type or invalid/corrupted document bytes"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Teacher role required or untrusted origin"
+          },
+          "409": {
+            "description": "Application is not in DRAFT state"
+          },
+          "413": {
+            "description": "National ID document exceeds 5 MiB limit"
+          }
+        },
+        "summary": "Upload or replace the private National ID document (JPEG, PNG, WEBP, or PDF up to 5 MiB) on a DRAFT application",
+        "tags": [
+          "teacher-application"
+        ]
+      }
+    },
+    "/teacher/application/submit": {
+      "post": {
+        "operationId": "submitTeacherApplication",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Application is missing required fields/evidence or includes invalid catalog selections"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Teacher role required or untrusted origin"
+          },
+          "409": {
+            "description": "Application status is already terminal (APPROVED/REJECTED)"
+          }
+        },
+        "summary": "Submit a complete, catalog-valid Teacher Application for Admin review (idempotent once SUBMITTED)",
+        "tags": [
+          "teacher-application"
+        ]
+      }
+    },
+    "/teacher/applications/{applicationId}": {
+      "get": {
+        "operationId": "getTeacherApplicationById",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid applicationId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Teacher role required"
+          },
+          "404": {
+            "description": "Teacher Application not found or not owned by caller"
+          }
+        },
+        "summary": "Retrieve a specific Teacher Application strictly owned by the authenticated applicant",
+        "tags": [
+          "teacher-application"
+        ]
+      }
+    },
+    "/teacher/applications/{applicationId}/national-id": {
+      "get": {
+        "operationId": "downloadTeacherApplicationNationalIdById",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid applicationId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Teacher role required"
+          },
+          "404": {
+            "description": "Application or document not found or not owned by caller"
+          }
+        },
+        "summary": "Retrieve the private National ID document bytes for a Teacher Application owned by the caller",
+        "tags": [
+          "teacher-application"
         ]
       }
     }

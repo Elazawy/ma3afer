@@ -14,6 +14,7 @@ import { parseWithZod } from '../common/zod-validation';
 import {
   AcademicCatalogResponseDto,
   GradeTrackSubjectsResponseDto,
+  TeachingCatalogResponseDto,
 } from './catalog.dto';
 import { CatalogService } from './catalog.service';
 
@@ -60,5 +61,20 @@ export class CatalogController {
     const gradeId = parseWithZod(catalogEntityIdSchema, rawGradeId);
     const trackId = parseWithZod(catalogEntityIdSchema, rawTrackId);
     return this.catalogService.getGradeTrackSubjects(gradeId, trackId);
+  }
+
+  @Public()
+  @Get('teaching-options')
+  @ApiOperation({
+    operationId: 'getTeachingCatalog',
+    summary:
+      'List Grades with deduplicated Subjects backed by active Subject Offerings for Teacher Applications',
+  })
+  @ApiOkResponse({ type: TeachingCatalogResponseDto })
+  getTeachingCatalog(
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TeachingCatalogResponseDto> {
+    res.setHeader('Cache-Control', 'no-store');
+    return this.catalogService.getTeachingCatalog();
   }
 }

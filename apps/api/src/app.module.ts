@@ -5,14 +5,18 @@ import { DevicesModule } from './devices/devices.module';
 import { HealthModule } from './health/health.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { StorageModule } from './storage/storage.module';
+import { TeacherApplicationModule } from './teacher-applications/teacher-application.module';
 
 @Module({
   imports: [
     PrismaModule,
+    StorageModule,
     AuthModule,
     CatalogModule,
     DevicesModule,
     OnboardingModule,
+    TeacherApplicationModule,
     HealthModule,
   ],
 })

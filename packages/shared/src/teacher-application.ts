@@ -23,14 +23,30 @@ export type TeacherApplicationStatus = z.infer<
 export const TEACHER_APPLICATION_ERROR_CODES = {
   APPLICATION_NOT_FOUND: 'APPLICATION_NOT_FOUND',
   APPLICATION_NOT_EDITABLE: 'APPLICATION_NOT_EDITABLE',
+  APPLICATION_NOT_SUBMITTED: 'APPLICATION_NOT_SUBMITTED',
+  APPLICATION_NOT_REJECTED: 'APPLICATION_NOT_REJECTED',
   APPLICATION_INCOMPLETE: 'APPLICATION_INCOMPLETE',
   INVALID_CATALOG_SELECTION: 'INVALID_CATALOG_SELECTION',
+  TEACHER_APPROVAL_REQUIRED: 'TEACHER_APPROVAL_REQUIRED',
   UNSUPPORTED_DOCUMENT_TYPE: 'UNSUPPORTED_DOCUMENT_TYPE',
   DOCUMENT_TOO_LARGE: 'DOCUMENT_TOO_LARGE',
   INVALID_DOCUMENT: 'INVALID_DOCUMENT',
   DOCUMENT_NOT_FOUND: 'DOCUMENT_NOT_FOUND',
   EVIDENCE_STORAGE_UNAVAILABLE: 'EVIDENCE_STORAGE_UNAVAILABLE',
 } as const;
+
+export const ADMIN_TEACHER_APPLICATION_FILTER_STATUSES = [
+  'SUBMITTED',
+  'APPROVED',
+  'REJECTED',
+] as const;
+
+export const adminTeacherApplicationFilterStatusSchema = z.enum(
+  ADMIN_TEACHER_APPLICATION_FILTER_STATUSES,
+);
+export type AdminTeacherApplicationFilterStatus = z.infer<
+  typeof adminTeacherApplicationFilterStatusSchema
+>;
 
 export type TeacherApplicationErrorCode =
   (typeof TEACHER_APPLICATION_ERROR_CODES)[keyof typeof TEACHER_APPLICATION_ERROR_CODES];
@@ -170,6 +186,10 @@ export const teacherApplicationSchema = z.object({
   nationalIdDocument: nationalIdDocumentSummarySchema.nullable(),
   requestedSelections: z.array(teacherApplicationSelectionItemSchema),
   submittedAt: z.string().nullable(),
+  phoneVerified: z.boolean(),
+  phoneVerifiedAt: z.string().nullable(),
+  reviewedAt: z.string().nullable(),
+  rejectionReason: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -187,6 +207,145 @@ export const teacherApplicationResponseSchema = z.object({
 });
 export type TeacherApplicationResponse = z.infer<
   typeof teacherApplicationResponseSchema
+>;
+
+export const MAX_REJECTION_REASON_LENGTH = 1000;
+
+export const PHONE_VERIFICATION_REQUIRED_ERROR_AR =
+  'يجب تأكيد التحقق اليدوي من رقم هاتف المعلم قبل الموافقة على الطلب.';
+export const APPROVAL_PERMISSIONS_REQUIRED_ERROR_AR =
+  'يرجى تحديد صلاحية تدريس واحدة على الأقل قبل الموافقة على الطلب.';
+export const REJECTION_REASON_REQUIRED_ERROR_AR =
+  'يرجى كتابة سبب واضح للرفض لمساعدة المعلم على تعديل طلبه.';
+export const REJECTION_REASON_MAX_LENGTH_ERROR_AR = `يجب ألا يتجاوز سبب الرفض ${MAX_REJECTION_REASON_LENGTH} حرف.`;
+
+export const teachingPermissionItemSchema = z.object({
+  id: z.uuid(),
+  subjectId: z.uuid(),
+  gradeId: z.uuid(),
+  subject: subjectItemSchema,
+  grade: gradeSummarySchema,
+  grantedAt: z.string(),
+});
+export type TeachingPermissionItem = z.infer<
+  typeof teachingPermissionItemSchema
+>;
+
+export const approveTeacherApplicationInputSchema = z.object({
+  phoneVerified: z.literal(true, {
+    error: PHONE_VERIFICATION_REQUIRED_ERROR_AR,
+  }),
+  permissions: z
+    .array(teacherApplicationSelectionInputSchema, {
+      error: APPROVAL_PERMISSIONS_REQUIRED_ERROR_AR,
+    })
+    .min(1, { error: APPROVAL_PERMISSIONS_REQUIRED_ERROR_AR })
+    .max(MAX_TEACHER_APPLICATION_SELECTIONS, {
+      error: `الحد الأقصى لصلاحيات التدريس الممنوحة في الموافقة الواحدة هو ${MAX_TEACHER_APPLICATION_SELECTIONS} مادة وصفاً.`,
+    }),
+});
+export type ApproveTeacherApplicationInput = z.infer<
+  typeof approveTeacherApplicationInputSchema
+>;
+
+export const rejectTeacherApplicationInputSchema = z.object({
+  reason: z
+    .string({ error: REJECTION_REASON_REQUIRED_ERROR_AR })
+    .transform((value) => value.trim())
+    .refine((value) => value.length >= 1, {
+      message: REJECTION_REASON_REQUIRED_ERROR_AR,
+    })
+    .refine((value) => value.length <= MAX_REJECTION_REASON_LENGTH, {
+      message: REJECTION_REASON_MAX_LENGTH_ERROR_AR,
+    }),
+});
+export type RejectTeacherApplicationInput = z.infer<
+  typeof rejectTeacherApplicationInputSchema
+>;
+
+export const listAdminTeacherApplicationsQuerySchema = z.object({
+  status: adminTeacherApplicationFilterStatusSchema.optional(),
+});
+export type ListAdminTeacherApplicationsQuery = z.infer<
+  typeof listAdminTeacherApplicationsQuerySchema
+>;
+
+export const adminTeacherApplicationApplicantSchema = z.object({
+  id: z.uuid(),
+  email: z.string().nullable(),
+  displayName: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+});
+export type AdminTeacherApplicationApplicant = z.infer<
+  typeof adminTeacherApplicationApplicantSchema
+>;
+
+export const adminTeacherApplicationReviewerSchema = z.object({
+  id: z.uuid(),
+  email: z.string().nullable(),
+  displayName: z.string().nullable(),
+});
+export type AdminTeacherApplicationReviewer = z.infer<
+  typeof adminTeacherApplicationReviewerSchema
+>;
+
+export const adminTeacherApplicationSummarySchema = z.object({
+  id: z.uuid(),
+  status: adminTeacherApplicationFilterStatusSchema,
+  applicant: adminTeacherApplicationApplicantSchema,
+  phone: z.string().nullable(),
+  phoneVerified: z.boolean(),
+  yearsOfExperience: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_TEACHER_EXPERIENCE_YEARS)
+    .nullable(),
+  requestedSelectionsCount: z.number().int().nonnegative(),
+  grantedPermissionsCount: z.number().int().nonnegative(),
+  hasNationalIdDocument: z.boolean(),
+  submittedAt: z.string().nullable(),
+  reviewedAt: z.string().nullable(),
+  rejectionReason: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type AdminTeacherApplicationSummary = z.infer<
+  typeof adminTeacherApplicationSummarySchema
+>;
+
+export const adminTeacherApplicationCountsSchema = z.object({
+  submitted: z.number().int().nonnegative(),
+  approved: z.number().int().nonnegative(),
+  rejected: z.number().int().nonnegative(),
+});
+export type AdminTeacherApplicationCounts = z.infer<
+  typeof adminTeacherApplicationCountsSchema
+>;
+
+export const adminTeacherApplicationListResponseSchema = z.object({
+  applications: z.array(adminTeacherApplicationSummarySchema),
+  counts: adminTeacherApplicationCountsSchema,
+});
+export type AdminTeacherApplicationListResponse = z.infer<
+  typeof adminTeacherApplicationListResponseSchema
+>;
+
+export const adminTeacherApplicationDetailSchema =
+  teacherApplicationSchema.extend({
+    applicant: adminTeacherApplicationApplicantSchema,
+    reviewedBy: adminTeacherApplicationReviewerSchema.nullable(),
+    grantedPermissions: z.array(teachingPermissionItemSchema),
+  });
+export type AdminTeacherApplicationDetail = z.infer<
+  typeof adminTeacherApplicationDetailSchema
+>;
+
+export const adminTeacherApplicationDetailResponseSchema = z.object({
+  application: adminTeacherApplicationDetailSchema,
+});
+export type AdminTeacherApplicationDetailResponse = z.infer<
+  typeof adminTeacherApplicationDetailResponseSchema
 >;
 
 export const TEACHER_APPLICATION_REQUIRED_FIELDS = [

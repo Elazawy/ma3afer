@@ -172,12 +172,15 @@ export const arMessages: AppMessages = {
       continueOnboardingCta: 'استكمال بيانات الحساب',
       goToStudentHomeCta: 'الدخول إلى صفحة الطالب',
       goToTeacherApplyCta: 'صفحة تقديم المعلم',
+      goToTeacherDashboardCta: 'لوحة تحكم المعلم',
       goToAdminCta: 'لوحة تحكم المسؤول',
     },
   },
   workspace: {
     homeLink: 'الرئيسية',
     studentHomeLink: 'حساب الطالب',
+    teacherDashboardLink: 'لوحة المعلم',
+    adminPortalLink: 'بوابة المسؤول',
     devicesLink: 'الأجهزة المسجّلة',
     signOutCta: 'تسجيل الخروج',
     signingOutLabel: 'جارٍ تسجيل الخروج...',
@@ -352,13 +355,19 @@ export const arMessages: AppMessages = {
       savingDraftLabel: 'جارٍ حفظ المسودة...',
       submitCta: 'إرسال الطلب للمراجعة',
       submittingLabel: 'جارٍ إرسال الطلب...',
+      rejectionFeedbackTitle: 'ملاحظات الإدارة على الطلب السابق',
     },
     submittedView: {
-      heading: 'تم إرسال طلب انضمامك بنجاح',
+      heading: 'حالة طلب انضمام المعلم',
       description:
         'الطلب محفوظ الآن بحالة مرسل للمراجعة لدى فريق الإدارة ولا يمكن تعديله أثناء الفحص.',
       approvedNotice: 'تمت الموافقة على طلبك ومنحك صلاحيات التدريس المحددة.',
-      rejectedNotice: 'تمت مراجعة الطلب ويحتاج إلى تعديلات من إدارة المنصة.',
+      rejectedNotice:
+        'تمت مراجعة الطلب وأُعيد للتعديل. راجع ملاحظات المسؤول أدناه ثم افتح المسودة للتعديل وإعادة الإرسال.',
+      rejectedReasonLabel: 'سبب الرفض وملاحظات المراجعة',
+      reviewedAtLabel: 'تاريخ المراجعة',
+      returnToDraftCta: 'العودة إلى المسودة وتعديل الطلب',
+      returningToDraftLabel: 'جارٍ فتح المسودة للتعديل...',
       submittedAtLabel: 'تاريخ الإرسال',
       phoneLabel: 'رقم الهاتف',
       yearsOfExperienceLabel: 'سنوات الخبرة',
@@ -375,10 +384,13 @@ export const arMessages: AppMessages = {
       documentUploaded: 'تم رفع وحفظ مستند الرقم القومي في المسودة بنجاح.',
       documentRemoved: 'تم حذف مستند الرقم القومي من المسودة.',
       submittedSuccess: 'تم إرسال طلب انضمام المعلم للمراجعة بنجاح.',
+      returnedToDraft:
+        'تم إرجاع الطلب إلى حالة المسودة. يمكنك تعديل الحقول أو المستند وإعادة الإرسال.',
     },
     errors: {
       saveFailed: 'تعذر حفظ مسودة الطلب. تحقق من البيانات وأعد المحاولة.',
       submitFailed: 'تعذر إرسال الطلب للمراجعة حالياً.',
+      returnToDraftFailed: 'تعذر فتح المسودة للتعديل حالياً. حاول مرة أخرى.',
       incompleteBeforeSubmit:
         'يرجى استكمال جميع البيانات والمستندات المطلوبة قبل إرسال الطلب.',
       invalidCatalogSelection:
@@ -393,14 +405,131 @@ export const arMessages: AppMessages = {
       notEditable: 'تم إرسال هذا الطلب مسبقاً ولا يمكن تعديله.',
     },
   },
+  teacherDashboard: {
+    pageTitle: 'لوحة تحكم المعلم',
+    pageSubtitle:
+      'تم اعتماد حسابك وتوثيق هاتفك يدوياً. يمكنك الاطلاع على صلاحيات التدريس الممنوحة لك أدناه.',
+    badge: 'معلم معتمد',
+    loadingMessage: 'جارٍ تحميل لوحة تحكم المعلم...',
+    loadError: 'تعذر تحميل لوحة تحكم المعلم حالياً. حاول إعادة المحاولة.',
+    profileHeading: 'بيانات الاعتماد والتواصل',
+    displayNameLabel: 'اسم المعلم',
+    emailLabel: 'البريد الإلكتروني',
+    phoneLabel: 'رقم الهاتف المصري',
+    phoneVerifiedBadge: 'موثّق يدوياً',
+    phoneUnverifiedBadge: 'غير موثّق',
+    yearsOfExperienceLabel: 'سنوات الخبرة التدريسية',
+    yearsUnit: 'سنة',
+    approvedAtLabel: 'تاريخ الاعتماد',
+    permissionsHeading: 'صلاحيات التدريس المعتمدة',
+    permissionsSubtitle:
+      'المواد والصفوف الدراسية التي اعتمدتها إدارة المنصة لتتمكن من إنشاء كورسات لها.',
+    permissionsCountLabel: 'الصلاحيات الممنوحة',
+    permissionGrantedAtLabel: 'تاريخ المنح',
+    emptyPermissions: 'لا توجد صلاحيات تدريس نشطة مسجلة لهذا الحساب حالياً.',
+    nextStepsHeading: 'إنشاء الكورسات والمحاضرات',
+    nextStepsBody:
+      'أصبح حسابك الآن مؤهلاً في المنصة بهذه الصلاحيات المعتمدة. سيتم تفعيل إنشاء مسودات الكورسات ورفع المحاضرات من هذه اللوحة في الخطوة التالية.',
+  },
   adminShell: {
     pageTitle: 'بوابة المسؤول',
     badge: 'صلاحية مسؤول',
     headline: 'حساب المسؤول مفعّل بنجاح',
     description:
-      'يمكنك إدارة الصفوف والشعب الدراسية والمواد ومقررات المواد مباشرة من لوحة الكتالوج أدناه. يتجاوز حساب المسؤول خطوة استكمال بيانات الطالب ويعفى من حد الأجهزة المسجّلة.',
+      'يمكنك إدارة الكتالوج الأكاديمي ومراجعة طلبات انضمام المعلمين ومنح صلاحيات التدريس من الأقسام أدناه. يتجاوز حساب المسؤول خطوة استكمال بيانات الطالب ويعفى من حد الأجهزة المسجّلة.',
     devicesCta: 'عرض الأجهزة المسجّلة لهذا الحساب',
     backHomeCta: 'العودة إلى الرئيسية',
+    tabs: {
+      catalog: 'الكتالوج الأكاديمي',
+      teacherApplications: 'طلبات انضمام المعلمين',
+    },
+  },
+  adminTeacherApplications: {
+    sectionTitle: 'مراجعة طلبات انضمام المعلمين',
+    sectionSubtitle:
+      'افتح الطلبات المرسلة لمراجعة بطاقة الرقم القومي وفيديو الشرح، ثم ثبّت التحقق اليدوي من الهاتف وحدد صلاحيات التدريس المعتمدة أو ارفض الطلب للتعديل.',
+    loadingMessage: 'جارٍ تحميل طلبات انضمام المعلمين...',
+    loadError: 'تعذر تحميل طلبات انضمام المعلمين حالياً.',
+    detailLoadError: 'تعذر تحميل تفاصيل طلب الانضمام المحدد.',
+    emptyQueueMessage: 'لا توجد طلبات انضمام معلمين في هذا التصنيف حالياً.',
+    selectPromptMessage:
+      'اختر طلب معلم من القائمة لعرض أدلته الخاصة وتنفيذ قرار المراجعة.',
+    tabs: {
+      SUBMITTED: 'مرسلة للمراجعة',
+      APPROVED: 'معتمدة',
+      REJECTED: 'مرفوضة للتعديل',
+    },
+    statuses: {
+      DRAFT: 'مسودة قيد الإعداد',
+      SUBMITTED: 'مرسل للمراجعة',
+      APPROVED: 'معتمد',
+      REJECTED: 'مرفوض للتعديل',
+    },
+    queue: {
+      unnamedApplicant: 'متقدم بدون اسم مسجّل',
+      requestedCountLabel: 'اختيارات مطلوبة',
+      grantedCountLabel: 'صلاحيات ممنوحة',
+      submittedAtLabel: 'تاريخ الإرسال',
+      reviewedAtLabel: 'تاريخ المراجعة',
+      openDetailCta: 'مراجعة الطلب',
+      phoneVerifiedBadge: 'هاتف موثّق',
+    },
+    detail: {
+      applicantHeading: 'تفاصيل المتقدم والأدلة الخاصة',
+      emailLabel: 'البريد الإلكتروني',
+      phoneLabel: 'رقم الهاتف المصري',
+      yearsOfExperienceLabel: 'سنوات الخبرة',
+      yearsUnit: 'سنة',
+      submittedAtLabel: 'تاريخ الإرسال',
+      reviewedAtLabel: 'تاريخ المراجعة',
+      reviewedByLabel: 'تمت المراجعة بواسطة',
+      sampleVideoLabel: 'فيديو الشرح التجريبي',
+      openVideoCta: 'فتح رابط الفيديو',
+      evidenceHeading: 'مستند بطاقة الرقم القومي (خاص)',
+      evidencePrivacyNote:
+        'مستند سري متاح للمسؤول أثناء المراجعة فقط عبر مسار محمي غير قابل للتخزين المؤقت.',
+      openEvidenceCta: 'معاينة مستند الرقم القومي',
+      noEvidenceLabel: 'لا يوجد مستند مرفق.',
+      requestedSelectionsHeading: 'المواد والصفوف المطلوبة في الطلب',
+      staleSelectionBadge: 'غير متاح حالياً في الكتالوج',
+      grantedPermissionsHeading: 'صلاحيات التدريس الممنوحة',
+      noGrantedPermissions: 'لم تُمنح صلاحيات تدريس لهذا الطلب.',
+      rejectionReasonLabel: 'سبب الرفض المسجّل',
+    },
+    reviewForm: {
+      decisionHeading: 'قرار المراجعة والتحقق اليدوي',
+      phoneVerifyLabel: 'تم التواصل هاتفياً والتحقق يدوياً من رقم هاتف المتقدم',
+      phoneVerifyHint:
+        'يشترط تأكيد التحقق اليدوي من الهاتف قبل الموافقة على الطلب.',
+      permissionsSelectHeading: 'صلاحيات التدريس المراد منحها (المادة والصف)',
+      permissionsSelectHint:
+        'حدد مادة وصفاً دراسياً واحداً على الأقل من الاختيارات المتاحة في الكتالوج.',
+      selectedPermissionsCountLabel: 'الصلاحيات المحددة للموافقة',
+      approveCta: 'الموافقة ومنح صلاحيات التدريس',
+      approvingLabel: 'جارٍ تسجيل الموافقة...',
+      rejectHeading: 'أو رفض الطلب وإعادته للمراجعة',
+      rejectionReasonLabel: 'سبب الرفض وملاحظات التعديل',
+      rejectionReasonPlaceholder:
+        'اكتب بوضوح التعديلات المطلوبة (مثل وضوح مستند الرقم القومي أو رابط الفيديو)...',
+      rejectCta: 'رفض الطلب وإعادته للتعديل',
+      rejectingLabel: 'جارٍ تسجيل الرفض...',
+    },
+    notices: {
+      approvedSuccess:
+        'تمت الموافقة على الطلب، وتثبيت التحقق من الهاتف، ومنح صلاحيات التدريس المحددة بنجاح.',
+      rejectedSuccess:
+        'تم رفض الطلب وحفظ سبب الرفض ليتمكن المتقدم من التعديل وإعادة الإرسال.',
+    },
+    errors: {
+      phoneCheckRequired:
+        'يرجى تأكيد التحقق اليدوي من رقم هاتف المعلم قبل الموافقة.',
+      permissionRequired:
+        'يرجى تحديد صلاحية تدريس واحدة على الأقل قبل الموافقة.',
+      rejectionReasonRequired:
+        'يرجى كتابة سبب واضح للرفض لمساعدة المتقدم على تعديل طلبه.',
+      actionFailed: 'تعذر حفظ قرار المراجعة. تحقق من البيانات وحاول مرة أخرى.',
+      networkError: 'تعذر الاتصال بالخادم حالياً. حاول مرة أخرى.',
+    },
   },
   adminCatalog: {
     sectionTitle: 'إدارة الكتالوج الأكاديمي',

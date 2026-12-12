@@ -18,6 +18,7 @@ import {
   AuthProvider,
   DeviceStatus,
   Prisma,
+  TeacherApplicationStatus,
   UserRole,
   type User,
 } from '../generated/prisma/client';
@@ -56,10 +57,14 @@ export type CompleteGoogleSignInResult =
       readonly deviceIdentifier: string;
     };
 
+export type UserWithApplicationStatus = User & {
+  teacherApplication?: { status: TeacherApplicationStatus } | null;
+};
+
 /**
  * Maps a persisted Prisma `User` record to the public `CurrentUser` API contract.
  */
-export function toCurrentUser(user: User): CurrentUser {
+export function toCurrentUser(user: UserWithApplicationStatus): CurrentUser {
   return {
     id: user.id,
     email: user.email,
@@ -67,6 +72,7 @@ export function toCurrentUser(user: User): CurrentUser {
     avatarUrl: user.avatarUrl,
     role: user.role,
     onboardingCompleted: user.onboardingCompletedAt !== null,
+    teacherApplicationStatus: user.teacherApplication?.status ?? null,
   };
 }
 
@@ -183,6 +189,7 @@ export class AuthService {
 
       const lockedUser = await tx.user.findUniqueOrThrow({
         where: { id: user.id },
+        include: { teacherApplication: { select: { status: true } } },
       });
 
       const deviceResult =
@@ -358,7 +365,14 @@ export class AuthService {
 
     const session = await this.prisma.refreshSession.findUnique({
       where: { id: claims.sessionId },
-      include: { user: true, device: true },
+      include: {
+        user: {
+          include: {
+            teacherApplication: { select: { status: true } },
+          },
+        },
+        device: true,
+      },
     });
 
     const now = this.clock.now();
@@ -394,7 +408,14 @@ export class AuthService {
     const tokenHash = this.tokenService.hashToken(rawRefreshToken);
     const existing = await this.prisma.refreshSession.findUnique({
       where: { tokenHash },
-      include: { user: true, device: true },
+      include: {
+        user: {
+          include: {
+            teacherApplication: { select: { status: true } },
+          },
+        },
+        device: true,
+      },
     });
 
     if (!existing) {

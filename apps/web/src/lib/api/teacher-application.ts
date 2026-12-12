@@ -178,6 +178,24 @@ export async function submitTeacherApplication(
 }
 
 /**
+ * Returns a `REJECTED` Teacher Application back to `DRAFT` for revision (`POST /teacher/application/return-to-draft`).
+ */
+export async function returnTeacherApplicationToDraft(
+  options: AuthRequestOptions = {},
+): Promise<TeacherApplicationApiResult<TeacherApplication>> {
+  const client = buildClient(options);
+  const result = await executeJsonRequest(
+    () =>
+      client.POST('/teacher/application/return-to-draft', {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+      }),
+    teacherApplicationResponseSchema,
+  );
+  return result.ok ? { ok: true, data: result.data.application } : result;
+}
+
+/**
  * Uploads or replaces the private National ID document (`PUT /teacher/application/national-id`).
  */
 export async function uploadTeacherApplicationNationalId(

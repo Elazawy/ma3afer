@@ -33,6 +33,7 @@ import {
   fetchTeachingCatalog,
   getMyNationalIdDownloadUrl,
   removeTeacherApplicationNationalId,
+  returnTeacherApplicationToDraft,
   saveTeacherApplicationDraft,
   submitTeacherApplication,
   uploadTeacherApplicationNationalId,
@@ -123,6 +124,7 @@ export function TeacherApplyView({
 
   const [savingDraft, setSavingDraft] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [returningToDraft, setReturningToDraft] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [deletingDoc, setDeletingDoc] = useState(false);
 
@@ -160,7 +162,11 @@ export function TeacherApplyView({
     if (session.state === 'error') {
       return { kind: 'error', message: messages.workspace.sessionError };
     }
-    if (session.user.role !== 'TEACHER' || !session.user.onboardingCompleted) {
+    if (
+      session.user.role !== 'TEACHER' ||
+      !session.user.onboardingCompleted ||
+      session.user.teacherApplicationStatus === 'APPROVED'
+    ) {
       return {
         kind: 'redirect',
         to: resolveAuthenticatedHomeRoute(session.user),
@@ -174,6 +180,10 @@ export function TeacherApplyView({
 
     if (!appResult.ok || !catalogResult.ok) {
       return { kind: 'error', message: copy.loadError };
+    }
+
+    if (appResult.data.application?.status === 'APPROVED') {
+      return { kind: 'redirect', to: '/teacher' };
     }
 
     return {
@@ -506,12 +516,37 @@ export function TeacherApplyView({
     }
   };
 
+  const handleReturnToDraft = async () => {
+    setActionError(null);
+    setActionNotice(null);
+    setFieldErrors({});
+    setReturningToDraft(true);
+    try {
+      const result = await returnTeacherApplicationToDraft({
+        baseUrl: apiBaseUrl,
+      });
+      if (!result.ok) {
+        applyApiError(result, copy.errors.returnToDraftFailed);
+        return;
+      }
+      replaceApplicationAndHydrateForm(result.data);
+      setActionNotice(copy.notices.returnedToDraft);
+    } finally {
+      setReturningToDraft(false);
+    }
+  };
+
   const currentStatus =
     gateState.kind === 'ready'
       ? (gateState.application?.status ?? 'DRAFT')
       : null;
 
-  const isBusy = savingDraft || submitting || uploadingDoc || deletingDoc;
+  const isBusy =
+    savingDraft ||
+    submitting ||
+    returningToDraft ||
+    uploadingDoc ||
+    deletingDoc;
 
   return (
     <WorkspaceFrame
@@ -580,9 +615,22 @@ export function TeacherApplyView({
               messages={messages}
               application={gateState.application}
               downloadUrl={downloadUrl}
+              onReturnToDraft={() => void handleReturnToDraft()}
+              returningToDraft={returningToDraft}
             />
           ) : (
             <>
+              {gateState.application?.rejectionReason ? (
+                <div className="space-y-1.5 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-4 text-[var(--color-cyan-display)]">
+                  <p className="text-xs font-black">
+                    {copy.form.rejectionFeedbackTitle}
+                  </p>
+                  <p className="font-body text-sm font-bold leading-relaxed">
+                    {gateState.application.rejectionReason}
+                  </p>
+                </div>
+              ) : null}
+
               <section
                 aria-labelledby="teacher-checklist-heading"
                 className="space-y-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-5"

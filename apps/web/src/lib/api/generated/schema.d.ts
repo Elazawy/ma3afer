@@ -182,6 +182,91 @@ export interface paths {
         patch: operations["updateTrack"];
         trace?: never;
     };
+    "/admin/teacher-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List submitted, approved, and rejected Teacher Applications with status counts (Admin) */
+        get: operations["listAdminTeacherApplications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/teacher-applications/{applicationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve full review details and requested Subject-Grade selections for a submitted Teacher Application (Admin) */
+        get: operations["getAdminTeacherApplication"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/teacher-applications/{applicationId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm manual phone check, approve a SUBMITTED Teacher Application, and grant unique Teaching Permissions (Admin) */
+        post: operations["approveTeacherApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/teacher-applications/{applicationId}/national-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve private National ID evidence bytes for Admin review of a non-draft Teacher Application */
+        get: operations["downloadAdminTeacherApplicationNationalId"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/teacher-applications/{applicationId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a SUBMITTED Teacher Application with feedback so the applicant can revise and resubmit (Admin) */
+        post: operations["rejectTeacherApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/device-limit": {
         parameters: {
             query?: never;
@@ -491,6 +576,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/application/return-to-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return a REJECTED Teacher Application back to DRAFT so the applicant can revise and resubmit */
+        post: operations["returnTeacherApplicationToDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/application/submit": {
         parameters: {
             query?: never;
@@ -534,6 +636,23 @@ export interface paths {
         };
         /** Retrieve the private National ID document bytes for a Teacher Application owned by the caller */
         get: operations["downloadTeacherApplicationNationalIdById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve the approved Teacher Dashboard summary and granted Subject-Grade Teaching Permissions */
+        get: operations["getTeacherDashboard"];
         put?: never;
         post?: never;
         delete?: never;
@@ -619,6 +738,96 @@ export interface components {
         AdminSubjectsResponseDto: {
             subjects: components["schemas"]["AdminSubjectItemDto"][];
         };
+        AdminTeacherApplicationApplicantDto: {
+            avatarUrl: string | null;
+            displayName: string | null;
+            email: string | null;
+            /** Format: uuid */
+            id: string;
+        };
+        AdminTeacherApplicationCountsDto: {
+            /** @example 1 */
+            approved: number;
+            /** @example 0 */
+            rejected: number;
+            /** @example 2 */
+            submitted: number;
+        };
+        AdminTeacherApplicationDetailDto: {
+            applicant: components["schemas"]["AdminTeacherApplicationApplicantDto"];
+            /** Format: date-time */
+            createdAt: string;
+            grantedPermissions: components["schemas"]["TeachingPermissionItemDto"][];
+            /** Format: uuid */
+            id: string;
+            nationalIdDocument: components["schemas"]["NationalIdDocumentSummaryDto"] | null;
+            /** @example +201012345678 */
+            phone: string | null;
+            /** @example false */
+            phoneVerified: boolean;
+            /** Format: date-time */
+            phoneVerifiedAt: string | null;
+            rejectionReason: string | null;
+            requestedSelections: components["schemas"]["TeacherApplicationSelectionItemDto"][];
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reviewedBy: components["schemas"]["AdminTeacherApplicationReviewerDto"] | null;
+            /** @example https://www.youtube.com/watch?v=dQw4w9WgXcQ */
+            sampleVideoUrl: string | null;
+            /**
+             * @example DRAFT
+             * @enum {string}
+             */
+            status: "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED";
+            /** Format: date-time */
+            submittedAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @example 6 */
+            yearsOfExperience: number | null;
+        };
+        AdminTeacherApplicationDetailResponseDto: {
+            application: components["schemas"]["AdminTeacherApplicationDetailDto"];
+        };
+        AdminTeacherApplicationListResponseDto: {
+            applications: components["schemas"]["AdminTeacherApplicationSummaryDto"][];
+            counts: components["schemas"]["AdminTeacherApplicationCountsDto"];
+        };
+        AdminTeacherApplicationReviewerDto: {
+            displayName: string | null;
+            email: string | null;
+            /** Format: uuid */
+            id: string;
+        };
+        AdminTeacherApplicationSummaryDto: {
+            applicant: components["schemas"]["AdminTeacherApplicationApplicantDto"];
+            /** Format: date-time */
+            createdAt: string;
+            /** @example 0 */
+            grantedPermissionsCount: number;
+            /** @example true */
+            hasNationalIdDocument: boolean;
+            /** Format: uuid */
+            id: string;
+            phone: string | null;
+            /** @example false */
+            phoneVerified: boolean;
+            rejectionReason: string | null;
+            /** @example 2 */
+            requestedSelectionsCount: number;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            /**
+             * @example SUBMITTED
+             * @enum {string}
+             */
+            status: "SUBMITTED" | "APPROVED" | "REJECTED";
+            /** Format: date-time */
+            submittedAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            yearsOfExperience: number | null;
+        };
         AdminTrackItemDto: {
             /** @example 1 */
             gradeCount: number;
@@ -642,6 +851,14 @@ export interface components {
         };
         AdminTracksResponseDto: {
             tracks: components["schemas"]["AdminTrackItemDto"][];
+        };
+        ApproveTeacherApplicationDto: {
+            permissions: components["schemas"]["TeacherApplicationSelectionInputDto"][];
+            /**
+             * @example true
+             * @enum {boolean}
+             */
+            phoneVerified: true;
         };
         AssociateGradeTrackDto: {
             /** @example 1 */
@@ -736,6 +953,11 @@ export interface components {
              * @enum {string}
              */
             role: "STUDENT" | "TEACHER" | "ADMIN";
+            /**
+             * @example null
+             * @enum {string|null}
+             */
+            teacherApplicationStatus: "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | null;
         };
         DeviceLimitBlockedResponseDto: {
             activeDevices: components["schemas"]["RegisteredDeviceDto"][];
@@ -869,6 +1091,10 @@ export interface components {
             /** @example Mozilla/5.0 */
             userAgent: string | null;
         };
+        RejectTeacherApplicationDto: {
+            /** @example يرجى إعادة رفع صورة أوضح للبطاقة الشخصية. */
+            reason: string;
+        };
         SaveTeacherApplicationDraftDto: {
             /** @example +201012345678 */
             phone?: string | null;
@@ -948,7 +1174,14 @@ export interface components {
             nationalIdDocument: components["schemas"]["NationalIdDocumentSummaryDto"] | null;
             /** @example +201012345678 */
             phone: string | null;
+            /** @example false */
+            phoneVerified: boolean;
+            /** Format: date-time */
+            phoneVerifiedAt: string | null;
+            rejectionReason: string | null;
             requestedSelections: components["schemas"]["TeacherApplicationSelectionItemDto"][];
+            /** Format: date-time */
+            reviewedAt: string | null;
             /** @example https://www.youtube.com/watch?v=dQw4w9WgXcQ */
             sampleVideoUrl: string | null;
             /**
@@ -982,6 +1215,28 @@ export interface components {
             /** Format: uuid */
             subjectId: string;
         };
+        TeacherDashboardApplicationSummaryDto: {
+            /** Format: date-time */
+            approvedAt: string | null;
+            /** Format: uuid */
+            id: string;
+            phone: string | null;
+            /** @example true */
+            phoneVerified: boolean;
+            /** Format: date-time */
+            phoneVerifiedAt: string | null;
+            /**
+             * @example APPROVED
+             * @enum {string}
+             */
+            status: "APPROVED";
+            yearsOfExperience: number | null;
+        };
+        TeacherDashboardResponseDto: {
+            application: components["schemas"]["TeacherDashboardApplicationSummaryDto"];
+            permissions: components["schemas"]["TeachingPermissionItemDto"][];
+            user: components["schemas"]["CurrentUserResponseDto"];
+        };
         TeacherOnboardingResponseDto: {
             /**
              * @example /teacher/apply
@@ -992,6 +1247,18 @@ export interface components {
         };
         TeachingCatalogResponseDto: {
             grades: components["schemas"]["GradeWithOfferedSubjectsDto"][];
+        };
+        TeachingPermissionItemDto: {
+            grade: components["schemas"]["GradeSummaryDto"];
+            /** Format: uuid */
+            gradeId: string;
+            /** Format: date-time */
+            grantedAt: string;
+            /** Format: uuid */
+            id: string;
+            subject: components["schemas"]["SubjectItemDto"];
+            /** Format: uuid */
+            subjectId: string;
         };
         TrackItemDto: {
             /** Format: uuid */
@@ -1984,6 +2251,269 @@ export interface operations {
             };
         };
     };
+    listAdminTeacherApplications: {
+        parameters: {
+            query?: {
+                status?: "SUBMITTED" | "APPROVED" | "REJECTED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTeacherApplicationListResponseDto"];
+                };
+            };
+            /** @description Invalid status filter parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAdminTeacherApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTeacherApplicationDetailResponseDto"];
+                };
+            };
+            /** @description Invalid applicationId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Submitted or reviewed Teacher Application not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approveTeacherApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveTeacherApplicationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTeacherApplicationDetailResponseDto"];
+                };
+            };
+            /** @description Validation error (phone check/permissions required) or invalid catalog selection */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Submitted Teacher Application not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Application is not in SUBMITTED status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadAdminTeacherApplicationNationalId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Invalid applicationId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Application or private National ID document not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rejectTeacherApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectTeacherApplicationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTeacherApplicationDetailResponseDto"];
+                };
+            };
+            /** @description Validation error (rejection reason required) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Submitted Teacher Application not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Application is not in SUBMITTED status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getDeviceLimitStatus: {
         parameters: {
             query?: never;
@@ -2717,6 +3247,53 @@ export interface operations {
             };
         };
     };
+    returnTeacherApplicationToDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherApplicationResponseDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher Application not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Application is not in REJECTED status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     submitTeacherApplication: {
         parameters: {
             query?: never;
@@ -2858,6 +3435,39 @@ export interface operations {
             };
             /** @description Application or document not found or not owned by caller */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getTeacherDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherDashboardResponseDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher role and APPROVED Teacher Application status required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

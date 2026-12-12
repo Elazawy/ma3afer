@@ -14,14 +14,10 @@ import {
   type NationalIdMimeType,
   type TeacherApplication,
   type TeacherApplicationResponse,
-  type TeacherApplicationSelectionInput,
 } from '@ma3afer/shared';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import { parseWithZod } from '../common/zod-validation';
-import {
-  TeacherApplicationStatus,
-  type Prisma,
-} from '../generated/prisma/client';
+import { TeacherApplicationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   PRIVATE_EVIDENCE_STORAGE,
@@ -32,45 +28,16 @@ import {
   extensionForNationalIdMimeType,
   sanitizeNationalIdFileName,
 } from './national-id-file';
-
-const APPLICATION_INCLUDE = {
-  requestedSelections: {
-    include: {
-      subject: true,
-      grade: true,
-    },
-    orderBy: [
-      { grade: { sortOrder: 'asc' } },
-      { subject: { sortOrder: 'asc' } },
-      { subject: { nameAr: 'asc' } },
-    ],
-  },
-} satisfies Prisma.TeacherApplicationInclude;
-
-type TeacherApplicationRecord = Prisma.TeacherApplicationGetPayload<{
-  include: typeof APPLICATION_INCLUDE;
-}>;
-
-type PrismaDbClient = PrismaService | Prisma.TransactionClient;
-
-function selectionPairKey(subjectId: string, gradeId: string): string {
-  return `${subjectId}:${gradeId}`;
-}
-
-function deduplicateSelections(
-  selections: readonly TeacherApplicationSelectionInput[],
-): TeacherApplicationSelectionInput[] {
-  const seen = new Set<string>();
-  const unique: TeacherApplicationSelectionInput[] = [];
-  for (const item of selections) {
-    const key = selectionPairKey(item.subjectId, item.gradeId);
-    if (!seen.has(key)) {
-      seen.add(key);
-      unique.push({ subjectId: item.subjectId, gradeId: item.gradeId });
-    }
-  }
-  return unique;
-}
+import {
+  APPLICATION_INCLUDE,
+  deduplicateSelections,
+  lockUserForUpdate,
+  resolveValidSubjectGradeKeys,
+  selectionPairKey,
+  toTeacherApplication,
+  type PrismaDbClient,
+  type TeacherApplicationRecord,
+} from './teacher-application.mapper';
 
 @Injectable()
 export class TeacherApplicationService {
@@ -81,94 +48,15 @@ export class TeacherApplicationService {
     private readonly storage: PrivateEvidenceStorage,
   ) {}
 
-  private async resolveValidSubjectGradeKeys(
-    db: PrismaDbClient,
-    pairs: ReadonlyArray<{ subjectId: string; gradeId: string }>,
-  ): Promise<Set<string>> {
-    if (pairs.length === 0) {
-      return new Set<string>();
-    }
-
-    const uniquePairs = deduplicateSelections(pairs);
-    const matchingOfferings = await db.subjectOffering.findMany({
-      where: {
-        OR: uniquePairs.map((pair) => ({
-          subjectId: pair.subjectId,
-          gradeId: pair.gradeId,
-        })),
-      },
-      select: {
-        subjectId: true,
-        gradeId: true,
-      },
-    });
-
-    return new Set(
-      matchingOfferings.map((row) =>
-        selectionPairKey(row.subjectId, row.gradeId),
-      ),
-    );
-  }
-
-  private toTeacherApplication(
-    record: TeacherApplicationRecord,
-    validPairKeys: ReadonlySet<string>,
-  ): TeacherApplication {
-    const hasNationalId =
-      record.nationalIdStorageKey !== null &&
-      record.nationalIdFileName !== null &&
-      record.nationalIdMimeType !== null &&
-      record.nationalIdSizeBytes !== null &&
-      record.nationalIdUploadedAt !== null;
-
-    return {
-      id: record.id,
-      status: record.status,
-      phone: record.phone,
-      yearsOfExperience: record.yearsOfExperience,
-      sampleVideoUrl: record.sampleVideoUrl,
-      nationalIdDocument: hasNationalId
-        ? {
-            fileName: record.nationalIdFileName!,
-            mimeType: record.nationalIdMimeType as NationalIdMimeType,
-            sizeBytes: record.nationalIdSizeBytes!,
-            uploadedAt: record.nationalIdUploadedAt!.toISOString(),
-          }
-        : null,
-      requestedSelections: record.requestedSelections.map((selection) => ({
-        subjectId: selection.subjectId,
-        gradeId: selection.gradeId,
-        subject: {
-          id: selection.subject.id,
-          slug: selection.subject.slug,
-          nameAr: selection.subject.nameAr,
-          sortOrder: selection.subject.sortOrder,
-        },
-        grade: {
-          id: selection.grade.id,
-          slug: selection.grade.slug,
-          nameAr: selection.grade.nameAr,
-          sortOrder: selection.grade.sortOrder,
-        },
-        isCatalogValid: validPairKeys.has(
-          selectionPairKey(selection.subjectId, selection.gradeId),
-        ),
-      })),
-      submittedAt: record.submittedAt ? record.submittedAt.toISOString() : null,
-      createdAt: record.createdAt.toISOString(),
-      updatedAt: record.updatedAt.toISOString(),
-    };
-  }
-
   private async mapRecord(
     db: PrismaDbClient,
     record: TeacherApplicationRecord,
   ): Promise<TeacherApplication> {
-    const validKeys = await this.resolveValidSubjectGradeKeys(
+    const validKeys = await resolveValidSubjectGradeKeys(
       db,
       record.requestedSelections,
     );
-    return this.toTeacherApplication(record, validKeys);
+    return toTeacherApplication(record, validKeys);
   }
 
   private assertEditableStatus(status: TeacherApplicationStatus): void {
@@ -180,13 +68,6 @@ export class TeacherApplicationService {
         message: 'لا يمكن تعديل الطلب بعد إرساله للمراجعة.',
       });
     }
-  }
-
-  private async lockUserForUpdate(
-    tx: Prisma.TransactionClient,
-    userId: string,
-  ): Promise<void> {
-    await tx.$executeRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
   }
 
   /**
@@ -242,7 +123,7 @@ export class TeacherApplicationService {
     const input = parseWithZod(saveTeacherApplicationDraftInputSchema, rawBody);
 
     const record = await this.prisma.$transaction(async (tx) => {
-      await this.lockUserForUpdate(tx, userId);
+      await lockUserForUpdate(tx, userId);
 
       const existing = await tx.teacherApplication.findUnique({
         where: { userId },
@@ -258,7 +139,7 @@ export class TeacherApplicationService {
           : undefined;
 
       if (uniqueSelections !== undefined && uniqueSelections.length > 0) {
-        const validKeys = await this.resolveValidSubjectGradeKeys(
+        const validKeys = await resolveValidSubjectGradeKeys(
           tx,
           uniqueSelections,
         );
@@ -375,7 +256,7 @@ export class TeacherApplicationService {
     let record: TeacherApplicationRecord;
     try {
       record = await this.prisma.$transaction(async (tx) => {
-        await this.lockUserForUpdate(tx, userId);
+        await lockUserForUpdate(tx, userId);
 
         const existing = await tx.teacherApplication.findUnique({
           where: { userId },
@@ -437,7 +318,7 @@ export class TeacherApplicationService {
     let deletedKey: string | null = null;
 
     const record = await this.prisma.$transaction(async (tx) => {
-      await this.lockUserForUpdate(tx, userId);
+      await lockUserForUpdate(tx, userId);
 
       const existing = await tx.teacherApplication.findUnique({
         where: { userId },
@@ -561,7 +442,7 @@ export class TeacherApplicationService {
     const now = this.clock.now();
 
     const result = await this.prisma.$transaction(async (tx) => {
-      await this.lockUserForUpdate(tx, userId);
+      await lockUserForUpdate(tx, userId);
 
       const existing = await tx.teacherApplication.findUnique({
         where: { userId },
@@ -616,7 +497,7 @@ export class TeacherApplicationService {
         });
       }
 
-      const validKeys = await this.resolveValidSubjectGradeKeys(
+      const validKeys = await resolveValidSubjectGradeKeys(
         tx,
         existing.requestedSelections,
       );
@@ -641,6 +522,57 @@ export class TeacherApplicationService {
         data: {
           status: TeacherApplicationStatus.SUBMITTED,
           submittedAt: now,
+          phoneVerified: false,
+          phoneVerifiedAt: null,
+          reviewedAt: null,
+          reviewedById: null,
+          rejectionReason: null,
+        },
+        include: APPLICATION_INCLUDE,
+      });
+    });
+
+    return {
+      application: await this.mapRecord(this.prisma, result),
+    };
+  }
+
+  /**
+   * Returns a `REJECTED` Teacher Application back to `DRAFT` so the applicant
+   * can revise their fields/evidence and resubmit while preserving rejection feedback.
+   */
+  async returnToDraft(userId: string): Promise<TeacherApplicationResponse> {
+    const result = await this.prisma.$transaction(async (tx) => {
+      await lockUserForUpdate(tx, userId);
+
+      const existing = await tx.teacherApplication.findUnique({
+        where: { userId },
+      });
+      if (!existing) {
+        throw new NotFoundException({
+          statusCode: 404,
+          error: 'Not Found',
+          code: TEACHER_APPLICATION_ERROR_CODES.APPLICATION_NOT_FOUND,
+          message: 'لا يوجد طلب انضمام معلم مسجل حالياً.',
+        });
+      }
+
+      if (existing.status !== TeacherApplicationStatus.REJECTED) {
+        throw new ConflictException({
+          statusCode: 409,
+          error: 'Conflict',
+          code: TEACHER_APPLICATION_ERROR_CODES.APPLICATION_NOT_REJECTED,
+          message: 'يمكن إرجاع الطلب للمسودة للتعديل فقط بعد رفضه من الإدارة.',
+        });
+      }
+
+      return tx.teacherApplication.update({
+        where: { id: existing.id },
+        data: {
+          status: TeacherApplicationStatus.DRAFT,
+          submittedAt: null,
+          phoneVerified: false,
+          phoneVerifiedAt: null,
         },
         include: APPLICATION_INCLUDE,
       });

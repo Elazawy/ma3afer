@@ -100,6 +100,7 @@ describe('OpenAPI 3 document generation', () => {
         'avatarUrl',
         'role',
         'onboardingCompleted',
+        'teacherApplicationStatus',
       ]),
     );
     expect(doc.components?.schemas?.LogoutResponseDto).toBeDefined();
@@ -273,6 +274,63 @@ describe('OpenAPI 3 document generation', () => {
       doc.components?.schemas?.TeacherApplicationSelectionItemDto,
     ).toBeDefined();
     expect(doc.components?.schemas?.TeacherApplicationDto).toBeDefined();
+  });
+
+  it('documents Teacher Application return-to-draft, Admin review, and Teacher Dashboard routes and DTOs', () => {
+    expect(
+      doc.paths['/teacher/application/return-to-draft']?.post?.operationId,
+    ).toBe('returnTeacherApplicationToDraft');
+    expect(doc.paths['/teacher/dashboard']?.get?.operationId).toBe(
+      'getTeacherDashboard',
+    );
+    expect(doc.paths['/admin/teacher-applications']?.get?.operationId).toBe(
+      'listAdminTeacherApplications',
+    );
+    expect(
+      doc.paths['/admin/teacher-applications/{applicationId}']?.get
+        ?.operationId,
+    ).toBe('getAdminTeacherApplication');
+    expect(
+      doc.paths['/admin/teacher-applications/{applicationId}/national-id']?.get
+        ?.operationId,
+    ).toBe('downloadAdminTeacherApplicationNationalId');
+    expect(
+      doc.paths['/admin/teacher-applications/{applicationId}/approve']?.post
+        ?.operationId,
+    ).toBe('approveTeacherApplication');
+    expect(
+      doc.paths['/admin/teacher-applications/{applicationId}/reject']?.post
+        ?.operationId,
+    ).toBe('rejectTeacherApplication');
+
+    expect(doc.components?.schemas?.TeachingPermissionItemDto).toBeDefined();
+    expect(doc.components?.schemas?.ApproveTeacherApplicationDto).toBeDefined();
+    expect(doc.components?.schemas?.RejectTeacherApplicationDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.AdminTeacherApplicationApplicantDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.AdminTeacherApplicationReviewerDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.AdminTeacherApplicationSummaryDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.AdminTeacherApplicationCountsDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.AdminTeacherApplicationListResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.AdminTeacherApplicationDetailDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.AdminTeacherApplicationDetailResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.TeacherDashboardApplicationSummaryDto,
+    ).toBeDefined();
+    expect(doc.components?.schemas?.TeacherDashboardResponseDto).toBeDefined();
   });
 
   it('serializes deterministically with sorted keys and a trailing newline', async () => {

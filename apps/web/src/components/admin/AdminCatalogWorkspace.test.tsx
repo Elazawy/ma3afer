@@ -457,6 +457,7 @@ describe('AdminCatalogWorkspace & AdminShellView', () => {
         avatarUrl: null,
         role: 'ADMIN',
         onboardingCompleted: true,
+        teacherApplicationStatus: null,
       },
     });
 
@@ -480,6 +481,7 @@ describe('AdminCatalogWorkspace & AdminShellView', () => {
         avatarUrl: null,
         role: 'STUDENT',
         onboardingCompleted: true,
+        teacherApplicationStatus: null,
       },
     });
 

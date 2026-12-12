@@ -1,8 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  TEACHER_APPLICATION_STATUSES,
   userRoleSchema,
   type CurrentUser,
   type LogoutResponse,
+  type TeacherApplicationStatus,
   type UserRole,
 } from '@ma3afer/shared';
 
@@ -40,6 +42,14 @@ export class CurrentUserResponseDto implements CurrentUser {
 
   @ApiProperty({ example: false })
   onboardingCompleted!: boolean;
+
+  @ApiProperty({
+    type: String,
+    enum: [...TEACHER_APPLICATION_STATUSES],
+    nullable: true,
+    example: null,
+  })
+  teacherApplicationStatus!: TeacherApplicationStatus | null;
 }
 
 export class LogoutResponseDto implements LogoutResponse {

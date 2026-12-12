@@ -59,6 +59,7 @@ describe('fetchCurrentSession', () => {
           avatarUrl: null,
           role: 'STUDENT',
           onboardingCompleted: false,
+          teacherApplicationStatus: null,
         }),
         {
           status: 200,
@@ -81,6 +82,7 @@ describe('fetchCurrentSession', () => {
         avatarUrl: null,
         role: 'STUDENT',
         onboardingCompleted: false,
+        teacherApplicationStatus: null,
       },
     });
   });
@@ -110,6 +112,7 @@ describe('fetchCurrentSession', () => {
           avatarUrl: null,
           role: 'STUDENT',
           onboardingCompleted: true,
+          teacherApplicationStatus: null,
         }),
         {
           status: 200,
@@ -136,6 +139,7 @@ describe('fetchCurrentSession', () => {
         avatarUrl: null,
         role: 'STUDENT',
         onboardingCompleted: true,
+        teacherApplicationStatus: null,
       },
     });
   });
@@ -191,6 +195,7 @@ describe('fetchCurrentSession', () => {
           avatarUrl: null,
           role: 'STUDENT',
           onboardingCompleted: true,
+          teacherApplicationStatus: null,
         }),
         {
           status: 200,

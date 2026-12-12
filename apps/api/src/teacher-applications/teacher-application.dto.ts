@@ -1,17 +1,34 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ADMIN_TEACHER_APPLICATION_FILTER_STATUSES,
+  MAX_REJECTION_REASON_LENGTH,
   NATIONAL_ID_ALLOWED_MIME_TYPES,
   TEACHER_APPLICATION_STATUSES,
+  type AdminTeacherApplicationApplicant,
+  type AdminTeacherApplicationCounts,
+  type AdminTeacherApplicationDetail,
+  type AdminTeacherApplicationDetailResponse,
+  type AdminTeacherApplicationFilterStatus,
+  type AdminTeacherApplicationListResponse,
+  type AdminTeacherApplicationReviewer,
+  type AdminTeacherApplicationSummary,
+  type ApproveTeacherApplicationInput,
+  type CurrentUser,
   type MyTeacherApplicationResponse,
   type NationalIdDocumentSummary,
   type NationalIdMimeType,
+  type RejectTeacherApplicationInput,
   type SaveTeacherApplicationDraftInput,
   type TeacherApplication,
   type TeacherApplicationResponse,
   type TeacherApplicationSelectionInput,
   type TeacherApplicationSelectionItem,
   type TeacherApplicationStatus,
+  type TeacherDashboardApplicationSummary,
+  type TeacherDashboardResponse,
+  type TeachingPermissionItem,
 } from '@ma3afer/shared';
+import { CurrentUserResponseDto } from '../auth/auth.dto';
 import { GradeSummaryDto, SubjectItemDto } from '../catalog/catalog.dto';
 
 export class TeacherApplicationSelectionInputDto implements TeacherApplicationSelectionInput {
@@ -121,6 +138,18 @@ export class TeacherApplicationDto implements TeacherApplication {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   submittedAt!: string | null;
 
+  @ApiProperty({ example: false })
+  phoneVerified!: boolean;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  phoneVerifiedAt!: string | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  reviewedAt!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  rejectionReason!: string | null;
+
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
 
@@ -136,4 +165,186 @@ export class MyTeacherApplicationResponseDto implements MyTeacherApplicationResp
 export class TeacherApplicationResponseDto implements TeacherApplicationResponse {
   @ApiProperty({ type: TeacherApplicationDto })
   application!: TeacherApplicationDto;
+}
+
+export class TeachingPermissionItemDto implements TeachingPermissionItem {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  subjectId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  gradeId!: string;
+
+  @ApiProperty({ type: SubjectItemDto })
+  subject!: SubjectItemDto;
+
+  @ApiProperty({ type: GradeSummaryDto })
+  grade!: GradeSummaryDto;
+
+  @ApiProperty({ format: 'date-time' })
+  grantedAt!: string;
+}
+
+export class ApproveTeacherApplicationDto implements ApproveTeacherApplicationInput {
+  @ApiProperty({ enum: [true], example: true })
+  phoneVerified!: true;
+
+  @ApiProperty({ type: [TeacherApplicationSelectionInputDto] })
+  permissions!: TeacherApplicationSelectionInputDto[];
+}
+
+export class RejectTeacherApplicationDto implements RejectTeacherApplicationInput {
+  @ApiProperty({
+    type: String,
+    minLength: 1,
+    maxLength: MAX_REJECTION_REASON_LENGTH,
+    example: 'يرجى إعادة رفع صورة أوضح للبطاقة الشخصية.',
+  })
+  reason!: string;
+}
+
+export class AdminTeacherApplicationApplicantDto implements AdminTeacherApplicationApplicant {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  email!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  displayName!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  avatarUrl!: string | null;
+}
+
+export class AdminTeacherApplicationReviewerDto implements AdminTeacherApplicationReviewer {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  email!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  displayName!: string | null;
+}
+
+export class AdminTeacherApplicationSummaryDto implements AdminTeacherApplicationSummary {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({
+    enum: [...ADMIN_TEACHER_APPLICATION_FILTER_STATUSES],
+    example: 'SUBMITTED',
+  })
+  status!: AdminTeacherApplicationFilterStatus;
+
+  @ApiProperty({ type: AdminTeacherApplicationApplicantDto })
+  applicant!: AdminTeacherApplicationApplicantDto;
+
+  @ApiProperty({ type: String, nullable: true })
+  phone!: string | null;
+
+  @ApiProperty({ example: false })
+  phoneVerified!: boolean;
+
+  @ApiProperty({ type: Number, nullable: true })
+  yearsOfExperience!: number | null;
+
+  @ApiProperty({ example: 2 })
+  requestedSelectionsCount!: number;
+
+  @ApiProperty({ example: 0 })
+  grantedPermissionsCount!: number;
+
+  @ApiProperty({ example: true })
+  hasNationalIdDocument!: boolean;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  submittedAt!: string | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  reviewedAt!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  rejectionReason!: string | null;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updatedAt!: string;
+}
+
+export class AdminTeacherApplicationCountsDto implements AdminTeacherApplicationCounts {
+  @ApiProperty({ example: 2 })
+  submitted!: number;
+
+  @ApiProperty({ example: 1 })
+  approved!: number;
+
+  @ApiProperty({ example: 0 })
+  rejected!: number;
+}
+
+export class AdminTeacherApplicationListResponseDto implements AdminTeacherApplicationListResponse {
+  @ApiProperty({ type: [AdminTeacherApplicationSummaryDto] })
+  applications!: AdminTeacherApplicationSummaryDto[];
+
+  @ApiProperty({ type: AdminTeacherApplicationCountsDto })
+  counts!: AdminTeacherApplicationCountsDto;
+}
+
+export class AdminTeacherApplicationDetailDto
+  extends TeacherApplicationDto
+  implements AdminTeacherApplicationDetail
+{
+  @ApiProperty({ type: AdminTeacherApplicationApplicantDto })
+  applicant!: AdminTeacherApplicationApplicantDto;
+
+  @ApiProperty({ type: AdminTeacherApplicationReviewerDto, nullable: true })
+  reviewedBy!: AdminTeacherApplicationReviewerDto | null;
+
+  @ApiProperty({ type: [TeachingPermissionItemDto] })
+  grantedPermissions!: TeachingPermissionItemDto[];
+}
+
+export class AdminTeacherApplicationDetailResponseDto implements AdminTeacherApplicationDetailResponse {
+  @ApiProperty({ type: AdminTeacherApplicationDetailDto })
+  application!: AdminTeacherApplicationDetailDto;
+}
+
+export class TeacherDashboardApplicationSummaryDto implements TeacherDashboardApplicationSummary {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ enum: ['APPROVED'], example: 'APPROVED' })
+  status!: 'APPROVED';
+
+  @ApiProperty({ type: String, nullable: true })
+  phone!: string | null;
+
+  @ApiProperty({ example: true })
+  phoneVerified!: boolean;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  phoneVerifiedAt!: string | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  yearsOfExperience!: number | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  approvedAt!: string | null;
+}
+
+export class TeacherDashboardResponseDto implements TeacherDashboardResponse {
+  @ApiProperty({ type: CurrentUserResponseDto })
+  user!: CurrentUser;
+
+  @ApiProperty({ type: TeacherDashboardApplicationSummaryDto })
+  application!: TeacherDashboardApplicationSummaryDto;
+
+  @ApiProperty({ type: [TeachingPermissionItemDto] })
+  permissions!: TeachingPermissionItemDto[];
 }

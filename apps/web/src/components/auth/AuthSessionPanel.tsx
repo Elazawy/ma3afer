@@ -130,6 +130,7 @@ const ROUTE_LABEL_BY_HREF: Record<string, keyof AppMessages['auth']['routes']> =
   {
     '/admin': 'goToAdminCta',
     '/onboarding': 'continueOnboardingCta',
+    '/teacher': 'goToTeacherDashboardCta',
     '/teacher/apply': 'goToTeacherApplyCta',
     '/student': 'goToStudentHomeCta',
   };

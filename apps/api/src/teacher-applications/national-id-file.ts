@@ -1,11 +1,15 @@
-import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
+import {
+  BadRequestException,
+  PayloadTooLargeException,
+  StreamableFile,
+} from '@nestjs/common';
 import {
   MAX_NATIONAL_ID_SIZE_BYTES,
   NATIONAL_ID_ALLOWED_MIME_TYPES,
   TEACHER_APPLICATION_ERROR_CODES,
   type NationalIdMimeType,
 } from '@ma3afer/shared';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 
 const MIME_TO_EXTENSION: Record<NationalIdMimeType, string> = {
   'image/jpeg': 'jpg',
@@ -189,4 +193,29 @@ export async function readBoundedBinaryBody(
       fail(error);
     });
   });
+}
+
+/**
+ * Streams private National ID evidence bytes with strict non-cacheable and sandboxed headers.
+ */
+export function streamPrivateNationalIdResponse(
+  res: Response,
+  file: {
+    body: Buffer;
+    mimeType: NationalIdMimeType;
+    fileName: string;
+  },
+): StreamableFile {
+  const asciiSafeName =
+    file.fileName.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_') ||
+    'national-id';
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+  res.setHeader('Content-Type', file.mimeType);
+  res.setHeader(
+    'Content-Disposition',
+    `inline; filename="${asciiSafeName}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
+  );
+  return new StreamableFile(file.body);
 }

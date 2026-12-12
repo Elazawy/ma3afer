@@ -29,6 +29,7 @@ describe('Auth contract schemas', () => {
       avatarUrl: 'https://lh3.googleusercontent.com/a/example',
       role: 'STUDENT',
       onboardingCompleted: false,
+      teacherApplicationStatus: null,
     });
 
     expect(validUser).toEqual({
@@ -38,6 +39,7 @@ describe('Auth contract schemas', () => {
       avatarUrl: 'https://lh3.googleusercontent.com/a/example',
       role: 'STUDENT',
       onboardingCompleted: false,
+      teacherApplicationStatus: null,
     });
 
     const nullableUser = currentUserSchema.parse({
@@ -47,8 +49,20 @@ describe('Auth contract schemas', () => {
       avatarUrl: null,
       role: 'ADMIN',
       onboardingCompleted: true,
+      teacherApplicationStatus: null,
     });
     expect(nullableUser.role).toBe('ADMIN');
+
+    const teacherUser = currentUserSchema.parse({
+      id: '550e8400-e29b-41d4-a716-446655440001',
+      email: 'teacher@example.com',
+      displayName: 'أستاذ طارق',
+      avatarUrl: null,
+      role: 'TEACHER',
+      onboardingCompleted: true,
+      teacherApplicationStatus: 'APPROVED',
+    });
+    expect(teacherUser.teacherApplicationStatus).toBe('APPROVED');
 
     expect(
       currentUserSchema.safeParse({
@@ -58,6 +72,7 @@ describe('Auth contract schemas', () => {
         avatarUrl: null,
         role: 'STUDENT',
         onboardingCompleted: false,
+        teacherApplicationStatus: null,
       }).success,
     ).toBe(false);
 
@@ -69,6 +84,7 @@ describe('Auth contract schemas', () => {
         avatarUrl: null,
         role: 'STUDENT',
         onboardingCompleted: false,
+        teacherApplicationStatus: null,
       }).success,
     ).toBe(false);
 
@@ -80,6 +96,19 @@ describe('Auth contract schemas', () => {
         avatarUrl: null,
         role: 'GUEST',
         onboardingCompleted: false,
+        teacherApplicationStatus: null,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      currentUserSchema.safeParse({
+        id: '550e8400-e29b-41d4-a716-446655440000',
+        email: 'teacher@example.com',
+        displayName: null,
+        avatarUrl: null,
+        role: 'TEACHER',
+        onboardingCompleted: true,
+        teacherApplicationStatus: 'UNKNOWN',
       }).success,
     ).toBe(false);
   });

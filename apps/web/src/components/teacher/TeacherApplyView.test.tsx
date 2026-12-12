@@ -22,6 +22,7 @@ const mockSaveTeacherApplicationDraft = vi.fn();
 const mockSubmitTeacherApplication = vi.fn();
 const mockUploadTeacherApplicationNationalId = vi.fn();
 const mockRemoveTeacherApplicationNationalId = vi.fn();
+const mockReturnTeacherApplicationToDraft = vi.fn();
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: mockReplace }),
@@ -45,6 +46,8 @@ vi.mock('@/lib/api/teacher-application', () => ({
     mockUploadTeacherApplicationNationalId(...args),
   removeTeacherApplicationNationalId: (...args: unknown[]) =>
     mockRemoveTeacherApplicationNationalId(...args),
+  returnTeacherApplicationToDraft: (...args: unknown[]) =>
+    mockReturnTeacherApplicationToDraft(...args),
   getMyNationalIdDownloadUrl: (baseUrl?: string) =>
     `${baseUrl ?? 'http://localhost:3000'}/teacher/application/national-id`,
 }));
@@ -118,6 +121,10 @@ function makeDraftApplication(
       },
     ],
     submittedAt: null,
+    phoneVerified: false,
+    phoneVerifiedAt: null,
+    reviewedAt: null,
+    rejectionReason: null,
     createdAt: '2026-12-12T10:00:00.000Z',
     updatedAt: '2026-12-12T10:00:00.000Z',
     ...overrides,
@@ -138,6 +145,7 @@ describe('TeacherApplyView returning applicant flow', () => {
         avatarUrl: null,
         role: 'TEACHER',
         onboardingCompleted: true,
+        teacherApplicationStatus: null,
       },
     });
     mockFetchTeachingCatalog.mockResolvedValue({
@@ -480,6 +488,7 @@ describe('TeacherApplyView returning applicant flow', () => {
         avatarUrl: null,
         role: 'STUDENT',
         onboardingCompleted: true,
+        teacherApplicationStatus: null,
       },
     });
 
@@ -488,5 +497,109 @@ describe('TeacherApplyView returning applicant flow', () => {
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith('/student');
     });
+  });
+
+  it('redirects approved Teachers from /teacher/apply to /teacher', async () => {
+    mockFetchCurrentSession.mockResolvedValueOnce({
+      state: 'authenticated',
+      user: {
+        id: '550e8400-e29b-41d4-a716-446655440010',
+        email: 'approved@mo3afer.com',
+        displayName: 'أستاذ معتمد',
+        avatarUrl: null,
+        role: 'TEACHER',
+        onboardingCompleted: true,
+        teacherApplicationStatus: 'APPROVED',
+      },
+    });
+
+    render(<TeacherApplyView messages={messages} />);
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith('/teacher');
+    });
+  });
+
+  it('displays rejection reason for a REJECTED application, allows returning to DRAFT, revising, and resubmitting', async () => {
+    const rejectionReason = 'يرجى رفع صورة أوضح لبطاقة الرقم القومي.';
+    const rejectedApp = makeDraftApplication({
+      status: 'REJECTED',
+      submittedAt: '2026-12-12T10:00:00.000Z',
+      reviewedAt: '2026-12-12T11:00:00.000Z',
+      rejectionReason,
+      nationalIdDocument: {
+        fileName: 'blurry-id.png',
+        mimeType: 'image/png',
+        sizeBytes: 2048,
+        uploadedAt: '2026-12-12T09:50:00.000Z',
+      },
+    });
+    const reopenedDraft = makeDraftApplication({
+      ...rejectedApp,
+      status: 'DRAFT',
+      submittedAt: null,
+      rejectionReason,
+    });
+    const revisedSubmitted = makeDraftApplication({
+      ...reopenedDraft,
+      status: 'SUBMITTED',
+      yearsOfExperience: 9,
+      submittedAt: '2026-12-12T12:00:00.000Z',
+      reviewedAt: null,
+      rejectionReason: null,
+    });
+
+    mockFetchMyTeacherApplication.mockResolvedValueOnce({
+      ok: true,
+      data: { application: rejectedApp },
+    });
+    mockReturnTeacherApplicationToDraft.mockResolvedValueOnce({
+      ok: true,
+      data: reopenedDraft,
+    });
+    mockSaveTeacherApplicationDraft.mockResolvedValueOnce({
+      ok: true,
+      data: { ...reopenedDraft, yearsOfExperience: 9 },
+    });
+    mockSubmitTeacherApplication.mockResolvedValueOnce({
+      ok: true,
+      data: revisedSubmitted,
+    });
+
+    render(<TeacherApplyView messages={messages} />);
+
+    expect(await screen.findByText(rejectionReason)).toBeInTheDocument();
+    const returnButton = screen.getByRole('button', {
+      name: messages.teacherApply.submittedView.returnToDraftCta,
+    });
+    fireEvent.click(returnButton);
+
+    await waitFor(() => {
+      expect(mockReturnTeacherApplicationToDraft).toHaveBeenCalledTimes(1);
+    });
+
+    // Draft form unlocks with preserved fields and rejection feedback banner
+    const expInput = (await screen.findByLabelText(
+      messages.teacherApply.form.yearsOfExperienceLabel,
+    )) as HTMLInputElement;
+    expect(expInput.value).toBe('5');
+    expect(screen.getByText(rejectionReason)).toBeInTheDocument();
+    expect(
+      screen.getByText(messages.teacherApply.notices.returnedToDraft),
+    ).toBeInTheDocument();
+
+    fireEvent.change(expInput, { target: { value: '9' } });
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: messages.teacherApply.form.submitCta,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockSubmitTeacherApplication).toHaveBeenCalledTimes(1);
+    });
+    expect(
+      await screen.findByText(messages.teacherApply.statuses.SUBMITTED),
+    ).toBeInTheDocument();
   });
 });

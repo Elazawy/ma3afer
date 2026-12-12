@@ -513,6 +513,7 @@ export class CatalogService {
                 studentProfiles: true,
                 subjectOfferings: true,
                 teacherApplicationSelections: true,
+                teachingPermissions: true,
               },
             },
           },
@@ -536,6 +537,12 @@ export class CatalogService {
         if (grade._count.teacherApplicationSelections > 0) {
           throwInUse(
             `لا يمكن حذف الصف الدراسي "${grade.nameAr}" لوجود ${grade._count.teacherApplicationSelections} طلب انضمام معلم مرتبط به.`,
+          );
+        }
+
+        if (grade._count.teachingPermissions > 0) {
+          throwInUse(
+            `لا يمكن حذف الصف الدراسي "${grade.nameAr}" لوجود ${grade._count.teachingPermissions} صلاحية تدريس مرتبطة به.`,
           );
         }
 
@@ -890,6 +897,7 @@ export class CatalogService {
               select: {
                 subjectOfferings: true,
                 teacherApplicationSelections: true,
+                teachingPermissions: true,
               },
             },
           },
@@ -907,6 +915,12 @@ export class CatalogService {
         if (subject._count.teacherApplicationSelections > 0) {
           throwInUse(
             `لا يمكن حذف المادة "${subject.nameAr}" لوجود ${subject._count.teacherApplicationSelections} طلب انضمام معلم مرتبط بها.`,
+          );
+        }
+
+        if (subject._count.teachingPermissions > 0) {
+          throwInUse(
+            `لا يمكن حذف المادة "${subject.nameAr}" لوجود ${subject._count.teachingPermissions} صلاحية تدريس مرتبطة بها.`,
           );
         }
 

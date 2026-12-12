@@ -70,6 +70,41 @@ export function WorkspaceFrame({
                   </Link>
                 </>
               ) : null}
+              {user &&
+              user.role === 'TEACHER' &&
+              user.onboardingCompleted &&
+              user.teacherApplicationStatus === 'APPROVED' ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="text-[var(--color-flare-slab)]"
+                  >
+                    {'//'}
+                  </span>
+                  <Link
+                    href="/teacher"
+                    className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-ink)]"
+                  >
+                    {messages.workspace.teacherDashboardLink}
+                  </Link>
+                </>
+              ) : null}
+              {user && user.role === 'ADMIN' ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="text-[var(--color-flare-slab)]"
+                  >
+                    {'//'}
+                  </span>
+                  <Link
+                    href="/admin"
+                    className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-ink)]"
+                  >
+                    {messages.workspace.adminPortalLink}
+                  </Link>
+                </>
+              ) : null}
               {user && (user.onboardingCompleted || user.role === 'ADMIN') ? (
                 <>
                   <span

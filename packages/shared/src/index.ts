@@ -6,3 +6,4 @@ export * from './catalog.js';
 export * from './onboarding.js';
 export * from './devices.js';
 export * from './teacher-application.js';
+export * from './teacher-dashboard.js';

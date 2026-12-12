@@ -26,6 +26,7 @@ import {
 import {
   detectMatchingMagicBytes,
   extensionForNationalIdMimeType,
+  readStoredNationalIdOrThrow,
   sanitizeNationalIdFileName,
 } from './national-id-file';
 import {
@@ -402,36 +403,7 @@ export class TeacherApplicationService {
       });
     }
 
-    if (
-      !application.nationalIdStorageKey ||
-      !application.nationalIdFileName ||
-      !application.nationalIdMimeType
-    ) {
-      throw new NotFoundException({
-        statusCode: 404,
-        error: 'Not Found',
-        code: TEACHER_APPLICATION_ERROR_CODES.DOCUMENT_NOT_FOUND,
-        message: 'لا يوجد مستند رقم قومي مرفق بهذا الطلب.',
-      });
-    }
-
-    const stored = await this.storage.getObject(
-      application.nationalIdStorageKey,
-    );
-    if (!stored) {
-      throw new NotFoundException({
-        statusCode: 404,
-        error: 'Not Found',
-        code: TEACHER_APPLICATION_ERROR_CODES.DOCUMENT_NOT_FOUND,
-        message: 'تعذر العثور على مستند الرقم القومي المحفوظ.',
-      });
-    }
-
-    return {
-      body: stored.body,
-      mimeType: application.nationalIdMimeType as NationalIdMimeType,
-      fileName: application.nationalIdFileName,
-    };
+    return readStoredNationalIdOrThrow(this.storage, application);
   }
 
   /**

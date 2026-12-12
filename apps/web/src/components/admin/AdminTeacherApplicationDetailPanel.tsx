@@ -1,8 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import type {
   AdminTeacherApplicationDetail,
+  ApproveTeacherApplicationInput,
   TeacherApplicationSelectionInput,
+  TeacherApplicationStatus,
 } from '@ma3afer/shared';
 import { CheckCircle2, ExternalLink, FileLock2, PhoneCall } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -12,19 +15,25 @@ import { getAdminNationalIdDownloadUrl } from '@/lib/api/admin-teacher-applicati
 import { cn } from '@/lib/utils';
 import { adminFieldClassName } from './catalog-form-helpers';
 
+export const APPLICATION_STATUS_BADGE_VARIANT: Record<
+  TeacherApplicationStatus,
+  'default' | 'flare' | 'ink' | 'alert'
+> = {
+  DRAFT: 'default',
+  SUBMITTED: 'ink',
+  APPROVED: 'flare',
+  REJECTED: 'alert',
+};
+
 interface AdminTeacherApplicationDetailPanelProps {
   messages: AppMessages;
   apiBaseUrl?: string;
   detail: AdminTeacherApplicationDetail;
-  phoneVerified: boolean;
-  onPhoneVerifiedChange: (checked: boolean) => void;
-  selectedPermissionKeys: ReadonlySet<string>;
-  onTogglePermission: (subjectId: string, gradeId: string) => void;
-  rejectionReason: string;
-  onRejectionReasonChange: (value: string) => void;
   submittingAction: 'approve' | 'reject' | null;
-  onApprove: () => void;
-  onReject: () => void;
+  onValidationError: (message: string) => void;
+  onClearFeedback: () => void;
+  onApprove: (payload: ApproveTeacherApplicationInput) => void;
+  onReject: (reason: string) => void;
 }
 
 export function selectionPairKey(subjectId: string, gradeId: string): string {
@@ -51,19 +60,28 @@ export function AdminTeacherApplicationDetailPanel({
   messages,
   apiBaseUrl,
   detail,
-  phoneVerified,
-  onPhoneVerifiedChange,
-  selectedPermissionKeys,
-  onTogglePermission,
-  rejectionReason,
-  onRejectionReasonChange,
   submittingAction,
+  onValidationError,
+  onClearFeedback,
   onApprove,
   onReject,
 }: AdminTeacherApplicationDetailPanelProps): React.JSX.Element {
   const copy = messages.adminTeacherApplications;
   const detailCopy = copy.detail;
   const reviewCopy = copy.reviewForm;
+
+  const [phoneVerified, setPhoneVerified] = useState(detail.phoneVerified);
+  const [selectedPermissionKeys, setSelectedPermissionKeys] = useState<
+    Set<string>
+  >(
+    () =>
+      new Set(
+        detail.requestedSelections
+          .filter((item) => item.isCatalogValid)
+          .map((item) => selectionPairKey(item.subjectId, item.gradeId)),
+      ),
+  );
+  const [rejectionReason, setRejectionReason] = useState('');
 
   const submittedAt = detail.submittedAt
     ? formatLocalizedTimestamp(detail.submittedAt)
@@ -73,15 +91,46 @@ export function AdminTeacherApplicationDetailPanel({
     : null;
   const evidenceUrl = getAdminNationalIdDownloadUrl(detail.id, apiBaseUrl);
 
-  const selectedPermissionsCount = detail.requestedSelections.filter(
-    (item) =>
-      item.isCatalogValid &&
-      selectedPermissionKeys.has(
-        selectionPairKey(item.subjectId, item.gradeId),
-      ),
-  ).length;
-
+  const selectedPermissions = buildSelectedPermissionsPayload(
+    detail,
+    selectedPermissionKeys,
+  );
   const isBusy = submittingAction !== null;
+
+  const handleTogglePermission = (subjectId: string, gradeId: string) => {
+    onClearFeedback();
+    const key = selectionPairKey(subjectId, gradeId);
+    setSelectedPermissionKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  };
+
+  const handleApproveClick = () => {
+    if (!phoneVerified) {
+      onValidationError(copy.errors.phoneCheckRequired);
+      return;
+    }
+    if (selectedPermissions.length === 0) {
+      onValidationError(copy.errors.permissionRequired);
+      return;
+    }
+    onApprove({ phoneVerified: true, permissions: selectedPermissions });
+  };
+
+  const handleRejectClick = () => {
+    const trimmed = rejectionReason.trim();
+    if (trimmed.length === 0) {
+      onValidationError(copy.errors.rejectionReasonRequired);
+      return;
+    }
+    onReject(trimmed);
+  };
 
   return (
     <div className="space-y-6 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-5">
@@ -98,15 +147,7 @@ export function AdminTeacherApplicationDetailPanel({
             </p>
           ) : null}
         </div>
-        <Badge
-          variant={
-            detail.status === 'APPROVED'
-              ? 'flare'
-              : detail.status === 'REJECTED'
-                ? 'alert'
-                : 'ink'
-          }
-        >
+        <Badge variant={APPLICATION_STATUS_BADGE_VARIANT[detail.status]}>
           {copy.statuses[detail.status]}
         </Badge>
       </div>
@@ -184,11 +225,15 @@ export function AdminTeacherApplicationDetailPanel({
         {detail.reviewedBy ? (
           <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3 text-xs font-bold">
             <span>{detailCopy.reviewedByLabel}: </span>
-            <span className="font-black">
-              {detail.reviewedBy.displayName ??
-                detail.reviewedBy.email ??
-                detail.reviewedBy.id}
-            </span>
+            {detail.reviewedBy.displayName ? (
+              <span className="font-black">
+                {detail.reviewedBy.displayName}
+              </span>
+            ) : (
+              <bdi dir="ltr" className="tabular-telemetry font-mono font-bold">
+                {detail.reviewedBy.email ?? detail.reviewedBy.id}
+              </bdi>
+            )}
           </div>
         ) : null}
 
@@ -271,7 +316,10 @@ export function AdminTeacherApplicationDetailPanel({
                 type="checkbox"
                 checked={phoneVerified}
                 disabled={isBusy}
-                onChange={(e) => onPhoneVerifiedChange(e.target.checked)}
+                onChange={(e) => {
+                  onClearFeedback();
+                  setPhoneVerified(e.target.checked);
+                }}
                 className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-ink)]"
               />
               <span className="flex items-center gap-2">
@@ -297,7 +345,7 @@ export function AdminTeacherApplicationDetailPanel({
               <Badge variant="ink">
                 {reviewCopy.selectedPermissionsCountLabel}:{' '}
                 <bdi dir="ltr" className="tabular-telemetry">
-                  {selectedPermissionsCount}
+                  {selectedPermissions.length}
                 </bdi>
               </Badge>
             </div>
@@ -327,7 +375,7 @@ export function AdminTeacherApplicationDetailPanel({
                         checked={checked}
                         disabled={!selection.isCatalogValid || isBusy}
                         onChange={() =>
-                          onTogglePermission(
+                          handleTogglePermission(
                             selection.subjectId,
                             selection.gradeId,
                           )
@@ -351,7 +399,7 @@ export function AdminTeacherApplicationDetailPanel({
             <Button
               type="button"
               disabled={isBusy}
-              onClick={onApprove}
+              onClick={handleApproveClick}
               className="w-full"
             >
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -377,7 +425,10 @@ export function AdminTeacherApplicationDetailPanel({
                 rows={3}
                 value={rejectionReason}
                 disabled={isBusy}
-                onChange={(e) => onRejectionReasonChange(e.target.value)}
+                onChange={(e) => {
+                  onClearFeedback();
+                  setRejectionReason(e.target.value);
+                }}
                 placeholder={reviewCopy.rejectionReasonPlaceholder}
                 className={adminFieldClassName}
               />
@@ -386,7 +437,7 @@ export function AdminTeacherApplicationDetailPanel({
               type="button"
               variant="outline"
               disabled={isBusy}
-              onClick={onReject}
+              onClick={handleRejectClick}
               className="w-full"
             >
               {submittingAction === 'reject'

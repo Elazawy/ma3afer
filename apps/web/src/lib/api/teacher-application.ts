@@ -9,100 +9,41 @@ import {
   type TeachingCatalogResponse,
 } from '@ma3afer/shared';
 import type { AuthRequestOptions } from './auth';
-import {
-  createApiClient,
-  getBrowserApiBaseUrl,
-  type Ma3aferApiClient,
-} from './client';
 import type { components } from './generated/schema';
+import {
+  DEFAULT_API_TIMEOUT_MS,
+  buildBrowserApiClient,
+  buildJsonRequestInit,
+  executeStructuredJsonRequest,
+  parseStructuredErrorPayload,
+  resolveBrowserApiBaseUrl,
+  type StructuredApiResult,
+} from './json-request';
 
 export type OpenApiTeacherApplicationDto =
   components['schemas']['TeacherApplicationDto'];
 export type OpenApiTeachingCatalogResponseDto =
   components['schemas']['TeachingCatalogResponseDto'];
 
-export type TeacherApplicationApiResult<T> =
-  | { ok: true; data: T }
-  | {
-      ok: false;
-      status: number;
-      code?: string;
-      message?: string;
-      fieldErrors?: Record<string, string>;
-      missingFields?: TeacherApplicationRequiredField[];
-    };
+export type TeacherApplicationApiResult<T> = StructuredApiResult<
+  T,
+  { missingFields?: TeacherApplicationRequiredField[] }
+>;
 
-const DEFAULT_TIMEOUT_MS = 10_000;
-
-function resolveBaseUrl(baseUrl?: string): string {
-  return (baseUrl ?? getBrowserApiBaseUrl()).trim().replace(/\/+$/, '');
-}
-
-function buildClient(options: AuthRequestOptions = {}): Ma3aferApiClient {
-  return createApiClient({
-    baseUrl: resolveBaseUrl(options.baseUrl),
-    fetch: options.fetch,
-    credentials: options.credentials ?? 'include',
-  });
-}
-
-function parseErrorPayload(raw: unknown): {
-  code?: string;
-  message?: string;
-  fieldErrors?: Record<string, string>;
+function parseMissingFields(raw: unknown): {
   missingFields?: TeacherApplicationRequiredField[];
 } {
   if (!raw || typeof raw !== 'object') {
     return {};
   }
   const obj = raw as Record<string, unknown>;
-  const code = typeof obj.code === 'string' ? obj.code : undefined;
-  const message = typeof obj.message === 'string' ? obj.message : undefined;
-  let fieldErrors: Record<string, string> | undefined;
-  if (obj.fieldErrors && typeof obj.fieldErrors === 'object') {
-    fieldErrors = {};
-    for (const [k, v] of Object.entries(
-      obj.fieldErrors as Record<string, unknown>,
-    )) {
-      if (typeof v === 'string') {
-        fieldErrors[k] = v;
-      }
-    }
-  }
   const missingFields = Array.isArray(obj.missingFields)
     ? obj.missingFields.filter(
         (item): item is TeacherApplicationRequiredField =>
           typeof item === 'string',
       )
     : undefined;
-  return { code, message, fieldErrors, missingFields };
-}
-
-async function executeJsonRequest<T>(
-  call: () => Promise<{
-    data?: unknown;
-    error?: unknown;
-    response: Response;
-  }>,
-  schema: { parse(input: unknown): T },
-): Promise<TeacherApplicationApiResult<T>> {
-  try {
-    const { data, error, response } = await call();
-    if (response.ok) {
-      return { ok: true, data: schema.parse(data) };
-    }
-    const parsedError = parseErrorPayload(error);
-    return {
-      ok: false,
-      status: response.status,
-      ...parsedError,
-    };
-  } catch {
-    return {
-      ok: false,
-      status: 0,
-    };
-  }
+  return { missingFields };
 }
 
 /**
@@ -111,14 +52,12 @@ async function executeJsonRequest<T>(
 export function fetchTeachingCatalog(
   options: AuthRequestOptions = {},
 ): Promise<TeacherApplicationApiResult<TeachingCatalogResponse>> {
-  const client = buildClient(options);
-  return executeJsonRequest(
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
     () =>
-      client.GET('/catalog/teaching-options', {
-        cache: 'no-store',
-        signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
-      }),
+      client.GET('/catalog/teaching-options', buildJsonRequestInit(options)),
     teachingCatalogResponseSchema,
+    parseMissingFields,
   );
 }
 
@@ -128,14 +67,11 @@ export function fetchTeachingCatalog(
 export function fetchMyTeacherApplication(
   options: AuthRequestOptions = {},
 ): Promise<TeacherApplicationApiResult<MyTeacherApplicationResponse>> {
-  const client = buildClient(options);
-  return executeJsonRequest(
-    () =>
-      client.GET('/teacher/application', {
-        cache: 'no-store',
-        signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
-      }),
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () => client.GET('/teacher/application', buildJsonRequestInit(options)),
     myTeacherApplicationResponseSchema,
+    parseMissingFields,
   );
 }
 
@@ -146,15 +82,15 @@ export async function saveTeacherApplicationDraft(
   payload: SaveTeacherApplicationDraftInput,
   options: AuthRequestOptions = {},
 ): Promise<TeacherApplicationApiResult<TeacherApplication>> {
-  const client = buildClient(options);
-  const result = await executeJsonRequest(
+  const client = buildBrowserApiClient(options);
+  const result = await executeStructuredJsonRequest(
     () =>
       client.PUT('/teacher/application', {
         body: payload,
-        cache: 'no-store',
-        signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+        ...buildJsonRequestInit(options),
       }),
     teacherApplicationResponseSchema,
+    parseMissingFields,
   );
   return result.ok ? { ok: true, data: result.data.application } : result;
 }
@@ -165,14 +101,12 @@ export async function saveTeacherApplicationDraft(
 export async function submitTeacherApplication(
   options: AuthRequestOptions = {},
 ): Promise<TeacherApplicationApiResult<TeacherApplication>> {
-  const client = buildClient(options);
-  const result = await executeJsonRequest(
+  const client = buildBrowserApiClient(options);
+  const result = await executeStructuredJsonRequest(
     () =>
-      client.POST('/teacher/application/submit', {
-        cache: 'no-store',
-        signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
-      }),
+      client.POST('/teacher/application/submit', buildJsonRequestInit(options)),
     teacherApplicationResponseSchema,
+    parseMissingFields,
   );
   return result.ok ? { ok: true, data: result.data.application } : result;
 }
@@ -183,14 +117,15 @@ export async function submitTeacherApplication(
 export async function returnTeacherApplicationToDraft(
   options: AuthRequestOptions = {},
 ): Promise<TeacherApplicationApiResult<TeacherApplication>> {
-  const client = buildClient(options);
-  const result = await executeJsonRequest(
+  const client = buildBrowserApiClient(options);
+  const result = await executeStructuredJsonRequest(
     () =>
-      client.POST('/teacher/application/return-to-draft', {
-        cache: 'no-store',
-        signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
-      }),
+      client.POST(
+        '/teacher/application/return-to-draft',
+        buildJsonRequestInit(options),
+      ),
     teacherApplicationResponseSchema,
+    parseMissingFields,
   );
   return result.ok ? { ok: true, data: result.data.application } : result;
 }
@@ -203,7 +138,7 @@ export async function uploadTeacherApplicationNationalId(
   options: AuthRequestOptions = {},
 ): Promise<TeacherApplicationApiResult<TeacherApplication>> {
   const fetchImpl = options.fetch ?? fetch;
-  const baseUrl = resolveBaseUrl(options.baseUrl);
+  const baseUrl = resolveBrowserApiBaseUrl(options.baseUrl);
   try {
     const response = await fetchImpl(
       `${baseUrl}/teacher/application/national-id`,
@@ -216,7 +151,9 @@ export async function uploadTeacherApplicationNationalId(
           'X-File-Name': encodeURIComponent(file.name),
         },
         body: file,
-        signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+        signal: AbortSignal.timeout(
+          options.timeoutMs ?? DEFAULT_API_TIMEOUT_MS,
+        ),
       },
     );
 
@@ -226,11 +163,12 @@ export async function uploadTeacherApplicationNationalId(
       return { ok: true, data: parsed.application };
     }
 
-    const parsedError = parseErrorPayload(payload);
+    const parsedError = parseStructuredErrorPayload(payload);
     return {
       ok: false,
       status: response.status,
       ...parsedError,
+      ...parseMissingFields(payload),
     };
   } catch {
     return {
@@ -246,14 +184,15 @@ export async function uploadTeacherApplicationNationalId(
 export async function removeTeacherApplicationNationalId(
   options: AuthRequestOptions = {},
 ): Promise<TeacherApplicationApiResult<TeacherApplication>> {
-  const client = buildClient(options);
-  const result = await executeJsonRequest(
+  const client = buildBrowserApiClient(options);
+  const result = await executeStructuredJsonRequest(
     () =>
-      client.DELETE('/teacher/application/national-id', {
-        cache: 'no-store',
-        signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
-      }),
+      client.DELETE(
+        '/teacher/application/national-id',
+        buildJsonRequestInit(options),
+      ),
     teacherApplicationResponseSchema,
+    parseMissingFields,
   );
   return result.ok ? { ok: true, data: result.data.application } : result;
 }
@@ -262,5 +201,5 @@ export async function removeTeacherApplicationNationalId(
  * Returns the owner-authenticated endpoint URL for retrieving the applicant's private National ID document.
  */
 export function getMyNationalIdDownloadUrl(baseUrl?: string): string {
-  return `${resolveBaseUrl(baseUrl)}/teacher/application/national-id`;
+  return `${resolveBrowserApiBaseUrl(baseUrl)}/teacher/application/national-id`;
 }

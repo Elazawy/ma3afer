@@ -18,12 +18,16 @@ import {
 } from '@ma3afer/shared';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import { parseWithZod } from '../common/zod-validation';
-import { TeacherApplicationStatus } from '../generated/prisma/client';
+import {
+  TeacherApplicationStatus,
+  type Prisma,
+} from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   PRIVATE_EVIDENCE_STORAGE,
   type PrivateEvidenceStorage,
 } from '../storage/private-evidence-storage';
+import { readStoredNationalIdOrThrow } from './national-id-file';
 import {
   ADMIN_APPLICATION_INCLUDE,
   TEACHING_PERMISSION_INCLUDE,
@@ -221,36 +225,54 @@ export class AdminTeacherApplicationsService {
       });
     }
 
-    if (
-      !application.nationalIdStorageKey ||
-      !application.nationalIdFileName ||
-      !application.nationalIdMimeType
-    ) {
+    return readStoredNationalIdOrThrow(this.storage, application);
+  }
+
+  private async lockSubmittedApplicationForReview(
+    tx: Prisma.TransactionClient,
+    applicationId: string,
+  ): Promise<{ id: string; userId: string }> {
+    const lookup = await tx.teacherApplication.findFirst({
+      where: {
+        id: applicationId,
+        status: { not: TeacherApplicationStatus.DRAFT },
+      },
+      select: { id: true, userId: true },
+    });
+    if (!lookup) {
       throw new NotFoundException({
         statusCode: 404,
         error: 'Not Found',
-        code: TEACHER_APPLICATION_ERROR_CODES.DOCUMENT_NOT_FOUND,
-        message: 'لا يوجد مستند رقم قومي مرفق بهذا الطلب.',
+        code: TEACHER_APPLICATION_ERROR_CODES.APPLICATION_NOT_FOUND,
+        message: 'طلب الانضمام المطلوب غير موجود.',
       });
     }
 
-    const stored = await this.storage.getObject(
-      application.nationalIdStorageKey,
-    );
-    if (!stored) {
+    await lockUserForUpdate(tx, lookup.userId);
+
+    const existing = await tx.teacherApplication.findUnique({
+      where: { id: applicationId },
+      select: { id: true, userId: true, status: true },
+    });
+    if (!existing || existing.status === TeacherApplicationStatus.DRAFT) {
       throw new NotFoundException({
         statusCode: 404,
         error: 'Not Found',
-        code: TEACHER_APPLICATION_ERROR_CODES.DOCUMENT_NOT_FOUND,
-        message: 'تعذر العثور على مستند الرقم القومي المحفوظ.',
+        code: TEACHER_APPLICATION_ERROR_CODES.APPLICATION_NOT_FOUND,
+        message: 'طلب الانضمام المطلوب غير موجود.',
       });
     }
 
-    return {
-      body: stored.body,
-      mimeType: application.nationalIdMimeType as NationalIdMimeType,
-      fileName: application.nationalIdFileName,
-    };
+    if (existing.status !== TeacherApplicationStatus.SUBMITTED) {
+      throw new ConflictException({
+        statusCode: 409,
+        error: 'Conflict',
+        code: TEACHER_APPLICATION_ERROR_CODES.APPLICATION_NOT_SUBMITTED,
+        message: 'يمكن مراجعة الطلبات المرسلة للمراجعة فقط.',
+      });
+    }
+
+    return { id: existing.id, userId: existing.userId };
   }
 
   /**
@@ -267,45 +289,10 @@ export class AdminTeacherApplicationsService {
     const now = this.clock.now();
 
     const detail = await this.prisma.$transaction(async (tx) => {
-      const lookup = await tx.teacherApplication.findFirst({
-        where: {
-          id: applicationId,
-          status: { not: TeacherApplicationStatus.DRAFT },
-        },
-        select: { id: true, userId: true },
-      });
-      if (!lookup) {
-        throw new NotFoundException({
-          statusCode: 404,
-          error: 'Not Found',
-          code: TEACHER_APPLICATION_ERROR_CODES.APPLICATION_NOT_FOUND,
-          message: 'طلب الانضمام المطلوب غير موجود.',
-        });
-      }
-
-      await lockUserForUpdate(tx, lookup.userId);
-
-      const existing = await tx.teacherApplication.findUnique({
-        where: { id: applicationId },
-        select: { id: true, userId: true, status: true },
-      });
-      if (!existing || existing.status === TeacherApplicationStatus.DRAFT) {
-        throw new NotFoundException({
-          statusCode: 404,
-          error: 'Not Found',
-          code: TEACHER_APPLICATION_ERROR_CODES.APPLICATION_NOT_FOUND,
-          message: 'طلب الانضمام المطلوب غير موجود.',
-        });
-      }
-
-      if (existing.status !== TeacherApplicationStatus.SUBMITTED) {
-        throw new ConflictException({
-          statusCode: 409,
-          error: 'Conflict',
-          code: TEACHER_APPLICATION_ERROR_CODES.APPLICATION_NOT_SUBMITTED,
-          message: 'يمكن مراجعة الطلبات المرسلة للمراجعة فقط.',
-        });
-      }
+      const existing = await this.lockSubmittedApplicationForReview(
+        tx,
+        applicationId,
+      );
 
       const validKeys = await resolveValidSubjectGradeKeys(
         tx,
@@ -367,45 +354,10 @@ export class AdminTeacherApplicationsService {
     const now = this.clock.now();
 
     const detail = await this.prisma.$transaction(async (tx) => {
-      const lookup = await tx.teacherApplication.findFirst({
-        where: {
-          id: applicationId,
-          status: { not: TeacherApplicationStatus.DRAFT },
-        },
-        select: { id: true, userId: true },
-      });
-      if (!lookup) {
-        throw new NotFoundException({
-          statusCode: 404,
-          error: 'Not Found',
-          code: TEACHER_APPLICATION_ERROR_CODES.APPLICATION_NOT_FOUND,
-          message: 'طلب الانضمام المطلوب غير موجود.',
-        });
-      }
-
-      await lockUserForUpdate(tx, lookup.userId);
-
-      const existing = await tx.teacherApplication.findUnique({
-        where: { id: applicationId },
-        select: { id: true, status: true },
-      });
-      if (!existing || existing.status === TeacherApplicationStatus.DRAFT) {
-        throw new NotFoundException({
-          statusCode: 404,
-          error: 'Not Found',
-          code: TEACHER_APPLICATION_ERROR_CODES.APPLICATION_NOT_FOUND,
-          message: 'طلب الانضمام المطلوب غير موجود.',
-        });
-      }
-
-      if (existing.status !== TeacherApplicationStatus.SUBMITTED) {
-        throw new ConflictException({
-          statusCode: 409,
-          error: 'Conflict',
-          code: TEACHER_APPLICATION_ERROR_CODES.APPLICATION_NOT_SUBMITTED,
-          message: 'يمكن مراجعة الطلبات المرسلة للمراجعة فقط.',
-        });
-      }
+      const existing = await this.lockSubmittedApplicationForReview(
+        tx,
+        applicationId,
+      );
 
       const updated = await tx.teacherApplication.update({
         where: { id: existing.id },

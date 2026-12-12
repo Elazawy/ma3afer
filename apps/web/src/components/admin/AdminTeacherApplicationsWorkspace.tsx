@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ADMIN_TEACHER_APPLICATION_FILTER_STATUSES,
-  type AdminTeacherApplicationCounts,
-  type AdminTeacherApplicationDetail,
-  type AdminTeacherApplicationFilterStatus,
-  type AdminTeacherApplicationSummary,
+import type {
+  AdminTeacherApplicationCounts,
+  AdminTeacherApplicationDetail,
+  AdminTeacherApplicationFilterStatus,
+  AdminTeacherApplicationSummary,
+  ApproveTeacherApplicationInput,
 } from '@ma3afer/shared';
+import { ADMIN_TEACHER_APPLICATION_FILTER_STATUSES } from '@ma3afer/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
@@ -19,9 +20,8 @@ import {
 } from '@/lib/api/admin-teacher-applications';
 import { cn } from '@/lib/utils';
 import {
+  APPLICATION_STATUS_BADGE_VARIANT,
   AdminTeacherApplicationDetailPanel,
-  buildSelectedPermissionsPayload,
-  selectionPairKey,
 } from './AdminTeacherApplicationDetailPanel';
 
 interface AdminTeacherApplicationsWorkspaceProps {
@@ -57,32 +57,11 @@ export function AdminTeacherApplicationsWorkspace({
     string | null
   >(null);
   const [detailState, setDetailState] = useState<DetailState>({ kind: 'idle' });
-
-  const [phoneVerified, setPhoneVerified] = useState(false);
-  const [selectedPermissionKeys, setSelectedPermissionKeys] = useState<
-    Set<string>
-  >(() => new Set());
-  const [rejectionReason, setRejectionReason] = useState('');
   const [submittingAction, setSubmittingAction] = useState<
     'approve' | 'reject' | null
   >(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const initializeReviewDraft = useCallback(
-    (detail: AdminTeacherApplicationDetail) => {
-      setPhoneVerified(detail.phoneVerified);
-      setSelectedPermissionKeys(
-        new Set(
-          detail.requestedSelections
-            .filter((item) => item.isCatalogValid)
-            .map((item) => selectionPairKey(item.subjectId, item.gradeId)),
-        ),
-      );
-      setRejectionReason('');
-    },
-    [],
-  );
 
   const loadQueue = useCallback(
     async (targetStatus: AdminTeacherApplicationFilterStatus) => {
@@ -141,57 +120,26 @@ export function AdminTeacherApplicationsWorkspace({
         return;
       }
 
-      initializeReviewDraft(result.data.application);
       setDetailState({ kind: 'ready', detail: result.data.application });
     },
-    [
-      apiBaseUrl,
-      copy.detailLoadError,
-      copy.errors.networkError,
-      initializeReviewDraft,
-    ],
+    [apiBaseUrl, copy.detailLoadError, copy.errors.networkError],
   );
 
-  const togglePermission = useCallback((subjectId: string, gradeId: string) => {
-    setActionError(null);
-    const key = selectionPairKey(subjectId, gradeId);
-    setSelectedPermissionKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) {
-        next.delete(key);
-      } else {
-        next.add(key);
-      }
-      return next;
-    });
-  }, []);
-
-  const handleApprove = async () => {
-    if (detailState.kind !== 'ready') {
-      return;
-    }
+  const clearFeedback = useCallback(() => {
     setActionError(null);
     setNotice(null);
+  }, []);
 
-    if (!phoneVerified) {
-      setActionError(copy.errors.phoneCheckRequired);
-      return;
-    }
-
-    const permissions = buildSelectedPermissionsPayload(
-      detailState.detail,
-      selectedPermissionKeys,
-    );
-    if (permissions.length === 0) {
-      setActionError(copy.errors.permissionRequired);
-      return;
-    }
-
+  const handleApprove = async (
+    applicationId: string,
+    payload: ApproveTeacherApplicationInput,
+  ) => {
+    clearFeedback();
     setSubmittingAction('approve');
     try {
       const result = await approveAdminTeacherApplication(
-        detailState.detail.id,
-        { phoneVerified: true, permissions },
+        applicationId,
+        payload,
         { baseUrl: apiBaseUrl },
       );
       if (!result.ok) {
@@ -203,7 +151,6 @@ export function AdminTeacherApplicationsWorkspace({
         return;
       }
 
-      initializeReviewDraft(result.data.application);
       setDetailState({ kind: 'ready', detail: result.data.application });
       setNotice(copy.notices.approvedSuccess);
       setQueueState(await loadQueue(statusFilter));
@@ -212,24 +159,13 @@ export function AdminTeacherApplicationsWorkspace({
     }
   };
 
-  const handleReject = async () => {
-    if (detailState.kind !== 'ready') {
-      return;
-    }
-    setActionError(null);
-    setNotice(null);
-
-    const trimmedReason = rejectionReason.trim();
-    if (trimmedReason.length === 0) {
-      setActionError(copy.errors.rejectionReasonRequired);
-      return;
-    }
-
+  const handleReject = async (applicationId: string, reason: string) => {
+    clearFeedback();
     setSubmittingAction('reject');
     try {
       const result = await rejectAdminTeacherApplication(
-        detailState.detail.id,
-        { reason: trimmedReason },
+        applicationId,
+        { reason },
         { baseUrl: apiBaseUrl },
       );
       if (!result.ok) {
@@ -241,7 +177,6 @@ export function AdminTeacherApplicationsWorkspace({
         return;
       }
 
-      initializeReviewDraft(result.data.application);
       setDetailState({ kind: 'ready', detail: result.data.application });
       setNotice(copy.notices.rejectedSuccess);
       setQueueState(await loadQueue(statusFilter));
@@ -414,13 +349,7 @@ export function AdminTeacherApplicationsWorkspace({
                         ) : null}
                       </div>
                       <Badge
-                        variant={
-                          item.status === 'APPROVED'
-                            ? 'flare'
-                            : item.status === 'REJECTED'
-                              ? 'alert'
-                              : 'ink'
-                        }
+                        variant={APPLICATION_STATUS_BADGE_VARIANT[item.status]}
                       >
                         {copy.statuses[item.status]}
                       </Badge>
@@ -505,24 +434,22 @@ export function AdminTeacherApplicationsWorkspace({
 
             {detailState.kind === 'ready' ? (
               <AdminTeacherApplicationDetailPanel
+                key={`${detailState.detail.id}:${detailState.detail.updatedAt}`}
                 messages={messages}
                 apiBaseUrl={apiBaseUrl}
                 detail={detailState.detail}
-                phoneVerified={phoneVerified}
-                onPhoneVerifiedChange={(checked) => {
-                  setActionError(null);
-                  setPhoneVerified(checked);
-                }}
-                selectedPermissionKeys={selectedPermissionKeys}
-                onTogglePermission={togglePermission}
-                rejectionReason={rejectionReason}
-                onRejectionReasonChange={(value) => {
-                  setActionError(null);
-                  setRejectionReason(value);
-                }}
                 submittingAction={submittingAction}
-                onApprove={() => void handleApprove()}
-                onReject={() => void handleReject()}
+                onValidationError={(message) => {
+                  setNotice(null);
+                  setActionError(message);
+                }}
+                onClearFeedback={clearFeedback}
+                onApprove={(payload) =>
+                  void handleApprove(detailState.detail.id, payload)
+                }
+                onReject={(reason) =>
+                  void handleReject(detailState.detail.id, reason)
+                }
               />
             ) : null}
           </div>

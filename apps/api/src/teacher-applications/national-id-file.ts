@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  NotFoundException,
   PayloadTooLargeException,
   StreamableFile,
 } from '@nestjs/common';
@@ -10,6 +11,7 @@ import {
   type NationalIdMimeType,
 } from '@ma3afer/shared';
 import type { Request, Response } from 'express';
+import type { PrivateEvidenceStorage } from '../storage/private-evidence-storage';
 
 const MIME_TO_EXTENSION: Record<NationalIdMimeType, string> = {
   'image/jpeg': 'jpg',
@@ -218,4 +220,50 @@ export function streamPrivateNationalIdResponse(
     `inline; filename="${asciiSafeName}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
   );
   return new StreamableFile(file.body);
+}
+
+/**
+ * Loads private National ID evidence bytes from storage for a persisted Teacher Application
+ * or throws a standardized 404 when metadata or object bytes are absent.
+ */
+export async function readStoredNationalIdOrThrow(
+  storage: PrivateEvidenceStorage,
+  application: {
+    nationalIdStorageKey: string | null;
+    nationalIdFileName: string | null;
+    nationalIdMimeType: string | null;
+  },
+): Promise<{
+  body: Buffer;
+  mimeType: NationalIdMimeType;
+  fileName: string;
+}> {
+  if (
+    !application.nationalIdStorageKey ||
+    !application.nationalIdFileName ||
+    !application.nationalIdMimeType
+  ) {
+    throw new NotFoundException({
+      statusCode: 404,
+      error: 'Not Found',
+      code: TEACHER_APPLICATION_ERROR_CODES.DOCUMENT_NOT_FOUND,
+      message: 'لا يوجد مستند رقم قومي مرفق بهذا الطلب.',
+    });
+  }
+
+  const stored = await storage.getObject(application.nationalIdStorageKey);
+  if (!stored) {
+    throw new NotFoundException({
+      statusCode: 404,
+      error: 'Not Found',
+      code: TEACHER_APPLICATION_ERROR_CODES.DOCUMENT_NOT_FOUND,
+      message: 'تعذر العثور على مستند الرقم القومي المحفوظ.',
+    });
+  }
+
+  return {
+    body: stored.body,
+    mimeType: application.nationalIdMimeType as NationalIdMimeType,
+    fileName: application.nationalIdFileName,
+  };
 }

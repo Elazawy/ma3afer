@@ -1,12 +1,19 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   AUTH_ERROR_CODES,
   AUTH_ERROR_QUERY_PARAM,
   type CurrentUser,
 } from '@ma3afer/shared';
-import { LogOut, RotateCw, ShieldCheck, UserCheck } from 'lucide-react';
+import {
+  ArrowLeft,
+  LogOut,
+  RotateCw,
+  ShieldCheck,
+  UserCheck,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
@@ -16,6 +23,8 @@ import {
   signOutSession,
   type CurrentSessionResult,
 } from '@/lib/api/auth';
+import { getOrCreateBrowserDeviceId } from '@/lib/api/device-id';
+import { resolveAuthenticatedHomeRoute } from '@/lib/auth-routes';
 import { cn } from '@/lib/utils';
 
 interface AuthSessionPanelProps {
@@ -99,7 +108,9 @@ async function loadAuthSessionViewState(
 ): Promise<{
   panelState: PanelState;
   authError: string | null | undefined;
+  deviceId: string;
 }> {
+  const deviceId = getOrCreateBrowserDeviceId();
   const result = await fetchCurrentSession({ baseUrl: apiBaseUrl });
   const authError =
     result.state === 'authenticated'
@@ -111,7 +122,25 @@ async function loadAuthSessionViewState(
   return {
     panelState: toPanelState(result),
     authError,
+    deviceId,
   };
+}
+
+const ROUTE_LABEL_BY_HREF: Record<string, keyof AppMessages['auth']['routes']> =
+  {
+    '/admin': 'goToAdminCta',
+    '/onboarding': 'continueOnboardingCta',
+    '/teacher/apply': 'goToTeacherApplyCta',
+    '/student': 'goToStudentHomeCta',
+  };
+
+function getAuthenticatedRouteTarget(
+  user: CurrentUser,
+  routes: AppMessages['auth']['routes'],
+): { href: string; label: string } {
+  const href = resolveAuthenticatedHomeRoute(user);
+  const labelKey = ROUTE_LABEL_BY_HREF[href] ?? 'goToStudentHomeCta';
+  return { href, label: routes[labelKey] };
 }
 
 export function AuthSessionPanel({
@@ -122,6 +151,7 @@ export function AuthSessionPanel({
 }: AuthSessionPanelProps): React.JSX.Element {
   const [panelState, setPanelState] = useState<PanelState>({ kind: 'loading' });
   const [authError, setAuthError] = useState<string | null>(initialAuthError);
+  const [deviceId, setDeviceId] = useState<string | undefined>(undefined);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
@@ -131,6 +161,7 @@ export function AuthSessionPanel({
       if (!active) {
         return;
       }
+      setDeviceId(next.deviceId);
       if (next.authError !== undefined) {
         setAuthError(next.authError);
       }
@@ -145,6 +176,7 @@ export function AuthSessionPanel({
     setPanelState({ kind: 'loading' });
     setSignOutError(null);
     void loadAuthSessionViewState(apiBaseUrl, initialAuthError).then((next) => {
+      setDeviceId(next.deviceId);
       if (next.authError !== undefined) {
         setAuthError(next.authError);
       }
@@ -169,6 +201,7 @@ export function AuthSessionPanel({
   const googleSignInHref = getGoogleSignInUrl({
     baseUrl: apiBaseUrl,
     returnTo,
+    deviceId,
   });
   const badge = getBadgeMeta(panelState.kind, copy);
   const headingTitle =
@@ -281,6 +314,25 @@ export function AuthSessionPanel({
                 {signOutError}
               </p>
             ) : null}
+
+            {(() => {
+              const target = getAuthenticatedRouteTarget(
+                panelState.user,
+                copy.routes,
+              );
+              return (
+                <Link
+                  href={target.href}
+                  className={cn(
+                    buttonVariants({ variant: 'default', size: 'default' }),
+                    'w-full',
+                  )}
+                >
+                  <span>{target.label}</span>
+                  <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </Link>
+              );
+            })()}
 
             <Button
               variant="outline"

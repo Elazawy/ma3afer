@@ -3,18 +3,37 @@ import {
   SetMetadata,
   type ExecutionContext,
 } from '@nestjs/common';
-import type { CurrentUser as SharedCurrentUser } from '@ma3afer/shared';
+import type {
+  CurrentUser as SharedCurrentUser,
+  UserRole,
+} from '@ma3afer/shared';
 import type { Request } from 'express';
 
 export const IS_PUBLIC_KEY = 'ma3afer:isPublic';
+export const ALLOW_INCOMPLETE_ONBOARDING_KEY =
+  'ma3afer:allowIncompleteOnboarding';
+export const ROLES_KEY = 'ma3afer:roles';
 
 /**
  * Marks a controller or route handler as publicly accessible without a session cookie.
  */
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 
+/**
+ * Allows authenticated users who have not yet completed onboarding to access the route.
+ */
+export const AllowIncompleteOnboarding = () =>
+  SetMetadata(ALLOW_INCOMPLETE_ONBOARDING_KEY, true);
+
+/**
+ * Restricts an authenticated route to users holding one of the specified roles.
+ */
+export const Roles = (...roles: UserRole[]) => SetMetadata(ROLES_KEY, roles);
+
 export interface RequestWithAuth extends Request {
   authUser?: SharedCurrentUser;
+  authSessionId?: string;
+  authDeviceId?: string | null;
 }
 
 /**
@@ -24,5 +43,15 @@ export const CurrentUser = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): SharedCurrentUser | undefined => {
     const request = ctx.switchToHttp().getRequest<RequestWithAuth>();
     return request.authUser;
+  },
+);
+
+/**
+ * Extracts the current Registered Device ID bound to the active session.
+ */
+export const CurrentDeviceId = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): string | null => {
+    const request = ctx.switchToHttp().getRequest<RequestWithAuth>();
+    return request.authDeviceId ?? null;
   },
 );

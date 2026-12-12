@@ -14,9 +14,17 @@ export interface OAuthStateClaims {
   readonly state: string;
   readonly codeVerifier: string;
   readonly returnTo: string;
+  readonly deviceId: string;
+}
+
+export interface DeviceChallengeClaims {
+  readonly userId: string;
+  readonly deviceIdentifier: string;
+  readonly returnTo: string;
 }
 
 const OAUTH_STATE_AUDIENCE = 'oauth-state';
+const DEVICE_CHALLENGE_AUDIENCE = 'device-limit';
 
 @Injectable()
 export class TokenService {
@@ -91,6 +99,7 @@ export class TokenService {
         state: claims.state,
         codeVerifier: claims.codeVerifier,
         returnTo: claims.returnTo,
+        deviceId: claims.deviceId,
         typ: 'oauth_state',
         iat: issuedAt,
         exp: issuedAt + this.config.oauthStateTtlSeconds,
@@ -123,19 +132,83 @@ export class TokenService {
         state?: unknown;
         codeVerifier?: unknown;
         returnTo?: unknown;
+        deviceId?: unknown;
         typ?: unknown;
       };
       if (
         payload.typ !== 'oauth_state' ||
         typeof payload.state !== 'string' ||
         typeof payload.codeVerifier !== 'string' ||
-        typeof payload.returnTo !== 'string'
+        typeof payload.returnTo !== 'string' ||
+        typeof payload.deviceId !== 'string'
       ) {
         return null;
       }
       return {
         state: payload.state,
         codeVerifier: payload.codeVerifier,
+        returnTo: payload.returnTo,
+        deviceId: payload.deviceId,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Signs a short-lived device-limit challenge token scoped strictly to device-limit recovery endpoints.
+   */
+  signDeviceChallengeToken(claims: DeviceChallengeClaims): string {
+    const issuedAt = this.nowSeconds();
+    return jwt.sign(
+      {
+        did: claims.deviceIdentifier,
+        returnTo: claims.returnTo,
+        typ: 'device_limit_challenge',
+        iat: issuedAt,
+        exp: issuedAt + this.config.deviceChallengeTtlSeconds,
+      },
+      this.config.jwtSecret,
+      {
+        algorithm: 'HS256',
+        issuer: this.config.jwtIssuer,
+        audience: DEVICE_CHALLENGE_AUDIENCE,
+        subject: claims.userId,
+        noTimestamp: true,
+      },
+    );
+  }
+
+  /**
+   * Verifies and decodes a device-limit challenge token.
+   */
+  verifyDeviceChallengeToken(token: string): DeviceChallengeClaims | null {
+    try {
+      const decoded = jwt.verify(token, this.config.jwtSecret, {
+        algorithms: ['HS256'],
+        issuer: this.config.jwtIssuer,
+        audience: DEVICE_CHALLENGE_AUDIENCE,
+        clockTimestamp: this.nowSeconds(),
+      });
+      if (!decoded || typeof decoded === 'string') {
+        return null;
+      }
+      const payload = decoded as JwtPayload & {
+        did?: unknown;
+        returnTo?: unknown;
+        typ?: unknown;
+      };
+      if (
+        payload.typ !== 'device_limit_challenge' ||
+        typeof payload.sub !== 'string' ||
+        typeof payload.did !== 'string' ||
+        typeof payload.returnTo !== 'string'
+      ) {
+        return null;
+      }
+      return {
+        userId: payload.sub,
+        deviceIdentifier: payload.did,
         returnTo: payload.returnTo,
       };
     } catch {

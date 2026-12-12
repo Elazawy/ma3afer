@@ -3,136 +3,18 @@ import type { INestApplication } from '@nestjs/common';
 import { currentUserSchema, logoutResponseSchema } from '@ma3afer/shared';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import type { AuthClock } from '../src/auth/clock';
-import type {
-  GoogleOAuthClient,
-  GoogleOAuthProfile,
-} from '../src/auth/google-oauth.client';
+import type { GoogleOAuthProfile } from '../src/auth/google-oauth.client';
 import { promoteUserToAdmin } from '../src/auth/promote-admin';
 import { PrismaService } from '../src/prisma/prisma.service';
+import {
+  FakeClock,
+  FakeGoogleOAuthClient,
+  completeGoogleSignInFlow,
+  extractCookiePair,
+  getSetCookieHeaders,
+} from './helpers/auth-test-helpers';
 import { createTestApp } from './helpers/create-test-app';
 import { resetTestDatabase } from './helpers/test-database';
-
-class FakeClock implements AuthClock {
-  private currentTime: Date;
-
-  constructor(initial: Date = new Date('2026-12-08T10:00:00.000Z')) {
-    this.currentTime = new Date(initial.getTime());
-  }
-
-  now(): Date {
-    return new Date(this.currentTime.getTime());
-  }
-
-  advanceMs(ms: number): void {
-    this.currentTime = new Date(this.currentTime.getTime() + ms);
-  }
-}
-
-class FakeGoogleOAuthClient implements GoogleOAuthClient {
-  public profilesByCode = new Map<string, GoogleOAuthProfile>();
-  public lastRedirectUri: string | null = null;
-  public lastCodeChallenge: string | null = null;
-
-  buildAuthorizationUrl(params: {
-    state: string;
-    codeChallenge: string;
-    redirectUri: string;
-  }): string {
-    this.lastRedirectUri = params.redirectUri;
-    this.lastCodeChallenge = params.codeChallenge;
-    const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-    url.searchParams.set('state', params.state);
-    url.searchParams.set('code_challenge', params.codeChallenge);
-    url.searchParams.set('code_challenge_method', 'S256');
-    url.searchParams.set('redirect_uri', params.redirectUri);
-    return url.toString();
-  }
-
-  exchangeCodeForProfile(params: {
-    code: string;
-    codeVerifier: string;
-    redirectUri: string;
-  }): Promise<GoogleOAuthProfile> {
-    const profile = this.profilesByCode.get(params.code);
-    if (!profile) {
-      return Promise.reject(
-        new Error(`Unexpected fake OAuth code: ${params.code}`),
-      );
-    }
-    return Promise.resolve(profile);
-  }
-}
-
-function getSetCookieHeaders(headers: Record<string, unknown>): string[] {
-  const raw = headers['set-cookie'];
-  if (Array.isArray(raw)) {
-    return raw.filter((item): item is string => typeof item === 'string');
-  }
-  if (typeof raw === 'string') {
-    return [raw];
-  }
-  return [];
-}
-
-function extractCookiePair(
-  setCookies: readonly string[],
-  name: string,
-): { header: string; value: string } {
-  const header = setCookies.find((entry) => entry.startsWith(`${name}=`));
-  if (!header) {
-    throw new Error(`Expected Set-Cookie header for "${name}"`);
-  }
-  const [nameValue] = header.split(';');
-  const eqIndex = nameValue.indexOf('=');
-  return {
-    header,
-    value: nameValue.slice(eqIndex + 1),
-  };
-}
-
-async function completeGoogleSignInFlow(
-  app: INestApplication<App>,
-  fakeGoogle: FakeGoogleOAuthClient,
-  code: string,
-  profile: GoogleOAuthProfile,
-  returnTo?: string,
-) {
-  fakeGoogle.profilesByCode.set(code, profile);
-
-  const startRes = await request(app.getHttpServer())
-    .get(
-      returnTo
-        ? `/auth/google?returnTo=${encodeURIComponent(returnTo)}`
-        : '/auth/google',
-    )
-    .expect(302);
-
-  const location = startRes.headers.location;
-  const authUrl = new URL(location);
-  const state = authUrl.searchParams.get('state');
-  const startCookies = getSetCookieHeaders(startRes.headers);
-  const stateCookie = extractCookiePair(startCookies, 'ma3afer_oauth_state');
-
-  const callbackRes = await request(app.getHttpServer())
-    .get(
-      `/auth/google/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state ?? '')}`,
-    )
-    .set('Cookie', [`ma3afer_oauth_state=${stateCookie.value}`])
-    .set('User-Agent', 'Mozilla/5.0 TestBrowser')
-    .expect(302);
-
-  const sessionCookies = getSetCookieHeaders(callbackRes.headers);
-  const accessCookie = extractCookiePair(sessionCookies, 'ma3afer_access');
-  const refreshCookie = extractCookiePair(sessionCookies, 'ma3afer_refresh');
-
-  return {
-    startRes,
-    callbackRes,
-    accessCookie,
-    refreshCookie,
-  };
-}
 
 describe('Auth & Cookie Session Lifecycle (e2e)', () => {
   let app: INestApplication<App>;

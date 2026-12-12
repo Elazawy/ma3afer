@@ -13,6 +13,7 @@ export interface AuthConfig {
   readonly accessTokenTtlSeconds: number;
   readonly refreshTokenTtlDays: number;
   readonly oauthStateTtlSeconds: number;
+  readonly deviceChallengeTtlSeconds: number;
   readonly googleClientId?: string;
   readonly googleClientSecret?: string;
 }
@@ -21,6 +22,8 @@ export interface AuthCookieNames {
   readonly access: string;
   readonly refresh: string;
   readonly oauthState: string;
+  readonly device: string;
+  readonly deviceChallenge: string;
 }
 
 export const AUTH_CONFIG = Symbol('AUTH_CONFIG');
@@ -35,6 +38,7 @@ const DEFAULT_JWT_ISSUER = 'ma3afer-api';
 const DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 900;
 const DEFAULT_REFRESH_TOKEN_TTL_DAYS = 30;
 const DEFAULT_OAUTH_STATE_TTL_SECONDS = 600;
+const DEFAULT_DEVICE_CHALLENGE_TTL_SECONDS = 600;
 
 function normalizeBaseUrl(raw: string | undefined, fallback: string): string {
   const trimmed = raw?.trim().replace(/\/+$/, '');
@@ -200,18 +204,25 @@ export function resolveAuthConfig(
       'AUTH_OAUTH_STATE_TTL_SECONDS',
       DEFAULT_OAUTH_STATE_TTL_SECONDS,
     ),
+    deviceChallengeTtlSeconds: parsePositiveInt(
+      env.AUTH_DEVICE_CHALLENGE_TTL_SECONDS,
+      'AUTH_DEVICE_CHALLENGE_TTL_SECONDS',
+      DEFAULT_DEVICE_CHALLENGE_TTL_SECONDS,
+    ),
     googleClientId,
     googleClientSecret,
   };
 }
 
 /**
- * Computes the cookie names for access, refresh, and OAuth state cookies from config.
+ * Computes the cookie names for access, refresh, OAuth state, device, and challenge cookies from config.
  */
 export function getCookieNames(config: AuthConfig): AuthCookieNames {
   return {
     access: `${config.cookiePrefix}_access`,
     refresh: `${config.cookiePrefix}_refresh`,
     oauthState: `${config.cookiePrefix}_oauth_state`,
+    device: `${config.cookiePrefix}_device`,
+    deviceChallenge: `${config.cookiePrefix}_device_challenge`,
   };
 }

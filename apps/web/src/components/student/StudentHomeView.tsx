@@ -1,0 +1,259 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import type { StudentHomeResponse } from '@ma3afer/shared';
+import { Laptop, ShieldAlert } from 'lucide-react';
+import {
+  resolveAuthenticatedHomeRoute,
+  useWorkspaceSignOut,
+} from '@/components/shell/useWorkspaceSignOut';
+import { WorkspaceFrame } from '@/components/shell/WorkspaceFrame';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import type { AppMessages } from '@/i18n';
+import { fetchCurrentSession } from '@/lib/api/auth';
+import { fetchStudentHome } from '@/lib/api/onboarding';
+import { cn } from '@/lib/utils';
+
+interface StudentHomeViewProps {
+  messages: AppMessages;
+  apiBaseUrl?: string;
+}
+
+type ViewState =
+  | { kind: 'loading' }
+  | { kind: 'redirect'; to: string }
+  | { kind: 'error' }
+  | { kind: 'ready'; data: StudentHomeResponse };
+
+export function StudentHomeView({
+  messages,
+  apiBaseUrl,
+}: StudentHomeViewProps): React.JSX.Element {
+  const router = useRouter();
+  const { signingOut, handleSignOut } = useWorkspaceSignOut(apiBaseUrl);
+  const [state, setState] = useState<ViewState>({ kind: 'loading' });
+
+  const resolveHomeState = useCallback(async (): Promise<ViewState> => {
+    const home = await fetchStudentHome({ baseUrl: apiBaseUrl });
+
+    if (home.state === 'ok') {
+      return { kind: 'ready', data: home.data };
+    }
+
+    if (home.state === 'unauthenticated') {
+      return { kind: 'redirect', to: '/' };
+    }
+
+    if (home.state === 'onboarding_required') {
+      return { kind: 'redirect', to: '/onboarding' };
+    }
+
+    if (home.state === 'forbidden') {
+      const session = await fetchCurrentSession({ baseUrl: apiBaseUrl });
+      if (session.state === 'authenticated') {
+        return {
+          kind: 'redirect',
+          to: resolveAuthenticatedHomeRoute(session.user),
+        };
+      }
+      if (session.state === 'unauthenticated') {
+        return { kind: 'redirect', to: '/' };
+      }
+    }
+
+    return { kind: 'error' };
+  }, [apiBaseUrl]);
+
+  useEffect(() => {
+    let active = true;
+    void resolveHomeState().then((next) => {
+      if (active) {
+        setState(next);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [resolveHomeState]);
+
+  useEffect(() => {
+    if (state.kind === 'redirect') {
+      router.replace(state.to);
+    }
+  }, [router, state]);
+
+  const handleRetry = useCallback(() => {
+    setState({ kind: 'loading' });
+    void resolveHomeState().then(setState);
+  }, [resolveHomeState]);
+
+  const copy = messages.studentHome;
+
+  return (
+    <WorkspaceFrame
+      messages={messages}
+      title={copy.pageTitle}
+      subtitle={
+        state.kind === 'ready'
+          ? `${copy.welcomePrefix} ${state.data.profile.fullNameAr}`
+          : undefined
+      }
+      user={state.kind === 'ready' ? state.data.user : null}
+      onSignOut={state.kind === 'ready' ? handleSignOut : undefined}
+      signingOut={signingOut}
+    >
+      {state.kind === 'loading' || state.kind === 'redirect' ? (
+        <div
+          role="status"
+          aria-busy="true"
+          className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
+        >
+          {copy.loadingMessage}
+        </div>
+      ) : null}
+
+      {state.kind === 'error' ? (
+        <div className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
+          <p role="alert" className="font-body text-base font-bold">
+            {copy.loadError}
+          </p>
+          <Button variant="inverted" onClick={handleRetry}>
+            {messages.workspace.retryCta}
+          </Button>
+        </div>
+      ) : null}
+
+      {state.kind === 'ready' ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <section
+            aria-labelledby="student-profile-heading"
+            className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] lg:col-span-7"
+          >
+            <div className="border-b-2 border-[var(--color-ink)] px-5 py-3">
+              <h2 id="student-profile-heading" className="text-lg font-black">
+                {'// '}
+                {copy.profileHeading}
+              </h2>
+            </div>
+
+            <dl className="divide-y-2 divide-[var(--color-ink)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                <dt className="text-xs font-extrabold">{copy.fullNameLabel}</dt>
+                <dd className="text-base font-black">
+                  {state.data.profile.fullNameAr}
+                </dd>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                <dt className="text-xs font-extrabold">{copy.gradeLabel}</dt>
+                <dd className="text-sm font-black">
+                  {state.data.profile.grade.nameAr}
+                </dd>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                <dt className="text-xs font-extrabold">{copy.trackLabel}</dt>
+                <dd className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-black">
+                    {state.data.profile.track.nameAr}
+                  </span>
+                  <Badge variant="flare">
+                    {copy.systemLabels[state.data.profile.track.system]}
+                  </Badge>
+                </dd>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                <dt className="text-xs font-extrabold">
+                  {copy.governorateLabel}
+                </dt>
+                <dd className="text-sm font-black">
+                  {state.data.profile.governorateNameAr}
+                </dd>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                <dt className="text-xs font-extrabold">{copy.phoneLabel}</dt>
+                <dd className="flex flex-wrap items-center gap-2">
+                  <bdi
+                    dir="ltr"
+                    className="tabular-telemetry font-mono text-sm font-bold"
+                  >
+                    {state.data.profile.phone}
+                  </bdi>
+                  <Badge
+                    variant={state.data.profile.phoneVerified ? 'flare' : 'ink'}
+                  >
+                    {state.data.profile.phoneVerified
+                      ? copy.phoneVerifiedBadge
+                      : copy.phoneUnverifiedBadge}
+                  </Badge>
+                </dd>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                <dt className="text-xs font-extrabold">
+                  {copy.parentPhoneLabel}
+                </dt>
+                <dd>
+                  <bdi
+                    dir="ltr"
+                    className="tabular-telemetry font-mono text-sm font-bold"
+                  >
+                    {state.data.profile.parentPhone}
+                  </bdi>
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <aside className="space-y-6 lg:col-span-5">
+            <section
+              aria-labelledby="student-devices-heading"
+              className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-5"
+            >
+              <div className="flex items-center gap-2">
+                <Laptop className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <h2 id="student-devices-heading" className="text-lg font-black">
+                  {'// '}
+                  {copy.devicesHeading}
+                </h2>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-4 py-3">
+                <span className="text-xs font-extrabold">
+                  {copy.devicesCountLabel}
+                </span>
+                <span
+                  dir="ltr"
+                  className="tabular-telemetry font-mono text-lg font-black"
+                >
+                  {state.data.registeredDevicesCount} /{' '}
+                  {state.data.maxRegisteredDevices}
+                </span>
+              </div>
+
+              <Link
+                href="/settings/devices"
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'default' }),
+                  'mt-4 w-full',
+                )}
+              >
+                {copy.manageDevicesCta}
+              </Link>
+            </section>
+
+            <section className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] p-5">
+              <div className="flex items-center gap-2">
+                <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <h3 className="text-base font-black">{copy.m0NoticeTitle}</h3>
+              </div>
+              <p className="mt-2 font-body text-sm font-bold leading-relaxed">
+                {copy.m0NoticeBody}
+              </p>
+            </section>
+          </aside>
+        </div>
+      ) : null}
+    </WorkspaceFrame>
+  );
+}

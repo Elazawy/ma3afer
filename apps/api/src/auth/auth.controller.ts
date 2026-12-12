@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import {
-  ForbiddenException,
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -12,6 +13,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import {
+  ApiBody,
+  ApiForbiddenResponse,
   ApiFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -22,28 +25,32 @@ import {
 import {
   AUTH_ERROR_CODES,
   AUTH_ERROR_QUERY_PARAM,
+  deviceIdentifierSchema,
+  selfRemoveDeviceInputSchema,
   type CurrentUser as SharedCurrentUser,
 } from '@ma3afer/shared';
 import type { Request, Response } from 'express';
+import { parseWithZod } from '../common/zod-validation';
+import {
+  DeviceLimitBlockedResponseDto,
+  SelfRemoveDeviceInputDto,
+  SelfRemoveDeviceResponseDto,
+} from '../devices/devices.dto';
 import { AUTH_CONFIG, getCookieNames, type AuthConfig } from './auth.config';
 import {
+  clearDeviceChallengeCookie,
   clearOAuthStateCookie,
   clearSessionCookies,
   readCookie,
+  setDeviceChallengeCookie,
+  setDeviceCookie,
   setOAuthStateCookie,
   setSessionCookies,
 } from './auth-cookies';
 import { CurrentUserResponseDto, LogoutResponseDto } from './auth.dto';
 import { AuthService } from './auth.service';
-import { CurrentUser, Public } from './decorators';
-
-function readHeaderString(
-  req: Request,
-  headerName: string,
-): string | undefined {
-  const raw = req.headers[headerName];
-  return typeof raw === 'string' ? raw : undefined;
-}
+import { AllowIncompleteOnboarding, CurrentUser, Public } from './decorators';
+import { assertAllowedOrigin, readHeaderString } from './origin-check';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -53,15 +60,26 @@ export class AuthController {
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
 
-  private assertAllowedOrigin(req: Request): void {
-    const rawOrigin = readHeaderString(req, 'origin')?.trim();
-    if (!rawOrigin) {
-      return;
+  private resolveDeviceIdentifier(
+    req: Request,
+    queryDeviceId: string | undefined,
+  ): string {
+    const explicit =
+      queryDeviceId?.trim() || readHeaderString(req, 'x-device-id')?.trim();
+    if (explicit) {
+      return parseWithZod(deviceIdentifierSchema, explicit);
     }
-    const normalizedOrigin = rawOrigin.replace(/\/+$/, '');
-    if (!this.config.corsAllowedOrigins.includes(normalizedOrigin)) {
-      throw new ForbiddenException('Untrusted request origin.');
+
+    const { device } = getCookieNames(this.config);
+    const cookieDevice = readCookie(req, device);
+    if (cookieDevice) {
+      const parsedCookie = deviceIdentifierSchema.safeParse(cookieDevice);
+      if (parsedCookie.success) {
+        return parsedCookie.data;
+      }
     }
+
+    return randomUUID();
   }
 
   @Public()
@@ -76,16 +94,25 @@ export class AuthController {
     type: String,
     description: 'Relative path on the web app to redirect to after sign-in',
   })
+  @ApiQuery({
+    name: 'deviceId',
+    required: false,
+    type: String,
+    description: 'Browser-persisted Registered Device identifier',
+  })
   @ApiFoundResponse({
     description: 'Redirects to Google OAuth consent endpoint',
   })
   startGoogleAuth(
     @Query('returnTo') returnTo: string | undefined,
+    @Query('deviceId') deviceId: string | undefined,
+    @Req() req: Request,
     @Res() res: Response,
   ): void {
     res.setHeader('Cache-Control', 'no-store');
+    const resolvedDeviceId = this.resolveDeviceIdentifier(req, deviceId);
     const { authorizationUrl, stateCookieValue } =
-      this.authService.beginGoogleSignIn(returnTo);
+      this.authService.beginGoogleSignIn(returnTo, resolvedDeviceId);
     setOAuthStateCookie(res, this.config, stateCookieValue);
     res.redirect(HttpStatus.FOUND, authorizationUrl);
   }
@@ -95,7 +122,7 @@ export class AuthController {
   @ApiOperation({
     operationId: 'handleGoogleAuthCallback',
     summary:
-      'Handle Google OAuth callback, create/reuse user, and set httpOnly session cookies',
+      'Handle Google OAuth callback, enforce Student Registered Device limit, and set httpOnly session cookies',
   })
   @ApiQuery({ name: 'code', required: false, type: String })
   @ApiQuery({ name: 'state', required: false, type: String })
@@ -105,6 +132,11 @@ export class AuthController {
   })
   @ApiUnauthorizedResponse({
     description: 'OAuth state validation or token exchange failed',
+  })
+  @ApiForbiddenResponse({
+    type: DeviceLimitBlockedResponseDto,
+    description:
+      'Student has reached the maximum of 2 active Registered Devices',
   })
   async handleGoogleAuthCallback(
     @Query('code') code: string | undefined,
@@ -133,16 +165,95 @@ export class AuthController {
       userAgent: readHeaderString(req, 'user-agent'),
     });
 
+    if (result.status === 'device_limit_blocked') {
+      clearSessionCookies(res, this.config);
+      setDeviceCookie(res, this.config, result.deviceIdentifier);
+      setDeviceChallengeCookie(res, this.config, result.challengeToken);
+
+      const acceptHeader = readHeaderString(req, 'accept') ?? '';
+      if (acceptHeader.includes('text/html')) {
+        res.redirect(
+          HttpStatus.FOUND,
+          `${this.config.webBaseUrl}/devices/blocked`,
+        );
+        return;
+      }
+
+      res.status(HttpStatus.FORBIDDEN).json({
+        statusCode: HttpStatus.FORBIDDEN,
+        error: 'Forbidden',
+        ...result.payload,
+      });
+      return;
+    }
+
     setSessionCookies(res, this.config, {
       accessToken: result.accessToken,
       refreshToken: result.refreshToken,
     });
+    setDeviceCookie(res, this.config, result.deviceIdentifier);
+    clearDeviceChallengeCookie(res, this.config);
     res.redirect(
       HttpStatus.FOUND,
       `${this.config.webBaseUrl}${result.returnTo}`,
     );
   }
 
+  @Public()
+  @Get('device-limit')
+  @ApiOperation({
+    operationId: 'getDeviceLimitStatus',
+    summary:
+      'Return the 2 active Registered Devices and cooldown status for a blocked Student sign-in',
+  })
+  @ApiOkResponse({ type: DeviceLimitBlockedResponseDto })
+  @ApiUnauthorizedResponse({
+    description: 'Missing or expired device-limit challenge cookie',
+  })
+  getDeviceLimitStatus(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<DeviceLimitBlockedResponseDto> {
+    res.setHeader('Cache-Control', 'no-store');
+    const { deviceChallenge } = getCookieNames(this.config);
+    const challengeToken = readCookie(req, deviceChallenge);
+    return this.authService.getDeviceLimitStatus(challengeToken);
+  }
+
+  @Public()
+  @Post('device-limit/self-remove')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'selfRemoveBlockedDevice',
+    summary:
+      'Self-remove 1 Registered Device from a blocked-device challenge session (once every 30 days)',
+  })
+  @ApiBody({ type: SelfRemoveDeviceInputDto })
+  @ApiOkResponse({ type: SelfRemoveDeviceResponseDto })
+  @ApiUnauthorizedResponse({
+    description: 'Missing or expired device-limit challenge cookie',
+  })
+  @ApiForbiddenResponse({
+    description: '30-day self-removal cooldown active or untrusted origin',
+  })
+  selfRemoveBlockedDevice(
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SelfRemoveDeviceResponseDto> {
+    res.setHeader('Cache-Control', 'no-store');
+    assertAllowedOrigin(req, this.config);
+
+    const input = parseWithZod(selfRemoveDeviceInputSchema, body);
+    const { deviceChallenge } = getCookieNames(this.config);
+    const challengeToken = readCookie(req, deviceChallenge);
+    return this.authService.selfRemoveFromDeviceLimitChallenge(
+      challengeToken,
+      input.deviceId,
+    );
+  }
+
+  @AllowIncompleteOnboarding()
   @Get('me')
   @ApiOperation({
     operationId: 'getCurrentUser',
@@ -176,7 +287,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<CurrentUserResponseDto> {
     res.setHeader('Cache-Control', 'no-store');
-    this.assertAllowedOrigin(req);
+    assertAllowedOrigin(req, this.config);
 
     const { refresh } = getCookieNames(this.config);
     const refreshToken = readCookie(req, refresh);
@@ -212,7 +323,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<LogoutResponseDto> {
     res.setHeader('Cache-Control', 'no-store');
-    this.assertAllowedOrigin(req);
+    assertAllowedOrigin(req, this.config);
 
     const { access, refresh } = getCookieNames(this.config);
     await this.authService.signOut({

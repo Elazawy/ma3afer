@@ -75,6 +75,8 @@ describe('getCookieNames', () => {
       access: 'ma3afer_access',
       refresh: 'ma3afer_refresh',
       oauthState: 'ma3afer_oauth_state',
+      device: 'ma3afer_device',
+      deviceChallenge: 'ma3afer_device_challenge',
     });
 
     expect(
@@ -85,6 +87,8 @@ describe('getCookieNames', () => {
       access: 'ma3afer_staging_access',
       refresh: 'ma3afer_staging_refresh',
       oauthState: 'ma3afer_staging_oauth_state',
+      device: 'ma3afer_staging_device',
+      deviceChallenge: 'ma3afer_staging_device_challenge',
     });
   });
 });

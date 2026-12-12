@@ -1,27 +1,22 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { AUTH_CONFIG, resolveAuthConfig } from './auth.config';
+import { DevicesModule } from '../devices/devices.module';
+import { AuthCoreModule } from './auth-core.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { AUTH_CLOCK, systemClock } from './clock';
 import {
   GOOGLE_OAUTH_CLIENT,
   HttpGoogleOAuthClient,
 } from './google-oauth.client';
+import { OnboardingGuard } from './onboarding.guard';
+import { RolesGuard } from './roles.guard';
 import { SessionAuthGuard } from './session-auth.guard';
 import { TokenService } from './token.service';
 
 @Module({
+  imports: [AuthCoreModule, DevicesModule],
   controllers: [AuthController],
   providers: [
-    {
-      provide: AUTH_CONFIG,
-      useFactory: () => resolveAuthConfig(process.env),
-    },
-    {
-      provide: AUTH_CLOCK,
-      useValue: systemClock,
-    },
     {
       provide: GOOGLE_OAUTH_CLIENT,
       useClass: HttpGoogleOAuthClient,
@@ -29,11 +24,21 @@ import { TokenService } from './token.service';
     TokenService,
     AuthService,
     SessionAuthGuard,
+    OnboardingGuard,
+    RolesGuard,
     {
       provide: APP_GUARD,
       useExisting: SessionAuthGuard,
     },
+    {
+      provide: APP_GUARD,
+      useExisting: OnboardingGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useExisting: RolesGuard,
+    },
   ],
-  exports: [AuthService, AUTH_CONFIG, SessionAuthGuard],
+  exports: [AuthService, SessionAuthGuard],
 })
 export class AuthModule {}

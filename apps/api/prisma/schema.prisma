@@ -20,17 +20,30 @@ enum AuthProvider {
   GOOGLE
 }
 
+enum TrackSystem {
+  GENERAL_SECONDARY
+  BACCALAUREATE
+}
+
+enum DeviceStatus {
+  ACTIVE
+  REVOKED
+}
+
 model User {
-  id                    String           @id @default(uuid()) @db.Uuid
-  email                 String?          @unique
-  displayName           String?          @map("display_name")
-  avatarUrl             String?          @map("avatar_url")
-  role                  UserRole         @default(STUDENT)
-  onboardingCompletedAt DateTime?        @map("onboarding_completed_at")
-  createdAt             DateTime         @default(now()) @map("created_at")
-  updatedAt             DateTime         @updatedAt @map("updated_at")
-  authIdentities        AuthIdentity[]
-  refreshSessions       RefreshSession[]
+  id                        String           @id @default(uuid()) @db.Uuid
+  email                     String?          @unique
+  displayName               String?          @map("display_name")
+  avatarUrl                 String?          @map("avatar_url")
+  role                      UserRole         @default(STUDENT)
+  onboardingCompletedAt     DateTime?        @map("onboarding_completed_at")
+  lastDeviceSelfRemovedAt   DateTime?        @map("last_device_self_removed_at")
+  createdAt                 DateTime         @default(now()) @map("created_at")
+  updatedAt                 DateTime         @updatedAt @map("updated_at")
+  authIdentities            AuthIdentity[]
+  refreshSessions           RefreshSession[]
+  studentProfile            StudentProfile?
+  devices                   Device[]
 
   @@map("users")
 }
@@ -53,6 +66,7 @@ model AuthIdentity {
 model RefreshSession {
   id           String           @id @default(uuid()) @db.Uuid
   userId       String           @map("user_id") @db.Uuid
+  deviceId     String?          @map("device_id") @db.Uuid
   familyId     String           @map("family_id") @db.Uuid
   tokenHash    String           @unique @map("token_hash")
   expiresAt    DateTime         @map("expires_at")
@@ -62,11 +76,94 @@ model RefreshSession {
   createdAt    DateTime         @default(now()) @map("created_at")
   updatedAt    DateTime         @updatedAt @map("updated_at")
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device       Device?          @relation(fields: [deviceId], references: [id], onDelete: SetNull)
   replacedBy   RefreshSession?  @relation("RefreshSessionRotation", fields: [replacedById], references: [id], onDelete: SetNull)
   replaces     RefreshSession?  @relation("RefreshSessionRotation")
 
   @@index([userId])
+  @@index([deviceId])
   @@index([familyId])
   @@index([expiresAt])
   @@map("refresh_sessions")
+}
+
+model Grade {
+  id              String           @id @default(uuid()) @db.Uuid
+  slug            String           @unique
+  nameAr          String           @map("name_ar")
+  sortOrder       Int              @map("sort_order")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+  gradeTracks     GradeTrack[]
+  studentProfiles StudentProfile[]
+
+  @@map("grades")
+}
+
+model Track {
+  id              String           @id @default(uuid()) @db.Uuid
+  slug            String           @unique
+  nameAr          String           @map("name_ar")
+  system          TrackSystem
+  sortOrder       Int              @map("sort_order")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+  gradeTracks     GradeTrack[]
+  studentProfiles StudentProfile[]
+
+  @@map("tracks")
+}
+
+model GradeTrack {
+  gradeId         String           @map("grade_id") @db.Uuid
+  trackId         String           @map("track_id") @db.Uuid
+  sortOrder       Int              @map("sort_order")
+  grade           Grade            @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  track           Track            @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  studentProfiles StudentProfile[]
+
+  @@id([gradeId, trackId])
+  @@index([gradeId, sortOrder])
+  @@map("grade_tracks")
+}
+
+model StudentProfile {
+  id            String     @id @default(uuid()) @db.Uuid
+  userId        String     @unique @map("user_id") @db.Uuid
+  fullNameAr    String     @map("full_name_ar")
+  phone         String
+  phoneVerified Boolean    @default(false) @map("phone_verified")
+  verifiedPhone String?    @map("verified_phone")
+  parentPhone   String     @map("parent_phone")
+  gradeId       String     @map("grade_id") @db.Uuid
+  trackId       String     @map("track_id") @db.Uuid
+  governorate   String
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grade         Grade      @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  track         Track      @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  gradeTrack    GradeTrack @relation(fields: [gradeId, trackId], references: [gradeId, trackId], onDelete: Restrict)
+
+  @@index([gradeId, trackId])
+  @@map("student_profiles")
+}
+
+model Device {
+  id               String           @id @default(uuid()) @db.Uuid
+  userId           String           @map("user_id") @db.Uuid
+  deviceIdentifier String           @map("device_identifier")
+  label            String
+  userAgent        String?          @map("user_agent")
+  status           DeviceStatus     @default(ACTIVE)
+  lastActiveAt     DateTime         @map("last_active_at")
+  revokedAt        DateTime?        @map("revoked_at")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshSessions  RefreshSession[]
+
+  @@unique([userId, deviceIdentifier])
+  @@index([userId, status])
+  @@map("devices")
 }

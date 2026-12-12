@@ -9,7 +9,6 @@ import {
   adminTracksResponseSchema,
   catalogDeleteResponseSchema,
   gradeTrackDeleteResponseSchema,
-  gradeTrackSubjectsResponseSchema,
   type AdminGradeItem,
   type AdminGradesResponse,
   type AdminSubjectItem,
@@ -25,7 +24,6 @@ import {
   type CreateSubjectOfferingInput,
   type CreateTrackInput,
   type GradeTrackDeleteResponse,
-  type GradeTrackSubjectsResponse,
   type ListSubjectOfferingsQuery,
   type UpdateGradeInput,
   type UpdateSubjectInput,
@@ -46,7 +44,6 @@ export type CatalogApiResult<T> =
       status: number;
       code?: string;
       message?: string;
-      fieldErrors?: Record<string, string>;
     };
 
 const DEFAULT_TIMEOUT_MS = 5000;
@@ -78,26 +75,15 @@ function requestInit(options: AuthRequestOptions = {}): {
 function parseErrorPayload(raw: unknown): {
   code?: string;
   message?: string;
-  fieldErrors?: Record<string, string>;
 } {
   if (!raw || typeof raw !== 'object') {
     return {};
   }
   const obj = raw as Record<string, unknown>;
-  const code = typeof obj.code === 'string' ? obj.code : undefined;
-  const message = typeof obj.message === 'string' ? obj.message : undefined;
-  let fieldErrors: Record<string, string> | undefined;
-  if (obj.fieldErrors && typeof obj.fieldErrors === 'object') {
-    fieldErrors = {};
-    for (const [k, v] of Object.entries(
-      obj.fieldErrors as Record<string, unknown>,
-    )) {
-      if (typeof v === 'string') {
-        fieldErrors[k] = v;
-      }
-    }
-  }
-  return { code, message, fieldErrors };
+  return {
+    code: typeof obj.code === 'string' ? obj.code : undefined,
+    message: typeof obj.message === 'string' ? obj.message : undefined,
+  };
 }
 
 async function executeCatalogRequest<T>(
@@ -120,7 +106,6 @@ async function executeCatalogRequest<T>(
       status: response.status,
       code: parsedError.code,
       message: parsedError.message,
-      fieldErrors: parsedError.fieldErrors,
     };
   } catch {
     return {
@@ -128,22 +113,6 @@ async function executeCatalogRequest<T>(
       status: 0,
     };
   }
-}
-
-export function fetchGradeTrackSubjects(
-  gradeId: string,
-  trackId: string,
-  options: AuthRequestOptions = {},
-): Promise<CatalogApiResult<GradeTrackSubjectsResponse>> {
-  const client = buildCatalogClient(options);
-  return executeCatalogRequest(
-    () =>
-      client.GET('/catalog/grades/{gradeId}/tracks/{trackId}/subjects', {
-        params: { path: { gradeId, trackId } },
-        ...requestInit(options),
-      }),
-    gradeTrackSubjectsResponseSchema,
-  );
 }
 
 export function fetchAdminGrades(

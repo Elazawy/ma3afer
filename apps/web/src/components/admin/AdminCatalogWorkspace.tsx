@@ -160,15 +160,17 @@ export function AdminCatalogWorkspace({
           >
             <button
               type="button"
+              id="admin-catalog-tab-grades-tracks"
               role="tab"
               aria-selected={activeTab === 'gradesTracks'}
+              aria-controls="admin-catalog-tabpanel"
               onClick={() => {
                 setActiveTab('gradesTracks');
                 setActionError(null);
                 setNotice(null);
               }}
               className={cn(
-                'border-2 border-[var(--color-ink)] px-5 py-2.5 text-sm font-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
+                'border-2 border-[var(--color-ink)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
                 activeTab === 'gradesTracks'
                   ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
                   : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
@@ -179,15 +181,17 @@ export function AdminCatalogWorkspace({
 
             <button
               type="button"
+              id="admin-catalog-tab-subjects-offerings"
               role="tab"
               aria-selected={activeTab === 'subjectsOfferings'}
+              aria-controls="admin-catalog-tabpanel"
               onClick={() => {
                 setActiveTab('subjectsOfferings');
                 setActionError(null);
                 setNotice(null);
               }}
               className={cn(
-                'border-2 border-[var(--color-ink)] px-5 py-2.5 text-sm font-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
+                'border-2 border-[var(--color-ink)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
                 activeTab === 'subjectsOfferings'
                   ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
                   : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
@@ -215,7 +219,15 @@ export function AdminCatalogWorkspace({
             </p>
           ) : null}
 
-          <div role="tabpanel">
+          <div
+            id="admin-catalog-tabpanel"
+            role="tabpanel"
+            aria-labelledby={
+              activeTab === 'gradesTracks'
+                ? 'admin-catalog-tab-grades-tracks'
+                : 'admin-catalog-tab-subjects-offerings'
+            }
+          >
             {activeTab === 'gradesTracks' ? (
               <GradesTracksPanel
                 messages={messages}

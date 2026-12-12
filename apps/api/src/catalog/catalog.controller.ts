@@ -1,4 +1,4 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Res } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiNotFoundResponse,
@@ -8,6 +8,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { catalogEntityIdSchema } from '@ma3afer/shared';
+import type { Response } from 'express';
 import { Public } from '../auth/decorators';
 import { parseWithZod } from '../common/zod-validation';
 import {
@@ -29,7 +30,10 @@ export class CatalogController {
       'List seeded Egyptian General Secondary & Baccalaureate Grades and Tracks',
   })
   @ApiOkResponse({ type: AcademicCatalogResponseDto })
-  getAcademicCatalog(): Promise<AcademicCatalogResponseDto> {
+  getAcademicCatalog(
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AcademicCatalogResponseDto> {
+    res.setHeader('Cache-Control', 'no-store');
     return this.catalogService.getAcademicCatalog();
   }
 
@@ -50,7 +54,9 @@ export class CatalogController {
   getGradeTrackSubjects(
     @Param('gradeId') rawGradeId: string,
     @Param('trackId') rawTrackId: string,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<GradeTrackSubjectsResponseDto> {
+    res.setHeader('Cache-Control', 'no-store');
     const gradeId = parseWithZod(catalogEntityIdSchema, rawGradeId);
     const trackId = parseWithZod(catalogEntityIdSchema, rawTrackId);
     return this.catalogService.getGradeTrackSubjects(gradeId, trackId);

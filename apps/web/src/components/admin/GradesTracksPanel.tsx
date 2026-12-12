@@ -10,7 +10,7 @@ import {
   type AdminTrackItem,
   type TrackSystem,
 } from '@ma3afer/shared';
-import { Edit3, Link2, Plus, Trash2, Unlink } from 'lucide-react';
+import { Edit3, Link2, Plus, Unlink } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
@@ -24,11 +24,12 @@ import {
   updateAdminGrade,
   updateAdminTrack,
 } from '@/lib/api/admin-catalog';
+import { CatalogDeleteControl } from './CatalogDeleteControl';
 import {
   adminFieldClassName,
   buildOptionalSlug,
   buildOptionalSortOrder,
-  formatCatalogApiError,
+  runCatalogAction,
 } from './catalog-form-helpers';
 
 interface GradesTracksPanelProps {
@@ -93,8 +94,6 @@ export function GradesTracksPanel({
 
   const handleCreateGrade = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    onFeedback({ error: null, notice: null });
-
     const parsed = createGradeInputSchema.safeParse({
       nameAr: newGradeNameAr,
       slug: buildOptionalSlug(newGradeSlug),
@@ -103,34 +102,25 @@ export function GradesTracksPanel({
     if (!parsed.success) {
       onFeedback({
         error: parsed.error.issues[0]?.message ?? copy.common.actionFailedError,
+        notice: null,
       });
       return;
     }
 
-    setBusyKey('create-grade');
-    try {
-      const result = await createAdminGrade(parsed.data, {
-        baseUrl: apiBaseUrl,
-      });
-      if (!result.ok) {
-        onFeedback({
-          error: formatCatalogApiError(
-            result,
-            copy.common.actionFailedError,
-            copy.common.networkError,
-          ),
-        });
-        return;
-      }
-
-      setNewGradeNameAr('');
-      setNewGradeSlug('');
-      setNewGradeSortOrder('');
-      await onCatalogMutated();
-      onFeedback({ notice: copy.grades.createdNotice });
-    } finally {
-      setBusyKey(null);
-    }
+    await runCatalogAction({
+      key: 'create-grade',
+      setBusyKey,
+      commonCopy: copy.common,
+      onFeedback,
+      onCatalogMutated,
+      action: () => createAdminGrade(parsed.data, { baseUrl: apiBaseUrl }),
+      successNotice: copy.grades.createdNotice,
+      onSuccess: () => {
+        setNewGradeNameAr('');
+        setNewGradeSlug('');
+        setNewGradeSortOrder('');
+      },
+    });
   };
 
   const startEditingGrade = (grade: AdminGradeItem) => {
@@ -146,8 +136,6 @@ export function GradesTracksPanel({
     gradeId: string,
   ) => {
     e.preventDefault();
-    onFeedback({ error: null, notice: null });
-
     const parsed = updateGradeInputSchema.safeParse({
       nameAr: editGradeNameAr,
       slug: buildOptionalSlug(editGradeSlug),
@@ -156,58 +144,36 @@ export function GradesTracksPanel({
     if (!parsed.success) {
       onFeedback({
         error: parsed.error.issues[0]?.message ?? copy.common.actionFailedError,
+        notice: null,
       });
       return;
     }
 
-    setBusyKey(`edit-grade-${gradeId}`);
-    try {
-      const result = await updateAdminGrade(gradeId, parsed.data, {
-        baseUrl: apiBaseUrl,
-      });
-      if (!result.ok) {
-        onFeedback({
-          error: formatCatalogApiError(
-            result,
-            copy.common.actionFailedError,
-            copy.common.networkError,
-          ),
-        });
-        return;
-      }
-
-      setEditingGradeId(null);
-      await onCatalogMutated();
-      onFeedback({ notice: copy.grades.updatedNotice });
-    } finally {
-      setBusyKey(null);
-    }
+    await runCatalogAction({
+      key: `edit-grade-${gradeId}`,
+      setBusyKey,
+      commonCopy: copy.common,
+      onFeedback,
+      onCatalogMutated,
+      action: () =>
+        updateAdminGrade(gradeId, parsed.data, { baseUrl: apiBaseUrl }),
+      successNotice: copy.grades.updatedNotice,
+      onSuccess: () => setEditingGradeId(null),
+    });
   };
 
-  const handleDeleteGrade = async (gradeId: string) => {
-    onFeedback({ error: null, notice: null });
-    setBusyKey(`delete-grade-${gradeId}`);
-    try {
-      const result = await deleteAdminGrade(gradeId, { baseUrl: apiBaseUrl });
-      if (!result.ok) {
-        onFeedback({
-          error: formatCatalogApiError(
-            result,
-            copy.common.actionFailedError,
-            copy.common.networkError,
-          ),
-        });
-        setConfirmDeleteGradeId(null);
-        return;
-      }
-
-      setConfirmDeleteGradeId(null);
-      await onCatalogMutated();
-      onFeedback({ notice: copy.grades.deletedNotice });
-    } finally {
-      setBusyKey(null);
-    }
-  };
+  const handleDeleteGrade = (gradeId: string) =>
+    runCatalogAction({
+      key: `delete-grade-${gradeId}`,
+      setBusyKey,
+      commonCopy: copy.common,
+      onFeedback,
+      onCatalogMutated,
+      action: () => deleteAdminGrade(gradeId, { baseUrl: apiBaseUrl }),
+      successNotice: copy.grades.deletedNotice,
+      onSuccess: () => setConfirmDeleteGradeId(null),
+      onFailure: () => setConfirmDeleteGradeId(null),
+    });
 
   const handleAssociateTrack = async (
     e: React.FormEvent<HTMLFormElement>,
@@ -219,62 +185,34 @@ export function GradesTracksPanel({
       return;
     }
 
-    onFeedback({ error: null, notice: null });
-    setBusyKey(`pair-${gradeId}`);
-    try {
-      const result = await associateAdminGradeTrack(
-        gradeId,
-        { trackId },
-        { baseUrl: apiBaseUrl },
-      );
-      if (!result.ok) {
-        onFeedback({
-          error: formatCatalogApiError(
-            result,
-            copy.common.actionFailedError,
-            copy.common.networkError,
-          ),
-        });
-        return;
-      }
-
-      setPairTrackByGrade((prev) => ({ ...prev, [gradeId]: '' }));
-      await onCatalogMutated();
-      onFeedback({ notice: copy.grades.pairedNotice });
-    } finally {
-      setBusyKey(null);
-    }
+    await runCatalogAction({
+      key: `pair-${gradeId}`,
+      setBusyKey,
+      commonCopy: copy.common,
+      onFeedback,
+      onCatalogMutated,
+      action: () =>
+        associateAdminGradeTrack(gradeId, { trackId }, { baseUrl: apiBaseUrl }),
+      successNotice: copy.grades.pairedNotice,
+      onSuccess: () =>
+        setPairTrackByGrade((prev) => ({ ...prev, [gradeId]: '' })),
+    });
   };
 
-  const handleDisassociateTrack = async (gradeId: string, trackId: string) => {
-    onFeedback({ error: null, notice: null });
-    setBusyKey(`unpair-${gradeId}-${trackId}`);
-    try {
-      const result = await disassociateAdminGradeTrack(gradeId, trackId, {
-        baseUrl: apiBaseUrl,
-      });
-      if (!result.ok) {
-        onFeedback({
-          error: formatCatalogApiError(
-            result,
-            copy.common.actionFailedError,
-            copy.common.networkError,
-          ),
-        });
-        return;
-      }
-
-      await onCatalogMutated();
-      onFeedback({ notice: copy.grades.disassociatedNotice });
-    } finally {
-      setBusyKey(null);
-    }
-  };
+  const handleDisassociateTrack = (gradeId: string, trackId: string) =>
+    runCatalogAction({
+      key: `unpair-${gradeId}-${trackId}`,
+      setBusyKey,
+      commonCopy: copy.common,
+      onFeedback,
+      onCatalogMutated,
+      action: () =>
+        disassociateAdminGradeTrack(gradeId, trackId, { baseUrl: apiBaseUrl }),
+      successNotice: copy.grades.disassociatedNotice,
+    });
 
   const handleCreateTrack = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    onFeedback({ error: null, notice: null });
-
     const parsed = createTrackInputSchema.safeParse({
       nameAr: newTrackNameAr,
       slug: buildOptionalSlug(newTrackSlug),
@@ -284,34 +222,25 @@ export function GradesTracksPanel({
     if (!parsed.success) {
       onFeedback({
         error: parsed.error.issues[0]?.message ?? copy.common.actionFailedError,
+        notice: null,
       });
       return;
     }
 
-    setBusyKey('create-track');
-    try {
-      const result = await createAdminTrack(parsed.data, {
-        baseUrl: apiBaseUrl,
-      });
-      if (!result.ok) {
-        onFeedback({
-          error: formatCatalogApiError(
-            result,
-            copy.common.actionFailedError,
-            copy.common.networkError,
-          ),
-        });
-        return;
-      }
-
-      setNewTrackNameAr('');
-      setNewTrackSlug('');
-      setNewTrackSortOrder('');
-      await onCatalogMutated();
-      onFeedback({ notice: copy.tracks.createdNotice });
-    } finally {
-      setBusyKey(null);
-    }
+    await runCatalogAction({
+      key: 'create-track',
+      setBusyKey,
+      commonCopy: copy.common,
+      onFeedback,
+      onCatalogMutated,
+      action: () => createAdminTrack(parsed.data, { baseUrl: apiBaseUrl }),
+      successNotice: copy.tracks.createdNotice,
+      onSuccess: () => {
+        setNewTrackNameAr('');
+        setNewTrackSlug('');
+        setNewTrackSortOrder('');
+      },
+    });
   };
 
   const startEditingTrack = (track: AdminTrackItem) => {
@@ -328,8 +257,6 @@ export function GradesTracksPanel({
     trackId: string,
   ) => {
     e.preventDefault();
-    onFeedback({ error: null, notice: null });
-
     const parsed = updateTrackInputSchema.safeParse({
       nameAr: editTrackNameAr,
       slug: buildOptionalSlug(editTrackSlug),
@@ -339,58 +266,36 @@ export function GradesTracksPanel({
     if (!parsed.success) {
       onFeedback({
         error: parsed.error.issues[0]?.message ?? copy.common.actionFailedError,
+        notice: null,
       });
       return;
     }
 
-    setBusyKey(`edit-track-${trackId}`);
-    try {
-      const result = await updateAdminTrack(trackId, parsed.data, {
-        baseUrl: apiBaseUrl,
-      });
-      if (!result.ok) {
-        onFeedback({
-          error: formatCatalogApiError(
-            result,
-            copy.common.actionFailedError,
-            copy.common.networkError,
-          ),
-        });
-        return;
-      }
-
-      setEditingTrackId(null);
-      await onCatalogMutated();
-      onFeedback({ notice: copy.tracks.updatedNotice });
-    } finally {
-      setBusyKey(null);
-    }
+    await runCatalogAction({
+      key: `edit-track-${trackId}`,
+      setBusyKey,
+      commonCopy: copy.common,
+      onFeedback,
+      onCatalogMutated,
+      action: () =>
+        updateAdminTrack(trackId, parsed.data, { baseUrl: apiBaseUrl }),
+      successNotice: copy.tracks.updatedNotice,
+      onSuccess: () => setEditingTrackId(null),
+    });
   };
 
-  const handleDeleteTrack = async (trackId: string) => {
-    onFeedback({ error: null, notice: null });
-    setBusyKey(`delete-track-${trackId}`);
-    try {
-      const result = await deleteAdminTrack(trackId, { baseUrl: apiBaseUrl });
-      if (!result.ok) {
-        onFeedback({
-          error: formatCatalogApiError(
-            result,
-            copy.common.actionFailedError,
-            copy.common.networkError,
-          ),
-        });
-        setConfirmDeleteTrackId(null);
-        return;
-      }
-
-      setConfirmDeleteTrackId(null);
-      await onCatalogMutated();
-      onFeedback({ notice: copy.tracks.deletedNotice });
-    } finally {
-      setBusyKey(null);
-    }
-  };
+  const handleDeleteTrack = (trackId: string) =>
+    runCatalogAction({
+      key: `delete-track-${trackId}`,
+      setBusyKey,
+      commonCopy: copy.common,
+      onFeedback,
+      onCatalogMutated,
+      action: () => deleteAdminTrack(trackId, { baseUrl: apiBaseUrl }),
+      successNotice: copy.tracks.deletedNotice,
+      onSuccess: () => setConfirmDeleteTrackId(null),
+      onFailure: () => setConfirmDeleteTrackId(null),
+    });
 
   return (
     <div className="space-y-8">
@@ -628,45 +533,19 @@ export function GradesTracksPanel({
                           <span>{copy.common.editCta}</span>
                         </Button>
 
-                        {isConfirmingDelete ? (
-                          <div className="flex flex-wrap items-center gap-2 border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-3 py-1.5">
-                            <span className="text-xs font-extrabold">
-                              {copy.common.confirmDeleteLabel}
-                            </span>
-                            <Button
-                              size="sm"
-                              variant="inverted"
-                              disabled={busyKey === `delete-grade-${grade.id}`}
-                              onClick={() => void handleDeleteGrade(grade.id)}
-                            >
-                              {busyKey === `delete-grade-${grade.id}`
-                                ? copy.common.deletingLabel
-                                : copy.common.confirmDeleteAction}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setConfirmDeleteGradeId(null)}
-                            >
-                              {copy.common.cancelCta}
-                            </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setEditingGradeId(null);
-                              setConfirmDeleteGradeId(grade.id);
-                            }}
-                          >
-                            <Trash2
-                              className="h-4 w-4 shrink-0"
-                              aria-hidden="true"
-                            />
-                            <span>{copy.common.deleteCta}</span>
-                          </Button>
-                        )}
+                        <CatalogDeleteControl
+                          commonCopy={copy.common}
+                          confirming={isConfirmingDelete}
+                          deleting={busyKey === `delete-grade-${grade.id}`}
+                          onStartConfirm={() => {
+                            setEditingGradeId(null);
+                            setConfirmDeleteGradeId(grade.id);
+                          }}
+                          onCancelConfirm={() => setConfirmDeleteGradeId(null)}
+                          onConfirmDelete={() =>
+                            void handleDeleteGrade(grade.id)
+                          }
+                        />
                       </div>
                     </div>
                   )}
@@ -1063,45 +942,19 @@ export function GradesTracksPanel({
                           <span>{copy.common.editCta}</span>
                         </Button>
 
-                        {isConfirmingDelete ? (
-                          <div className="flex flex-wrap items-center gap-2 border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-3 py-1.5">
-                            <span className="text-xs font-extrabold">
-                              {copy.common.confirmDeleteLabel}
-                            </span>
-                            <Button
-                              size="sm"
-                              variant="inverted"
-                              disabled={busyKey === `delete-track-${track.id}`}
-                              onClick={() => void handleDeleteTrack(track.id)}
-                            >
-                              {busyKey === `delete-track-${track.id}`
-                                ? copy.common.deletingLabel
-                                : copy.common.confirmDeleteAction}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setConfirmDeleteTrackId(null)}
-                            >
-                              {copy.common.cancelCta}
-                            </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setEditingTrackId(null);
-                              setConfirmDeleteTrackId(track.id);
-                            }}
-                          >
-                            <Trash2
-                              className="h-4 w-4 shrink-0"
-                              aria-hidden="true"
-                            />
-                            <span>{copy.common.deleteCta}</span>
-                          </Button>
-                        )}
+                        <CatalogDeleteControl
+                          commonCopy={copy.common}
+                          confirming={isConfirmingDelete}
+                          deleting={busyKey === `delete-track-${track.id}`}
+                          onStartConfirm={() => {
+                            setEditingTrackId(null);
+                            setConfirmDeleteTrackId(track.id);
+                          }}
+                          onCancelConfirm={() => setConfirmDeleteTrackId(null)}
+                          onConfirmDelete={() =>
+                            void handleDeleteTrack(track.id)
+                          }
+                        />
                       </div>
                     </div>
                   )}

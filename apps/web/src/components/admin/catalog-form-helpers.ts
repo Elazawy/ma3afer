@@ -1,3 +1,4 @@
+import type { AppMessages } from '@/i18n';
 import type { CatalogApiResult } from '@/lib/api/admin-catalog';
 
 export const adminFieldClassName =
@@ -28,4 +29,42 @@ export function formatCatalogApiError<T>(
     return networkMessage;
   }
   return result.message ?? fallbackMessage;
+}
+
+export async function runCatalogAction<T>(params: {
+  key: string;
+  setBusyKey: (key: string | null) => void;
+  commonCopy: AppMessages['adminCatalog']['common'];
+  onFeedback: (feedback: {
+    error?: string | null;
+    notice?: string | null;
+  }) => void;
+  onCatalogMutated: () => Promise<void>;
+  action: () => Promise<CatalogApiResult<T>>;
+  successNotice: string;
+  onSuccess?: () => void;
+  onFailure?: () => void;
+}): Promise<void> {
+  params.onFeedback({ error: null, notice: null });
+  params.setBusyKey(params.key);
+  try {
+    const result = await params.action();
+    if (!result.ok) {
+      params.onFailure?.();
+      params.onFeedback({
+        error: formatCatalogApiError(
+          result,
+          params.commonCopy.actionFailedError,
+          params.commonCopy.networkError,
+        ),
+      });
+      return;
+    }
+
+    params.onSuccess?.();
+    await params.onCatalogMutated();
+    params.onFeedback({ notice: params.successNotice });
+  } finally {
+    params.setBusyKey(null);
+  }
 }

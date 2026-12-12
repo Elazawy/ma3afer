@@ -10,7 +10,7 @@ import {
   type AdminSubjectItem,
   type AdminSubjectOfferingItem,
 } from '@ma3afer/shared';
-import { Edit3, Plus, Trash2 } from 'lucide-react';
+import { Edit3, Plus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
@@ -22,11 +22,12 @@ import {
   updateAdminSubject,
   updateAdminSubjectOffering,
 } from '@/lib/api/admin-catalog';
+import { CatalogDeleteControl } from './CatalogDeleteControl';
 import {
   adminFieldClassName,
   buildOptionalSlug,
   buildOptionalSortOrder,
-  formatCatalogApiError,
+  runCatalogAction,
 } from './catalog-form-helpers';
 
 interface SubjectsOfferingsPanelProps {
@@ -126,8 +127,6 @@ export function SubjectsOfferingsPanel({
 
   const handleCreateSubject = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    onFeedback({ error: null, notice: null });
-
     const parsed = createSubjectInputSchema.safeParse({
       nameAr: newSubjectNameAr,
       slug: buildOptionalSlug(newSubjectSlug),
@@ -136,34 +135,25 @@ export function SubjectsOfferingsPanel({
     if (!parsed.success) {
       onFeedback({
         error: parsed.error.issues[0]?.message ?? copy.common.actionFailedError,
+        notice: null,
       });
       return;
     }
 
-    setBusyKey('create-subject');
-    try {
-      const result = await createAdminSubject(parsed.data, {
-        baseUrl: apiBaseUrl,
-      });
-      if (!result.ok) {
-        onFeedback({
-          error: formatCatalogApiError(
-            result,
-            copy.common.actionFailedError,
-            copy.common.networkError,
-          ),
-        });
-        return;
-      }
-
-      setNewSubjectNameAr('');
-      setNewSubjectSlug('');
-      setNewSubjectSortOrder('');
-      await onCatalogMutated();
-      onFeedback({ notice: copy.subjects.createdNotice });
-    } finally {
-      setBusyKey(null);
-    }
+    await runCatalogAction({
+      key: 'create-subject',
+      setBusyKey,
+      commonCopy: copy.common,
+      onFeedback,
+      onCatalogMutated,
+      action: () => createAdminSubject(parsed.data, { baseUrl: apiBaseUrl }),
+      successNotice: copy.subjects.createdNotice,
+      onSuccess: () => {
+        setNewSubjectNameAr('');
+        setNewSubjectSlug('');
+        setNewSubjectSortOrder('');
+      },
+    });
   };
 
   const startEditingSubject = (subject: AdminSubjectItem) => {
@@ -179,8 +169,6 @@ export function SubjectsOfferingsPanel({
     subjectId: string,
   ) => {
     e.preventDefault();
-    onFeedback({ error: null, notice: null });
-
     const parsed = updateSubjectInputSchema.safeParse({
       nameAr: editSubjectNameAr,
       slug: buildOptionalSlug(editSubjectSlug),
@@ -189,65 +177,39 @@ export function SubjectsOfferingsPanel({
     if (!parsed.success) {
       onFeedback({
         error: parsed.error.issues[0]?.message ?? copy.common.actionFailedError,
+        notice: null,
       });
       return;
     }
 
-    setBusyKey(`edit-subject-${subjectId}`);
-    try {
-      const result = await updateAdminSubject(subjectId, parsed.data, {
-        baseUrl: apiBaseUrl,
-      });
-      if (!result.ok) {
-        onFeedback({
-          error: formatCatalogApiError(
-            result,
-            copy.common.actionFailedError,
-            copy.common.networkError,
-          ),
-        });
-        return;
-      }
-
-      setEditingSubjectId(null);
-      await onCatalogMutated();
-      onFeedback({ notice: copy.subjects.updatedNotice });
-    } finally {
-      setBusyKey(null);
-    }
+    await runCatalogAction({
+      key: `edit-subject-${subjectId}`,
+      setBusyKey,
+      commonCopy: copy.common,
+      onFeedback,
+      onCatalogMutated,
+      action: () =>
+        updateAdminSubject(subjectId, parsed.data, { baseUrl: apiBaseUrl }),
+      successNotice: copy.subjects.updatedNotice,
+      onSuccess: () => setEditingSubjectId(null),
+    });
   };
 
-  const handleDeleteSubject = async (subjectId: string) => {
-    onFeedback({ error: null, notice: null });
-    setBusyKey(`delete-subject-${subjectId}`);
-    try {
-      const result = await deleteAdminSubject(subjectId, {
-        baseUrl: apiBaseUrl,
-      });
-      if (!result.ok) {
-        onFeedback({
-          error: formatCatalogApiError(
-            result,
-            copy.common.actionFailedError,
-            copy.common.networkError,
-          ),
-        });
-        setConfirmDeleteSubjectId(null);
-        return;
-      }
-
-      setConfirmDeleteSubjectId(null);
-      await onCatalogMutated();
-      onFeedback({ notice: copy.subjects.deletedNotice });
-    } finally {
-      setBusyKey(null);
-    }
-  };
+  const handleDeleteSubject = (subjectId: string) =>
+    runCatalogAction({
+      key: `delete-subject-${subjectId}`,
+      setBusyKey,
+      commonCopy: copy.common,
+      onFeedback,
+      onCatalogMutated,
+      action: () => deleteAdminSubject(subjectId, { baseUrl: apiBaseUrl }),
+      successNotice: copy.subjects.deletedNotice,
+      onSuccess: () => setConfirmDeleteSubjectId(null),
+      onFailure: () => setConfirmDeleteSubjectId(null),
+    });
 
   const handleCreateOffering = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    onFeedback({ error: null, notice: null });
-
     const parsed = createSubjectOfferingInputSchema.safeParse({
       subjectId: newOfferingSubjectId,
       gradeId: newOfferingGradeId,
@@ -257,6 +219,7 @@ export function SubjectsOfferingsPanel({
     if (!parsed.success) {
       onFeedback({
         error: parsed.error.issues[0]?.message ?? copy.common.actionFailedError,
+        notice: null,
       });
       return;
     }
@@ -265,32 +228,24 @@ export function SubjectsOfferingsPanel({
       (track) => track.id === parsed.data.trackId,
     );
     if (!validPair) {
-      onFeedback({ error: copy.offerings.invalidGradeTrackError });
+      onFeedback({
+        error: copy.offerings.invalidGradeTrackError,
+        notice: null,
+      });
       return;
     }
 
-    setBusyKey('create-offering');
-    try {
-      const result = await createAdminSubjectOffering(parsed.data, {
-        baseUrl: apiBaseUrl,
-      });
-      if (!result.ok) {
-        onFeedback({
-          error: formatCatalogApiError(
-            result,
-            copy.common.actionFailedError,
-            copy.common.networkError,
-          ),
-        });
-        return;
-      }
-
-      setNewOfferingSortOrder('');
-      await onCatalogMutated();
-      onFeedback({ notice: copy.offerings.createdNotice });
-    } finally {
-      setBusyKey(null);
-    }
+    await runCatalogAction({
+      key: 'create-offering',
+      setBusyKey,
+      commonCopy: copy.common,
+      onFeedback,
+      onCatalogMutated,
+      action: () =>
+        createAdminSubjectOffering(parsed.data, { baseUrl: apiBaseUrl }),
+      successNotice: copy.offerings.createdNotice,
+      onSuccess: () => setNewOfferingSortOrder(''),
+    });
   };
 
   const startEditingOffering = (offering: AdminSubjectOfferingItem) => {
@@ -307,8 +262,6 @@ export function SubjectsOfferingsPanel({
     offeringId: string,
   ) => {
     e.preventDefault();
-    onFeedback({ error: null, notice: null });
-
     const parsed = updateSubjectOfferingInputSchema.safeParse({
       subjectId: editOfferingSubjectId,
       gradeId: editOfferingGradeId,
@@ -318,6 +271,7 @@ export function SubjectsOfferingsPanel({
     if (!parsed.success) {
       onFeedback({
         error: parsed.error.issues[0]?.message ?? copy.common.actionFailedError,
+        notice: null,
       });
       return;
     }
@@ -326,60 +280,41 @@ export function SubjectsOfferingsPanel({
       (track) => track.id === parsed.data.trackId,
     );
     if (!validPair) {
-      onFeedback({ error: copy.offerings.invalidGradeTrackError });
+      onFeedback({
+        error: copy.offerings.invalidGradeTrackError,
+        notice: null,
+      });
       return;
     }
 
-    setBusyKey(`edit-offering-${offeringId}`);
-    try {
-      const result = await updateAdminSubjectOffering(offeringId, parsed.data, {
-        baseUrl: apiBaseUrl,
-      });
-      if (!result.ok) {
-        onFeedback({
-          error: formatCatalogApiError(
-            result,
-            copy.common.actionFailedError,
-            copy.common.networkError,
-          ),
-        });
-        return;
-      }
-
-      setEditingOfferingId(null);
-      await onCatalogMutated();
-      onFeedback({ notice: copy.offerings.updatedNotice });
-    } finally {
-      setBusyKey(null);
-    }
+    await runCatalogAction({
+      key: `edit-offering-${offeringId}`,
+      setBusyKey,
+      commonCopy: copy.common,
+      onFeedback,
+      onCatalogMutated,
+      action: () =>
+        updateAdminSubjectOffering(offeringId, parsed.data, {
+          baseUrl: apiBaseUrl,
+        }),
+      successNotice: copy.offerings.updatedNotice,
+      onSuccess: () => setEditingOfferingId(null),
+    });
   };
 
-  const handleDeleteOffering = async (offeringId: string) => {
-    onFeedback({ error: null, notice: null });
-    setBusyKey(`delete-offering-${offeringId}`);
-    try {
-      const result = await deleteAdminSubjectOffering(offeringId, {
-        baseUrl: apiBaseUrl,
-      });
-      if (!result.ok) {
-        onFeedback({
-          error: formatCatalogApiError(
-            result,
-            copy.common.actionFailedError,
-            copy.common.networkError,
-          ),
-        });
-        setConfirmDeleteOfferingId(null);
-        return;
-      }
-
-      setConfirmDeleteOfferingId(null);
-      await onCatalogMutated();
-      onFeedback({ notice: copy.offerings.deletedNotice });
-    } finally {
-      setBusyKey(null);
-    }
-  };
+  const handleDeleteOffering = (offeringId: string) =>
+    runCatalogAction({
+      key: `delete-offering-${offeringId}`,
+      setBusyKey,
+      commonCopy: copy.common,
+      onFeedback,
+      onCatalogMutated,
+      action: () =>
+        deleteAdminSubjectOffering(offeringId, { baseUrl: apiBaseUrl }),
+      successNotice: copy.offerings.deletedNotice,
+      onSuccess: () => setConfirmDeleteOfferingId(null),
+      onFailure: () => setConfirmDeleteOfferingId(null),
+    });
 
   return (
     <div className="space-y-8">
@@ -611,49 +546,21 @@ export function SubjectsOfferingsPanel({
                           <span>{copy.common.editCta}</span>
                         </Button>
 
-                        {isConfirmingDelete ? (
-                          <div className="flex flex-wrap items-center gap-2 border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-3 py-1.5">
-                            <span className="text-xs font-extrabold">
-                              {copy.common.confirmDeleteLabel}
-                            </span>
-                            <Button
-                              size="sm"
-                              variant="inverted"
-                              disabled={
-                                busyKey === `delete-subject-${subject.id}`
-                              }
-                              onClick={() =>
-                                void handleDeleteSubject(subject.id)
-                              }
-                            >
-                              {busyKey === `delete-subject-${subject.id}`
-                                ? copy.common.deletingLabel
-                                : copy.common.confirmDeleteAction}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setConfirmDeleteSubjectId(null)}
-                            >
-                              {copy.common.cancelCta}
-                            </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setEditingSubjectId(null);
-                              setConfirmDeleteSubjectId(subject.id);
-                            }}
-                          >
-                            <Trash2
-                              className="h-4 w-4 shrink-0"
-                              aria-hidden="true"
-                            />
-                            <span>{copy.common.deleteCta}</span>
-                          </Button>
-                        )}
+                        <CatalogDeleteControl
+                          commonCopy={copy.common}
+                          confirming={isConfirmingDelete}
+                          deleting={busyKey === `delete-subject-${subject.id}`}
+                          onStartConfirm={() => {
+                            setEditingSubjectId(null);
+                            setConfirmDeleteSubjectId(subject.id);
+                          }}
+                          onCancelConfirm={() =>
+                            setConfirmDeleteSubjectId(null)
+                          }
+                          onConfirmDelete={() =>
+                            void handleDeleteSubject(subject.id)
+                          }
+                        />
                       </div>
                     </div>
                   )}
@@ -1017,49 +924,23 @@ export function SubjectsOfferingsPanel({
                           <span>{copy.common.editCta}</span>
                         </Button>
 
-                        {isConfirmingDelete ? (
-                          <div className="flex flex-wrap items-center gap-2 border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-3 py-1.5">
-                            <span className="text-xs font-extrabold">
-                              {copy.common.confirmDeleteLabel}
-                            </span>
-                            <Button
-                              size="sm"
-                              variant="inverted"
-                              disabled={
-                                busyKey === `delete-offering-${offering.id}`
-                              }
-                              onClick={() =>
-                                void handleDeleteOffering(offering.id)
-                              }
-                            >
-                              {busyKey === `delete-offering-${offering.id}`
-                                ? copy.common.deletingLabel
-                                : copy.common.confirmDeleteAction}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setConfirmDeleteOfferingId(null)}
-                            >
-                              {copy.common.cancelCta}
-                            </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setEditingOfferingId(null);
-                              setConfirmDeleteOfferingId(offering.id);
-                            }}
-                          >
-                            <Trash2
-                              className="h-4 w-4 shrink-0"
-                              aria-hidden="true"
-                            />
-                            <span>{copy.common.deleteCta}</span>
-                          </Button>
-                        )}
+                        <CatalogDeleteControl
+                          commonCopy={copy.common}
+                          confirming={isConfirmingDelete}
+                          deleting={
+                            busyKey === `delete-offering-${offering.id}`
+                          }
+                          onStartConfirm={() => {
+                            setEditingOfferingId(null);
+                            setConfirmDeleteOfferingId(offering.id);
+                          }}
+                          onCancelConfirm={() =>
+                            setConfirmDeleteOfferingId(null)
+                          }
+                          onConfirmDelete={() =>
+                            void handleDeleteOffering(offering.id)
+                          }
+                        />
                       </div>
                     </div>
                   )}

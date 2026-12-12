@@ -204,6 +204,42 @@ describe('Admin Academic Catalog & Subject Offerings (e2e)', () => {
         expect(offeringCreate.body).toMatchObject({
           code: ONBOARDING_ERROR_CODES.ROLE_FORBIDDEN,
         });
+
+        for (const [method, path] of [
+          ['patch', `/admin/catalog/grades/${GRADE_IDS.SECONDARY_1}`],
+          ['delete', `/admin/catalog/grades/${GRADE_IDS.SECONDARY_1}`],
+          ['patch', `/admin/catalog/tracks/${TRACK_IDS.GENERAL}`],
+          ['delete', `/admin/catalog/tracks/${TRACK_IDS.GENERAL}`],
+          [
+            'delete',
+            `/admin/catalog/grades/${GRADE_IDS.SECONDARY_1}/tracks/${TRACK_IDS.GENERAL}`,
+          ],
+          [
+            'patch',
+            '/admin/catalog/subjects/30000000-0000-4000-8000-000000000001',
+          ],
+          [
+            'delete',
+            '/admin/catalog/subjects/30000000-0000-4000-8000-000000000001',
+          ],
+          [
+            'patch',
+            '/admin/catalog/subject-offerings/40000000-0000-4000-8000-000000000001',
+          ],
+          [
+            'delete',
+            '/admin/catalog/subject-offerings/40000000-0000-4000-8000-000000000001',
+          ],
+        ] as const) {
+          const res = await request(app.getHttpServer())
+            [method](path)
+            .set('Cookie', [`ma3afer_access=${cookie}`])
+            .send(method === 'patch' ? { nameAr: 'تعديل مرفوض' } : undefined)
+            .expect(403);
+          expect(res.body).toMatchObject({
+            code: ONBOARDING_ERROR_CODES.ROLE_FORBIDDEN,
+          });
+        }
       }
     });
 

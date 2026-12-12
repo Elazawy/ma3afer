@@ -27,6 +27,7 @@ import {
   type AdminTrackItem,
   type AdminTracksResponse,
   type CatalogDeleteResponse,
+  type CatalogErrorCode,
   type GradeTrackDeleteResponse,
   type GradeTrackSubjectsResponse,
 } from '@ma3afer/shared';
@@ -34,61 +35,110 @@ import { parseWithZod } from '../common/zod-validation';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
-function getPrismaErrorCode(error: unknown): string | undefined {
+interface PrismaErrorMeta {
+  code?: string;
+  constraint?: string;
+}
+
+function getPrismaErrorMeta(error: unknown): PrismaErrorMeta {
   if (!error || typeof error !== 'object') {
-    return undefined;
+    return {};
   }
-  const record = error as { code?: unknown; cause?: unknown };
-  if (typeof record.code === 'string') {
-    return record.code;
-  }
-  if (record.cause && typeof record.cause === 'object') {
-    const cause = record.cause as { code?: unknown };
-    if (typeof cause.code === 'string') {
-      return cause.code;
-    }
-  }
-  return undefined;
+  const record = error as {
+    code?: unknown;
+    cause?: unknown;
+    meta?: {
+      constraint?: unknown;
+      driverAdapterError?: { cause?: { constraint?: { index?: unknown } } };
+    };
+  };
+  const code =
+    typeof record.code === 'string'
+      ? record.code
+      : record.cause &&
+          typeof record.cause === 'object' &&
+          typeof (record.cause as { code?: unknown }).code === 'string'
+        ? (record.cause as { code: string }).code
+        : undefined;
+
+  const adapterConstraint = record.meta?.driverAdapterError?.cause?.constraint;
+  const constraint =
+    typeof record.meta?.constraint === 'string'
+      ? record.meta.constraint
+      : typeof adapterConstraint?.index === 'string'
+        ? adapterConstraint.index
+        : undefined;
+
+  return { code, constraint };
 }
 
 function generateCatalogSlug(prefix: 'grade' | 'track' | 'subject'): string {
   return `${prefix}-${randomBytes(4).toString('hex')}`;
 }
 
-function throwNotFound(message: string): never {
-  throw new NotFoundException({
-    statusCode: 404,
-    error: 'Not Found',
-    code: CATALOG_ERROR_CODES.CATALOG_NOT_FOUND,
+function throwCatalogError(
+  status: 400 | 404 | 409,
+  code: CatalogErrorCode,
+  message: string,
+): never {
+  if (status === 400) {
+    throw new BadRequestException({
+      statusCode: 400,
+      error: 'Bad Request',
+      code,
+      message,
+    });
+  }
+  if (status === 404) {
+    throw new NotFoundException({
+      statusCode: 404,
+      error: 'Not Found',
+      code,
+      message,
+    });
+  }
+  throw new ConflictException({
+    statusCode: 409,
+    error: 'Conflict',
+    code,
     message,
   });
+}
+
+function throwNotFound(message: string): never {
+  throwCatalogError(404, CATALOG_ERROR_CODES.CATALOG_NOT_FOUND, message);
 }
 
 function throwDuplicate(message: string): never {
-  throw new ConflictException({
-    statusCode: 409,
-    error: 'Conflict',
-    code: CATALOG_ERROR_CODES.CATALOG_DUPLICATE,
-    message,
-  });
+  throwCatalogError(409, CATALOG_ERROR_CODES.CATALOG_DUPLICATE, message);
 }
 
 function throwInUse(message: string): never {
-  throw new ConflictException({
-    statusCode: 409,
-    error: 'Conflict',
-    code: CATALOG_ERROR_CODES.CATALOG_IN_USE,
-    message,
-  });
+  throwCatalogError(409, CATALOG_ERROR_CODES.CATALOG_IN_USE, message);
 }
 
 function throwInvalidGradeTrackPairing(message: string): never {
-  throw new BadRequestException({
-    statusCode: 400,
-    error: 'Bad Request',
-    code: CATALOG_ERROR_CODES.INVALID_GRADE_TRACK_PAIRING,
+  throwCatalogError(
+    400,
+    CATALOG_ERROR_CODES.INVALID_GRADE_TRACK_PAIRING,
     message,
-  });
+  );
+}
+
+function handleSubjectOfferingWriteError(error: unknown): never {
+  const { code, constraint } = getPrismaErrorMeta(error);
+  if (code === 'P2002') {
+    throwDuplicate('هذه المادة مضافة بالفعل كمقرر لهذا الصف والشعبة.');
+  }
+  if (code === 'P2003') {
+    if (constraint?.includes('subject_id')) {
+      throwNotFound('المادة الدراسية المطلوبة غير موجودة.');
+    }
+    throwInvalidGradeTrackPairing(
+      'الربط بين الصف الدراسي والشعبة أو المسار المحدد غير متاح في الكتالوج.',
+    );
+  }
+  throw error;
 }
 
 const ADMIN_GRADE_INCLUDE = {
@@ -360,7 +410,7 @@ export class CatalogService {
 
       return toAdminGradeItem(grade);
     } catch (error) {
-      if (getPrismaErrorCode(error) === 'P2002') {
+      if (getPrismaErrorMeta(error).code === 'P2002') {
         throwDuplicate('يوجد صف دراسي مسجّل بنفس المعرّف المختصر (slug) بالفعل.');
       }
       throw error;
@@ -390,7 +440,7 @@ export class CatalogService {
       });
       return toAdminGradeItem(updated);
     } catch (error) {
-      const code = getPrismaErrorCode(error);
+      const { code } = getPrismaErrorMeta(error);
       if (code === 'P2025') {
         throwNotFound('الصف الدراسي المطلوب غير موجود.');
       }
@@ -435,7 +485,7 @@ export class CatalogService {
         await tx.grade.delete({ where: { id: gradeId } });
       });
     } catch (error) {
-      if (getPrismaErrorCode(error) === 'P2003') {
+      if (getPrismaErrorMeta(error).code === 'P2003') {
         throwInUse(
           'لا يمكن حذف هذا الصف الدراسي لارتباطه بملفات طلاب أو مقررات مواد قائمة.',
         );
@@ -485,7 +535,7 @@ export class CatalogService {
 
       return toAdminTrackItem(track);
     } catch (error) {
-      if (getPrismaErrorCode(error) === 'P2002') {
+      if (getPrismaErrorMeta(error).code === 'P2002') {
         throwDuplicate(
           'توجد شعبة أو مسار مسجّل بنفس المعرّف المختصر (slug) بالفعل.',
         );
@@ -518,7 +568,7 @@ export class CatalogService {
       });
       return toAdminTrackItem(updated);
     } catch (error) {
-      const code = getPrismaErrorCode(error);
+      const { code } = getPrismaErrorMeta(error);
       if (code === 'P2025') {
         throwNotFound('الشعبة أو المسار المطلوب غير موجود.');
       }
@@ -565,7 +615,7 @@ export class CatalogService {
         await tx.track.delete({ where: { id: trackId } });
       });
     } catch (error) {
-      if (getPrismaErrorCode(error) === 'P2003') {
+      if (getPrismaErrorMeta(error).code === 'P2003') {
         throwInUse(
           'لا يمكن حذف هذه الشعبة أو المسار لارتباطها بملفات طلاب أو مقررات مواد قائمة.',
         );
@@ -628,8 +678,12 @@ export class CatalogService {
 
       return toAdminGradeItem(grade);
     } catch (error) {
-      if (getPrismaErrorCode(error) === 'P2002') {
+      const { code } = getPrismaErrorMeta(error);
+      if (code === 'P2002') {
         throwDuplicate('هذا المسار مرتبط بالفعل بهذا الصف الدراسي.');
+      }
+      if (code === 'P2003') {
+        throwNotFound('الصف الدراسي أو الشعبة المطلوبة غير موجودة.');
       }
       throw error;
     }
@@ -676,7 +730,7 @@ export class CatalogService {
         });
       });
     } catch (error) {
-      if (getPrismaErrorCode(error) === 'P2003') {
+      if (getPrismaErrorMeta(error).code === 'P2003') {
         throwInUse(
           'لا يمكن فك هذا الربط بين الصف الدراسي والشعبة لارتباطه بملفات طلاب أو مقررات مواد قائمة.',
         );
@@ -725,7 +779,7 @@ export class CatalogService {
 
       return toAdminSubjectItem(subject);
     } catch (error) {
-      if (getPrismaErrorCode(error) === 'P2002') {
+      if (getPrismaErrorMeta(error).code === 'P2002') {
         throwDuplicate('توجد مادة مسجلة بنفس المعرّف المختصر (slug) بالفعل.');
       }
       throw error;
@@ -755,7 +809,7 @@ export class CatalogService {
       });
       return toAdminSubjectItem(updated);
     } catch (error) {
-      const code = getPrismaErrorCode(error);
+      const { code } = getPrismaErrorMeta(error);
       if (code === 'P2025') {
         throwNotFound('المادة الدراسية المطلوبة غير موجودة.');
       }
@@ -793,7 +847,7 @@ export class CatalogService {
         await tx.subject.delete({ where: { id: subjectId } });
       });
     } catch (error) {
-      if (getPrismaErrorCode(error) === 'P2003') {
+      if (getPrismaErrorMeta(error).code === 'P2003') {
         throwInUse('لا يمكن حذف هذه المادة لارتباطها بمقررات مواد قائمة.');
       }
       throw error;
@@ -885,10 +939,7 @@ export class CatalogService {
 
       return toAdminSubjectOfferingItem(offering);
     } catch (error) {
-      if (getPrismaErrorCode(error) === 'P2002') {
-        throwDuplicate('هذه المادة مضافة بالفعل كمقرر لهذا الصف والشعبة.');
-      }
-      throw error;
+      handleSubjectOfferingWriteError(error);
     }
   }
 
@@ -960,10 +1011,7 @@ export class CatalogService {
 
       return toAdminSubjectOfferingItem(offering);
     } catch (error) {
-      if (getPrismaErrorCode(error) === 'P2002') {
-        throwDuplicate('هذه المادة مضافة بالفعل كمقرر لهذا الصف والشعبة.');
-      }
-      throw error;
+      handleSubjectOfferingWriteError(error);
     }
   }
 
@@ -986,7 +1034,7 @@ export class CatalogService {
         await tx.subjectOffering.delete({ where: { id: offeringId } });
       });
     } catch (error) {
-      if (getPrismaErrorCode(error) === 'P2003') {
+      if (getPrismaErrorMeta(error).code === 'P2003') {
         throwInUse('لا يمكن حذف مقرر المادة لارتباطه ببيانات أخرى قائمة.');
       }
       throw error;

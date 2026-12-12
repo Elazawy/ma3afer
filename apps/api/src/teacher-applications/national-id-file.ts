@@ -113,6 +113,15 @@ export function sanitizeNationalIdFileName(
   return base.slice(0, 120);
 }
 
+function createDocumentTooLargeError(): PayloadTooLargeException {
+  return new PayloadTooLargeException({
+    statusCode: 413,
+    error: 'Payload Too Large',
+    code: TEACHER_APPLICATION_ERROR_CODES.DOCUMENT_TOO_LARGE,
+    message: 'حجم مستند الرقم القومي يتجاوز الحد الأقصى المسموح (5 ميجابايت).',
+  });
+}
+
 /**
  * Reads a bounded raw binary request body (checking `Content-Length` upfront and
  * short-circuiting the stream if `maxBytes` is exceeded) without buffering
@@ -126,25 +135,13 @@ export async function readBoundedBinaryBody(
   if (typeof rawLength === 'string' && /^\d+$/.test(rawLength.trim())) {
     const declared = Number.parseInt(rawLength.trim(), 10);
     if (declared > maxBytes) {
-      throw new PayloadTooLargeException({
-        statusCode: 413,
-        error: 'Payload Too Large',
-        code: TEACHER_APPLICATION_ERROR_CODES.DOCUMENT_TOO_LARGE,
-        message:
-          'حجم مستند الرقم القومي يتجاوز الحد الأقصى المسموح (5 ميجابايت).',
-      });
+      throw createDocumentTooLargeError();
     }
   }
 
   if (Buffer.isBuffer(req.body)) {
     if (req.body.length > maxBytes) {
-      throw new PayloadTooLargeException({
-        statusCode: 413,
-        error: 'Payload Too Large',
-        code: TEACHER_APPLICATION_ERROR_CODES.DOCUMENT_TOO_LARGE,
-        message:
-          'حجم مستند الرقم القومي يتجاوز الحد الأقصى المسموح (5 ميجابايت).',
-      });
+      throw createDocumentTooLargeError();
     }
     return req.body;
   }
@@ -174,15 +171,7 @@ export async function readBoundedBinaryBody(
       const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
       totalBytes += buf.length;
       if (totalBytes > maxBytes) {
-        fail(
-          new PayloadTooLargeException({
-            statusCode: 413,
-            error: 'Payload Too Large',
-            code: TEACHER_APPLICATION_ERROR_CODES.DOCUMENT_TOO_LARGE,
-            message:
-              'حجم مستند الرقم القومي يتجاوز الحد الأقصى المسموح (5 ميجابايت).',
-          }),
-        );
+        fail(createDocumentTooLargeError());
         return;
       }
       chunks.push(buf);

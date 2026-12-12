@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import {
-  MAX_NATIONAL_ID_SIZE_BYTES,
   NATIONAL_ID_ALLOWED_MIME_TYPES,
   type NationalIdDocumentSummary,
 } from '@ma3afer/shared';
@@ -24,11 +23,14 @@ interface NationalIdEvidenceSectionProps {
   onConfirmDelete: () => void;
 }
 
-function formatBytesToLabel(sizeBytes: number): string {
+function formatBytesToLabel(
+  sizeBytes: number,
+  copy: AppMessages['teacherApply']['form'],
+): string {
   if (sizeBytes >= 1024 * 1024) {
-    return `${(sizeBytes / (1024 * 1024)).toFixed(2)} MB`;
+    return `${(sizeBytes / (1024 * 1024)).toFixed(2)} ${copy.megabyteUnit}`;
   }
-  return `${Math.max(1, Math.round(sizeBytes / 1024))} KB`;
+  return `${Math.max(1, Math.round(sizeBytes / 1024))} ${copy.kilobyteUnit}`;
 }
 
 export function NationalIdEvidenceSection({
@@ -79,11 +81,7 @@ export function NationalIdEvidenceSection({
             {copy.evidencePrivacyNote}
           </p>
         </div>
-        <Badge variant="ink">
-          <bdi dir="ltr" className="tabular-telemetry">
-            MAX {Math.round(MAX_NATIONAL_ID_SIZE_BYTES / (1024 * 1024))} MB
-          </bdi>
-        </Badge>
+        <Badge variant="ink">{copy.maxFileSizeBadgeLabel}</Badge>
       </div>
 
       <p className="font-body text-xs font-bold">
@@ -101,14 +99,16 @@ export function NationalIdEvidenceSection({
             </div>
             <div>
               <dt className="text-xs font-extrabold">{copy.fileSizeLabel}</dt>
-              <dd className="mt-1 font-mono font-bold tabular-telemetry">
-                <bdi dir="ltr">{formatBytesToLabel(document.sizeBytes)}</bdi>
+              <dd className="mt-1 font-body font-bold tabular-telemetry">
+                {formatBytesToLabel(document.sizeBytes, copy)}
               </dd>
             </div>
             <div>
               <dt className="text-xs font-extrabold">{copy.uploadedAtLabel}</dt>
-              <dd className="mt-1 font-body font-bold">
-                {formattedUploadTime ?? document.uploadedAt}
+              <dd className="mt-1 font-mono font-bold tabular-telemetry">
+                <bdi dir="ltr">
+                  {formattedUploadTime ?? document.uploadedAt}
+                </bdi>
               </dd>
             </div>
           </dl>

@@ -194,7 +194,7 @@ describe('Teacher Application contracts & Arabic validation', () => {
         phone: null,
         yearsOfExperience: null,
         sampleVideoUrl: null,
-        nationalIdDocument: null,
+        hasNationalIdDocument: false,
         requestedSelections: [],
       }),
     ).toEqual([...TEACHER_APPLICATION_REQUIRED_FIELDS]);
@@ -204,12 +204,7 @@ describe('Teacher Application contracts & Arabic validation', () => {
         phone: '+201012345678',
         yearsOfExperience: 0,
         sampleVideoUrl: 'https://youtube.com/watch?v=abc123',
-        nationalIdDocument: {
-          fileName: 'id.pdf',
-          mimeType: 'application/pdf',
-          sizeBytes: 2048,
-          uploadedAt: '2026-12-12T12:00:00.000Z',
-        },
+        hasNationalIdDocument: true,
         requestedSelections: [{ subjectId: 'a', gradeId: 'b' }],
       }),
     ).toEqual([]);

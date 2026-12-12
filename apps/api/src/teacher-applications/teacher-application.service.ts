@@ -578,7 +578,7 @@ export class TeacherApplicationService {
             phone: null,
             yearsOfExperience: null,
             sampleVideoUrl: null,
-            nationalIdDocument: null,
+            hasNationalIdDocument: false,
             requestedSelections: [],
           }),
         });
@@ -601,7 +601,7 @@ export class TeacherApplicationService {
         phone: existing.phone,
         yearsOfExperience: existing.yearsOfExperience,
         sampleVideoUrl: existing.sampleVideoUrl,
-        nationalIdDocument: existing.nationalIdStorageKey,
+        hasNationalIdDocument: existing.nationalIdStorageKey !== null,
         requestedSelections: existing.requestedSelections,
       });
 

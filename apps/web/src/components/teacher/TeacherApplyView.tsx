@@ -65,13 +65,45 @@ function selectionKey(subjectId: string, gradeId: string): string {
   return `${gradeId}:${subjectId}`;
 }
 
-function parseYearsInput(raw: string): number | null | typeof Number.NaN {
+function parseYearsInput(raw: string): number | null | undefined {
   const trimmed = raw.trim();
   if (trimmed.length === 0) {
     return null;
   }
   const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : Number.NaN;
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function buildDraftFormValues(params: {
+  phoneInput: string;
+  yearsInput: string;
+  sampleVideoInput: string;
+  selections: TeacherApplicationSelectionInput[];
+}): {
+  parsed: ReturnType<typeof saveTeacherApplicationDraftInputSchema.safeParse>;
+  invalidYearsFormat: boolean;
+} {
+  const parsedYears = parseYearsInput(params.yearsInput);
+  if (parsedYears === undefined) {
+    return {
+      parsed: saveTeacherApplicationDraftInputSchema.safeParse({
+        phone: params.phoneInput,
+        yearsOfExperience: -1,
+        sampleVideoUrl: params.sampleVideoInput,
+        requestedSelections: params.selections,
+      }),
+      invalidYearsFormat: true,
+    };
+  }
+  return {
+    parsed: saveTeacherApplicationDraftInputSchema.safeParse({
+      phone: params.phoneInput,
+      yearsOfExperience: parsedYears,
+      sampleVideoUrl: params.sampleVideoInput,
+      requestedSelections: params.selections,
+    }),
+    invalidYearsFormat: false,
+  };
 }
 
 export function TeacherApplyView({
@@ -152,21 +184,27 @@ export function TeacherApplyView({
     };
   }, [apiBaseUrl, copy.loadError, messages.workspace.sessionError]);
 
-  useEffect(() => {
-    let active = true;
-    void resolveWorkspaceState().then((next) => {
-      if (!active) {
-        return;
-      }
+  const applyWorkspaceOutcome = useCallback(
+    (next: GateState) => {
       if (next.kind === 'ready') {
         hydrateDraftForm(next.application);
       }
       setGateState(next);
+    },
+    [hydrateDraftForm],
+  );
+
+  useEffect(() => {
+    let active = true;
+    void resolveWorkspaceState().then((next) => {
+      if (active) {
+        applyWorkspaceOutcome(next);
+      }
     });
     return () => {
       active = false;
     };
-  }, [hydrateDraftForm, resolveWorkspaceState]);
+  }, [applyWorkspaceOutcome, resolveWorkspaceState]);
 
   useEffect(() => {
     if (gateState.kind === 'redirect') {
@@ -176,26 +214,24 @@ export function TeacherApplyView({
 
   const handleRetry = useCallback(() => {
     setGateState({ kind: 'loading' });
-    void resolveWorkspaceState().then((next) => {
-      if (next.kind === 'ready') {
-        hydrateDraftForm(next.application);
-      }
-      setGateState(next);
-    });
-  }, [hydrateDraftForm, resolveWorkspaceState]);
+    void resolveWorkspaceState().then(applyWorkspaceOutcome);
+  }, [applyWorkspaceOutcome, resolveWorkspaceState]);
 
-  const syncApplicationSnapshot = useCallback((nextApp: TeacherApplication) => {
-    setGateState((prev) =>
-      prev.kind === 'ready' ? { ...prev, application: nextApp } : prev,
-    );
-  }, []);
-
-  const updateStoredApplication = useCallback(
+  const patchApplicationWithoutResettingInputs = useCallback(
     (nextApp: TeacherApplication) => {
-      syncApplicationSnapshot(nextApp);
+      setGateState((prev) =>
+        prev.kind === 'ready' ? { ...prev, application: nextApp } : prev,
+      );
+    },
+    [],
+  );
+
+  const replaceApplicationAndHydrateForm = useCallback(
+    (nextApp: TeacherApplication) => {
+      patchApplicationWithoutResettingInputs(nextApp);
       hydrateDraftForm(nextApp);
     },
-    [hydrateDraftForm, syncApplicationSnapshot],
+    [hydrateDraftForm, patchApplicationWithoutResettingInputs],
   );
 
   const applyApiError = useCallback(
@@ -247,14 +283,19 @@ export function TeacherApplyView({
     );
   }, [activeApplication, selectedKeys]);
 
-  const liveReadiness = useMemo(() => {
-    const parsedDraft = saveTeacherApplicationDraftInputSchema.safeParse({
-      phone: phoneInput,
-      yearsOfExperience: parseYearsInput(yearsInput),
-      sampleVideoUrl: sampleVideoInput,
-      requestedSelections: selections,
-    });
+  const draftValidation = useMemo(
+    () =>
+      buildDraftFormValues({
+        phoneInput,
+        yearsInput,
+        sampleVideoInput,
+        selections,
+      }),
+    [phoneInput, sampleVideoInput, selections, yearsInput],
+  );
 
+  const liveReadiness = useMemo(() => {
+    const parsedDraft = draftValidation.parsed;
     const missing = getTeacherApplicationMissingFields({
       phone:
         parsedDraft.success && parsedDraft.data.phone !== undefined
@@ -268,7 +309,7 @@ export function TeacherApplyView({
         parsedDraft.success && parsedDraft.data.sampleVideoUrl !== undefined
           ? parsedDraft.data.sampleVideoUrl
           : null,
-      nationalIdDocument: activeApplication?.nationalIdDocument ?? null,
+      hasNationalIdDocument: Boolean(activeApplication?.nationalIdDocument),
       requestedSelections: selections,
     });
 
@@ -278,23 +319,11 @@ export function TeacherApplyView({
         TEACHER_APPLICATION_REQUIRED_FIELDS.length - missing.length,
       totalCount: TEACHER_APPLICATION_REQUIRED_FIELDS.length,
     };
-  }, [
-    activeApplication?.nationalIdDocument,
-    phoneInput,
-    sampleVideoInput,
-    selections,
-    yearsInput,
-  ]);
+  }, [activeApplication?.nationalIdDocument, draftValidation, selections]);
 
   const validateAndBuildDraftPayload =
     useCallback((): SaveTeacherApplicationDraftInput | null => {
-      const parsedYears = parseYearsInput(yearsInput);
-      const parsed = saveTeacherApplicationDraftInputSchema.safeParse({
-        phone: phoneInput,
-        yearsOfExperience: parsedYears,
-        sampleVideoUrl: sampleVideoInput,
-        requestedSelections: selections,
-      });
+      const { parsed } = draftValidation;
 
       if (!parsed.success) {
         const nextErrors: Record<string, string> = {};
@@ -312,13 +341,7 @@ export function TeacherApplyView({
       }
 
       return parsed.data;
-    }, [
-      copy.errors.saveFailed,
-      phoneInput,
-      sampleVideoInput,
-      selections,
-      yearsInput,
-    ]);
+    }, [copy.errors.saveFailed, draftValidation]);
 
   const toggleSelection = (subjectId: string, gradeId: string) => {
     setActionError(null);
@@ -353,7 +376,7 @@ export function TeacherApplyView({
         applyApiError(result, copy.errors.saveFailed);
         return false;
       }
-      updateStoredApplication(result.data);
+      replaceApplicationAndHydrateForm(result.data);
       setActionNotice(copy.notices.draftSaved);
       return true;
     } finally {
@@ -395,7 +418,7 @@ export function TeacherApplyView({
         applyApiError(result, copy.errors.uploadFailed);
         return;
       }
-      syncApplicationSnapshot(result.data);
+      patchApplicationWithoutResettingInputs(result.data);
       setActionNotice(copy.notices.documentUploaded);
     } finally {
       setUploadingDoc(false);
@@ -415,7 +438,7 @@ export function TeacherApplyView({
         applyApiError(result, copy.errors.deleteDocumentFailed);
         return;
       }
-      syncApplicationSnapshot(result.data);
+      patchApplicationWithoutResettingInputs(result.data);
       setActionNotice(copy.notices.documentRemoved);
     } finally {
       setDeletingDoc(false);
@@ -439,7 +462,7 @@ export function TeacherApplyView({
       phone: payload.phone ?? null,
       yearsOfExperience: payload.yearsOfExperience ?? null,
       sampleVideoUrl: payload.sampleVideoUrl ?? null,
-      nationalIdDocument: activeApplication?.nationalIdDocument ?? null,
+      hasNationalIdDocument: Boolean(activeApplication?.nationalIdDocument),
       requestedSelections: payload.requestedSelections ?? [],
     });
 
@@ -467,7 +490,7 @@ export function TeacherApplyView({
         applyApiError(saveResult, copy.errors.saveFailed);
         return;
       }
-      updateStoredApplication(saveResult.data);
+      replaceApplicationAndHydrateForm(saveResult.data);
 
       const submitResult = await submitTeacherApplication({
         baseUrl: apiBaseUrl,
@@ -476,7 +499,7 @@ export function TeacherApplyView({
         applyApiError(submitResult, copy.errors.submitFailed);
         return;
       }
-      updateStoredApplication(submitResult.data);
+      replaceApplicationAndHydrateForm(submitResult.data);
       setActionNotice(copy.notices.submittedSuccess);
     } finally {
       setSubmitting(false);

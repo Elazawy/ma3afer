@@ -207,7 +207,7 @@ export function getTeacherApplicationMissingFields(draft: {
   readonly phone: string | null;
   readonly yearsOfExperience: number | null;
   readonly sampleVideoUrl: string | null;
-  readonly nationalIdDocument: unknown;
+  readonly hasNationalIdDocument: boolean;
   readonly requestedSelections: ReadonlyArray<unknown>;
 }): TeacherApplicationRequiredField[] {
   const missing: TeacherApplicationRequiredField[] = [];
@@ -220,7 +220,7 @@ export function getTeacherApplicationMissingFields(draft: {
   if (draft.sampleVideoUrl === null) {
     missing.push('sampleVideoUrl');
   }
-  if (draft.nationalIdDocument === null) {
+  if (!draft.hasNationalIdDocument) {
     missing.push('nationalIdDocument');
   }
   if (draft.requestedSelections.length === 0) {

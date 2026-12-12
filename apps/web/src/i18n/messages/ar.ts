@@ -333,6 +333,9 @@ export const arMessages: AppMessages = {
         'هذا المستند خاص بك وبفريق المراجعة فقط؛ لا يمكن لأي متقدم آخر أو زائر غير مسجّل الاطلاع عليه أو تحميله.',
       evidenceAcceptedTypesHint:
         'الصيغ المدعومة: JPG أو PNG أو WEBP أو PDF بحد أقصى 5 ميجابايت.',
+      maxFileSizeBadgeLabel: 'الحد الأقصى 5 م.ب',
+      kilobyteUnit: 'ك.ب',
+      megabyteUnit: 'م.ب',
       uploadDocumentLabel: 'رفع مستند الرقم القومي',
       replaceDocumentLabel: 'استبدال المستند',
       uploadingLabel: 'جارٍ رفع المستند بأمان...',

@@ -271,6 +271,9 @@ export interface AppMessages {
       readonly evidenceHeading: string;
       readonly evidencePrivacyNote: string;
       readonly evidenceAcceptedTypesHint: string;
+      readonly maxFileSizeBadgeLabel: string;
+      readonly kilobyteUnit: string;
+      readonly megabyteUnit: string;
       readonly uploadDocumentLabel: string;
       readonly replaceDocumentLabel: string;
       readonly uploadingLabel: string;

@@ -50,8 +50,8 @@ export function TeacherApplicationSubmittedSummary({
             <dt className="text-xs font-extrabold">
               {summaryCopy.submittedAtLabel}
             </dt>
-            <dd className="mt-1 font-body text-sm font-bold">
-              {formattedSubmittedAt}
+            <dd className="mt-1 font-mono text-sm font-bold tabular-telemetry">
+              <bdi dir="ltr">{formattedSubmittedAt}</bdi>
             </dd>
           </div>
         ) : null}

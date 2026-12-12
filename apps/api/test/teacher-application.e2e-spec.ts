@@ -718,10 +718,37 @@ describe('Teacher Application Lifecycle & Privacy (e2e)', () => {
     const rowCount = await prisma.teacherApplication.count();
     expect(rowCount).toBe(1);
 
+    // Returning applicant across a new session sees the persisted SUBMITTED application via GET /teacher/application
+    await request(app.getHttpServer())
+      .post('/auth/logout')
+      .set('Cookie', [`ma3afer_access=${teacher.accessCookie.value}`])
+      .expect(200);
+
+    const returningSession = await signInAsTeacher({
+      code: 'teacher-submit-return',
+      sub: 'sub-teacher-submit',
+      email: 'submit.teacher@mo3afer.com',
+      displayName: 'أستاذ يحيى',
+      completeTeacherOnboarding: false,
+    });
+
+    const returnedSubmittedRes = await request(app.getHttpServer())
+      .get('/teacher/application')
+      .set('Cookie', [`ma3afer_access=${returningSession.accessCookie.value}`])
+      .expect(200);
+    expect(
+      myTeacherApplicationResponseSchema.parse(returnedSubmittedRes.body)
+        .application,
+    ).toMatchObject({
+      id: submitted.application.id,
+      status: 'SUBMITTED',
+      submittedAt: '2026-12-12T10:00:00.000Z',
+    });
+
     // Mutations after SUBMITTED are rejected with 409 APPLICATION_NOT_EDITABLE
     const editAfterSubmitRes = await request(app.getHttpServer())
       .put('/teacher/application')
-      .set('Cookie', [`ma3afer_access=${teacher.accessCookie.value}`])
+      .set('Cookie', [`ma3afer_access=${returningSession.accessCookie.value}`])
       .send({ yearsOfExperience: 12 })
       .expect(409);
     expect(editAfterSubmitRes.body).toMatchObject({
@@ -730,14 +757,14 @@ describe('Teacher Application Lifecycle & Privacy (e2e)', () => {
 
     await request(app.getHttpServer())
       .put('/teacher/application/national-id')
-      .set('Cookie', [`ma3afer_access=${teacher.accessCookie.value}`])
+      .set('Cookie', [`ma3afer_access=${returningSession.accessCookie.value}`])
       .set('Content-Type', 'image/png')
       .send(SAMPLE_PNG_BYTES)
       .expect(409);
 
     await request(app.getHttpServer())
       .delete('/teacher/application/national-id')
-      .set('Cookie', [`ma3afer_access=${teacher.accessCookie.value}`])
+      .set('Cookie', [`ma3afer_access=${returningSession.accessCookie.value}`])
       .expect(409);
 
     // Referenced Grade and Subject cannot be deleted while referenced by a TeacherApplicationSelection

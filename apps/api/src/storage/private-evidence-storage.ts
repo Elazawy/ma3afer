@@ -9,7 +9,10 @@ import {
 } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { TEACHER_APPLICATION_ERROR_CODES } from '@ma3afer/shared';
+import {
+  MAX_NATIONAL_ID_SIZE_BYTES,
+  TEACHER_APPLICATION_ERROR_CODES,
+} from '@ma3afer/shared';
 
 export interface StoredEvidenceObject {
   readonly body: Buffer;
@@ -135,7 +138,24 @@ export class BunnyPrivateEvidenceStorage implements PrivateEvidenceStorage {
       );
     }
 
+    const declaredLength = response.headers.get('content-length');
+    if (
+      declaredLength &&
+      /^\d+$/.test(declaredLength.trim()) &&
+      Number.parseInt(declaredLength.trim(), 10) > MAX_NATIONAL_ID_SIZE_BYTES
+    ) {
+      throwStorageUnavailable(
+        'حجم مستند الهوية المخزن يتجاوز الحد الأقصى المسموح.',
+      );
+    }
+
     const arrayBuffer = await response.arrayBuffer();
+    if (arrayBuffer.byteLength > MAX_NATIONAL_ID_SIZE_BYTES) {
+      throwStorageUnavailable(
+        'حجم مستند الهوية المخزن يتجاوز الحد الأقصى المسموح.',
+      );
+    }
+
     const contentType =
       response.headers.get('content-type')?.split(';')[0]?.trim() ||
       'application/octet-stream';

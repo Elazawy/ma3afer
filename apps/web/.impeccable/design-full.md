@@ -1,15 +1,30 @@
 ---
 name: "Ma3afer (معافر)"
-description: "Electric cyan and flare-orange RTL editorial learning system for Egyptian General Secondary students."
+description: "Mineral Mist cyan and flare-orange RTL editorial learning system for Egyptian General Secondary students."
 colors:
-  canvas: "#18ddf0"
-  canvas-deep: "#0cb8c9"
-  cyan-display: "#22eafa"
+  canvas: "#e7f5f7"
+  canvas-deep: "#d2ebee"
+  cyan-display: "#dcf8fa"
+  cyan-accent: "#18ddf0"
   ink: "#052029"
-  ink-soft: "#093542"
+  ink-soft: "#245261"
+  border: "#052029"
+  surface-inverted: "#052029"
+  on-inverted: "#e7f5f7"
   flare-slab: "#a82402"
+  flare-text: "#a82402"
   flare-action: "#f25824"
   flare-active: "#ff5e2b"
+  on-flare: "#052029"
+  dark-canvas: "#071a21"
+  dark-canvas-deep: "#0f2b36"
+  dark-ink: "#e3f2f4"
+  dark-ink-soft: "#91bac6"
+  dark-border: "#3b798c"
+  dark-surface-inverted: "#133642"
+  dark-flare-slab: "#9c2204"
+  dark-flare-action: "#ff7342"
+  dark-cyan-display: "#eefafd"
 typography:
   display:
     fontFamily: "'Noto Kufi Arabic', Tahoma, sans-serif"
@@ -203,42 +218,53 @@ components:
 
 ## Overview
 
-**Creative North Star: "The Electric Duotone Broadsheet"**
+**Creative North Star: "The Mineral Mist Duotone Broadsheet"**
 
-Ma3afer's visual system translates Egyptian General Secondary study into a high-voltage Arabic editorial print sheet. Rather than softening education behind pale SaaS cards and pastel gradients, the interface behaves like a two-ink risograph broadsheet: saturated electric cyan paper cut by hard midnight-cyan rules, burnt flare-orange display slabs, and crisp architectural columns designed natively for right-to-left Arabic reading.
+Ma3afer's visual system translates Egyptian General Secondary study into an eye-comfortable Arabic editorial print sheet. Rather than softening education behind generic white SaaS cards or fatiguing students with neon backgrounds, the interface behaves like a two-ink risograph broadsheet on sunlit mineral-cyan paper (`#e7f5f7`) cut by hard midnight-cyan rules, burnt flare-orange display slabs, and crisp architectural columns designed natively for right-to-left Arabic reading.
 
-Every surface, border, and state change operates strictly within this duotone polarity. Depth comes from ink contrast, hard 2px geometric partitions, slight angular tension on display slabs, and diagonal stripe telemetry rather than ambient shadows or blurred glass.
+Every surface, border, and state change operates strictly within this cyan-and-flare polarity. Depth comes from ink contrast, hard 2px geometric partitions, slight angular tension on display slabs, and diagonal stripe telemetry rather than ambient shadows or blurred glass, while full-saturation Electric Cyan (`#18ddf0`) is reserved exclusively for tight brand-emblem accents.
 
 **Key Characteristics:**
-- High-contrast Mondo duotone palette pairing Electric Cyan (`#18ddf0`) with Flare Orange (`#f25824` / `#a82402`) and Cyan-Midnight Ink (`#052029`)
+- Eye-comfortable duotone palette pairing Mineral Mist Cyan (`#e7f5f7` / `#d2ebee`) with Flare Orange (`#f25824` / `#a82402`), Cyan-Midnight Ink (`#052029`), and restrained Electric Cyan (`#18ddf0`) brand accents
 - Pure Arabic RTL-first spatial flow using logical CSS properties and zero-tracking Kufi/Naskh typography
 - Sharp `0px` architectural corners framed by uniform `2px` solid ink borders and `//` technical delimiters
 - Flat print elevation where interactive states trigger instant duotone channel swaps instead of drop shadows
-- Zero-modal operational workflows pairing recessed Deep Electric Cyan (`#0cb8c9`) forms, Flare Orange inline confirmation strips, and Burnt Flare alert banners
+- Zero-modal operational workflows pairing recessed Deep Mineral Mist (`#d2ebee`) forms and informational callouts, Flare Orange inline confirmation strips, and Burnt Flare alert banners
 - Lean, self-hosted static font and SVG primitives built for mobile-first PWA study under strict edge bundle limits
 
 ## Colors
 
-The system operates as a strict two-channel duotone ink press—electric cyan versus flare orange, anchored by deep cyan-midnight ink with zero pure white or pure black anywhere on screen.
+The system operates as a strict two-channel duotone ink press—sunlit mineral cyan versus flare orange, anchored by deep cyan-midnight ink with zero pure white or pure black anywhere on screen.
 
 ### Primary
-- **Electric Cyan Canvas** (`#18ddf0`): Primary page ground, card and input fills, and inverted ink-panel text; establishes unmistakable brand saturation at rest.
-- **Deep Electric Cyan** (`#0cb8c9`): Recessed tonal plane used for nested create/edit form containers, loading states, paired-track chips, and hover backgrounds on unselected onboarding role cards and workspace tabs.
-- **High-Luminance Cyan Display** (`#22eafa`): Brightest cyan ink, reserved exclusively for foreground typography, SVG marks, inverted button borders, and hover text sitting directly on Burnt Flare Slab (`#a82402`) surfaces.
+- **Mineral Mist Canvas** (`#e7f5f7`): Primary page ground, card and input fills, and inverted ink-panel text; low-chroma cyan-tinted paper (`OKLCH C=0.015`, 15.1:1 AAA ink contrast) built for long study sessions.
+- **Deep Mineral Mist** (`#d2ebee`): Recessed tonal plane used for nested create/edit form containers, calm informational callouts, loading states, paired-track chips, scrollbar tracks, telemetry meter stripes, and hover backgrounds on unselected onboarding role cards and workspace tabs.
+- **Mineral Ice Cyan** (`#dcf8fa`): High-contrast cool cyan foreground reserved exclusively for typography, inverted button borders, and hover text sitting directly on Burnt Flare Slab (`#a82402`) surfaces (6.46:1 contrast, zero complementary shimmer).
+- **Electric Cyan Accent** (`#18ddf0`): Saturated brand spark reserved exclusively for the compact geometric SVG emblem and PWA launcher mark—never used as a full-viewport canvas background.
 
 ### Secondary
 - **Flare Orange** (`#f25824`): Primary action fill for buttons, active definition drawers, selected onboarding role cards, active account highlight blocks, status/success notices (`role="status"`), inline confirmation strips, device slot counters, track tags, and healthy signal badges; always paired with Cyan-Midnight Ink (`#052029`) text.
-- **Burnt Flare Slab** (`#a82402`): Deep burnt-orange display slab used for tilted hero headline blocks, flat workspace page title slabs, error broadsheet headers, active glossary and workspace tabs, alert and inline field validation banners (`role="alert"`), cooldown/degraded notices, `//` dividers, scrollbar thumbs, text selection backgrounds, and PWA theme metadata.
+- **Burnt Flare Slab** (`#a82402`): Deep burnt-orange display slab used for tilted hero headline blocks, flat workspace page title slabs, error broadsheet headers, active glossary and workspace tabs, alert and inline field validation banners (`role="alert"`), cooldown/degraded notices, `//` dividers, text carets, scrollbar thumbs, text selection backgrounds, and PWA theme metadata.
 - **Hot Flare Orange** (`#ff5e2b`): High-energy flare step defined on `:root` and reserved for intense active highlights in the orange register.
 
 ### Neutral
-- **Cyan-Midnight Ink** (`#052029`): Primary body and heading ink, universal `2px` architectural border color, keyboard focus outline color, and inverted header/footer/button ground.
-- **Muted Midnight Ink** (`#093542`): Slightly lifted dark teal-ink step used for form input placeholder text (`placeholder:text-[var(--color-ink-soft)]`) and secondary dark-surface stratification.
+- **Cyan-Midnight Ink** (`#052029` light / `#e3f2f4` dark via `--color-ink`): Primary body and heading ink (15.10:1 AAA light; 15.50:1 AAA dark) and keyboard focus outline color.
+- **Muted Midnight Ink** (`#245261` light / `#91bac6` dark via `--color-ink-soft`): Secondary ink and form placeholder color (7.66:1 AAA light; 8.52:1 AAA dark).
+- **Architectural Border** (`#052029` light / `#3b798c` dark via `--color-border`): Dedicated structural `2px` border and divider token—prevents dark mode from turning borders into bright white wireframes while keeping ≥3:1 WCAG AA UI contrast on both `#071a21` (3.65:1) and `#0f2b36` (3.03:1).
+- **Inverted Band Surface** (`#052029` light / `#133642` dark via `--color-surface-inverted`, paired with `--color-on-inverted` `#e7f5f7` / `#dcf8fa`): Used by the public footer, Glossary Rail header, and `ink` badges so dark mode elevates inverted chrome into a calm deep slate-teal instead of blinding white slabs.
+
+### Night Study Mode (`[data-theme="dark"]` — Midnight Ink)
+Built for late-night Egyptian General Secondary study sessions on phones and laptops, persisted in `localStorage` (`ma3afer-theme`), defaulting to `prefers-color-scheme: dark` with a zero-FOUC inline `<head>` bootstrap script (`src/lib/theme.ts`) and a header `ThemeToggle` (`الوضع الليلي` / `الوضع النهاري`):
+- **Midnight Ink Canvas** (`#071a21`, `OKLCH L=20.5% C=0.029`) & **Deep Midnight Surface** (`#0f2b36`) with **Soft Ice Ink** (`#e3f2f4`, avoiding pure `#ffffff` halation)
+- **Dark Burnt Slab** (`#9c2204`) with **Ice Cyan Display** (`#eefafd`, 7.46:1)
+- **Luminous Flare Action & Text** (`#ff7342` for `--color-flare-action` and `--color-flare-text`, paired with invariant `--color-on-flare: #052029` at 6.25:1 and `.flare-surface` for nested confirmation-strip controls)
 
 ### Named Rules
-**The Zero-Achromatic Rule.** Never use pure white (`#ffffff`), pure black (`#000000`), or neutral gray anywhere in the interface; every light highlight is cyan and every dark ink is Cyan-Midnight (`#052029`).
+**The Zero-Achromatic Rule.** Never use pure white (`#ffffff`), pure black (`#000000`), or neutral gray anywhere in the interface; daytime light surfaces are Mineral Mist (`#e7f5f7` / `#d2ebee`) and nighttime dark surfaces are Midnight Ink (`#071a21` / `#0f2b36` / `#133642`) with tinted ice text (`#e3f2f4`).
 
-**The Burnt-Slab Polarity Rule.** Foreground content on Burnt Flare Slab (`#a82402`) must always use High-Luminance Cyan Display (`#22eafa`), whereas Flare Orange (`#f25824`) always takes Cyan-Midnight Ink (`#052029`) foregrounds to guarantee legible contrast across both warm registers.
+**The Burnt-Slab Polarity Rule.** Foreground content on Burnt Flare Slab (`#a82402` / `#9c2204`) must always use Mineral Ice Cyan (`#dcf8fa` / `#eefafd`), whereas Flare Orange (`#f25824` / `#ff7342`) always takes deep Cyan-Midnight Ink (`#052029`, `--color-on-flare`) foregrounds in both light and dark themes.
+
+**The Dedicated Dark-Border Rule.** Never tie dark-mode borders directly to `--color-ink`; structural `2px` borders and dividers always use `--color-border` (`#052029` light, `#3b798c` dark) so the broadsheet grid stays calm at night while maintaining WCAG AA UI contrast.
 
 ## Typography
 
@@ -275,9 +301,9 @@ Spacing follows a crisp `4px`-based scale (`4px`, `8px`, `12px`, `16px`, `20px`,
 
 ## Elevation & Depth
 
-This system uses **zero drop shadows (`box-shadow: none`)** and **zero backdrop blur**. Visual hierarchy and layering are conveyed purely through saturated duotone plane contrast, continuous `2px` Cyan-Midnight Ink borders, `-1deg` rotational slab offsets on public hero display headers (with flush `0deg` slabs in operational workspaces and error sheets for dense task scanability), and tactile print textures (`.duotone-halftone` 8px dot matrix at 22% ink, plus `-55deg` diagonal stripe meters).
+This system uses **zero drop shadows (`box-shadow: none`)** and **zero backdrop blur**. Visual hierarchy and layering are conveyed purely through clean duotone plane contrast, continuous `2px` Cyan-Midnight Ink borders, `-1deg` rotational slab offsets on public hero display headers (with flush `0deg` slabs in operational workspaces and error sheets for dense task scanability), and tactile print textures (`.duotone-halftone` 8px dot matrix at 14% ink, plus `-55deg` diagonal stripe meters).
 
-Within operational workspaces, surface depth steps strictly across four flat planes: Electric Cyan Canvas (`#18ddf0`) primary panels, Deep Electric Cyan (`#0cb8c9`) recessed inline create/edit forms and nested chips, Flare Orange (`#f25824`) active selections, notices, and inline confirmation strips, and Burnt Flare Slab (`#a82402`) page headers, active tabs, and blocking alerts. Interactive state transitions never lift elements with blurred shadows; hovering or selecting a control triggers an immediate duotone channel swap.
+Within operational workspaces, surface depth steps strictly across four flat planes: Mineral Mist Canvas (`#e7f5f7`) primary panels, Deep Mineral Mist (`#d2ebee`) recessed inline create/edit forms, informational callouts, and nested chips, Flare Orange (`#f25824`) active selections, notices, and inline confirmation strips, and Burnt Flare Slab (`#a82402`) page headers, active tabs, and blocking alerts. Interactive state transitions never lift elements with blurred shadows; hovering or selecting a control triggers an immediate duotone channel swap.
 
 ### Named Rules
 **The Flat-Print Depth Rule.** Surfaces remain completely unshadowed at rest and in motion; communicate priority and state exclusively through border weight, color-channel inversion, and print pattern contrast.
@@ -298,37 +324,37 @@ Components are engineered as sharp, high-contrast architectural blocks with inst
 Sharp rectangular action blocks (`src/components/ui/button.tsx`) with crisp `2px` ink borders and `150ms` color transitions.
 - **Shape:** Zero-radius crisp rectangle (`0px` radius, `2px solid #052029` border).
 - **Default (Primary):** Flare Orange (`#f25824`) ground with Cyan-Midnight Ink (`#052029`) bold label; `10px 24px` padding (`44px` min height) at default size, `6px 16px` (`36px` min height) for `sm`, `12px 32px` (`52px` min height) for `lg`.
-- **Hover / Focus / Disabled:** Default shifts to Burnt Flare Slab (`#a82402`) with High-Luminance Cyan Display (`#22eafa`) text; focus displays a `2px solid #052029` outline with `2px` offset; disabled buttons drop to `50%` opacity with `pointer-events: none`.
-- **Outline / Inverted:** `outline` sits transparent on cyan and fills with Cyan-Midnight Ink (`#052029`) + Electric Cyan (`#18ddf0`) text on hover; `inverted` pairs a Midnight Ink ground and High-Luminance Cyan (`#22eafa`) border, flipping to Flare Orange (`#f25824`) + Midnight Ink on hover.
+- **Hover / Focus / Disabled:** Default shifts to Burnt Flare Slab (`#a82402`) with Mineral Ice Cyan (`#dcf8fa`) text; focus displays a `2px solid #052029` outline with `2px` offset; disabled buttons drop to `50%` opacity with `pointer-events: none`.
+- **Outline / Inverted:** `outline` sits transparent on Mineral Mist and fills with Cyan-Midnight Ink (`#052029`) + Mineral Mist (`#e7f5f7`) text on hover; `inverted` pairs a Midnight Ink ground and Mineral Ice Cyan (`#dcf8fa`) border, flipping to Flare Orange (`#f25824`) + Midnight Ink on hover.
 
 ### Chips
 Compact status badges (`src/components/ui/badge.tsx`), inline curriculum track tags, and paired-track management pills that stay strictly rectangular.
 - **Style:** `0px` radius, `2px` Cyan-Midnight Ink border (`1px` on compact inline track tags), `4px 12px` padding, `12px` bold Kufi typography (`0em` tracking).
-- **Variants:** `default` (Electric Cyan canvas + Midnight Ink), `flare` (Flare Orange + Midnight Ink), `ink` (Midnight Ink + Electric Cyan), and `alert` (Burnt Flare Slab + High-Luminance Cyan Display).
-- **Paired-Item Chips:** Admin grade-track associations wrap an item label, a `flare` system badge, and an `sm` `outline` unlink button inside a `2px`-bordered Deep Electric Cyan (`#0cb8c9`) container (`6px 12px` padding).
+- **Variants:** `default` (Mineral Mist canvas + Midnight Ink), `flare` (Flare Orange + Midnight Ink), `ink` (Midnight Ink + Mineral Mist), and `alert` (Burnt Flare Slab + Mineral Ice Cyan).
+- **Paired-Item Chips:** Admin grade-track associations wrap an item label, a `flare` system badge, and an `sm` `outline` unlink button inside a `2px`-bordered Deep Mineral Mist (`#d2ebee`) container (`6px 12px` padding).
 
 ### Inputs & Form Controls
 High-contrast flat rectangular fields (`src/components/onboarding/OnboardingFlow.tsx`, `src/components/admin/catalog-form-helpers.ts`) built for Arabic RTL entry and LTR tabular codes.
-- **Shape & Colors:** `0px` radius, `2px solid #052029` border, Electric Cyan Canvas (`#18ddf0`) fill, Cyan-Midnight Ink (`#052029`) bold Naskh text, and Muted Midnight Ink (`#093542`) placeholders.
+- **Shape & Colors:** `0px` radius, `2px solid #052029` border, Mineral Mist Canvas (`#e7f5f7`) fill, Cyan-Midnight Ink (`#052029`) bold Naskh text, and Muted Midnight Ink (`#245261`) placeholders.
 - **Sizing:** Standard onboarding inputs and `<select>` menus use `10px 12px` padding (`16px` bold Naskh); dense admin catalog inputs use `8px 12px` padding (`14px` bold Naskh). Phone, slug, and sort-order fields apply `dir="ltr"`, `tabular-telemetry`, and `text-start`.
-- **States & Containers:** Keyboard focus renders a `2px solid #052029` outline (`2px` offset); dependent disabled `<select>` fields step down to `60%` opacity. Inline field validation errors render directly beneath the field as `1px`-bordered Burnt Flare Slab (`#a82402`) strips with High-Luminance Cyan (`#22eafa`) `12px` bold text (`4px 10px` padding). Admin create and inline-edit forms sit inside recessed `2px`-bordered Deep Electric Cyan (`#0cb8c9`) containers (`16px` or `12px` padding).
+- **States & Containers:** Keyboard focus renders a `2px solid #052029` outline (`2px` offset); dependent disabled `<select>` fields step down to `60%` opacity. Inline field validation errors render directly beneath the field as `1px`-bordered Burnt Flare Slab (`#a82402`) strips with Mineral Ice Cyan (`#dcf8fa`) `12px` bold text (`4px 10px` padding). Admin create and inline-edit forms sit inside recessed `2px`-bordered Deep Mineral Mist (`#d2ebee`) containers (`16px` or `12px` padding).
 
 ### Cards, Banners & Inline Confirmations
 Unshadowed broadsheet cells, selectable choice tiles, and zero-modal operational feedback bands bound by shared `2px` ink rules.
-- **Standard Cards:** Sharp `0px` corners, Electric Cyan Canvas (`#18ddf0`) ground, `2px solid #052029` perimeter with `divide-y-2` or `sm:border-s-2` partitions, and `20px`–`24px` internal padding (`16px` in compact rails and CRUD rows).
-- **Selectable Choice Cards:** Two-column `aria-pressed` role tiles in onboarding rest on Electric Cyan (`#18ddf0`) with Deep Electric Cyan (`#0cb8c9`) hover and `flare` badge, locking to Flare Orange (`#f25824`) with an `ink` badge when selected.
-- **Status & Alert Banners:** Non-blocking success/info notices (`role="status"`) fill with Flare Orange (`#f25824`) and Cyan-Midnight Ink text (`12px 16px` padding); errors and device-removal cooldowns (`role="alert"` / `role="status"`) fill with Burnt Flare Slab (`#a82402`) and High-Luminance Cyan (`#22eafa`) text, pairing with an `inverted` retry button when blocking.
+- **Standard Cards:** Sharp `0px` corners, Mineral Mist Canvas (`#e7f5f7`) ground, `2px solid #052029` perimeter with `divide-y-2` or `sm:border-s-2` partitions, and `20px`–`24px` internal padding (`16px` in compact rails and CRUD rows).
+- **Selectable Choice Cards:** Two-column `aria-pressed` role tiles in onboarding rest on Mineral Mist (`#e7f5f7`) with Deep Mineral Mist (`#d2ebee`) hover and `flare` badge, locking to Flare Orange (`#f25824`) with an `ink` badge when selected.
+- **Status & Alert Banners:** Non-blocking success/info notices (`role="status"`) fill with Flare Orange (`#f25824`) and Cyan-Midnight Ink text (`12px 16px` padding), while persistent informational callout panels on student/teacher dashboards sit on recessed Deep Mineral Mist (`#d2ebee`); errors and device-removal cooldowns (`role="alert"` / `role="status"`) fill with Burnt Flare Slab (`#a82402`) and Mineral Ice Cyan (`#dcf8fa`) text, pairing with an `inverted` retry button when blocking.
 - **Inline Destructive Confirmation Strip:** Triggering delete or device removal swaps the action inline into a `2px`-bordered Flare Orange (`#f25824`) strip (`6px 12px` compact in `src/components/admin/CatalogDeleteControl.tsx`, `12px` padded in `src/components/devices/DevicesSettingsView.tsx`) holding bold confirmation text, an `sm` `inverted` confirm button, and an `sm` `outline` cancel button.
 
 ### Navigation & Workspace Shell
 Dual-mode RTL navigation bridging the public landing broadsheet and authenticated operational workspaces.
-- **Public Masthead & Footer (`src/components/landing/LandingPageView.tsx`):** `max-w-7xl` bar anchored by a `2px` bottom ink rule, `36px × 36px` duotone geometric SVG brand emblem on Burnt Flare Slab (`#a82402`), `معافر //` lockup, centered `//`-separated links (`12px`–`14px` extrabold, `underline-offset-4` hover, `1px` top border when stacked on mobile), and an LTR `ink` badge (`RTL · PWA`), paired with a dark Midnight Ink (`#052029`) footer.
+- **Public Masthead & Footer (`src/components/landing/LandingPageView.tsx`):** `max-w-7xl` bar anchored by a `2px` bottom ink rule, `36px × 36px` duotone geometric SVG brand emblem on Burnt Flare Slab (`#a82402`) carrying the Electric Cyan Accent (`#18ddf0`) mark, `معافر //` lockup, centered `//`-separated links (`12px`–`14px` extrabold, `underline-offset-4` hover, `1px` top border when stacked on mobile), and an LTR `ink` badge (`RTL · PWA`), paired with a dark Midnight Ink (`#052029`) footer.
 - **Authenticated Workspace Shell (`src/components/shell/WorkspaceFrame.tsx`):** `max-w-5xl` top bar with `معافر //` home link, role-gated `//`-delimited links, role `flare` badge, and `sm` `outline` sign-out button (`LogOut` icon flipped via `rtl:scale-x-[-1]`), followed by a flush `0deg` Burnt Flare Slab (`#a82402`) page header (`20px 28px` padding) carrying the `//` title, optional badge, and `font-body` subtitle.
-- **Segmented Workspace Tabs (`src/components/admin/AdminCatalogWorkspace.tsx`):** Horizontal `role="tablist"` over a `2px` bottom rule (`gap-2`, `pb-4`); tabs use `2px solid #052029`, `10px 20px` padding, `14px` black Kufi, and `motion-reduce:transition-none`, resting on `canvas` with `canvas-deep` hover and locking to Burnt Flare Slab (`#a82402`) + High-Luminance Cyan (`#22eafa`) when selected.
+- **Segmented Workspace Tabs (`src/components/admin/AdminCatalogWorkspace.tsx`):** Horizontal `role="tablist"` over a `2px` bottom rule (`gap-2`, `pb-4`); tabs use `2px solid #052029`, `10px 20px` padding, `14px` black Kufi, and `motion-reduce:transition-none`, resting on `canvas` with `canvas-deep` hover and locking to Burnt Flare Slab (`#a82402`) + Mineral Ice Cyan (`#dcf8fa`) when selected.
 
 ### Interactive Glossary Rail
 Signature two-channel tab module (`src/components/landing/GlossaryRail.tsx`) pairing an inverted Midnight Ink header (`// مسرد المنصة`) with stacked `2px`-divided term tabs and a live definition drawer.
-- **States:** Inactive tabs rest on Electric Cyan Canvas (`#18ddf0`) and flash to Flare Orange (`#f25824`) on hover; the active tab locks onto Burnt Flare Slab (`#a82402`) with High-Luminance Cyan (`#22eafa`) text and a `45deg`-rotated `ArrowDownLeft` indicator (`150ms` transition, `motion-reduce:transition-none`).
+- **States:** Inactive tabs rest on Mineral Mist Canvas (`#e7f5f7`) and flash to Flare Orange (`#f25824`) on hover; the active tab locks onto Burnt Flare Slab (`#a82402`) with Mineral Ice Cyan (`#dcf8fa`) text and a `45deg`-rotated `ArrowDownLeft` indicator (`150ms` transition, `motion-reduce:transition-none`).
 - **Visited Memory & Motion:** Previously inspected inactive tabs retain a `2px` Burnt Flare Slab underline (`underline-offset-4`). Selecting a tab reveals the Flare Orange definition panel via `duotone-channel-swap` (`220ms cubic-bezier(0.16, 1, 0.3, 1)` vertical settle and opacity pulse), disabled cleanly under `prefers-reduced-motion: reduce`.
 
 ### Auth Session Panel
@@ -342,20 +368,20 @@ Accessible `aria-live="polite"` status card (`src/components/landing/SystemHealt
 
 ### Error Broadsheet
 Standalone full-viewport recovery sheet (`src/components/errors/ErrorBroadsheet.tsx`) used by `src/app/not-found.tsx` and `src/app/global-error.tsx`.
-- **Structure:** Vertically centered `max-w-2xl` bordered container topped by a Burnt Flare Slab (`#a82402`) header displaying an LTR monospace `// <code>` (`20px` black `tabular-telemetry`) and an `ink` status badge, over an Electric Cyan (`#18ddf0`) body (`24px`–`32px` padding) with recovery copy and wrapped action buttons.
+- **Structure:** Vertically centered `max-w-2xl` bordered container topped by a Burnt Flare Slab (`#a82402`) header displaying an LTR monospace `// <code>` (`20px` black `tabular-telemetry`) and an `ink` status badge, over a Mineral Mist (`#e7f5f7`) body (`24px`–`32px` padding) with recovery copy and wrapped action buttons.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** enforce **The Zero-Achromatic Rule** by keeping all light surfaces in Electric Cyan (`#18ddf0` / `#22eafa`) and all dark ink and borders in Cyan-Midnight (`#052029`).
-- **Do** pair Burnt Flare Slab (`#a82402`) backgrounds exclusively with High-Luminance Cyan Display (`#22eafa`) foregrounds per **The Burnt-Slab Polarity Rule**.
+- **Do** enforce **The Zero-Achromatic Rule** by keeping all light surfaces in cyan-tinted Mineral Mist (`#e7f5f7` / `#d2ebee` / `#dcf8fa`) and all dark ink and borders in Cyan-Midnight (`#052029`).
+- **Do** pair Burnt Flare Slab (`#a82402`) backgrounds exclusively with Mineral Ice Cyan (`#dcf8fa`) foregrounds per **The Burnt-Slab Polarity Rule**.
 - **Do** keep every corner at `0px` radius, frame modules with `2px solid #052029` borders, and separate sibling rows or columns with shared `2px` ink rules.
 - **Do** preserve `0em` letter-spacing on all Arabic typography and isolate LTR protocol tokens, emails, phone numbers, slugs, and counters with `dir="ltr"` (or `<bdi dir="ltr">`) and `tabular-nums`.
 - **Do** use logical CSS directional properties (`border-s-2`, `ps-8`, `text-start`), RTL icon flips (`rtl:scale-x-[-1]`), and `prefers-reduced-motion: reduce` safeguards on all transitions and channel swaps.
-- **Do** nest operational create/edit forms on recessed Deep Electric Cyan (`#0cb8c9`) planes and handle destructive confirmations and feedback inline per **The Zero-Modal Inline Action Rule**.
+- **Do** nest operational create/edit forms and passive informational callouts on recessed Deep Mineral Mist (`#d2ebee`) planes and handle destructive confirmations and feedback inline per **The Zero-Modal Inline Action Rule**.
 
 ### Don't:
-- **Don't** introduce pure white (`#ffffff`), pure black (`#000000`), neutral gray surfaces, or soft pastel SaaS backgrounds.
+- **Don't** introduce pure white (`#ffffff`), pure black (`#000000`), neutral gray surfaces, soft pastel SaaS backgrounds, or full-viewport neon cyan (`#18ddf0`) page grounds.
 - **Don't** apply `box-shadow`, `backdrop-filter: blur(...)`, or rounded pill/card corners (`border-radius > 0`) to any component.
 - **Don't** apply positive `letter-spacing` (`tracking-wide` / `tracking-wider`) to Arabic Kufi or Naskh text.
 - **Don't** place dark Cyan-Midnight Ink (`#052029`) text directly on Burnt Flare Slab (`#a82402`) or pale cyan text on Flare Orange (`#f25824`).

@@ -29,9 +29,9 @@ export function GlossaryRail({
   return (
     <section
       aria-labelledby="glossary-heading"
-      className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)]"
+      className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)]"
     >
-      <div className="flex items-center justify-between border-b-2 border-[var(--color-ink)] bg-[var(--color-ink)] px-4 py-3 text-[var(--color-canvas)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--color-border)] bg-[var(--color-surface-inverted)] px-4 py-3 text-[var(--color-on-inverted)]">
         <h2 id="glossary-heading" className="text-sm font-extrabold">
           {'// '}
           {glossary.sectionTitle}
@@ -42,7 +42,7 @@ export function GlossaryRail({
       <div
         role="tablist"
         aria-label={glossary.sectionTitle}
-        className="divide-y-2 divide-[var(--color-ink)]"
+        className="divide-y-2 divide-[var(--color-border)]"
       >
         {glossary.items.map((item) => {
           const isActive = item.id === activeId;
@@ -61,14 +61,14 @@ export function GlossaryRail({
                 'flex w-full items-center justify-between gap-3 px-4 py-3 text-start transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-ink)]',
                 isActive
                   ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
-                  : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-flare-action)] hover:text-[var(--color-ink)]',
+                  : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-flare-action)] hover:text-[var(--color-on-flare)]',
               )}
             >
               <span
                 className={cn(
                   'text-base font-extrabold',
                   !isActive && isVisited
-                    ? 'underline decoration-[var(--color-flare-slab)] decoration-2 underline-offset-4'
+                    ? 'underline decoration-[var(--color-flare-text)] decoration-2 underline-offset-4'
                     : '',
                 )}
               >
@@ -97,7 +97,7 @@ export function GlossaryRail({
           role="tabpanel"
           id={`glossary-panel-${activeItem.id}`}
           aria-labelledby={`glossary-tab-${activeItem.id}`}
-          className="duotone-channel-swap border-t-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-4 py-4 text-[var(--color-ink)]"
+          className="duotone-channel-swap border-t-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-4 py-4 text-[var(--color-on-flare)]"
         >
           <p className="text-sm font-extrabold">{activeItem.title}</p>
           <p className="mt-1.5 font-body text-sm leading-relaxed">

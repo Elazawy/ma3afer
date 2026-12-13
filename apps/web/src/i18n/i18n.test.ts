@@ -65,6 +65,12 @@ describe('i18n catalog', () => {
         healthLabel: 'System Health',
         statusBadge: 'RTL · PWA',
       },
+      theme: {
+        switchToDarkLabel: 'Night study',
+        switchToLightLabel: 'Day mode',
+        switchToDarkAriaLabel: 'Switch to night study mode',
+        switchToLightAriaLabel: 'Switch to day mode',
+      },
       hero: {
         headline: 'Structured lectures and packages',
         subheadline: 'Study per lecture or package',

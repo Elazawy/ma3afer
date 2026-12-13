@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { DEFAULT_LOCALE, getLocaleDirection, getMessages } from '@/i18n';
+import { PWA_DARK_THEME_COLOR, THEME_INIT_SCRIPT } from '@/lib/theme';
 import { PWA_THEME_COLOR } from './manifest';
 import './globals.css';
 
@@ -30,10 +31,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: PWA_THEME_COLOR,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: PWA_THEME_COLOR },
+    { media: '(prefers-color-scheme: dark)', color: PWA_DARK_THEME_COLOR },
+  ],
   width: 'device-width',
   initialScale: 1,
-  colorScheme: 'light',
+  colorScheme: 'light dark',
 };
 
 export default function RootLayout({
@@ -42,7 +46,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>): React.JSX.Element {
   return (
-    <html lang={DEFAULT_LOCALE} dir={getLocaleDirection(DEFAULT_LOCALE)}>
+    <html
+      lang={DEFAULT_LOCALE}
+      dir={getLocaleDirection(DEFAULT_LOCALE)}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="antialiased">{children}</body>
     </html>
   );

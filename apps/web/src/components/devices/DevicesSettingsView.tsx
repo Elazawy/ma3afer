@@ -139,14 +139,14 @@ export function DevicesSettingsView({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
+          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
         >
           {copy.loadingMessage}
         </div>
       ) : null}
 
       {state.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
+        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
           <p role="alert" className="font-body text-base font-bold">
             {copy.loadError}
           </p>
@@ -159,15 +159,15 @@ export function DevicesSettingsView({
       {state.kind === 'ready' ? (
         <div className="space-y-6">
           {state.data.exempt ? (
-            <div className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-5 py-4 font-body text-sm font-bold">
+            <div className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-5 py-4 font-body text-sm font-bold text-[var(--color-on-flare)]">
               {copy.exemptBanner}
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] px-5 py-4">
               <span className="text-sm font-black">{copy.slotUsageLabel}</span>
               <span
                 dir="ltr"
-                className="tabular-telemetry border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-3 py-1 font-mono text-base font-black"
+                className="tabular-telemetry border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-3 py-1 font-mono text-base font-black text-[var(--color-on-flare)]"
               >
                 {state.data.devices.length} / {state.data.maxDevices}
               </span>
@@ -177,7 +177,7 @@ export function DevicesSettingsView({
           {removedBanner ? (
             <p
               role="status"
-              className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold"
+              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-on-flare)]"
             >
               {copy.removedSuccessMessage}
             </p>
@@ -186,7 +186,7 @@ export function DevicesSettingsView({
           {actionError ? (
             <p
               role="alert"
-              className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
+              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
             >
               {actionError}
             </p>
@@ -195,7 +195,7 @@ export function DevicesSettingsView({
           {!state.data.exempt && !state.data.canSelfRemove ? (
             <section
               role="status"
-              className="space-y-2 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]"
+              className="space-y-2 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]"
             >
               <div className="flex items-center gap-2">
                 <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -220,11 +220,11 @@ export function DevicesSettingsView({
           ) : null}
 
           {state.data.devices.length === 0 ? (
-            <p className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6 font-body text-sm font-bold">
+            <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-sm font-bold">
               {copy.emptyMessage}
             </p>
           ) : (
-            <div className="divide-y-2 divide-[var(--color-ink)] border-2 border-[var(--color-ink)] bg-[var(--color-canvas)]">
+            <div className="divide-y-2 divide-[var(--color-border)] border-2 border-[var(--color-border)] bg-[var(--color-canvas)]">
               {state.data.devices.map((device) => {
                 const isConfirming = confirmDeviceId === device.id;
                 const isRemoving = removingId === device.id;
@@ -277,7 +277,7 @@ export function DevicesSettingsView({
 
                     <div className="flex flex-wrap items-center gap-2">
                       {isConfirming ? (
-                        <div className="space-y-2 border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] p-3">
+                        <div className="flare-surface space-y-2 border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] p-3">
                           <p className="text-xs font-extrabold">
                             {copy.confirmRemoveTitle}
                           </p>

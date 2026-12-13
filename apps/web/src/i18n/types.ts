@@ -40,6 +40,12 @@ export interface AppMessages {
     readonly healthLabel: string;
     readonly statusBadge: string;
   };
+  readonly theme: {
+    readonly switchToDarkLabel: string;
+    readonly switchToLightLabel: string;
+    readonly switchToDarkAriaLabel: string;
+    readonly switchToLightAriaLabel: string;
+  };
   readonly hero: {
     readonly headline: string;
     readonly subheadline: string;

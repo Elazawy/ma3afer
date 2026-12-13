@@ -18,8 +18,8 @@ export function ErrorBroadsheet({
 }: ErrorBroadsheetProps): React.JSX.Element {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-[var(--color-canvas)] px-4 py-10 text-[var(--color-ink)] sm:px-6 lg:px-8">
-      <section className="w-full max-w-2xl border-2 border-[var(--color-ink)] bg-[var(--color-canvas)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-5 py-4 text-[var(--color-cyan-display)]">
+      <section className="w-full max-w-2xl border-2 border-[var(--color-border)] bg-[var(--color-canvas)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-5 py-4 text-[var(--color-cyan-display)]">
           <span
             dir="ltr"
             className="tabular-telemetry font-mono text-xl font-black"

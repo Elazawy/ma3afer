@@ -63,9 +63,9 @@ export function NationalIdEvidenceSection({
   return (
     <section
       aria-labelledby="national-id-evidence-heading"
-      className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-5"
+      className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[var(--color-ink)] pb-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[var(--color-border)] pb-3">
         <div>
           <h3
             id="national-id-evidence-heading"
@@ -89,7 +89,7 @@ export function NationalIdEvidenceSection({
       </p>
 
       {document ? (
-        <div className="space-y-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-4">
+        <div className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-4">
           <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
             <div>
               <dt className="text-xs font-extrabold">{copy.fileNameLabel}</dt>
@@ -113,7 +113,7 @@ export function NationalIdEvidenceSection({
             </div>
           </dl>
 
-          <div className="flex flex-wrap items-center gap-3 border-t-2 border-[var(--color-ink)] pt-3">
+          <div className="flex flex-wrap items-center gap-3 border-t-2 border-[var(--color-border)] pt-3">
             <a
               href={downloadUrl}
               target="_blank"
@@ -139,7 +139,7 @@ export function NationalIdEvidenceSection({
                 <span>{copy.deleteDocumentCta}</span>
               </Button>
             ) : (
-              <div className="flex flex-wrap items-center gap-2 border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-3 py-1.5 text-[var(--color-ink)]">
+              <div className="flare-surface flex flex-wrap items-center gap-2 border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-3 py-1.5">
                 <span className="text-xs font-extrabold">
                   {copy.confirmDeleteDocumentLabel}
                 </span>
@@ -205,7 +205,7 @@ export function NationalIdEvidenceSection({
       </div>
 
       {fieldError ? (
-        <p className="border border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+        <p className="border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
           {fieldError}
         </p>
       ) : null}

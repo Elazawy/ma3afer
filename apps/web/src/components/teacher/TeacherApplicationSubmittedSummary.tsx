@@ -33,8 +33,8 @@ export function TeacherApplicationSubmittedSummary({
     : null;
 
   return (
-    <section className="space-y-6 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6">
-      <div className="border-b-2 border-[var(--color-ink)] pb-4">
+    <section className="space-y-6 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6">
+      <div className="border-b-2 border-[var(--color-border)] pb-4">
         <h2 className="flex items-center gap-2 text-xl font-black">
           <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
           <span>
@@ -52,7 +52,7 @@ export function TeacherApplicationSubmittedSummary({
       </div>
 
       {application.status === 'REJECTED' ? (
-        <div className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
+        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
           {application.rejectionReason ? (
             <div className="space-y-1.5">
               <p className="text-xs font-extrabold">
@@ -94,7 +94,7 @@ export function TeacherApplicationSubmittedSummary({
 
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {formattedSubmittedAt ? (
-          <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4">
+          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4">
             <dt className="text-xs font-extrabold">
               {summaryCopy.submittedAtLabel}
             </dt>
@@ -105,7 +105,7 @@ export function TeacherApplicationSubmittedSummary({
         ) : null}
 
         {application.phone ? (
-          <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4">
+          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4">
             <dt className="text-xs font-extrabold">{summaryCopy.phoneLabel}</dt>
             <dd className="mt-1 font-mono text-sm font-bold tabular-telemetry">
               <bdi dir="ltr">{application.phone}</bdi>
@@ -114,7 +114,7 @@ export function TeacherApplicationSubmittedSummary({
         ) : null}
 
         {application.yearsOfExperience !== null ? (
-          <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4">
+          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4">
             <dt className="text-xs font-extrabold">
               {summaryCopy.yearsOfExperienceLabel}
             </dt>
@@ -128,7 +128,7 @@ export function TeacherApplicationSubmittedSummary({
         ) : null}
 
         {application.sampleVideoUrl ? (
-          <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4">
+          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4">
             <dt className="text-xs font-extrabold">
               {summaryCopy.sampleVideoLabel}
             </dt>
@@ -152,7 +152,7 @@ export function TeacherApplicationSubmittedSummary({
         ) : null}
       </dl>
 
-      <div className="space-y-2 border-2 border-[var(--color-ink)] p-4">
+      <div className="space-y-2 border-2 border-[var(--color-border)] p-4">
         <h3 className="text-sm font-extrabold">
           {summaryCopy.selectionsLabel}
         </h3>
@@ -169,7 +169,7 @@ export function TeacherApplicationSubmittedSummary({
       </div>
 
       {application.nationalIdDocument ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4">
           <div>
             <p className="text-xs font-extrabold">
               {summaryCopy.nationalIdLabel}
@@ -193,7 +193,7 @@ export function TeacherApplicationSubmittedSummary({
         </div>
       ) : null}
 
-      <div className="border-t-2 border-[var(--color-ink)] pt-4">
+      <div className="border-t-2 border-[var(--color-border)] pt-4">
         <Link
           href="/"
           className={cn(

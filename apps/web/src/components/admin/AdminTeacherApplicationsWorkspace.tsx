@@ -203,9 +203,9 @@ export function AdminTeacherApplicationsWorkspace({
   return (
     <section
       aria-labelledby="admin-teacher-applications-title"
-      className="space-y-6 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6"
+      className="space-y-6 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6"
     >
-      <div className="space-y-2 border-b-2 border-[var(--color-ink)] pb-4">
+      <div className="space-y-2 border-b-2 border-[var(--color-border)] pb-4">
         <h2
           id="admin-teacher-applications-title"
           className="text-xl font-black"
@@ -221,7 +221,7 @@ export function AdminTeacherApplicationsWorkspace({
       <div
         role="tablist"
         aria-label={copy.sectionTitle}
-        className="flex flex-wrap gap-2 border-b-2 border-[var(--color-ink)] pb-4"
+        className="flex flex-wrap gap-2 border-b-2 border-[var(--color-border)] pb-4"
       >
         {ADMIN_TEACHER_APPLICATION_FILTER_STATUSES.map((status) => {
           const isSelected = statusFilter === status;
@@ -244,7 +244,7 @@ export function AdminTeacherApplicationsWorkspace({
                 setNotice(null);
               }}
               className={cn(
-                'inline-flex items-center gap-2 border-2 border-[var(--color-ink)] px-4 py-2 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
+                'inline-flex items-center gap-2 border-2 border-[var(--color-border)] px-4 py-2 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
                 isSelected
                   ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
                   : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
@@ -266,7 +266,7 @@ export function AdminTeacherApplicationsWorkspace({
       {actionError ? (
         <div
           role="alert"
-          className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
+          className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
         >
           {actionError}
         </div>
@@ -275,7 +275,7 @@ export function AdminTeacherApplicationsWorkspace({
       {notice ? (
         <p
           role="status"
-          className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-ink)]"
+          className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-on-flare)]"
         >
           {notice}
         </p>
@@ -285,14 +285,14 @@ export function AdminTeacherApplicationsWorkspace({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-5 font-body text-sm font-bold"
+          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5 font-body text-sm font-bold"
         >
           {copy.loadingMessage}
         </div>
       ) : null}
 
       {queueState.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
+        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
           <p role="alert" className="font-body text-sm font-bold">
             {queueState.message}
           </p>
@@ -312,7 +312,7 @@ export function AdminTeacherApplicationsWorkspace({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-5">
             {queueState.applications.length === 0 ? (
-              <p className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-5 font-body text-sm font-bold">
+              <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5 font-body text-sm font-bold">
                 {copy.emptyQueueMessage}
               </p>
             ) : (
@@ -330,9 +330,9 @@ export function AdminTeacherApplicationsWorkspace({
                   <article
                     key={item.id}
                     className={cn(
-                      'space-y-3 border-2 border-[var(--color-ink)] p-4',
+                      'space-y-3 border-2 border-[var(--color-border)] p-4',
                       isActive
-                        ? 'bg-[var(--color-flare-action)] text-[var(--color-ink)]'
+                        ? 'flare-surface bg-[var(--color-flare-action)]'
                         : 'bg-[var(--color-canvas-deep)] text-[var(--color-ink)]',
                     )}
                   >
@@ -411,7 +411,7 @@ export function AdminTeacherApplicationsWorkspace({
 
           <div className="lg:col-span-7">
             {detailState.kind === 'idle' ? (
-              <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-6 font-body text-sm font-bold">
+              <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-6 font-body text-sm font-bold">
                 {copy.selectPromptMessage}
               </div>
             ) : null}
@@ -420,14 +420,14 @@ export function AdminTeacherApplicationsWorkspace({
               <div
                 role="status"
                 aria-busy="true"
-                className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-6 font-body text-sm font-bold"
+                className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-6 font-body text-sm font-bold"
               >
                 {copy.loadingMessage}
               </div>
             ) : null}
 
             {detailState.kind === 'error' ? (
-              <div className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
+              <div className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
                 <p role="alert" className="font-body text-sm font-bold">
                   {detailState.message}
                 </p>

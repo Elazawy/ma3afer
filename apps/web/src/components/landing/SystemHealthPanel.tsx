@@ -45,9 +45,9 @@ function SystemHealthCardShell({
       aria-live="polite"
       aria-busy={busy ? 'true' : undefined}
       aria-labelledby="system-health-heading"
-      className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)]"
+      className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--color-ink)] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--color-border)] px-4 py-3">
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 shrink-0" aria-hidden="true" />
           <h2 id="system-health-heading" className="text-sm font-extrabold">
@@ -60,7 +60,7 @@ function SystemHealthCardShell({
         </Badge>
       </div>
 
-      <div className="divide-y-2 divide-[var(--color-ink)]">
+      <div className="divide-y-2 divide-[var(--color-border)]">
         <div className="px-4 py-3">
           <div className="flex items-center justify-between gap-2 text-xs font-bold">
             <span>{copy.sourceLabel}</span>
@@ -71,7 +71,7 @@ function SystemHealthCardShell({
           <p
             className={
               highlightHeadline
-                ? 'mt-2.5 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-3 py-2 font-body text-sm font-bold leading-relaxed text-[var(--color-cyan-display)]'
+                ? 'mt-2.5 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-3 py-2 font-body text-sm font-bold leading-relaxed text-[var(--color-cyan-display)]'
                 : 'mt-2 font-body text-sm font-bold leading-relaxed'
             }
           >
@@ -79,7 +79,7 @@ function SystemHealthCardShell({
           </p>
         </div>
 
-        <dl className="divide-y-2 divide-[var(--color-ink)]">
+        <dl className="divide-y-2 divide-[var(--color-border)]">
           <div className="flex items-center justify-between gap-4 px-4 py-3">
             <dt className="flex items-center gap-2 text-xs font-bold sm:text-sm">
               <Server className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -109,7 +109,7 @@ function SystemHealthCardShell({
 
           <div
             aria-hidden="true"
-            className={`h-3 w-full border-2 border-[var(--color-ink)] ${meterClass}`}
+            className={`h-3 w-full border-2 border-[var(--color-border)] ${meterClass}`}
           />
         </div>
       </div>

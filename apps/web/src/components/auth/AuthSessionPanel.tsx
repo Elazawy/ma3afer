@@ -217,9 +217,9 @@ export function AuthSessionPanel({
       aria-busy={
         panelState.kind === 'loading' || signingOut ? 'true' : undefined
       }
-      className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)]"
+      className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--color-ink)] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--color-border)] px-4 py-3">
         <div className="flex items-center gap-2">
           {panelState.kind === 'authenticated' ? (
             <UserCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -240,7 +240,7 @@ export function AuthSessionPanel({
         {authError === AUTH_ERROR_CODES.GOOGLE_CANCELLED ? (
           <p
             role="alert"
-            className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-3 py-2 font-body text-sm font-bold leading-relaxed text-[var(--color-cyan-display)]"
+            className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-3 py-2 font-body text-sm font-bold leading-relaxed text-[var(--color-cyan-display)]"
           >
             {copy.errors.googleCancelled}
           </p>
@@ -275,7 +275,7 @@ export function AuthSessionPanel({
 
         {panelState.kind === 'authenticated' ? (
           <div className="space-y-4">
-            <div className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-3 py-3 text-[var(--color-ink)]">
+            <div className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-3 py-3 text-[var(--color-on-flare)]">
               <p className="text-base font-black leading-snug">
                 {panelState.user.displayName ??
                   panelState.user.email ??
@@ -288,7 +288,7 @@ export function AuthSessionPanel({
               ) : null}
             </div>
 
-            <dl className="divide-y-2 divide-[var(--color-ink)] border-2 border-[var(--color-ink)]">
+            <dl className="divide-y-2 divide-[var(--color-border)] border-2 border-[var(--color-border)]">
               <div className="flex items-center justify-between gap-4 px-3 py-2.5">
                 <dt className="text-xs font-bold">{copy.roleLabel}</dt>
                 <dd>
@@ -310,7 +310,7 @@ export function AuthSessionPanel({
             {signOutError ? (
               <p
                 role="alert"
-                className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-3 py-2 font-body text-sm font-bold leading-relaxed text-[var(--color-cyan-display)]"
+                className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-3 py-2 font-body text-sm font-bold leading-relaxed text-[var(--color-cyan-display)]"
               >
                 {signOutError}
               </p>
@@ -355,7 +355,7 @@ export function AuthSessionPanel({
           <div className="space-y-3">
             <p
               role="alert"
-              className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-3 py-2 font-body text-sm font-bold leading-relaxed text-[var(--color-cyan-display)]"
+              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-3 py-2 font-body text-sm font-bold leading-relaxed text-[var(--color-cyan-display)]"
             >
               {panelState.reason === 'network_error'
                 ? copy.errors.networkError

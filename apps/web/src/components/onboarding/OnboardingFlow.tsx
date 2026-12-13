@@ -40,7 +40,7 @@ type GateState =
 type SelectedPath = 'STUDENT' | 'TEACHER';
 
 const fieldInputClassName =
-  'w-full border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] px-3 py-2.5 font-body text-base font-bold text-[var(--color-ink)] placeholder:text-[var(--color-ink-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]';
+  'w-full border-2 border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2.5 font-body text-base font-bold text-[var(--color-ink)] placeholder:text-[var(--color-ink-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]';
 
 export function OnboardingFlow({
   messages,
@@ -276,14 +276,14 @@ export function OnboardingFlow({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
+          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
         >
           {messages.workspace.loadingSession}
         </div>
       ) : null}
 
       {gateState.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
+        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
           <p role="alert" className="font-body text-base font-bold">
             {gateState.message}
           </p>
@@ -313,9 +313,9 @@ export function OnboardingFlow({
                   setSubmitError(null);
                 }}
                 className={cn(
-                  'border-2 border-[var(--color-ink)] p-5 text-start transition-colors',
+                  'border-2 border-[var(--color-border)] p-5 text-start transition-colors',
                   selectedPath === 'STUDENT'
-                    ? 'bg-[var(--color-flare-action)] text-[var(--color-ink)]'
+                    ? 'flare-surface bg-[var(--color-flare-action)]'
                     : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
                 )}
               >
@@ -344,9 +344,9 @@ export function OnboardingFlow({
                   setSubmitError(null);
                 }}
                 className={cn(
-                  'border-2 border-[var(--color-ink)] p-5 text-start transition-colors',
+                  'border-2 border-[var(--color-border)] p-5 text-start transition-colors',
                   selectedPath === 'TEACHER'
-                    ? 'bg-[var(--color-flare-action)] text-[var(--color-ink)]'
+                    ? 'flare-surface bg-[var(--color-flare-action)]'
                     : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
                 )}
               >
@@ -372,7 +372,7 @@ export function OnboardingFlow({
           {submitError ? (
             <div
               role="alert"
-              className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
+              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
             >
               {submitError}
             </div>
@@ -382,9 +382,9 @@ export function OnboardingFlow({
             <form
               onSubmit={(e) => void handleStudentSubmit(e)}
               noValidate
-              className="space-y-6 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6"
+              className="space-y-6 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6"
             >
-              <div className="border-b-2 border-[var(--color-ink)] pb-4">
+              <div className="border-b-2 border-[var(--color-border)] pb-4">
                 <h2 className="text-xl font-black">
                   {'// '}
                   {copy.studentForm.title}
@@ -413,7 +413,7 @@ export function OnboardingFlow({
                     required
                   />
                   {fieldErrors.fullNameAr ? (
-                    <p className="mt-1.5 border border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                    <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
                       {fieldErrors.fullNameAr}
                     </p>
                   ) : null}
@@ -444,7 +444,7 @@ export function OnboardingFlow({
                     {copy.studentForm.phoneHint}
                   </p>
                   {fieldErrors.phone ? (
-                    <p className="mt-1.5 border border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                    <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
                       {fieldErrors.phone}
                     </p>
                   ) : null}
@@ -472,7 +472,7 @@ export function OnboardingFlow({
                     required
                   />
                   {fieldErrors.parentPhone ? (
-                    <p className="mt-1.5 border border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                    <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
                       {fieldErrors.parentPhone}
                     </p>
                   ) : null}
@@ -503,7 +503,7 @@ export function OnboardingFlow({
                     ))}
                   </select>
                   {fieldErrors.gradeId ? (
-                    <p className="mt-1.5 border border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                    <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
                       {fieldErrors.gradeId}
                     </p>
                   ) : null}
@@ -561,7 +561,7 @@ export function OnboardingFlow({
                     ) : null}
                   </select>
                   {fieldErrors.trackId ? (
-                    <p className="mt-1.5 border border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                    <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
                       {fieldErrors.trackId}
                     </p>
                   ) : null}
@@ -594,14 +594,14 @@ export function OnboardingFlow({
                     ))}
                   </select>
                   {fieldErrors.governorate ? (
-                    <p className="mt-1.5 border border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                    <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
                       {fieldErrors.governorate}
                     </p>
                   ) : null}
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-end gap-3 border-t-2 border-[var(--color-ink)] pt-4">
+              <div className="flex flex-wrap items-center justify-end gap-3 border-t-2 border-[var(--color-border)] pt-4">
                 <Button type="submit" size="lg" disabled={submitting}>
                   <span>
                     {submitting
@@ -613,8 +613,8 @@ export function OnboardingFlow({
               </div>
             </form>
           ) : (
-            <section className="space-y-5 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6">
-              <div className="border-b-2 border-[var(--color-ink)] pb-4">
+            <section className="space-y-5 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6">
+              <div className="border-b-2 border-[var(--color-border)] pb-4">
                 <h2 className="text-xl font-black">
                   {'// '}
                   {copy.teacherConfirm.title}
@@ -628,7 +628,7 @@ export function OnboardingFlow({
                 <h3 className="text-sm font-extrabold">
                   {copy.teacherConfirm.requirementsHeading}
                 </h3>
-                <ul className="mt-3 space-y-2 border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] p-4 font-body text-sm font-bold">
+                <ul className="mt-3 space-y-2 border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] p-4 font-body text-sm font-bold text-[var(--color-on-flare)]">
                   {copy.teacherConfirm.requirements.map((item) => (
                     <li key={item}>
                       {'// '}
@@ -638,7 +638,7 @@ export function OnboardingFlow({
                 </ul>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--color-ink)] pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--color-border)] pt-4">
                 <Button
                   variant="outline"
                   disabled={submitting}

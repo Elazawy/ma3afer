@@ -107,14 +107,14 @@ export function AdminShellView({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
+          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
         >
           {messages.workspace.loadingSession}
         </div>
       ) : null}
 
       {state.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
+        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
           <p role="alert" className="font-body text-base font-bold">
             {messages.workspace.sessionError}
           </p>
@@ -126,7 +126,7 @@ export function AdminShellView({
 
       {state.kind === 'ready' ? (
         <div className="space-y-6">
-          <section className="space-y-5 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6">
+          <section className="space-y-5 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6">
             <h2 className="text-xl font-black">
               {'// '}
               {copy.headline}
@@ -157,7 +157,7 @@ export function AdminShellView({
           <div
             role="tablist"
             aria-label={copy.pageTitle}
-            className="flex flex-wrap gap-2 border-b-2 border-[var(--color-ink)] pb-4"
+            className="flex flex-wrap gap-2 border-b-2 border-[var(--color-border)] pb-4"
           >
             <button
               type="button"
@@ -167,7 +167,7 @@ export function AdminShellView({
               aria-controls="admin-section-panel"
               onClick={() => setActiveSection('catalog')}
               className={cn(
-                'border-2 border-[var(--color-ink)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
+                'border-2 border-[var(--color-border)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
                 activeSection === 'catalog'
                   ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
                   : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
@@ -184,7 +184,7 @@ export function AdminShellView({
               aria-controls="admin-section-panel"
               onClick={() => setActiveSection('teacherApplications')}
               className={cn(
-                'border-2 border-[var(--color-ink)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
+                'border-2 border-[var(--color-border)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
                 activeSection === 'teacherApplications'
                   ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
                   : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
@@ -201,7 +201,7 @@ export function AdminShellView({
               aria-controls="admin-section-panel"
               onClick={() => setActiveSection('teachingPermissions')}
               className={cn(
-                'border-2 border-[var(--color-ink)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
+                'border-2 border-[var(--color-border)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
                 activeSection === 'teachingPermissions'
                   ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
                   : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',

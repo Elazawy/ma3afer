@@ -25,6 +25,12 @@ export const arMessages: AppMessages = {
     healthLabel: 'حالة المنصة',
     statusBadge: 'RTL · PWA',
   },
+  theme: {
+    switchToDarkLabel: 'الوضع الليلي',
+    switchToLightLabel: 'الوضع النهاري',
+    switchToDarkAriaLabel: 'التبديل إلى وضع المذاكرة الليلي',
+    switchToLightAriaLabel: 'التبديل إلى الوضع النهاري',
+  },
   hero: {
     headline: 'محاضرات وباقات الثانوية العامة، منظّمة على قدر يومك الدراسي.',
     subheadline:

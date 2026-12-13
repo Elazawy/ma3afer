@@ -31,7 +31,7 @@ export function CatalogDeleteControl({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-3 py-1.5">
+    <div className="flare-surface flex flex-wrap items-center gap-2 border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-3 py-1.5">
       <span className="text-xs font-extrabold">
         {commonCopy.confirmDeleteLabel}
       </span>

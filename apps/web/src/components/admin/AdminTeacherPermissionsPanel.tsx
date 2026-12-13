@@ -103,8 +103,8 @@ export function AdminTeacherPermissionsPanel({
   };
 
   return (
-    <div className="space-y-6 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[var(--color-ink)] pb-4">
+    <div className="space-y-6 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[var(--color-border)] pb-4">
         <div className="space-y-1">
           <h3 className="flex items-center gap-2 text-lg font-black">
             <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -137,7 +137,7 @@ export function AdminTeacherPermissionsPanel({
           {detailCopy.teacherHeading}
         </h4>
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3">
+          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
             <dt className="text-xs font-extrabold">{detailCopy.emailLabel}</dt>
             <dd className="mt-1 font-mono text-xs font-bold">
               <bdi dir="ltr" className="tabular-telemetry">
@@ -146,7 +146,7 @@ export function AdminTeacherPermissionsPanel({
             </dd>
           </div>
 
-          <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3">
+          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
             <dt className="text-xs font-extrabold">{detailCopy.phoneLabel}</dt>
             <dd className="mt-1 font-mono text-xs font-bold">
               <bdi dir="ltr" className="tabular-telemetry">
@@ -155,7 +155,7 @@ export function AdminTeacherPermissionsPanel({
             </dd>
           </div>
 
-          <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3">
+          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
             <dt className="text-xs font-extrabold">
               {detailCopy.approvedAtLabel}
             </dt>
@@ -170,7 +170,7 @@ export function AdminTeacherPermissionsPanel({
 
       <section
         aria-labelledby="admin-active-permissions-heading"
-        className="space-y-3 border-t-2 border-[var(--color-ink)] pt-5"
+        className="space-y-3 border-t-2 border-[var(--color-border)] pt-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4
@@ -191,7 +191,7 @@ export function AdminTeacherPermissionsPanel({
         </div>
 
         {permissions.length === 0 ? (
-          <p className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4 font-body text-sm font-bold">
+          <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4 font-body text-sm font-bold">
             {detailCopy.emptyPermissions}
           </p>
         ) : (
@@ -203,7 +203,7 @@ export function AdminTeacherPermissionsPanel({
               return (
                 <li
                   key={permission.id}
-                  className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -226,7 +226,7 @@ export function AdminTeacherPermissionsPanel({
                   </div>
 
                   {isConfirming ? (
-                    <div className="flex flex-wrap items-center gap-2 border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-3 py-1.5 text-[var(--color-ink)]">
+                    <div className="flare-surface flex flex-wrap items-center gap-2 border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-3 py-1.5">
                       <span className="text-xs font-extrabold">
                         {revokeCopy.confirmRevokeLabel}
                       </span>
@@ -278,7 +278,7 @@ export function AdminTeacherPermissionsPanel({
 
       <section
         aria-labelledby="admin-grant-permission-heading"
-        className="space-y-4 border-t-2 border-[var(--color-ink)] pt-5"
+        className="space-y-4 border-t-2 border-[var(--color-border)] pt-5"
       >
         <div className="space-y-1">
           <h4
@@ -294,7 +294,7 @@ export function AdminTeacherPermissionsPanel({
         </div>
 
         {catalogError ? (
-          <div className="space-y-3 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-4 text-[var(--color-cyan-display)]">
+          <div className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-4 text-[var(--color-cyan-display)]">
             <p role="alert" className="font-body text-sm font-bold">
               {catalogError}
             </p>
@@ -308,13 +308,13 @@ export function AdminTeacherPermissionsPanel({
             </Button>
           </div>
         ) : grades.length === 0 ? (
-          <p className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4 font-body text-xs font-bold">
+          <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4 font-body text-xs font-bold">
             {grantCopy.emptyCatalogHint}
           </p>
         ) : (
           <form
             onSubmit={(e) => void handleGrantSubmit(e)}
-            className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4"
+            className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4"
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>

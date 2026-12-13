@@ -109,14 +109,14 @@ export function TeacherDashboardView({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
+          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
         >
           {copy.loadingMessage}
         </div>
       ) : null}
 
       {state.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
+        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
           <p role="alert" className="font-body text-base font-bold">
             {copy.loadError}
           </p>
@@ -130,9 +130,9 @@ export function TeacherDashboardView({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <section
             aria-labelledby="teacher-permissions-heading"
-            className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6 lg:col-span-7"
+            className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 lg:col-span-7"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--color-ink)] pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--color-border)] pb-4">
               <div className="space-y-1">
                 <h2
                   id="teacher-permissions-heading"
@@ -160,7 +160,7 @@ export function TeacherDashboardView({
             </div>
 
             {state.data.permissions.length === 0 ? (
-              <p className="mt-4 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4 font-body text-sm font-bold">
+              <p className="mt-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4 font-body text-sm font-bold">
                 {copy.emptyPermissions}
               </p>
             ) : (
@@ -172,7 +172,7 @@ export function TeacherDashboardView({
                   return (
                     <li
                       key={permission.id}
-                      className="space-y-2 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4"
+                      className="space-y-2 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-base font-black">
@@ -201,9 +201,9 @@ export function TeacherDashboardView({
           <aside className="space-y-6 lg:col-span-5">
             <section
               aria-labelledby="teacher-profile-heading"
-              className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)]"
+              className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)]"
             >
-              <div className="border-b-2 border-[var(--color-ink)] px-5 py-3">
+              <div className="border-b-2 border-[var(--color-border)] px-5 py-3">
                 <h2
                   id="teacher-profile-heading"
                   className="flex items-center gap-2 text-lg font-black"
@@ -219,7 +219,7 @@ export function TeacherDashboardView({
                 </h2>
               </div>
 
-              <dl className="divide-y-2 divide-[var(--color-ink)]">
+              <dl className="divide-y-2 divide-[var(--color-border)]">
                 {state.data.user.displayName ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
                     <dt className="text-xs font-extrabold">
@@ -311,8 +311,11 @@ export function TeacherDashboardView({
               </dl>
             </section>
 
-            <section className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] p-5 text-[var(--color-ink)]">
-              <h3 className="text-base font-black">{copy.nextStepsHeading}</h3>
+            <section className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5 text-[var(--color-ink)]">
+              <h3 className="text-base font-black">
+                <span className="text-[var(--color-flare-text)]">{'// '}</span>
+                {copy.nextStepsHeading}
+              </h3>
               <p className="mt-2 font-body text-sm font-bold leading-relaxed">
                 {copy.nextStepsBody}
               </p>

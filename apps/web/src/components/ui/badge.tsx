@@ -8,12 +8,12 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          'border-[var(--color-ink)] bg-[var(--color-canvas)] text-[var(--color-ink)]',
+          'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-ink)]',
         flare:
-          'border-[var(--color-ink)] bg-[var(--color-flare-action)] text-[var(--color-ink)]',
-        ink: 'border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-canvas)]',
+          'border-[var(--color-border)] bg-[var(--color-flare-action)] text-[var(--color-on-flare)]',
+        ink: 'border-[var(--color-border)] bg-[var(--color-surface-inverted)] text-[var(--color-on-inverted)]',
         alert:
-          'border-[var(--color-ink)] bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]',
+          'border-[var(--color-border)] bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]',
       },
     },
     defaultVariants: {

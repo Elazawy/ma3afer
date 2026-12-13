@@ -327,7 +327,7 @@ export function SubjectsOfferingsPanel({
         <form
           onSubmit={(e) => void handleCreateSubject(e)}
           noValidate
-          className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4"
+          className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4"
         >
           <h4 className="text-sm font-black">{copy.subjects.createTitle}</h4>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -407,11 +407,11 @@ export function SubjectsOfferingsPanel({
         </form>
 
         {subjects.length === 0 ? (
-          <p className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-5 font-body text-sm font-bold">
+          <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5 font-body text-sm font-bold">
             {copy.subjects.emptyMessage}
           </p>
         ) : (
-          <div className="divide-y-2 divide-[var(--color-ink)] border-2 border-[var(--color-ink)] bg-[var(--color-canvas)]">
+          <div className="divide-y-2 divide-[var(--color-border)] border-2 border-[var(--color-border)] bg-[var(--color-canvas)]">
             {subjects.map((subject) => {
               const isEditing = editingSubjectId === subject.id;
               const isConfirmingDelete = confirmDeleteSubjectId === subject.id;
@@ -426,7 +426,7 @@ export function SubjectsOfferingsPanel({
                     <form
                       onSubmit={(e) => void handleUpdateSubject(e, subject.id)}
                       noValidate
-                      className="space-y-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3"
+                      className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3"
                     >
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <div>
@@ -580,7 +580,7 @@ export function SubjectsOfferingsPanel({
         <form
           onSubmit={(e) => void handleCreateOffering(e)}
           noValidate
-          className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4"
+          className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4"
         >
           <h4 className="text-sm font-black">{copy.offerings.createTitle}</h4>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -701,7 +701,7 @@ export function SubjectsOfferingsPanel({
           </div>
         </form>
 
-        <div className="grid grid-cols-1 gap-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-4 sm:grid-cols-2">
           <div>
             <label
               htmlFor="filter-offerings-grade"
@@ -752,11 +752,11 @@ export function SubjectsOfferingsPanel({
         </div>
 
         {visibleOfferings.length === 0 ? (
-          <p className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-5 font-body text-sm font-bold">
+          <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5 font-body text-sm font-bold">
             {copy.offerings.emptyMessage}
           </p>
         ) : (
-          <div className="divide-y-2 divide-[var(--color-ink)] border-2 border-[var(--color-ink)] bg-[var(--color-canvas)]">
+          <div className="divide-y-2 divide-[var(--color-border)] border-2 border-[var(--color-border)] bg-[var(--color-canvas)]">
             {visibleOfferings.map((offering) => {
               const isEditing = editingOfferingId === offering.id;
               const isConfirmingDelete =
@@ -774,7 +774,7 @@ export function SubjectsOfferingsPanel({
                         void handleUpdateOffering(e, offering.id)
                       }
                       noValidate
-                      className="space-y-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3"
+                      className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3"
                     >
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div>

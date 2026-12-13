@@ -8,11 +8,11 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'border-[var(--color-ink)] bg-[var(--color-flare-action)] text-[var(--color-ink)] hover:bg-[var(--color-flare-slab)] hover:text-[var(--color-cyan-display)]',
+          'border-[var(--color-border)] bg-[var(--color-flare-action)] text-[var(--color-on-flare)] hover:bg-[var(--color-flare-slab)] hover:text-[var(--color-cyan-display)]',
         outline:
-          'border-[var(--color-ink)] bg-transparent text-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-[var(--color-canvas)]',
+          'border-[var(--color-border)] bg-transparent text-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-[var(--color-canvas)]',
         inverted:
-          'border-[var(--color-cyan-display)] bg-[var(--color-ink)] text-[var(--color-canvas)] hover:bg-[var(--color-flare-action)] hover:text-[var(--color-ink)]',
+          'border-[var(--color-cyan-display)] bg-[var(--color-on-flare)] text-[var(--color-cyan-display)] hover:bg-[var(--color-flare-action)] hover:text-[var(--color-on-flare)]',
       },
       size: {
         default: 'min-h-11 px-6 py-2.5 text-base',

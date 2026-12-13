@@ -308,7 +308,7 @@ export function GradesTracksPanel({
         <form
           onSubmit={(e) => void handleCreateGrade(e)}
           noValidate
-          className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4"
+          className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4"
         >
           <h4 className="text-sm font-black">{copy.grades.createTitle}</h4>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -388,11 +388,11 @@ export function GradesTracksPanel({
         </form>
 
         {grades.length === 0 ? (
-          <p className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-5 font-body text-sm font-bold">
+          <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5 font-body text-sm font-bold">
             {copy.grades.emptyMessage}
           </p>
         ) : (
-          <div className="divide-y-2 divide-[var(--color-ink)] border-2 border-[var(--color-ink)] bg-[var(--color-canvas)]">
+          <div className="divide-y-2 divide-[var(--color-border)] border-2 border-[var(--color-border)] bg-[var(--color-canvas)]">
             {grades.map((grade) => {
               const pairedIds = new Set(grade.tracks.map((t) => t.id));
               const availableTracks = tracks.filter(
@@ -411,7 +411,7 @@ export function GradesTracksPanel({
                     <form
                       onSubmit={(e) => void handleUpdateGrade(e, grade.id)}
                       noValidate
-                      className="space-y-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3"
+                      className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3"
                     >
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <div>
@@ -550,7 +550,7 @@ export function GradesTracksPanel({
                     </div>
                   )}
 
-                  <div className="space-y-3 border-t-2 border-[var(--color-ink)] pt-3">
+                  <div className="space-y-3 border-t-2 border-[var(--color-border)] pt-3">
                     <p className="text-xs font-black">
                       {copy.grades.pairedTracksLabel}
                     </p>
@@ -564,7 +564,7 @@ export function GradesTracksPanel({
                         {grade.tracks.map((track) => (
                           <li
                             key={track.id}
-                            className="flex flex-wrap items-center gap-2 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] px-3 py-1.5"
+                            className="flex flex-wrap items-center gap-2 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] px-3 py-1.5"
                           >
                             <span className="text-xs font-black">
                               {track.nameAr}
@@ -669,7 +669,7 @@ export function GradesTracksPanel({
         <form
           onSubmit={(e) => void handleCreateTrack(e)}
           noValidate
-          className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4"
+          className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4"
         >
           <h4 className="text-sm font-black">{copy.tracks.createTitle}</h4>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -770,11 +770,11 @@ export function GradesTracksPanel({
         </form>
 
         {tracks.length === 0 ? (
-          <p className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-5 font-body text-sm font-bold">
+          <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5 font-body text-sm font-bold">
             {copy.tracks.emptyMessage}
           </p>
         ) : (
-          <div className="divide-y-2 divide-[var(--color-ink)] border-2 border-[var(--color-ink)] bg-[var(--color-canvas)]">
+          <div className="divide-y-2 divide-[var(--color-border)] border-2 border-[var(--color-border)] bg-[var(--color-canvas)]">
             {tracks.map((track) => {
               const isEditing = editingTrackId === track.id;
               const isConfirmingDelete = confirmDeleteTrackId === track.id;
@@ -789,7 +789,7 @@ export function GradesTracksPanel({
                     <form
                       onSubmit={(e) => void handleUpdateTrack(e, track.id)}
                       noValidate
-                      className="space-y-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3"
+                      className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3"
                     >
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div>

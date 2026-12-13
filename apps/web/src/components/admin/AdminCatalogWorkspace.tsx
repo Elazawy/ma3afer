@@ -112,9 +112,9 @@ export function AdminCatalogWorkspace({
   return (
     <section
       aria-labelledby="admin-catalog-title"
-      className="space-y-6 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6"
+      className="space-y-6 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6"
     >
-      <div className="space-y-2 border-b-2 border-[var(--color-ink)] pb-4">
+      <div className="space-y-2 border-b-2 border-[var(--color-border)] pb-4">
         <h2 id="admin-catalog-title" className="text-xl font-black">
           {'// '}
           {copy.sectionTitle}
@@ -128,14 +128,14 @@ export function AdminCatalogWorkspace({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-5 font-body text-sm font-bold"
+          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5 font-body text-sm font-bold"
         >
           {copy.common.loadingMessage}
         </div>
       ) : null}
 
       {state.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
+        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
           <p role="alert" className="font-body text-sm font-bold">
             {state.message}
           </p>
@@ -156,7 +156,7 @@ export function AdminCatalogWorkspace({
           <div
             role="tablist"
             aria-label={copy.sectionTitle}
-            className="flex flex-wrap gap-2 border-b-2 border-[var(--color-ink)] pb-4"
+            className="flex flex-wrap gap-2 border-b-2 border-[var(--color-border)] pb-4"
           >
             <button
               type="button"
@@ -170,7 +170,7 @@ export function AdminCatalogWorkspace({
                 setNotice(null);
               }}
               className={cn(
-                'border-2 border-[var(--color-ink)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
+                'border-2 border-[var(--color-border)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
                 activeTab === 'gradesTracks'
                   ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
                   : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
@@ -191,7 +191,7 @@ export function AdminCatalogWorkspace({
                 setNotice(null);
               }}
               className={cn(
-                'border-2 border-[var(--color-ink)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
+                'border-2 border-[var(--color-border)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
                 activeTab === 'subjectsOfferings'
                   ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
                   : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
@@ -204,7 +204,7 @@ export function AdminCatalogWorkspace({
           {actionError ? (
             <div
               role="alert"
-              className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
+              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
             >
               {actionError}
             </div>
@@ -213,7 +213,7 @@ export function AdminCatalogWorkspace({
           {notice ? (
             <p
               role="status"
-              className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-ink)]"
+              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-on-flare)]"
             >
               {notice}
             </p>

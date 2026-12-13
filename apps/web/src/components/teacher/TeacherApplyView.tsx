@@ -60,7 +60,7 @@ type GateState =
     };
 
 const fieldInputClassName =
-  'w-full border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] px-3 py-2.5 font-body text-base font-bold text-[var(--color-ink)] placeholder:text-[var(--color-ink-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]';
+  'w-full border-2 border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2.5 font-body text-base font-bold text-[var(--color-ink)] placeholder:text-[var(--color-ink-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]';
 
 function selectionKey(subjectId: string, gradeId: string): string {
   return `${gradeId}:${subjectId}`;
@@ -569,14 +569,14 @@ export function TeacherApplyView({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
+          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
         >
           {copy.loadingMessage}
         </div>
       ) : null}
 
       {gateState.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
+        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
           <p role="alert" className="font-body text-base font-bold">
             {gateState.message}
           </p>
@@ -588,14 +588,14 @@ export function TeacherApplyView({
 
       {gateState.kind === 'ready' ? (
         <div className="space-y-6">
-          <p className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold">
+          <p className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-on-flare)]">
             {copy.exemptNote}
           </p>
 
           {actionNotice ? (
             <div
               role="status"
-              className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-ink)]"
+              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-on-flare)]"
             >
               {actionNotice}
             </div>
@@ -604,7 +604,7 @@ export function TeacherApplyView({
           {actionError ? (
             <div
               role="alert"
-              className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
+              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
             >
               {actionError}
             </div>
@@ -621,7 +621,7 @@ export function TeacherApplyView({
           ) : (
             <>
               {gateState.application?.rejectionReason ? (
-                <div className="space-y-1.5 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-4 text-[var(--color-cyan-display)]">
+                <div className="space-y-1.5 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-4 text-[var(--color-cyan-display)]">
                   <p className="text-xs font-black">
                     {copy.form.rejectionFeedbackTitle}
                   </p>
@@ -633,9 +633,9 @@ export function TeacherApplyView({
 
               <section
                 aria-labelledby="teacher-checklist-heading"
-                className="space-y-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-5"
+                className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--color-ink)] pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--color-border)] pb-3">
                   <h2
                     id="teacher-checklist-heading"
                     className="text-lg font-black"
@@ -658,7 +658,7 @@ export function TeacherApplyView({
                     return (
                       <li
                         key={field}
-                        className="flex items-center justify-between gap-2 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] px-3 py-2 text-xs font-extrabold"
+                        className="flex items-center justify-between gap-2 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] px-3 py-2 text-xs font-extrabold"
                       >
                         <span>{copy.checklist.items[field]}</span>
                         <Badge variant={isComplete ? 'flare' : 'default'}>
@@ -675,10 +675,10 @@ export function TeacherApplyView({
               <form
                 onSubmit={(e) => void handleSubmitApplication(e)}
                 noValidate
-                className="space-y-8 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6"
+                className="space-y-8 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6"
               >
                 <div className="space-y-5">
-                  <div className="border-b-2 border-[var(--color-ink)] pb-3">
+                  <div className="border-b-2 border-[var(--color-border)] pb-3">
                     <h2 className="text-xl font-black">
                       {'// '}
                       {copy.form.contactHeading}
@@ -713,7 +713,7 @@ export function TeacherApplyView({
                         {copy.form.phoneHint}
                       </p>
                       {fieldErrors.phone ? (
-                        <p className="mt-1.5 border border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                        <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
                           {fieldErrors.phone}
                         </p>
                       ) : null}
@@ -742,7 +742,7 @@ export function TeacherApplyView({
                         )}
                       />
                       {fieldErrors.yearsOfExperience ? (
-                        <p className="mt-1.5 border border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                        <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
                           {fieldErrors.yearsOfExperience}
                         </p>
                       ) : null}
@@ -772,7 +772,7 @@ export function TeacherApplyView({
                         {copy.form.sampleVideoUrlHint}
                       </p>
                       {fieldErrors.sampleVideoUrl ? (
-                        <p className="mt-1.5 border border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                        <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
                           {fieldErrors.sampleVideoUrl}
                         </p>
                       ) : null}
@@ -781,7 +781,7 @@ export function TeacherApplyView({
                 </div>
 
                 <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--color-ink)] pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--color-border)] pb-3">
                     <div>
                       <h2 className="text-xl font-black">
                         {'// '}
@@ -800,7 +800,7 @@ export function TeacherApplyView({
                   </div>
 
                   {staleSelections.length > 0 ? (
-                    <div className="space-y-3 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-4 text-[var(--color-cyan-display)]">
+                    <div className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-4 text-[var(--color-cyan-display)]">
                       <p className="text-sm font-black">
                         {copy.form.staleSelectionsTitle}
                       </p>
@@ -831,7 +831,7 @@ export function TeacherApplyView({
                   {gateState.catalog.grades.every(
                     (g) => g.subjects.length === 0,
                   ) ? (
-                    <p className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4 font-body text-sm font-bold">
+                    <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4 font-body text-sm font-bold">
                       {copy.form.selectionsEmptyCatalog}
                     </p>
                   ) : (
@@ -840,7 +840,7 @@ export function TeacherApplyView({
                         <div
                           key={grade.id}
                           data-testid={`teaching-grade-${grade.id}`}
-                          className="space-y-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4"
+                          className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4"
                         >
                           <h3 className="text-base font-black">
                             {grade.nameAr}
@@ -864,10 +864,10 @@ export function TeacherApplyView({
                                       toggleSelection(subject.id, grade.id)
                                     }
                                     className={cn(
-                                      'inline-flex min-h-[40px] items-center gap-2 border-2 border-[var(--color-ink)] px-3 py-1.5 text-sm font-extrabold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
+                                      'inline-flex min-h-[40px] items-center gap-2 border-2 border-[var(--color-border)] px-3 py-1.5 text-sm font-extrabold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
                                       isSelected
-                                        ? 'bg-[var(--color-flare-action)] text-[var(--color-ink)]'
-                                        : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-flare-action)]',
+                                        ? 'bg-[var(--color-flare-action)] text-[var(--color-on-flare)]'
+                                        : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-flare-action)] hover:text-[var(--color-on-flare)]',
                                     )}
                                   >
                                     {isSelected ? (
@@ -888,7 +888,7 @@ export function TeacherApplyView({
                   )}
 
                   {fieldErrors.requestedSelections ? (
-                    <p className="border border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                    <p className="border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
                       {fieldErrors.requestedSelections}
                     </p>
                   ) : null}
@@ -906,7 +906,7 @@ export function TeacherApplyView({
                   onConfirmDelete={() => void handleDeleteNationalId()}
                 />
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--color-ink)] pt-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--color-border)] pt-5">
                   <Link
                     href="/"
                     className={cn(

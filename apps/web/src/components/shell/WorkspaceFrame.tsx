@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { CurrentUser } from '@ma3afer/shared';
 import { LogOut } from 'lucide-react';
+import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
@@ -33,7 +34,7 @@ export function WorkspaceFrame({
 }: WorkspaceFrameProps): React.JSX.Element {
   return (
     <div className="min-h-dvh bg-[var(--color-canvas)] text-[var(--color-ink)]">
-      <header className="border-b-2 border-[var(--color-ink)] bg-[var(--color-canvas)]">
+      <header className="border-b-2 border-[var(--color-border)] bg-[var(--color-canvas)]">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-4">
             <Link
@@ -41,7 +42,7 @@ export function WorkspaceFrame({
               className="inline-flex items-center gap-2 text-xl font-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-ink)]"
             >
               <span>{messages.brand.name}</span>
-              <span className="text-[var(--color-flare-slab)]">{'//'}</span>
+              <span className="text-[var(--color-flare-text)]">{'//'}</span>
             </Link>
 
             <nav
@@ -58,7 +59,7 @@ export function WorkspaceFrame({
                 <>
                   <span
                     aria-hidden="true"
-                    className="text-[var(--color-flare-slab)]"
+                    className="text-[var(--color-flare-text)]"
                   >
                     {'//'}
                   </span>
@@ -77,7 +78,7 @@ export function WorkspaceFrame({
                 <>
                   <span
                     aria-hidden="true"
-                    className="text-[var(--color-flare-slab)]"
+                    className="text-[var(--color-flare-text)]"
                   >
                     {'//'}
                   </span>
@@ -93,7 +94,7 @@ export function WorkspaceFrame({
                 <>
                   <span
                     aria-hidden="true"
-                    className="text-[var(--color-flare-slab)]"
+                    className="text-[var(--color-flare-text)]"
                   >
                     {'//'}
                   </span>
@@ -109,7 +110,7 @@ export function WorkspaceFrame({
                 <>
                   <span
                     aria-hidden="true"
-                    className="text-[var(--color-flare-slab)]"
+                    className="text-[var(--color-flare-text)]"
                   >
                     {'//'}
                   </span>
@@ -124,7 +125,8 @@ export function WorkspaceFrame({
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <ThemeToggle copy={messages.theme} />
             {user ? (
               <Badge variant="flare">{messages.auth.roles[user.role]}</Badge>
             ) : null}
@@ -151,7 +153,7 @@ export function WorkspaceFrame({
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-8 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-5 py-5 text-[var(--color-cyan-display)] sm:px-7">
+        <div className="mb-8 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-5 py-5 text-[var(--color-cyan-display)] sm:px-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-black leading-snug sm:text-3xl">
               {'// '}

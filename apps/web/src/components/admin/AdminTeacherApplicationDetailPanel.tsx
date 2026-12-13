@@ -135,8 +135,8 @@ export function AdminTeacherApplicationDetailPanel({
   };
 
   return (
-    <div className="space-y-6 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[var(--color-ink)] pb-4">
+    <div className="space-y-6 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[var(--color-border)] pb-4">
         <div className="space-y-1">
           <h3 className="text-lg font-black">
             {detail.applicant.displayName ?? copy.queue.unnamedApplicant}
@@ -164,7 +164,7 @@ export function AdminTeacherApplicationDetailPanel({
         </h4>
 
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3">
+          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
             <dt className="text-xs font-extrabold">{detailCopy.phoneLabel}</dt>
             <dd className="mt-1 flex flex-wrap items-center gap-2">
               <bdi
@@ -179,7 +179,7 @@ export function AdminTeacherApplicationDetailPanel({
             </dd>
           </div>
 
-          <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3">
+          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
             <dt className="text-xs font-extrabold">
               {detailCopy.yearsOfExperienceLabel}
             </dt>
@@ -198,7 +198,7 @@ export function AdminTeacherApplicationDetailPanel({
           </div>
 
           {submittedAt ? (
-            <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3">
+            <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
               <dt className="text-xs font-extrabold">
                 {detailCopy.submittedAtLabel}
               </dt>
@@ -211,7 +211,7 @@ export function AdminTeacherApplicationDetailPanel({
           ) : null}
 
           {reviewedAt ? (
-            <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3">
+            <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
               <dt className="text-xs font-extrabold">
                 {detailCopy.reviewedAtLabel}
               </dt>
@@ -225,7 +225,7 @@ export function AdminTeacherApplicationDetailPanel({
         </dl>
 
         {detail.reviewedBy ? (
-          <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3 text-xs font-bold">
+          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3 text-xs font-bold">
             <span>{detailCopy.reviewedByLabel}: </span>
             {detail.reviewedBy.displayName ? (
               <span className="font-black">
@@ -240,7 +240,7 @@ export function AdminTeacherApplicationDetailPanel({
         ) : null}
 
         {detail.sampleVideoUrl ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
             <span className="text-xs font-extrabold">
               {detailCopy.sampleVideoLabel}
             </span>
@@ -259,7 +259,7 @@ export function AdminTeacherApplicationDetailPanel({
           </div>
         ) : null}
 
-        <div className="space-y-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4">
+        <div className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <FileLock2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -272,7 +272,7 @@ export function AdminTeacherApplicationDetailPanel({
             {detailCopy.evidencePrivacyNote}
           </p>
           {detail.nationalIdDocument ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] px-3 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2.5">
               <bdi dir="ltr" className="font-mono text-xs font-bold">
                 {detail.nationalIdDocument.fileName}
               </bdi>
@@ -302,7 +302,7 @@ export function AdminTeacherApplicationDetailPanel({
       {detail.status === 'SUBMITTED' ? (
         <section
           aria-labelledby="admin-review-decision-heading"
-          className="space-y-5 border-t-2 border-[var(--color-ink)] pt-5"
+          className="space-y-5 border-t-2 border-[var(--color-border)] pt-5"
         >
           <h4
             id="admin-review-decision-heading"
@@ -312,7 +312,7 @@ export function AdminTeacherApplicationDetailPanel({
             {reviewCopy.decisionHeading}
           </h4>
 
-          <div className="space-y-2 border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] p-4 text-[var(--color-ink)]">
+          <div className="flare-surface space-y-2 border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] p-4">
             <label className="flex cursor-pointer items-start gap-3 text-sm font-black">
               <input
                 type="checkbox"
@@ -334,7 +334,7 @@ export function AdminTeacherApplicationDetailPanel({
             </p>
           </div>
 
-          <div className="space-y-3 border-2 border-[var(--color-ink)] p-4">
+          <div className="space-y-3 border-2 border-[var(--color-border)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="space-y-1">
                 <p className="text-sm font-black">
@@ -365,7 +365,7 @@ export function AdminTeacherApplicationDetailPanel({
                   <label
                     key={key}
                     className={cn(
-                      'flex items-center justify-between gap-3 border-2 border-[var(--color-ink)] px-3 py-2.5 text-sm font-bold',
+                      'flex items-center justify-between gap-3 border-2 border-[var(--color-border)] px-3 py-2.5 text-sm font-bold',
                       selection.isCatalogValid
                         ? 'cursor-pointer bg-[var(--color-canvas-deep)]'
                         : 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]',
@@ -413,7 +413,7 @@ export function AdminTeacherApplicationDetailPanel({
             </Button>
           </div>
 
-          <div className="space-y-3 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4">
+          <div className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4">
             <h5 className="text-sm font-black">{reviewCopy.rejectHeading}</h5>
             <div>
               <label
@@ -449,9 +449,9 @@ export function AdminTeacherApplicationDetailPanel({
           </div>
         </section>
       ) : (
-        <section className="space-y-4 border-t-2 border-[var(--color-ink)] pt-5">
+        <section className="space-y-4 border-t-2 border-[var(--color-border)] pt-5">
           {detail.status === 'REJECTED' && detail.rejectionReason ? (
-            <div className="space-y-1 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-4 text-[var(--color-cyan-display)]">
+            <div className="space-y-1 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-4 text-[var(--color-cyan-display)]">
               <p className="text-xs font-black">
                 {detailCopy.rejectionReasonLabel}
               </p>
@@ -461,7 +461,7 @@ export function AdminTeacherApplicationDetailPanel({
             </div>
           ) : null}
 
-          <div className="space-y-2 border-2 border-[var(--color-ink)] p-4">
+          <div className="space-y-2 border-2 border-[var(--color-border)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-sm font-black">
                 {detailCopy.grantedPermissionsHeading}
@@ -494,7 +494,7 @@ export function AdminTeacherApplicationDetailPanel({
             )}
           </div>
 
-          <div className="space-y-2 border-2 border-[var(--color-ink)] p-4">
+          <div className="space-y-2 border-2 border-[var(--color-border)] p-4">
             <h4 className="text-sm font-black">
               {detailCopy.requestedSelectionsHeading}
             </h4>

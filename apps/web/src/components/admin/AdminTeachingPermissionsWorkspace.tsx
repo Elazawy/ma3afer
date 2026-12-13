@@ -308,9 +308,9 @@ export function AdminTeachingPermissionsWorkspace({
   return (
     <section
       aria-labelledby="admin-teaching-permissions-title"
-      className="space-y-6 border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6"
+      className="space-y-6 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6"
     >
-      <div className="space-y-2 border-b-2 border-[var(--color-ink)] pb-4">
+      <div className="space-y-2 border-b-2 border-[var(--color-border)] pb-4">
         <h2
           id="admin-teaching-permissions-title"
           className="text-xl font-black"
@@ -326,7 +326,7 @@ export function AdminTeachingPermissionsWorkspace({
       {actionError ? (
         <div
           role="alert"
-          className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
+          className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
         >
           {actionError}
         </div>
@@ -335,7 +335,7 @@ export function AdminTeachingPermissionsWorkspace({
       {notice ? (
         <p
           role="status"
-          className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-ink)]"
+          className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-on-flare)]"
         >
           {notice}
         </p>
@@ -345,14 +345,14 @@ export function AdminTeachingPermissionsWorkspace({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-5 font-body text-sm font-bold"
+          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5 font-body text-sm font-bold"
         >
           {copy.loadingMessage}
         </div>
       ) : null}
 
       {teachersState.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
+        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
           <p role="alert" className="font-body text-sm font-bold">
             {teachersState.message}
           </p>
@@ -372,7 +372,7 @@ export function AdminTeachingPermissionsWorkspace({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-5">
             {teachersState.teachers.length === 0 ? (
-              <p className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-5 font-body text-sm font-bold">
+              <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5 font-body text-sm font-bold">
                 {copy.emptyTeachersMessage}
               </p>
             ) : (
@@ -386,9 +386,9 @@ export function AdminTeachingPermissionsWorkspace({
                   <article
                     key={teacher.id}
                     className={cn(
-                      'space-y-3 border-2 border-[var(--color-ink)] p-4',
+                      'space-y-3 border-2 border-[var(--color-border)] p-4',
                       isActive
-                        ? 'bg-[var(--color-flare-action)] text-[var(--color-ink)]'
+                        ? 'flare-surface bg-[var(--color-flare-action)]'
                         : 'bg-[var(--color-canvas-deep)] text-[var(--color-ink)]',
                     )}
                   >
@@ -444,7 +444,7 @@ export function AdminTeachingPermissionsWorkspace({
 
           <div className="lg:col-span-7">
             {detailState.kind === 'idle' ? (
-              <div className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-6 font-body text-sm font-bold">
+              <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-6 font-body text-sm font-bold">
                 {copy.selectTeacherPrompt}
               </div>
             ) : null}
@@ -453,14 +453,14 @@ export function AdminTeachingPermissionsWorkspace({
               <div
                 role="status"
                 aria-busy="true"
-                className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-6 font-body text-sm font-bold"
+                className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-6 font-body text-sm font-bold"
               >
                 {copy.loadingMessage}
               </div>
             ) : null}
 
             {detailState.kind === 'error' ? (
-              <div className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
+              <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
                 <p role="alert" className="font-body text-sm font-bold">
                   {detailState.message}
                 </p>

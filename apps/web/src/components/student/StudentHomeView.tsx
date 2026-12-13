@@ -109,14 +109,14 @@ export function StudentHomeView({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
+          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
         >
           {copy.loadingMessage}
         </div>
       ) : null}
 
       {state.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
+        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
           <p role="alert" className="font-body text-base font-bold">
             {copy.loadError}
           </p>
@@ -130,16 +130,16 @@ export function StudentHomeView({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <section
             aria-labelledby="student-profile-heading"
-            className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] lg:col-span-7"
+            className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] lg:col-span-7"
           >
-            <div className="border-b-2 border-[var(--color-ink)] px-5 py-3">
+            <div className="border-b-2 border-[var(--color-border)] px-5 py-3">
               <h2 id="student-profile-heading" className="text-lg font-black">
                 {'// '}
                 {copy.profileHeading}
               </h2>
             </div>
 
-            <dl className="divide-y-2 divide-[var(--color-ink)]">
+            <dl className="divide-y-2 divide-[var(--color-border)]">
               <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
                 <dt className="text-xs font-extrabold">{copy.fullNameLabel}</dt>
                 <dd className="text-base font-black">
@@ -208,7 +208,7 @@ export function StudentHomeView({
           <aside className="space-y-6 lg:col-span-5">
             <section
               aria-labelledby="student-devices-heading"
-              className="border-2 border-[var(--color-ink)] bg-[var(--color-canvas)] p-5"
+              className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5"
             >
               <div className="flex items-center gap-2">
                 <Laptop className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -218,7 +218,7 @@ export function StudentHomeView({
                 </h2>
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] px-4 py-3">
+              <div className="mt-4 flex items-center justify-between border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-4 py-3 text-[var(--color-on-flare)]">
                 <span className="text-xs font-extrabold">
                   {copy.devicesCountLabel}
                 </span>
@@ -242,9 +242,12 @@ export function StudentHomeView({
               </Link>
             </section>
 
-            <section className="border-2 border-[var(--color-ink)] bg-[var(--color-flare-action)] p-5">
+            <section className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5">
               <div className="flex items-center gap-2">
-                <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <ShieldAlert
+                  className="h-5 w-5 shrink-0 text-[var(--color-flare-text)]"
+                  aria-hidden="true"
+                />
                 <h3 className="text-base font-black">{copy.m0NoticeTitle}</h3>
               </div>
               <p className="mt-2 font-body text-sm font-bold leading-relaxed">

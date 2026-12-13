@@ -20,7 +20,11 @@ export default function GlobalError({
   const copy = messages.errors.globalError;
 
   return (
-    <html lang={locale} dir={getLocaleDirection(locale)}>
+    <html
+      lang={locale}
+      dir={getLocaleDirection(locale)}
+      suppressHydrationWarning
+    >
       <body className="antialiased">
         <ErrorBroadsheet
           code={copy.code}

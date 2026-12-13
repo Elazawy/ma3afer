@@ -616,6 +616,12 @@ describe('Admin Teaching Permissions Management after Approval (e2e)', () => {
       })
       .expect(201);
 
+    // Unauthenticated -> 401 on mutating POST
+    await request(app.getHttpServer())
+      .post(`/admin/teachers/${teacher.userId}/permissions`)
+      .send({ subjectId: biologyId, gradeId: GRADE_IDS.SECONDARY_3 })
+      .expect(401);
+
     const selfGrantRes = await request(app.getHttpServer())
       .post(`/admin/teachers/${teacher.userId}/permissions`)
       .set('Cookie', [`ma3afer_access=${teacher.accessCookie}`])
@@ -734,7 +740,26 @@ describe('Admin Teaching Permissions Management after Approval (e2e)', () => {
     )!;
     const teacherBPhysicsPerm = initialTeacherBPerms.permissions[0];
 
-    // Teacher, Student, and untrusted Origin cannot revoke permissions
+    // Unauthenticated, Teacher (self and cross-teacher), Student, and untrusted Origin cannot grant/revoke permissions
+    await request(app.getHttpServer())
+      .delete(
+        `/admin/teachers/${teacherA.userId}/permissions/${teacherAPhysicsPerm.id}`,
+      )
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .post(`/admin/teachers/${teacherA.userId}/permissions`)
+      .set('Cookie', [`ma3afer_access=${teacherB.accessCookie}`])
+      .send({ subjectId: chemistry.subjectId, gradeId: chemistry.gradeId })
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .delete(
+        `/admin/teachers/${teacherA.userId}/permissions/${teacherAPhysicsPerm.id}`,
+      )
+      .set('Cookie', [`ma3afer_access=${teacherB.accessCookie}`])
+      .expect(403);
+
     await request(app.getHttpServer())
       .delete(
         `/admin/teachers/${teacherA.userId}/permissions/${teacherAPhysicsPerm.id}`,

@@ -13,10 +13,15 @@ import {
   type AdminTeacherPermissionsResponse,
   type GrantTeachingPermissionResponse,
   type RevokeTeachingPermissionResponse,
+  type TeachingPermissionItem,
 } from '@ma3afer/shared';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import { parseWithZod } from '../common/zod-validation';
-import { TeacherApplicationStatus, UserRole } from '../generated/prisma/client';
+import {
+  TeacherApplicationStatus,
+  UserRole,
+  type Prisma,
+} from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   TEACHING_PERMISSION_INCLUDE,
@@ -27,6 +32,30 @@ import {
   toTeachingPermissionItem,
   type PrismaDbClient,
 } from './teacher-application.mapper';
+
+const APPROVED_TEACHER_USER_SELECT = {
+  id: true,
+  email: true,
+  displayName: true,
+  avatarUrl: true,
+  role: true,
+  teacherApplication: {
+    select: {
+      status: true,
+      phone: true,
+      reviewedAt: true,
+    },
+  },
+  _count: {
+    select: {
+      teachingPermissions: true,
+    },
+  },
+} satisfies Prisma.UserSelect;
+
+type ApprovedTeacherUserRecord = Prisma.UserGetPayload<{
+  select: typeof APPROVED_TEACHER_USER_SELECT;
+}>;
 
 function isPrismaUniqueViolation(error: unknown): boolean {
   if (!error || typeof error !== 'object') {
@@ -49,19 +78,9 @@ export class AdminTeachingPermissionsService {
     @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
   ) {}
 
-  private toApprovedTeacherSummary(record: {
-    id: string;
-    email: string | null;
-    displayName: string | null;
-    avatarUrl: string | null;
-    teacherApplication: {
-      phone: string | null;
-      reviewedAt: Date | null;
-    } | null;
-    _count: {
-      teachingPermissions: number;
-    };
-  }): AdminApprovedTeacherSummary {
+  private toApprovedTeacherSummary(
+    record: ApprovedTeacherUserRecord,
+  ): AdminApprovedTeacherSummary {
     return {
       id: record.id,
       email: record.email,
@@ -81,25 +100,7 @@ export class AdminTeachingPermissionsService {
   ): Promise<AdminApprovedTeacherSummary> {
     const user = await db.user.findUnique({
       where: { id: teacherId },
-      select: {
-        id: true,
-        email: true,
-        displayName: true,
-        avatarUrl: true,
-        role: true,
-        teacherApplication: {
-          select: {
-            status: true,
-            phone: true,
-            reviewedAt: true,
-          },
-        },
-        _count: {
-          select: {
-            teachingPermissions: true,
-          },
-        },
-      },
+      select: APPROVED_TEACHER_USER_SELECT,
     });
 
     if (!user || user.role !== UserRole.TEACHER) {
@@ -124,6 +125,27 @@ export class AdminTeachingPermissionsService {
     return this.toApprovedTeacherSummary(user);
   }
 
+  private async findOrderedPermissions(
+    db: PrismaDbClient,
+    teacherId: string,
+  ): Promise<TeachingPermissionItem[]> {
+    const permissions = await db.teachingPermission.findMany({
+      where: { teacherId },
+      include: TEACHING_PERMISSION_INCLUDE,
+      orderBy: TEACHING_PERMISSION_ORDER_BY,
+    });
+    return permissions.map(toTeachingPermissionItem);
+  }
+
+  private throwDuplicatePermission(): never {
+    throw new ConflictException({
+      statusCode: 409,
+      error: 'Conflict',
+      code: TEACHING_PERMISSION_ERROR_CODES.TEACHING_PERMISSION_ALREADY_EXISTS,
+      message: 'يمتلك المعلم هذه الصلاحية لهذه المادة والصف بالفعل.',
+    });
+  }
+
   /**
    * Lists all Teachers with an `APPROVED` Teacher Application ordered by approval recency.
    */
@@ -141,23 +163,7 @@ export class AdminTeachingPermissionsService {
         { teacherApplication: { reviewedAt: 'desc' } },
         { createdAt: 'desc' },
       ],
-      select: {
-        id: true,
-        email: true,
-        displayName: true,
-        avatarUrl: true,
-        teacherApplication: {
-          select: {
-            phone: true,
-            reviewedAt: true,
-          },
-        },
-        _count: {
-          select: {
-            teachingPermissions: true,
-          },
-        },
-      },
+      select: APPROVED_TEACHER_USER_SELECT,
     });
 
     return {
@@ -177,18 +183,17 @@ export class AdminTeachingPermissionsService {
       this.prisma,
       teacherId,
     );
-    const permissions = await this.prisma.teachingPermission.findMany({
-      where: { teacherId },
-      include: TEACHING_PERMISSION_INCLUDE,
-      orderBy: TEACHING_PERMISSION_ORDER_BY,
-    });
+    const permissions = await this.findOrderedPermissions(
+      this.prisma,
+      teacherId,
+    );
 
     return {
       teacher: {
         ...teacher,
         permissionsCount: permissions.length,
       },
-      permissions: permissions.map(toTeachingPermissionItem),
+      permissions,
     };
   }
 
@@ -231,12 +236,7 @@ export class AdminTeachingPermissionsService {
           select: { id: true },
         });
         if (existing) {
-          throw new ConflictException({
-            statusCode: 409,
-            error: 'Conflict',
-            code: TEACHING_PERMISSION_ERROR_CODES.TEACHING_PERMISSION_ALREADY_EXISTS,
-            message: 'يمتلك المعلم هذه الصلاحية لهذه المادة والصف بالفعل.',
-          });
+          this.throwDuplicatePermission();
         }
 
         const created = await tx.teachingPermission.create({
@@ -250,25 +250,16 @@ export class AdminTeachingPermissionsService {
           include: TEACHING_PERMISSION_INCLUDE,
         });
 
-        const permissions = await tx.teachingPermission.findMany({
-          where: { teacherId },
-          include: TEACHING_PERMISSION_INCLUDE,
-          orderBy: TEACHING_PERMISSION_ORDER_BY,
-        });
+        const permissions = await this.findOrderedPermissions(tx, teacherId);
 
         return {
           permission: toTeachingPermissionItem(created),
-          permissions: permissions.map(toTeachingPermissionItem),
+          permissions,
         };
       });
     } catch (error) {
       if (isPrismaUniqueViolation(error)) {
-        throw new ConflictException({
-          statusCode: 409,
-          error: 'Conflict',
-          code: TEACHING_PERMISSION_ERROR_CODES.TEACHING_PERMISSION_ALREADY_EXISTS,
-          message: 'يمتلك المعلم هذه الصلاحية لهذه المادة والصف بالفعل.',
-        });
+        this.throwDuplicatePermission();
       }
       throw error;
     }
@@ -298,15 +289,11 @@ export class AdminTeachingPermissionsService {
         });
       }
 
-      const remaining = await tx.teachingPermission.findMany({
-        where: { teacherId },
-        include: TEACHING_PERMISSION_INCLUDE,
-        orderBy: TEACHING_PERMISSION_ORDER_BY,
-      });
+      const permissions = await this.findOrderedPermissions(tx, teacherId);
 
       return {
         revokedPermissionId: permissionId,
-        permissions: remaining.map(toTeachingPermissionItem),
+        permissions,
       };
     });
   }

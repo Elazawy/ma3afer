@@ -10,6 +10,7 @@ import { BookOpenCheck, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
+import { cn } from '@/lib/utils';
 import { selectionPairKey } from './AdminTeacherApplicationDetailPanel';
 import { adminFieldClassName } from './catalog-form-helpers';
 
@@ -294,7 +295,9 @@ export function AdminTeacherPermissionsPanel({
 
         {catalogError ? (
           <div className="space-y-3 border-2 border-[var(--color-ink)] bg-[var(--color-flare-slab)] p-4 text-[var(--color-cyan-display)]">
-            <p className="font-body text-sm font-bold">{catalogError}</p>
+            <p role="alert" className="font-body text-sm font-bold">
+              {catalogError}
+            </p>
             <Button
               type="button"
               size="sm"
@@ -311,7 +314,7 @@ export function AdminTeacherPermissionsPanel({
         ) : (
           <form
             onSubmit={(e) => void handleGrantSubmit(e)}
-            className="space-y-4"
+            className="space-y-4 border-2 border-[var(--color-ink)] bg-[var(--color-canvas-deep)] p-4"
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
@@ -326,7 +329,7 @@ export function AdminTeacherPermissionsPanel({
                   value={selectedGradeId}
                   disabled={isBusy}
                   onChange={(e) => handleGradeChange(e.target.value)}
-                  className={adminFieldClassName}
+                  className={cn(adminFieldClassName, 'disabled:opacity-60')}
                 >
                   <option value="">{grantCopy.selectGradePlaceholder}</option>
                   {grades.map((grade) => (
@@ -351,7 +354,7 @@ export function AdminTeacherPermissionsPanel({
                     isBusy || !selectedGrade || availableSubjects.length === 0
                   }
                   onChange={(e) => handleSubjectChange(e.target.value)}
-                  className={adminFieldClassName}
+                  className={cn(adminFieldClassName, 'disabled:opacity-60')}
                 >
                   <option value="">{grantCopy.selectSubjectPlaceholder}</option>
                   {availableSubjects.map((subject) => {

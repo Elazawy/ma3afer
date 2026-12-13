@@ -28,7 +28,6 @@ import { TeacherDashboardService } from './teacher-dashboard.service';
     TeacherApplicationService,
     TeacherDashboardService,
     AdminTeacherApplicationsService,
-    AdminTeachingPermissionsService,
   ],
 })
 export class TeacherApplicationModule {}

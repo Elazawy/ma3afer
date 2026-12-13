@@ -182,22 +182,29 @@ export function AdminTeachingPermissionsWorkspace({
     initialTeacherId,
   ]);
 
+  const applySnapshot = useCallback(
+    (snapshot: Awaited<ReturnType<typeof fetchInitialSnapshot>>) => {
+      setCatalog(snapshot.catalog);
+      setCatalogError(snapshot.catalogError);
+      setTeachersState(snapshot.teachersState);
+      setSelectedTeacherId(snapshot.selectedTeacherId);
+      setDetailState(snapshot.detailState);
+    },
+    [],
+  );
+
   useEffect(() => {
     let active = true;
     void fetchInitialSnapshot().then((snapshot) => {
       if (!active) {
         return;
       }
-      setCatalog(snapshot.catalog);
-      setCatalogError(snapshot.catalogError);
-      setTeachersState(snapshot.teachersState);
-      setSelectedTeacherId(snapshot.selectedTeacherId);
-      setDetailState(snapshot.detailState);
+      applySnapshot(snapshot);
     });
     return () => {
       active = false;
     };
-  }, [fetchInitialSnapshot]);
+  }, [applySnapshot, fetchInitialSnapshot]);
 
   const syncTeacherCount = useCallback(
     (teacherId: string, nextCount: number) => {
@@ -218,19 +225,19 @@ export function AdminTeachingPermissionsWorkspace({
     [],
   );
 
-  const handleGrant = async (
-    teacherId: string,
-    subjectId: string,
-    gradeId: string,
-  ): Promise<boolean> => {
+  const runPermissionMutation = async (params: {
+    action: 'grant' | 'revoke';
+    teacherId: string;
+    request: () => Promise<
+      | { ok: true; data: { permissions: TeachingPermissionItem[] } }
+      | { ok: false; status: number; message?: string }
+    >;
+    successNotice: string;
+  }): Promise<boolean> => {
     clearFeedback();
-    setBusyAction('grant');
+    setBusyAction(params.action);
     try {
-      const result = await grantAdminTeacherPermission(
-        teacherId,
-        { subjectId, gradeId },
-        { baseUrl: apiBaseUrl },
-      );
+      const result = await params.request();
       if (!result.ok) {
         setActionError(
           result.status === 0
@@ -242,7 +249,7 @@ export function AdminTeachingPermissionsWorkspace({
 
       const nextPermissions = result.data.permissions;
       setDetailState((prev) =>
-        prev.kind === 'ready' && prev.teacher.id === teacherId
+        prev.kind === 'ready' && prev.teacher.id === params.teacherId
           ? {
               kind: 'ready',
               teacher: {
@@ -253,53 +260,44 @@ export function AdminTeachingPermissionsWorkspace({
             }
           : prev,
       );
-      syncTeacherCount(teacherId, nextPermissions.length);
-      setNotice(copy.notices.grantedSuccess);
+      syncTeacherCount(params.teacherId, nextPermissions.length);
+      setNotice(params.successNotice);
       return true;
     } finally {
       setBusyAction(null);
     }
   };
 
+  const handleGrant = (
+    teacherId: string,
+    subjectId: string,
+    gradeId: string,
+  ): Promise<boolean> =>
+    runPermissionMutation({
+      action: 'grant',
+      teacherId,
+      request: () =>
+        grantAdminTeacherPermission(
+          teacherId,
+          { subjectId, gradeId },
+          { baseUrl: apiBaseUrl },
+        ),
+      successNotice: copy.notices.grantedSuccess,
+    });
+
   const handleRevoke = async (
     teacherId: string,
     permissionId: string,
   ): Promise<void> => {
-    clearFeedback();
-    setBusyAction('revoke');
-    try {
-      const result = await revokeAdminTeacherPermission(
-        teacherId,
-        permissionId,
-        { baseUrl: apiBaseUrl },
-      );
-      if (!result.ok) {
-        setActionError(
-          result.status === 0
-            ? copy.errors.networkError
-            : (result.message ?? copy.errors.actionFailed),
-        );
-        return;
-      }
-
-      const nextPermissions = result.data.permissions;
-      setDetailState((prev) =>
-        prev.kind === 'ready' && prev.teacher.id === teacherId
-          ? {
-              kind: 'ready',
-              teacher: {
-                ...prev.teacher,
-                permissionsCount: nextPermissions.length,
-              },
-              permissions: nextPermissions,
-            }
-          : prev,
-      );
-      syncTeacherCount(teacherId, nextPermissions.length);
-      setNotice(copy.notices.revokedSuccess);
-    } finally {
-      setBusyAction(null);
-    }
+    await runPermissionMutation({
+      action: 'revoke',
+      teacherId,
+      request: () =>
+        revokeAdminTeacherPermission(teacherId, permissionId, {
+          baseUrl: apiBaseUrl,
+        }),
+      successNotice: copy.notices.revokedSuccess,
+    });
   };
 
   return (
@@ -357,13 +355,7 @@ export function AdminTeachingPermissionsWorkspace({
             variant="inverted"
             onClick={() => {
               setTeachersState({ kind: 'loading' });
-              void fetchInitialSnapshot().then((snapshot) => {
-                setCatalog(snapshot.catalog);
-                setCatalogError(snapshot.catalogError);
-                setTeachersState(snapshot.teachersState);
-                setSelectedTeacherId(snapshot.selectedTeacherId);
-                setDetailState(snapshot.detailState);
-              });
+              void fetchInitialSnapshot().then(applySnapshot);
             }}
           >
             {messages.workspace.retryCta}

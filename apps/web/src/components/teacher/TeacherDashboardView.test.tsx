@@ -138,4 +138,66 @@ describe('TeacherDashboardView', () => {
     );
     expect(await screen.findByText('الفيزياء')).toBeInTheDocument();
   });
+
+  it('reflects post-approval permission additions, selective revocations, and empty state on subsequent dashboard reads', async () => {
+    const addedPermission = {
+      id: '60000000-0000-4000-8000-000000000002',
+      subjectId: '30000000-0000-4000-8000-000000000002',
+      gradeId: '10000000-0000-4000-8000-000000000002',
+      subject: {
+        id: '30000000-0000-4000-8000-000000000002',
+        slug: 'chemistry',
+        nameAr: 'الكيمياء',
+        sortOrder: 2,
+      },
+      grade: {
+        id: '10000000-0000-4000-8000-000000000002',
+        slug: 'secondary-2',
+        nameAr: 'الصف الثاني الثانوي',
+        sortOrder: 2,
+      },
+      grantedAt: '2026-12-12T14:00:00.000Z',
+    };
+
+    // Read 1: initial Physics + newly granted Chemistry
+    mockFetchTeacherDashboard.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        ...sampleDashboard,
+        permissions: [...sampleDashboard.permissions, addedPermission],
+      },
+    });
+    const firstRender = render(<TeacherDashboardView messages={messages} />);
+    expect(await screen.findByText('الفيزياء')).toBeInTheDocument();
+    expect(screen.getByText('الكيمياء')).toBeInTheDocument();
+    expect(screen.getByText('الصف الثاني الثانوي')).toBeInTheDocument();
+    firstRender.unmount();
+
+    // Read 2: Physics revoked -> Chemistry remains visible while Physics is absent
+    mockFetchTeacherDashboard.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        ...sampleDashboard,
+        permissions: [addedPermission],
+      },
+    });
+    const secondRender = render(<TeacherDashboardView messages={messages} />);
+    expect(await screen.findByText('الكيمياء')).toBeInTheDocument();
+    expect(screen.queryByText('الفيزياء')).not.toBeInTheDocument();
+    secondRender.unmount();
+
+    // Read 3: All permissions revoked -> renders empty state and count 0
+    mockFetchTeacherDashboard.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        ...sampleDashboard,
+        permissions: [],
+      },
+    });
+    render(<TeacherDashboardView messages={messages} />);
+    expect(
+      await screen.findByText(messages.teacherDashboard.emptyPermissions),
+    ).toBeInTheDocument();
+    expect(screen.getByText('0')).toBeInTheDocument();
+  });
 });

@@ -34,6 +34,7 @@ interface AdminTeacherApplicationDetailPanelProps {
   onClearFeedback: () => void;
   onApprove: (payload: ApproveTeacherApplicationInput) => void;
   onReject: (reason: string) => void;
+  onManageTeachingPermissions?: (teacherId: string) => void;
 }
 
 export function selectionPairKey(subjectId: string, gradeId: string): string {
@@ -65,6 +66,7 @@ export function AdminTeacherApplicationDetailPanel({
   onClearFeedback,
   onApprove,
   onReject,
+  onManageTeachingPermissions,
 }: AdminTeacherApplicationDetailPanelProps): React.JSX.Element {
   const copy = messages.adminTeacherApplications;
   const detailCopy = copy.detail;
@@ -460,9 +462,23 @@ export function AdminTeacherApplicationDetailPanel({
           ) : null}
 
           <div className="space-y-2 border-2 border-[var(--color-ink)] p-4">
-            <h4 className="text-sm font-black">
-              {detailCopy.grantedPermissionsHeading}
-            </h4>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-sm font-black">
+                {detailCopy.grantedPermissionsHeading}
+              </h4>
+              {detail.status === 'APPROVED' && onManageTeachingPermissions ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    onManageTeachingPermissions(detail.applicant.id)
+                  }
+                >
+                  {detailCopy.managePermissionsCta}
+                </Button>
+              ) : null}
+            </div>
             {detail.grantedPermissions.length === 0 ? (
               <p className="font-body text-xs font-bold">
                 {detailCopy.noGrantedPermissions}

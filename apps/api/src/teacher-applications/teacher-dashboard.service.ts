@@ -8,6 +8,7 @@ import { TeacherApplicationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   TEACHING_PERMISSION_INCLUDE,
+  TEACHING_PERMISSION_ORDER_BY,
   toTeachingPermissionItem,
 } from './teacher-application.mapper';
 
@@ -35,11 +36,7 @@ export class TeacherDashboardService {
       this.prisma.teachingPermission.findMany({
         where: { teacherId: user.id },
         include: TEACHING_PERMISSION_INCLUDE,
-        orderBy: [
-          { grade: { sortOrder: 'asc' } },
-          { subject: { sortOrder: 'asc' } },
-          { subject: { nameAr: 'asc' } },
-        ],
+        orderBy: TEACHING_PERMISSION_ORDER_BY,
       }),
     ]);
 

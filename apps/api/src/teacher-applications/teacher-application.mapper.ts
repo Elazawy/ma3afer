@@ -46,6 +46,12 @@ export const TEACHING_PERMISSION_INCLUDE = {
   grade: true,
 } satisfies Prisma.TeachingPermissionInclude;
 
+export const TEACHING_PERMISSION_ORDER_BY = [
+  { grade: { sortOrder: 'asc' } },
+  { subject: { sortOrder: 'asc' } },
+  { subject: { nameAr: 'asc' } },
+] satisfies Prisma.TeachingPermissionOrderByWithRelationInput[];
+
 export type TeacherApplicationRecord = Prisma.TeacherApplicationGetPayload<{
   include: typeof APPLICATION_INCLUDE;
 }>;

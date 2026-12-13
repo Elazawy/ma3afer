@@ -15,8 +15,16 @@ import { fetchCurrentSession } from '@/lib/api/auth';
 import { cn } from '@/lib/utils';
 import { AdminCatalogWorkspace } from './AdminCatalogWorkspace';
 import { AdminTeacherApplicationsWorkspace } from './AdminTeacherApplicationsWorkspace';
+import { AdminTeachingPermissionsWorkspace } from './AdminTeachingPermissionsWorkspace';
 
-export type AdminSection = 'catalog' | 'teacherApplications';
+export type AdminSection =
+  'catalog' | 'teacherApplications' | 'teachingPermissions';
+
+const TAB_ID_BY_SECTION: Record<AdminSection, string> = {
+  catalog: 'admin-section-tab-catalog',
+  teacherApplications: 'admin-section-tab-teacher-applications',
+  teachingPermissions: 'admin-section-tab-teaching-permissions',
+};
 
 interface AdminShellViewProps {
   messages: AppMessages;
@@ -40,6 +48,8 @@ export function AdminShellView({
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [activeSection, setActiveSection] =
     useState<AdminSection>(initialSection);
+  const [selectedPermissionsTeacherId, setSelectedPermissionsTeacherId] =
+    useState<string | null>(null);
 
   const resolveSession = useCallback(async (): Promise<State> => {
     const session = await fetchCurrentSession({ baseUrl: apiBaseUrl });
@@ -182,26 +192,50 @@ export function AdminShellView({
             >
               {copy.tabs.teacherApplications}
             </button>
+
+            <button
+              type="button"
+              id="admin-section-tab-teaching-permissions"
+              role="tab"
+              aria-selected={activeSection === 'teachingPermissions'}
+              aria-controls="admin-section-panel"
+              onClick={() => setActiveSection('teachingPermissions')}
+              className={cn(
+                'border-2 border-[var(--color-ink)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
+                activeSection === 'teachingPermissions'
+                  ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
+                  : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
+              )}
+            >
+              {copy.tabs.teachingPermissions}
+            </button>
           </div>
 
           <div
             id="admin-section-panel"
             role="tabpanel"
-            aria-labelledby={
-              activeSection === 'catalog'
-                ? 'admin-section-tab-catalog'
-                : 'admin-section-tab-teacher-applications'
-            }
+            aria-labelledby={TAB_ID_BY_SECTION[activeSection]}
           >
             {activeSection === 'catalog' ? (
               <AdminCatalogWorkspace
                 messages={messages}
                 apiBaseUrl={apiBaseUrl}
               />
-            ) : (
+            ) : activeSection === 'teacherApplications' ? (
               <AdminTeacherApplicationsWorkspace
                 messages={messages}
                 apiBaseUrl={apiBaseUrl}
+                onManageTeachingPermissions={(teacherId) => {
+                  setSelectedPermissionsTeacherId(teacherId);
+                  setActiveSection('teachingPermissions');
+                }}
+              />
+            ) : (
+              <AdminTeachingPermissionsWorkspace
+                key={selectedPermissionsTeacherId ?? 'all'}
+                messages={messages}
+                apiBaseUrl={apiBaseUrl}
+                initialTeacherId={selectedPermissionsTeacherId}
               />
             )}
           </div>

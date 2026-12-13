@@ -333,6 +333,39 @@ describe('OpenAPI 3 document generation', () => {
     expect(doc.components?.schemas?.TeacherDashboardResponseDto).toBeDefined();
   });
 
+  it('documents Admin Teaching Permissions management routes and DTOs', () => {
+    expect(doc.paths['/admin/teachers']?.get?.operationId).toBe(
+      'listAdminApprovedTeachers',
+    );
+    expect(
+      doc.paths['/admin/teachers/{teacherId}/permissions']?.get?.operationId,
+    ).toBe('getAdminTeacherPermissions');
+    expect(
+      doc.paths['/admin/teachers/{teacherId}/permissions']?.post?.operationId,
+    ).toBe('grantTeachingPermission');
+    expect(
+      doc.paths['/admin/teachers/{teacherId}/permissions/{permissionId}']
+        ?.delete?.operationId,
+    ).toBe('revokeTeachingPermission');
+
+    expect(doc.components?.schemas?.GrantTeachingPermissionDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.AdminApprovedTeacherSummaryDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.AdminApprovedTeacherListResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.AdminTeacherPermissionsResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.GrantTeachingPermissionResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.RevokeTeachingPermissionResponseDto,
+    ).toBeDefined();
+  });
+
   it('serializes deterministically with sorted keys and a trailing newline', async () => {
     const first = serializeOpenApiDocument(doc);
     const second = serializeOpenApiDocument(await generateOpenApiDocument());

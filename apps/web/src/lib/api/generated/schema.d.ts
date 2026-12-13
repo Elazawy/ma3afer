@@ -267,6 +267,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List approved Teachers with current Teaching Permission counts (Admin) */
+        get: operations["listAdminApprovedTeachers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/teachers/{teacherId}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve active Subject-Grade Teaching Permissions for an approved Teacher (Admin) */
+        get: operations["getAdminTeacherPermissions"];
+        put?: never;
+        /** Grant one Subject-Grade Teaching Permission to an approved Teacher (Admin) */
+        post: operations["grantTeachingPermission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/teachers/{teacherId}/permissions/{permissionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke one Subject-Grade Teaching Permission from an approved Teacher (Admin) */
+        delete: operations["revokeTeachingPermission"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/device-limit": {
         parameters: {
             query?: never;
@@ -668,6 +720,21 @@ export interface components {
         AcademicCatalogResponseDto: {
             grades: components["schemas"]["GradeWithTracksDto"][];
         };
+        AdminApprovedTeacherListResponseDto: {
+            teachers: components["schemas"]["AdminApprovedTeacherSummaryDto"][];
+        };
+        AdminApprovedTeacherSummaryDto: {
+            /** Format: date-time */
+            approvedAt: string | null;
+            avatarUrl: string | null;
+            displayName: string | null;
+            email: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @example 2 */
+            permissionsCount: number;
+            phone: string | null;
+        };
         AdminGradeItemDto: {
             /** Format: uuid */
             id: string;
@@ -827,6 +894,10 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             yearsOfExperience: number | null;
+        };
+        AdminTeacherPermissionsResponseDto: {
+            permissions: components["schemas"]["TeachingPermissionItemDto"][];
+            teacher: components["schemas"]["AdminApprovedTeacherSummaryDto"];
         };
         AdminTrackItemDto: {
             /** @example 1 */
@@ -1040,6 +1111,16 @@ export interface components {
             sortOrder: number;
             tracks: components["schemas"]["TrackItemDto"][];
         };
+        GrantTeachingPermissionDto: {
+            /** Format: uuid */
+            gradeId: string;
+            /** Format: uuid */
+            subjectId: string;
+        };
+        GrantTeachingPermissionResponseDto: {
+            permission: components["schemas"]["TeachingPermissionItemDto"];
+            permissions: components["schemas"]["TeachingPermissionItemDto"][];
+        };
         HealthResponseDto: {
             /**
              * @example up
@@ -1094,6 +1175,11 @@ export interface components {
         RejectTeacherApplicationDto: {
             /** @example يرجى إعادة رفع صورة أوضح للبطاقة الشخصية. */
             reason: string;
+        };
+        RevokeTeachingPermissionResponseDto: {
+            permissions: components["schemas"]["TeachingPermissionItemDto"][];
+            /** Format: uuid */
+            revokedPermissionId: string;
         };
         SaveTeacherApplicationDraftDto: {
             /** @example +201012345678 */
@@ -2506,6 +2592,212 @@ export interface operations {
                 content?: never;
             };
             /** @description Application is not in SUBMITTED status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAdminApprovedTeachers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminApprovedTeacherListResponseDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAdminTeacherPermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teacherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTeacherPermissionsResponseDto"];
+                };
+            };
+            /** @description Invalid teacherId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher account not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher Application is not in APPROVED status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    grantTeachingPermission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teacherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantTeachingPermissionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantTeachingPermissionResponseDto"];
+                };
+            };
+            /** @description Invalid teacherId/payload or Subject-Grade not in catalog */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher account not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher is not approved or already holds this Teaching Permission */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revokeTeachingPermission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teacherId: string;
+                permissionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokeTeachingPermissionResponseDto"];
+                };
+            };
+            /** @description Invalid teacherId or permissionId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher account or Teaching Permission not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher Application is not in APPROVED status */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -68,7 +68,7 @@ export type TeachingPermissionRecord = Prisma.TeachingPermissionGetPayload<{
 export type PrismaDbClient = PrismaService | Prisma.TransactionClient;
 
 export function selectionPairKey(subjectId: string, gradeId: string): string {
-  return `${subjectId}:${gradeId}`;
+  return `${subjectId.toLowerCase()}:${gradeId.toLowerCase()}`;
 }
 
 export function deduplicateSelections(

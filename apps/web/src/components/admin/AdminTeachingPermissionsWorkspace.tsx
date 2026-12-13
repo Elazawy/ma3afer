@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   AdminApprovedTeacherSummary,
   TeachingCatalogResponse,
@@ -55,6 +55,7 @@ export function AdminTeachingPermissionsWorkspace({
   const [selectedTeacherId, setSelectedTeacherId] = useState<string | null>(
     initialTeacherId,
   );
+  const detailRequestId = useRef(0);
   const [detailState, setDetailState] = useState<DetailState>(() =>
     initialTeacherId ? { kind: 'loading' } : { kind: 'idle' },
   );
@@ -69,6 +70,7 @@ export function AdminTeachingPermissionsWorkspace({
 
   const loadTeacherDetail = useCallback(
     async (teacherId: string) => {
+      const requestId = ++detailRequestId.current;
       setSelectedTeacherId(teacherId);
       setDetailState({ kind: 'loading' });
       clearFeedback();
@@ -76,6 +78,9 @@ export function AdminTeachingPermissionsWorkspace({
       const result = await fetchAdminTeacherPermissions(teacherId, {
         baseUrl: apiBaseUrl,
       });
+      if (requestId !== detailRequestId.current) {
+        return;
+      }
       if (!result.ok) {
         setDetailState({
           kind: 'error',
@@ -425,6 +430,7 @@ export function AdminTeachingPermissionsWorkspace({
                       type="button"
                       variant={isActive ? 'inverted' : 'outline'}
                       size="sm"
+                      disabled={busyAction !== null}
                       onClick={() => void loadTeacherDetail(teacher.id)}
                       className="w-full"
                     >

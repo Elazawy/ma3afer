@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -130,6 +131,14 @@ const sampleTeacher: AdminApprovedTeacherSummary = {
   permissionsCount: 1,
 };
 
+const secondTeacher: AdminApprovedTeacherSummary = {
+  ...sampleTeacher,
+  id: '550e8400-e29b-41d4-a716-446655440012',
+  displayName: 'أستاذة سارة',
+  email: 'sara@mo3afer.com',
+  permissionsCount: 0,
+};
+
 const physicsPermission: TeachingPermissionItem = {
   id: PERM_PHYSICS_ID,
   subjectId: PHYSICS_ID,
@@ -171,6 +180,50 @@ describe('AdminTeachingPermissionsWorkspace & AdminShellView integration', () =>
       data: { offerings: [] },
     });
   });
+
+  it.each([
+    {
+      ok: true,
+      data: { teacher: sampleTeacher, permissions: [physicsPermission] },
+    },
+    { ok: false, status: 500 },
+  ])(
+    'keeps the last selected teacher when an earlier request finishes late (ok=$ok)',
+    async (lateResult) => {
+      const copy = messages.adminTeachingPermissions;
+      const first = Promise.withResolvers<typeof lateResult>();
+      mockFetchAdminApprovedTeachers.mockResolvedValueOnce({
+        ok: true,
+        data: { teachers: [sampleTeacher, secondTeacher] },
+      });
+      mockFetchTeachingCatalog.mockResolvedValueOnce({
+        ok: true,
+        data: sampleCatalog,
+      });
+      mockFetchAdminTeacherPermissions
+        .mockReturnValueOnce(first.promise)
+        .mockResolvedValueOnce({
+          ok: true,
+          data: { teacher: secondTeacher, permissions: [] },
+        });
+
+      render(<AdminTeachingPermissionsWorkspace messages={messages} />);
+      const manage = await screen.findAllByRole('button', {
+        name: copy.teacherList.manageCta,
+      });
+      fireEvent.click(manage[0]!);
+      fireEvent.click(manage[1]!);
+      expect(
+        await screen.findByText(copy.detail.emptyPermissions),
+      ).toBeInTheDocument();
+
+      await act(async () => first.resolve(lateResult));
+      expect(
+        screen.queryByText(copy.detail.emptyPermissions),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    },
+  );
 
   it('loads approved teachers and catalog, prevents selecting already-granted pairs, grants a new permission, and surfaces 409 conflict inline', async () => {
     mockFetchAdminApprovedTeachers.mockResolvedValueOnce({
@@ -295,7 +348,7 @@ describe('AdminTeachingPermissionsWorkspace & AdminShellView integration', () =>
     mockFetchAdminApprovedTeachers.mockResolvedValueOnce({
       ok: true,
       data: {
-        teachers: [{ ...sampleTeacher, permissionsCount: 2 }],
+        teachers: [{ ...sampleTeacher, permissionsCount: 2 }, secondTeacher],
       },
     });
     mockFetchTeachingCatalog.mockResolvedValueOnce({
@@ -309,14 +362,9 @@ describe('AdminTeachingPermissionsWorkspace & AdminShellView integration', () =>
         permissions: [chemistryPermission, physicsPermission],
       },
     });
+    const pendingRevoke = Promise.withResolvers();
     mockRevokeAdminTeacherPermission
-      .mockResolvedValueOnce({
-        ok: true,
-        data: {
-          revokedPermissionId: PERM_CHEMISTRY_ID,
-          permissions: [physicsPermission],
-        },
-      })
+      .mockReturnValueOnce(pendingRevoke.promise)
       .mockResolvedValueOnce({
         ok: true,
         data: {
@@ -327,13 +375,10 @@ describe('AdminTeachingPermissionsWorkspace & AdminShellView integration', () =>
 
     render(<AdminTeachingPermissionsWorkspace messages={messages} />);
 
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: new RegExp(
-          messages.adminTeachingPermissions.teacherList.manageCta,
-        ),
-      }),
-    );
+    const manage = await screen.findAllByRole('button', {
+      name: messages.adminTeachingPermissions.teacherList.manageCta,
+    });
+    fireEvent.click(manage[0]!);
 
     const activePermissionsSection = (
       await screen.findByRole('heading', {
@@ -373,13 +418,24 @@ describe('AdminTeachingPermissionsWorkspace & AdminShellView integration', () =>
       }),
     );
 
-    await waitFor(() => {
-      expect(mockRevokeAdminTeacherPermission).toHaveBeenCalledWith(
-        TEACHER_ID,
-        PERM_CHEMISTRY_ID,
-        { baseUrl: undefined },
-      );
+    expect(mockRevokeAdminTeacherPermission).toHaveBeenCalledWith(
+      TEACHER_ID,
+      PERM_CHEMISTRY_ID,
+      { baseUrl: undefined },
+    );
+    expect(manage[0]).toBeDisabled();
+    expect(manage[1]).toBeDisabled();
+    await act(async () => {
+      pendingRevoke.resolve({
+        ok: true,
+        data: {
+          revokedPermissionId: PERM_CHEMISTRY_ID,
+          permissions: [physicsPermission],
+        },
+      });
     });
+    expect(manage[0]).toBeEnabled();
+    expect(manage[1]).toBeEnabled();
 
     expect(
       await screen.findByText(

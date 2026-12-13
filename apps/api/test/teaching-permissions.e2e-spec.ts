@@ -456,13 +456,16 @@ describe('Admin Teaching Permissions Management after Approval (e2e)', () => {
       selections: [{ subjectId: physics.subjectId, gradeId: physics.gradeId }],
     });
 
-    // Granting a new Subject-Grade NOT originally requested in application -> 201 Created
+    // Uppercase UUIDs must resolve to the same catalog pair as lowercase UUIDs.
     fakeClock.advanceMs(60_000);
     const grantedAtIso = fakeClock.now().toISOString();
     const grantRes = await request(app.getHttpServer())
       .post(`/admin/teachers/${teacher.userId}/permissions`)
       .set('Cookie', [`ma3afer_access=${admin.accessCookie}`])
-      .send({ subjectId: chemistry.subjectId, gradeId: chemistry.gradeId })
+      .send({
+        subjectId: chemistry.subjectId.toUpperCase(),
+        gradeId: chemistry.gradeId.toUpperCase(),
+      })
       .expect(201);
     expect(grantRes.headers['cache-control']).toBe('private, no-store');
 

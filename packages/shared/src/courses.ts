@@ -1,0 +1,210 @@
+import { z } from 'zod';
+import {
+  catalogEntityIdSchema,
+  gradeSummarySchema,
+  subjectItemSchema,
+  trackItemSchema,
+} from './catalog.js';
+
+export const COURSE_STATUSES = [
+  'DRAFT',
+  'IN_REVIEW',
+  'PUBLISHED',
+  'REJECTED',
+  'UNPUBLISHED',
+] as const;
+
+export const courseStatusSchema = z.enum(COURSE_STATUSES);
+export type CourseStatus = z.infer<typeof courseStatusSchema>;
+
+export const COURSE_ERROR_CODES = {
+  COURSE_NOT_FOUND: 'COURSE_NOT_FOUND',
+  INVALID_SUBJECT_OFFERING: 'INVALID_SUBJECT_OFFERING',
+  TEACHING_PERMISSION_REQUIRED: 'TEACHING_PERMISSION_REQUIRED',
+  COURSE_NOT_EDITABLE: 'COURSE_NOT_EDITABLE',
+} as const;
+
+export type CourseErrorCode =
+  (typeof COURSE_ERROR_CODES)[keyof typeof COURSE_ERROR_CODES];
+
+export const MIN_COURSE_TITLE_LENGTH = 3;
+export const MAX_COURSE_TITLE_LENGTH = 160;
+export const MAX_COURSE_DESCRIPTION_LENGTH = 2000;
+export const MIN_ACADEMIC_YEAR_START = 2020;
+export const MAX_ACADEMIC_YEAR_START = 2099;
+
+export const COURSE_TITLE_ERROR_AR = `يرجى إدخال عنوان الكورس (من ${MIN_COURSE_TITLE_LENGTH} إلى ${MAX_COURSE_TITLE_LENGTH} حرفاً).`;
+export const COURSE_DESCRIPTION_ERROR_AR = `وصف الكورس يجب ألا يتجاوز ${MAX_COURSE_DESCRIPTION_LENGTH} حرفاً.`;
+export const ACADEMIC_YEAR_ERROR_AR =
+  'يرجى اختيار عام دراسي صالح بصيغة مثل 2026/2027.';
+
+const ACADEMIC_YEAR_PATTERN = /^(\d{4})\/(\d{4})$/;
+
+export const courseIdSchema = catalogEntityIdSchema;
+
+function parseAcademicYearStart(value: string): number | null {
+  const trimmed = value.trim();
+  const match = ACADEMIC_YEAR_PATTERN.exec(trimmed);
+  if (!match) {
+    return null;
+  }
+  const startYear = Number(match[1]);
+  const endYear = Number(match[2]);
+  if (
+    !Number.isInteger(startYear) ||
+    !Number.isInteger(endYear) ||
+    startYear < MIN_ACADEMIC_YEAR_START ||
+    startYear > MAX_ACADEMIC_YEAR_START ||
+    endYear !== startYear + 1
+  ) {
+    return null;
+  }
+  return startYear;
+}
+
+/**
+ * Returns whether the given string is a valid consecutive `YYYY/YYYY` Academic Year
+ * within `[MIN_ACADEMIC_YEAR_START, MAX_ACADEMIC_YEAR_START]`.
+ */
+export function isValidAcademicYear(value: string): boolean {
+  return parseAcademicYearStart(value) !== null;
+}
+
+/**
+ * Suggests upcoming Academic Year strings anchored to Egypt's July school-year cycle.
+ */
+export function getSuggestedAcademicYears(
+  referenceDate: Date = new Date(),
+  count = 3,
+): string[] {
+  const utcYear = referenceDate.getUTCFullYear();
+  const utcMonth = referenceDate.getUTCMonth();
+  const cycleStart = utcMonth >= 6 ? utcYear : utcYear - 1;
+  const clampedStart = Math.min(
+    MAX_ACADEMIC_YEAR_START,
+    Math.max(MIN_ACADEMIC_YEAR_START, cycleStart),
+  );
+
+  const years: string[] = [];
+  for (let offset = 0; offset < count; offset += 1) {
+    const start = clampedStart + offset;
+    if (start > MAX_ACADEMIC_YEAR_START) {
+      break;
+    }
+    years.push(`${start}/${start + 1}`);
+  }
+  return years;
+}
+
+export const academicYearSchema = z
+  .string({ error: ACADEMIC_YEAR_ERROR_AR })
+  .transform((value) => value.trim())
+  .refine((value) => isValidAcademicYear(value), {
+    message: ACADEMIC_YEAR_ERROR_AR,
+  });
+
+export const courseTitleSchema = z
+  .string({ error: COURSE_TITLE_ERROR_AR })
+  .transform((value) => value.trim().replace(/\s+/g, ' '))
+  .refine(
+    (value) =>
+      value.length >= MIN_COURSE_TITLE_LENGTH &&
+      value.length <= MAX_COURSE_TITLE_LENGTH,
+    { message: COURSE_TITLE_ERROR_AR },
+  );
+
+export const courseDescriptionSchema = z
+  .union([z.string({ error: COURSE_DESCRIPTION_ERROR_AR }), z.null()], {
+    error: COURSE_DESCRIPTION_ERROR_AR,
+  })
+  .transform((value, ctx): string | null => {
+    if (value === null) {
+      return null;
+    }
+    const trimmed = value.trim();
+    if (trimmed.length === 0) {
+      return null;
+    }
+    if (trimmed.length > MAX_COURSE_DESCRIPTION_LENGTH) {
+      ctx.addIssue({
+        code: 'custom',
+        message: COURSE_DESCRIPTION_ERROR_AR,
+      });
+      return z.NEVER;
+    }
+    return trimmed;
+  });
+
+export const permittedSubjectOfferingItemSchema = z.object({
+  id: z.uuid(),
+  subjectId: z.uuid(),
+  gradeId: z.uuid(),
+  trackId: z.uuid(),
+  subject: subjectItemSchema,
+  grade: gradeSummarySchema,
+  track: trackItemSchema,
+});
+export type PermittedSubjectOfferingItem = z.infer<
+  typeof permittedSubjectOfferingItemSchema
+>;
+
+export const teacherCourseSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  description: z.string().nullable(),
+  academicYear: z.string(),
+  status: courseStatusSchema,
+  subjectOfferingId: z.uuid(),
+  subjectOffering: permittedSubjectOfferingItemSchema,
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type TeacherCourse = z.infer<typeof teacherCourseSchema>;
+
+export const createCourseDraftInputSchema = z.object({
+  subjectOfferingId: catalogEntityIdSchema,
+  academicYear: academicYearSchema,
+  title: courseTitleSchema,
+  description: courseDescriptionSchema.optional(),
+});
+export type CreateCourseDraftInput = z.infer<
+  typeof createCourseDraftInputSchema
+>;
+
+export const updateCourseDraftInputSchema = z
+  .object({
+    subjectOfferingId: catalogEntityIdSchema.optional(),
+    academicYear: academicYearSchema.optional(),
+    title: courseTitleSchema.optional(),
+    description: courseDescriptionSchema.optional(),
+  })
+  .refine(
+    (value) => Object.values(value).some((field) => field !== undefined),
+    { message: 'يجب تحديد حقل واحد على الأقل للتحديث.' },
+  );
+export type UpdateCourseDraftInput = z.infer<
+  typeof updateCourseDraftInputSchema
+>;
+
+export const teacherCoursesResponseSchema = z.object({
+  courses: z.array(teacherCourseSchema),
+  permittedOfferings: z.array(permittedSubjectOfferingItemSchema),
+});
+export type TeacherCoursesResponse = z.infer<
+  typeof teacherCoursesResponseSchema
+>;
+
+export const teacherCourseDetailResponseSchema = z.object({
+  course: teacherCourseSchema,
+  permittedOfferings: z.array(permittedSubjectOfferingItemSchema),
+});
+export type TeacherCourseDetailResponse = z.infer<
+  typeof teacherCourseDetailResponseSchema
+>;
+
+export const teacherCourseMutationResponseSchema = z.object({
+  course: teacherCourseSchema,
+});
+export type TeacherCourseMutationResponse = z.infer<
+  typeof teacherCourseMutationResponseSchema
+>;

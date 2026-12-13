@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
+import { CoursesModule } from './courses/courses.module';
 import { DevicesModule } from './devices/devices.module';
 import { HealthModule } from './health/health.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
@@ -14,6 +15,7 @@ import { TeacherApplicationModule } from './teacher-applications/teacher-applica
     StorageModule,
     AuthModule,
     CatalogModule,
+    CoursesModule,
     DevicesModule,
     OnboardingModule,
     TeacherApplicationModule,

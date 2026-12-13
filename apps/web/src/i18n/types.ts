@@ -371,6 +371,86 @@ export interface AppMessages {
     readonly nextStepsHeading: string;
     readonly nextStepsBody: string;
   };
+  readonly teacherCourses: {
+    readonly sectionHeading: string;
+    readonly sectionSubtitle: string;
+    readonly coursesCountLabel: string;
+    readonly openCreateFormCta: string;
+    readonly closeCreateFormCta: string;
+    readonly createFormHeading: string;
+    readonly createFormSubtitle: string;
+    readonly emptyCourses: string;
+    readonly noPermittedOfferingsTitle: string;
+    readonly noPermittedOfferingsBody: string;
+    readonly academicYearLabel: string;
+    readonly offeringLabel: string;
+    readonly selectOfferingPlaceholder: string;
+    readonly titleLabel: string;
+    readonly titlePlaceholder: string;
+    readonly descriptionLabel: string;
+    readonly descriptionPlaceholder: string;
+    readonly descriptionHint: string;
+    readonly createSubmitCta: string;
+    readonly creatingLabel: string;
+    readonly cancelCreateCta: string;
+    readonly openForEditCta: string;
+    readonly openCreatedCourseCta: string;
+    readonly updatedAtLabel: string;
+    readonly createdAtLabel: string;
+    readonly statuses: {
+      readonly DRAFT: string;
+      readonly IN_REVIEW: string;
+      readonly PUBLISHED: string;
+      readonly REJECTED: string;
+      readonly UNPUBLISHED: string;
+    };
+    readonly systemLabels: {
+      readonly GENERAL_SECONDARY: string;
+      readonly BACCALAUREATE: string;
+    };
+    readonly editor: {
+      readonly pageTitle: string;
+      readonly pageSubtitle: string;
+      readonly backToDashboardCta: string;
+      readonly loadingMessage: string;
+      readonly loadError: string;
+      readonly notFoundTitle: string;
+      readonly notFoundBody: string;
+      readonly formHeading: string;
+      readonly saveChangesCta: string;
+      readonly savingChangesLabel: string;
+      readonly nonDraftReadOnlyNotice: string;
+      readonly revokedOfferingNotice: string;
+      readonly revokedOfferingTag: string;
+      readonly summaryHeading: string;
+      readonly subjectLabel: string;
+      readonly gradeLabel: string;
+      readonly trackLabel: string;
+      readonly systemLabel: string;
+      readonly statusLabel: string;
+      readonly nextStepsHeading: string;
+      readonly nextStepsBody: string;
+    };
+    readonly notices: {
+      readonly createdSuccess: string;
+      readonly updatedSuccess: string;
+    };
+    readonly errors: {
+      readonly loadError: string;
+      readonly createFailed: string;
+      readonly updateFailed: string;
+      readonly offeringRequired: string;
+      readonly invalidAcademicYear: string;
+      readonly invalidTitle: string;
+      readonly invalidDescription: string;
+      readonly emptyUpdate: string;
+      readonly notFound: string;
+      readonly permissionRequired: string;
+      readonly invalidOffering: string;
+      readonly notEditable: string;
+      readonly networkError: string;
+    };
+  };
   readonly adminShell: {
     readonly pageTitle: string;
     readonly badge: string;

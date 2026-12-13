@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { TeacherDashboardResponse } from '@ma3afer/shared';
+import type {
+  TeacherCourse,
+  TeacherCoursesResponse,
+  TeacherDashboardResponse,
+} from '@ma3afer/shared';
 import { BookOpenCheck, ShieldCheck } from 'lucide-react';
 import {
   resolveAuthenticatedHomeRoute,
@@ -13,7 +17,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
 import { fetchCurrentSession } from '@/lib/api/auth';
+import { fetchTeacherCourses } from '@/lib/api/teacher-courses';
 import { fetchTeacherDashboard } from '@/lib/api/teacher-dashboard';
+import { TeacherCoursesSection } from './TeacherCoursesSection';
+import { resolveTeacherGateRedirect } from './course-form-helpers';
 
 interface TeacherDashboardViewProps {
   messages: AppMessages;
@@ -24,7 +31,12 @@ type ViewState =
   | { kind: 'loading' }
   | { kind: 'redirect'; to: string }
   | { kind: 'error' }
-  | { kind: 'ready'; data: TeacherDashboardResponse };
+  | {
+      kind: 'ready';
+      data: TeacherDashboardResponse;
+      coursesData: TeacherCoursesResponse | null;
+      coursesLoadError: boolean;
+    };
 
 export function TeacherDashboardView({
   messages,
@@ -34,40 +46,44 @@ export function TeacherDashboardView({
   const { signingOut, handleSignOut } = useWorkspaceSignOut(apiBaseUrl);
   const [state, setState] = useState<ViewState>({ kind: 'loading' });
 
-  const resolveDashboardState = useCallback(async (): Promise<ViewState> => {
-    const dashboard = await fetchTeacherDashboard({ baseUrl: apiBaseUrl });
-
-    if (dashboard.state === 'ok') {
-      return { kind: 'ready', data: dashboard.data };
+  const resolveForbiddenTarget = useCallback(async (): Promise<
+    string | null
+  > => {
+    const session = await fetchCurrentSession({ baseUrl: apiBaseUrl });
+    if (session.state === 'authenticated') {
+      return resolveAuthenticatedHomeRoute(session.user);
     }
-
-    if (dashboard.state === 'unauthenticated') {
-      return { kind: 'redirect', to: '/' };
+    if (session.state === 'unauthenticated') {
+      return '/';
     }
-
-    if (dashboard.state === 'onboarding_required') {
-      return { kind: 'redirect', to: '/onboarding' };
-    }
-
-    if (dashboard.state === 'approval_required') {
-      return { kind: 'redirect', to: '/teacher/apply' };
-    }
-
-    if (dashboard.state === 'forbidden') {
-      const session = await fetchCurrentSession({ baseUrl: apiBaseUrl });
-      if (session.state === 'authenticated') {
-        return {
-          kind: 'redirect',
-          to: resolveAuthenticatedHomeRoute(session.user),
-        };
-      }
-      if (session.state === 'unauthenticated') {
-        return { kind: 'redirect', to: '/' };
-      }
-    }
-
-    return { kind: 'error' };
+    return null;
   }, [apiBaseUrl]);
+
+  const resolveDashboardState = useCallback(async (): Promise<ViewState> => {
+    const [dashboard, coursesResult] = await Promise.all([
+      fetchTeacherDashboard({ baseUrl: apiBaseUrl }),
+      fetchTeacherCourses({ baseUrl: apiBaseUrl }),
+    ]);
+
+    const redirectTo = await resolveTeacherGateRedirect(
+      [dashboard.state, coursesResult.state],
+      resolveForbiddenTarget,
+    );
+    if (redirectTo) {
+      return { kind: 'redirect', to: redirectTo };
+    }
+
+    if (dashboard.state !== 'ok') {
+      return { kind: 'error' };
+    }
+
+    return {
+      kind: 'ready',
+      data: dashboard.data,
+      coursesData: coursesResult.state === 'ok' ? coursesResult.data : null,
+      coursesLoadError: coursesResult.state !== 'ok',
+    };
+  }, [apiBaseUrl, resolveForbiddenTarget]);
 
   useEffect(() => {
     let active = true;
@@ -91,6 +107,50 @@ export function TeacherDashboardView({
     setState({ kind: 'loading' });
     void resolveDashboardState().then(setState);
   }, [resolveDashboardState]);
+
+  const handleRetryCourses = useCallback(() => {
+    void fetchTeacherCourses({ baseUrl: apiBaseUrl }).then(
+      async (coursesResult) => {
+        const redirectTo = await resolveTeacherGateRedirect(
+          [coursesResult.state],
+          resolveForbiddenTarget,
+        );
+        if (redirectTo) {
+          setState({ kind: 'redirect', to: redirectTo });
+          return;
+        }
+        setState((prev) => {
+          if (prev.kind !== 'ready') {
+            return prev;
+          }
+          return {
+            ...prev,
+            coursesData:
+              coursesResult.state === 'ok' ? coursesResult.data : null,
+            coursesLoadError: coursesResult.state !== 'ok',
+          };
+        });
+      },
+    );
+  }, [apiBaseUrl, resolveForbiddenTarget]);
+
+  const handleCourseCreated = useCallback((course: TeacherCourse) => {
+    setState((prev) => {
+      if (prev.kind !== 'ready' || !prev.coursesData) {
+        return prev;
+      }
+      return {
+        ...prev,
+        coursesData: {
+          ...prev.coursesData,
+          courses: [
+            course,
+            ...prev.coursesData.courses.filter((item) => item.id !== course.id),
+          ],
+        },
+      };
+    });
+  }, []);
 
   const copy = messages.teacherDashboard;
 
@@ -128,72 +188,85 @@ export function TeacherDashboardView({
 
       {state.kind === 'ready' ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <section
-            aria-labelledby="teacher-permissions-heading"
-            className="rounded-2xl border border-line bg-canvas p-4 sm:p-6 lg:col-span-7"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-              <div className="space-y-1">
-                <h2
-                  id="teacher-permissions-heading"
-                  className="flex items-center gap-2 text-xl font-extrabold"
-                >
-                  <BookOpenCheck
-                    className="h-5 w-5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>{copy.permissionsHeading}</span>
-                </h2>
-                <p className="text-sm font-bold">{copy.permissionsSubtitle}</p>
-              </div>
-              <Badge variant="ink">
-                {copy.permissionsCountLabel}:{' '}
-                <bdi dir="ltr" className="tabular-nums">
-                  {state.data.permissions.length}
-                </bdi>
-              </Badge>
-            </div>
+          <div className="space-y-6 lg:col-span-7">
+            <TeacherCoursesSection
+              messages={messages}
+              coursesData={state.coursesData}
+              coursesLoadError={state.coursesLoadError}
+              onRetryCourses={handleRetryCourses}
+              onCourseCreated={handleCourseCreated}
+              apiBaseUrl={apiBaseUrl}
+            />
 
-            {state.data.permissions.length === 0 ? (
-              <p className="mt-4 rounded-2xl border border-line bg-subtle p-4 text-sm font-bold">
-                {copy.emptyPermissions}
-              </p>
-            ) : (
-              <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {state.data.permissions.map((permission) => {
-                  const grantedAt = formatLocalizedTimestamp(
-                    permission.grantedAt,
-                  );
-                  return (
-                    <li
-                      key={permission.id}
-                      className="space-y-2 rounded-2xl border border-line bg-subtle p-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-base font-extrabold">
-                          {permission.subject.nameAr}
-                        </span>
-                        <Badge variant="accent">
-                          {permission.grade.nameAr}
-                        </Badge>
-                      </div>
-                      {grantedAt ? (
-                        <p className="text-sm font-medium">
-                          {copy.permissionGrantedAtLabel}:{' '}
-                          <bdi
-                            dir="ltr"
-                            className="tabular-nums font-mono font-bold"
-                          >
-                            {grantedAt}
-                          </bdi>
-                        </p>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
+            <section
+              aria-labelledby="teacher-permissions-heading"
+              className="rounded-2xl border border-line bg-canvas p-4 sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                <div className="space-y-1">
+                  <h2
+                    id="teacher-permissions-heading"
+                    className="flex items-center gap-2 text-xl font-extrabold"
+                  >
+                    <BookOpenCheck
+                      className="h-5 w-5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{copy.permissionsHeading}</span>
+                  </h2>
+                  <p className="text-sm font-bold">
+                    {copy.permissionsSubtitle}
+                  </p>
+                </div>
+                <Badge variant="ink">
+                  {copy.permissionsCountLabel}:{' '}
+                  <bdi dir="ltr" className="tabular-nums">
+                    {state.data.permissions.length}
+                  </bdi>
+                </Badge>
+              </div>
+
+              {state.data.permissions.length === 0 ? (
+                <p className="mt-4 rounded-2xl border border-line bg-subtle p-4 text-sm font-bold">
+                  {copy.emptyPermissions}
+                </p>
+              ) : (
+                <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {state.data.permissions.map((permission) => {
+                    const grantedAt = formatLocalizedTimestamp(
+                      permission.grantedAt,
+                    );
+                    return (
+                      <li
+                        key={permission.id}
+                        className="space-y-2 rounded-2xl border border-line bg-subtle p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-base font-extrabold">
+                            {permission.subject.nameAr}
+                          </span>
+                          <Badge variant="accent">
+                            {permission.grade.nameAr}
+                          </Badge>
+                        </div>
+                        {grantedAt ? (
+                          <p className="text-sm font-medium">
+                            {copy.permissionGrantedAtLabel}:{' '}
+                            <bdi
+                              dir="ltr"
+                              className="tabular-nums font-mono font-bold"
+                            >
+                              {grantedAt}
+                            </bdi>
+                          </p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
 
           <aside className="space-y-6 lg:col-span-5">
             <section

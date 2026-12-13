@@ -787,6 +787,36 @@
         ],
         "type": "object"
       },
+      "CreateCourseDraftDto": {
+        "properties": {
+          "academicYear": {
+            "example": "2026/2027",
+            "type": "string"
+          },
+          "description": {
+            "example": "شرح شامل لوحدة الفيزياء الحديثة مع تدريبات.",
+            "maxLength": 2000,
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectOfferingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "example": "الفيزياء الحديثة — المراجعة الشاملة",
+            "maxLength": 160,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "subjectOfferingId",
+          "academicYear",
+          "title"
+        ],
+        "type": "object"
+      },
       "CreateGradeDto": {
         "properties": {
           "nameAr": {
@@ -1306,6 +1336,45 @@
         ],
         "type": "object"
       },
+      "PermittedSubjectOfferingItemDto": {
+        "properties": {
+          "grade": {
+            "$ref": "#/components/schemas/GradeSummaryDto"
+          },
+          "gradeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/SubjectItemDto"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "track": {
+            "$ref": "#/components/schemas/TrackItemDto"
+          },
+          "trackId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "subjectId",
+          "gradeId",
+          "trackId",
+          "subject",
+          "grade",
+          "track"
+        ],
+        "type": "object"
+      },
       "RegisteredDeviceDto": {
         "properties": {
           "createdAt": {
@@ -1749,6 +1818,115 @@
         ],
         "type": "object"
       },
+      "TeacherCourseDetailResponseDto": {
+        "properties": {
+          "course": {
+            "$ref": "#/components/schemas/TeacherCourseDto"
+          },
+          "permittedOfferings": {
+            "items": {
+              "$ref": "#/components/schemas/PermittedSubjectOfferingItemDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "course",
+          "permittedOfferings"
+        ],
+        "type": "object"
+      },
+      "TeacherCourseDto": {
+        "properties": {
+          "academicYear": {
+            "example": "2026/2027",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "example": "شرح شامل لوحدة الفيزياء الحديثة مع تدريبات.",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "IN_REVIEW",
+              "PUBLISHED",
+              "REJECTED",
+              "UNPUBLISHED"
+            ],
+            "example": "DRAFT",
+            "type": "string"
+          },
+          "subjectOffering": {
+            "$ref": "#/components/schemas/PermittedSubjectOfferingItemDto"
+          },
+          "subjectOfferingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "example": "الفيزياء الحديثة — المراجعة الشاملة",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "academicYear",
+          "status",
+          "subjectOfferingId",
+          "subjectOffering",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "TeacherCourseMutationResponseDto": {
+        "properties": {
+          "course": {
+            "$ref": "#/components/schemas/TeacherCourseDto"
+          }
+        },
+        "required": [
+          "course"
+        ],
+        "type": "object"
+      },
+      "TeacherCoursesResponseDto": {
+        "properties": {
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherCourseDto"
+            },
+            "type": "array"
+          },
+          "permittedOfferings": {
+            "items": {
+              "$ref": "#/components/schemas/PermittedSubjectOfferingItemDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "courses",
+          "permittedOfferings"
+        ],
+        "type": "object"
+      },
       "TeacherDashboardApplicationSummaryDto": {
         "properties": {
           "approvedAt": {
@@ -1920,6 +2098,31 @@
           "system",
           "sortOrder"
         ],
+        "type": "object"
+      },
+      "UpdateCourseDraftDto": {
+        "properties": {
+          "academicYear": {
+            "example": "2026/2027",
+            "type": "string"
+          },
+          "description": {
+            "example": "وصف محدّث لمحتوى المسودة.",
+            "maxLength": 2000,
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectOfferingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "example": "الفيزياء الحديثة — نسخة محدّثة",
+            "maxLength": 160,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "UpdateGradeDto": {
@@ -4211,6 +4414,172 @@
         "summary": "Retrieve the private National ID document bytes for a Teacher Application owned by the caller",
         "tags": [
           "teacher-application"
+        ]
+      }
+    },
+    "/teacher/courses": {
+      "get": {
+        "operationId": "listTeacherCourses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherCoursesResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Teacher role and APPROVED Teacher Application status required"
+          }
+        },
+        "summary": "List the approved Teacher owned Courses and currently permitted Subject Offerings",
+        "tags": [
+          "teacher-courses"
+        ]
+      },
+      "post": {
+        "operationId": "createTeacherCourse",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCourseDraftDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherCourseMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid payload or unknown Subject Offering"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher Application and matching Subject-Grade Teaching Permission required, or untrusted origin"
+          }
+        },
+        "summary": "Create a new DRAFT Course for a permitted Subject Offering and Academic Year",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}": {
+      "get": {
+        "operationId": "getTeacherCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherCourseDetailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Teacher role and APPROVED Teacher Application status required"
+          },
+          "404": {
+            "description": "Owned Course not found"
+          }
+        },
+        "summary": "Retrieve an owned Course draft for editing alongside permitted Subject Offerings",
+        "tags": [
+          "teacher-courses"
+        ]
+      },
+      "patch": {
+        "operationId": "updateTeacherCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCourseDraftDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherCourseMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId, payload, or unknown Subject Offering"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher and matching Teaching Permission required when changing Subject Offering, or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status"
+          }
+        },
+        "summary": "Update an owned DRAFT Course metadata, Academic Year, or Offering",
+        "tags": [
+          "teacher-courses"
         ]
       }
     },

@@ -1,8 +1,7 @@
 import type { AppMessages } from '@/i18n';
 import type { CatalogApiResult } from '@/lib/api/admin-catalog';
 
-export const adminFieldClassName =
-  'w-full border-2 border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2 font-body text-sm font-bold text-[var(--color-ink)] placeholder:text-[var(--color-ink-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]';
+export const adminFieldClassName = 'studio-field';
 
 export function buildOptionalSlug(rawSlug: string): string | undefined {
   const trimmed = rawSlug.trim();

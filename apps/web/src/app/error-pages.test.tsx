@@ -22,7 +22,7 @@ describe('Localized error pages', () => {
     expect(
       screen.getByText(messages.errors.notFound.description),
     ).toBeInTheDocument();
-    expect(screen.getByText('// 404')).toBeInTheDocument();
+    expect(screen.getByText(messages.errors.notFound.code)).toBeInTheDocument();
 
     const homeLink = screen.getByRole('link', {
       name: messages.errors.notFound.backHomeCta,

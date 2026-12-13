@@ -59,11 +59,10 @@ describe('i18n catalog', () => {
       },
       nav: {
         homeLabel: 'Home',
-        accountLabel: 'Account',
+        accountLabel: 'Sign in',
         tracksLabel: 'Tracks',
         structureLabel: 'Structure',
-        healthLabel: 'System Health',
-        statusBadge: 'RTL · PWA',
+        menuLabel: 'Menu',
       },
       theme: {
         switchToDarkLabel: 'Night study',
@@ -72,14 +71,21 @@ describe('i18n catalog', () => {
         switchToLightAriaLabel: 'Switch to day mode',
       },
       hero: {
-        headline: 'Structured lectures and packages',
-        subheadline: 'Study per lecture or package',
-        primaryCta: 'Check status',
-        secondaryCta: 'Learn more',
+        headline: 'Start studying',
+        brandLine: 'with Ma3afer',
+        subheadline: 'Lectures and packages for your grade and track',
+        gradeLabel: 'Choose your grade',
+      },
+      preview: {
+        title: 'Free preview',
+        lesson: 'Algebra example',
+        steps: [{ explanation: 'Find x.', equation: '2x + 4 = 12' }],
+        close: 'Close',
+        play: 'Resume',
+        pause: 'Pause',
+        replay: 'Replay',
       },
       catalogPreview: {
-        sectionTitle: 'Grades',
-        sectionSubtitle: 'Organized by Grade and Track',
         grades: [
           { label: '1st Secondary', tracks: 'General', summary: 'Core' },
         ],
@@ -692,7 +698,6 @@ describe('i18n catalog', () => {
       },
       footer: {
         note: 'Ma3afer',
-        contractNote: 'OpenAPI wired',
       },
       errors: {
         notFound: {

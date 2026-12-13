@@ -59,8 +59,7 @@ type GateState =
       catalog: TeachingCatalogResponse;
     };
 
-const fieldInputClassName =
-  'w-full border-2 border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2.5 font-body text-base font-bold text-[var(--color-ink)] placeholder:text-[var(--color-ink-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]';
+const fieldInputClassName = 'studio-field';
 
 function selectionKey(subjectId: string, gradeId: string): string {
   return `${gradeId}:${subjectId}`;
@@ -559,7 +558,7 @@ export function TeacherApplyView({
           ? 'ink'
           : currentStatus === 'REJECTED'
             ? 'alert'
-            : 'flare'
+            : 'accent'
       }
       user={gateState.kind === 'ready' ? gateState.user : null}
       onSignOut={gateState.kind === 'ready' ? handleSignOut : undefined}
@@ -569,15 +568,15 @@ export function TeacherApplyView({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
+          className="rounded-2xl border border-line bg-canvas p-4 sm:p-6 text-base font-bold"
         >
           {copy.loadingMessage}
         </div>
       ) : null}
 
       {gateState.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
-          <p role="alert" className="font-body text-base font-bold">
+        <div className="space-y-4 rounded-2xl border border-transparent bg-tint p-6 text-accent">
+          <p role="alert" className="text-base font-bold">
             {gateState.message}
           </p>
           <Button variant="inverted" onClick={handleRetry}>
@@ -588,14 +587,14 @@ export function TeacherApplyView({
 
       {gateState.kind === 'ready' ? (
         <div className="space-y-6">
-          <p className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-on-flare)]">
+          <p className="rounded-2xl border border-transparent bg-tint px-4 py-3 text-sm font-bold text-accent">
             {copy.exemptNote}
           </p>
 
           {actionNotice ? (
             <div
               role="status"
-              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-on-flare)]"
+              className="rounded-2xl border border-transparent bg-tint px-4 py-3 text-sm font-bold text-accent"
             >
               {actionNotice}
             </div>
@@ -604,7 +603,7 @@ export function TeacherApplyView({
           {actionError ? (
             <div
               role="alert"
-              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
+              className="rounded-2xl border border-transparent bg-tint px-4 py-3 text-sm font-bold text-accent"
             >
               {actionError}
             </div>
@@ -621,11 +620,11 @@ export function TeacherApplyView({
           ) : (
             <>
               {gateState.application?.rejectionReason ? (
-                <div className="space-y-1.5 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-4 text-[var(--color-cyan-display)]">
-                  <p className="text-xs font-black">
+                <div className="space-y-1.5 rounded-2xl border border-transparent bg-tint p-4 text-accent">
+                  <p className="text-sm font-semibold text-muted">
                     {copy.form.rejectionFeedbackTitle}
                   </p>
-                  <p className="font-body text-sm font-bold leading-relaxed">
+                  <p className="text-sm font-medium leading-loose">
                     {gateState.application.rejectionReason}
                   </p>
                 </div>
@@ -633,18 +632,17 @@ export function TeacherApplyView({
 
               <section
                 aria-labelledby="teacher-checklist-heading"
-                className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5"
+                className="space-y-3 rounded-2xl border border-line bg-canvas p-4 sm:p-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--color-border)] pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                   <h2
                     id="teacher-checklist-heading"
-                    className="text-lg font-black"
+                    className="text-lg font-extrabold"
                   >
-                    {'// '}
                     {copy.checklist.heading}
                   </h2>
-                  <Badge variant="flare">
-                    <bdi dir="ltr" className="tabular-telemetry">
+                  <Badge variant="accent">
+                    <bdi dir="ltr" className="tabular-nums">
                       {liveReadiness.completedCount} /{' '}
                       {liveReadiness.totalCount}
                     </bdi>{' '}
@@ -658,10 +656,10 @@ export function TeacherApplyView({
                     return (
                       <li
                         key={field}
-                        className="flex items-center justify-between gap-2 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] px-3 py-2 text-xs font-extrabold"
+                        className="flex items-center justify-between gap-2 rounded-2xl border border-line bg-subtle px-3 py-2 text-sm font-semibold text-muted"
                       >
                         <span>{copy.checklist.items[field]}</span>
-                        <Badge variant={isComplete ? 'flare' : 'default'}>
+                        <Badge variant={isComplete ? 'accent' : 'default'}>
                           {isComplete
                             ? copy.checklist.completeLabel
                             : copy.checklist.pendingLabel}
@@ -675,15 +673,14 @@ export function TeacherApplyView({
               <form
                 onSubmit={(e) => void handleSubmitApplication(e)}
                 noValidate
-                className="space-y-8 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6"
+                className="space-y-8 rounded-2xl border border-line bg-canvas p-4 sm:p-6"
               >
                 <div className="space-y-5">
-                  <div className="border-b-2 border-[var(--color-border)] pb-3">
-                    <h2 className="text-xl font-black">
-                      {'// '}
+                  <div className="border-b border-line pb-3">
+                    <h2 className="text-xl font-extrabold">
                       {copy.form.contactHeading}
                     </h2>
-                    <p className="mt-1 font-body text-sm font-bold">
+                    <p className="mt-1 text-sm font-bold">
                       {copy.form.contactSubtitle}
                     </p>
                   </div>
@@ -692,7 +689,7 @@ export function TeacherApplyView({
                     <div>
                       <label
                         htmlFor="teacher-phone"
-                        className="mb-1.5 block text-sm font-extrabold"
+                        className="mb-1.5 block text-sm font-bold"
                       >
                         {copy.form.phoneLabel}
                       </label>
@@ -706,14 +703,14 @@ export function TeacherApplyView({
                         placeholder={copy.form.phonePlaceholder}
                         className={cn(
                           fieldInputClassName,
-                          'tabular-telemetry text-start',
+                          'tabular-nums text-start',
                         )}
                       />
-                      <p className="mt-1 font-body text-xs font-bold">
+                      <p className="mt-1 text-sm font-medium">
                         {copy.form.phoneHint}
                       </p>
                       {fieldErrors.phone ? (
-                        <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                        <p className="mt-1.5 rounded-lg bg-tint px-2.5 py-1 text-sm font-medium text-accent">
                           {fieldErrors.phone}
                         </p>
                       ) : null}
@@ -722,7 +719,7 @@ export function TeacherApplyView({
                     <div>
                       <label
                         htmlFor="teacher-experience"
-                        className="mb-1.5 block text-sm font-extrabold"
+                        className="mb-1.5 block text-sm font-bold"
                       >
                         {copy.form.yearsOfExperienceLabel}
                       </label>
@@ -738,11 +735,11 @@ export function TeacherApplyView({
                         placeholder={copy.form.yearsOfExperiencePlaceholder}
                         className={cn(
                           fieldInputClassName,
-                          'tabular-telemetry text-start',
+                          'tabular-nums text-start',
                         )}
                       />
                       {fieldErrors.yearsOfExperience ? (
-                        <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                        <p className="mt-1.5 rounded-lg bg-tint px-2.5 py-1 text-sm font-medium text-accent">
                           {fieldErrors.yearsOfExperience}
                         </p>
                       ) : null}
@@ -751,7 +748,7 @@ export function TeacherApplyView({
                     <div className="sm:col-span-2">
                       <label
                         htmlFor="teacher-sample-video"
-                        className="mb-1.5 block text-sm font-extrabold"
+                        className="mb-1.5 block text-sm font-bold"
                       >
                         {copy.form.sampleVideoUrlLabel}
                       </label>
@@ -765,14 +762,14 @@ export function TeacherApplyView({
                         placeholder={copy.form.sampleVideoUrlPlaceholder}
                         className={cn(
                           fieldInputClassName,
-                          'tabular-telemetry text-start',
+                          'tabular-nums text-start',
                         )}
                       />
-                      <p className="mt-1 font-body text-xs font-bold">
+                      <p className="mt-1 text-sm font-medium">
                         {copy.form.sampleVideoUrlHint}
                       </p>
                       {fieldErrors.sampleVideoUrl ? (
-                        <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                        <p className="mt-1.5 rounded-lg bg-tint px-2.5 py-1 text-sm font-medium text-accent">
                           {fieldErrors.sampleVideoUrl}
                         </p>
                       ) : null}
@@ -781,30 +778,29 @@ export function TeacherApplyView({
                 </div>
 
                 <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--color-border)] pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                     <div>
-                      <h2 className="text-xl font-black">
-                        {'// '}
+                      <h2 className="text-xl font-extrabold">
                         {copy.form.selectionsHeading}
                       </h2>
-                      <p className="mt-1 font-body text-sm font-bold">
+                      <p className="mt-1 text-sm font-bold">
                         {copy.form.selectionsSubtitle}
                       </p>
                     </div>
                     <Badge variant="ink">
                       {copy.form.selectedCountLabel}:{' '}
-                      <bdi dir="ltr" className="tabular-telemetry">
+                      <bdi dir="ltr" className="tabular-nums">
                         {selections.length}
                       </bdi>
                     </Badge>
                   </div>
 
                   {staleSelections.length > 0 ? (
-                    <div className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-4 text-[var(--color-cyan-display)]">
-                      <p className="text-sm font-black">
+                    <div className="space-y-3 rounded-2xl border border-transparent bg-tint p-4 text-accent">
+                      <p className="text-sm font-bold">
                         {copy.form.staleSelectionsTitle}
                       </p>
-                      <p className="font-body text-xs font-bold">
+                      <p className="text-sm font-medium">
                         {copy.form.staleSelectionsBody}
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -831,7 +827,7 @@ export function TeacherApplyView({
                   {gateState.catalog.grades.every(
                     (g) => g.subjects.length === 0,
                   ) ? (
-                    <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4 font-body text-sm font-bold">
+                    <p className="rounded-2xl border border-line bg-subtle p-4 text-sm font-bold">
                       {copy.form.selectionsEmptyCatalog}
                     </p>
                   ) : (
@@ -840,13 +836,13 @@ export function TeacherApplyView({
                         <div
                           key={grade.id}
                           data-testid={`teaching-grade-${grade.id}`}
-                          className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4"
+                          className="space-y-3 rounded-2xl border border-line bg-subtle p-4"
                         >
-                          <h3 className="text-base font-black">
+                          <h3 className="text-base font-extrabold">
                             {grade.nameAr}
                           </h3>
                           {grade.subjects.length === 0 ? (
-                            <p className="font-body text-xs font-bold">
+                            <p className="text-sm font-medium">
                               {copy.form.noSubjectsForGrade}
                             </p>
                           ) : (
@@ -864,10 +860,10 @@ export function TeacherApplyView({
                                       toggleSelection(subject.id, grade.id)
                                     }
                                     className={cn(
-                                      'inline-flex min-h-[40px] items-center gap-2 border-2 border-[var(--color-border)] px-3 py-1.5 text-sm font-extrabold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
+                                      'inline-flex min-h-[40px] items-center gap-2 rounded-2xl border border-line px-3 py-1.5 text-sm font-bold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
                                       isSelected
-                                        ? 'bg-[var(--color-flare-action)] text-[var(--color-on-flare)]'
-                                        : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-flare-action)] hover:text-[var(--color-on-flare)]',
+                                        ? 'border-accent bg-tint text-accent'
+                                        : 'bg-canvas text-ink hover:bg-tint hover:text-accent',
                                     )}
                                   >
                                     {isSelected ? (
@@ -888,7 +884,7 @@ export function TeacherApplyView({
                   )}
 
                   {fieldErrors.requestedSelections ? (
-                    <p className="border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                    <p className="rounded-lg bg-tint px-2.5 py-1 text-sm font-medium text-accent">
                       {fieldErrors.requestedSelections}
                     </p>
                   ) : null}
@@ -906,7 +902,7 @@ export function TeacherApplyView({
                   onConfirmDelete={() => void handleDeleteNationalId()}
                 />
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--color-border)] pt-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
                   <Link
                     href="/"
                     className={cn(

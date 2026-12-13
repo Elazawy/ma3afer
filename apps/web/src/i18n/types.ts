@@ -37,8 +37,7 @@ export interface AppMessages {
     readonly accountLabel: string;
     readonly tracksLabel: string;
     readonly structureLabel: string;
-    readonly healthLabel: string;
-    readonly statusBadge: string;
+    readonly menuLabel: string;
   };
   readonly theme: {
     readonly switchToDarkLabel: string;
@@ -48,15 +47,23 @@ export interface AppMessages {
   };
   readonly hero: {
     readonly headline: string;
+    readonly brandLine: string;
     readonly subheadline: string;
-    readonly primaryCta: string;
-    readonly secondaryCta: string;
+    readonly gradeLabel: string;
   };
-  readonly catalogPreview: {
-    readonly sectionTitle: string;
-    readonly sectionSubtitle: string;
-    readonly grades: readonly CatalogGradePreview[];
+  readonly preview: {
+    readonly title: string;
+    readonly lesson: string;
+    readonly steps: readonly {
+      readonly explanation: string;
+      readonly equation: string;
+    }[];
+    readonly close: string;
+    readonly play: string;
+    readonly pause: string;
+    readonly replay: string;
   };
+  readonly catalogPreview: { readonly grades: readonly CatalogGradePreview[] };
   readonly capabilities: {
     readonly sectionTitle: string;
     readonly sectionSubtitle: string;
@@ -657,7 +664,6 @@ export interface AppMessages {
   };
   readonly footer: {
     readonly note: string;
-    readonly contractNote: string;
   };
   readonly errors: {
     readonly notFound: {

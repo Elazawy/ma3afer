@@ -18,7 +18,7 @@ describe('ThemeToggle', () => {
     window.localStorage.clear();
   });
 
-  it('toggles between Mineral Mist (light) and Midnight Ink (dark) and persists preference', () => {
+  it('toggles between light and dark Student Studio modes and persists preference', () => {
     render(<ThemeToggle copy={messages.theme} />);
 
     const button = screen.getByRole('button', {
@@ -48,7 +48,7 @@ describe('ThemeToggle', () => {
   it('reflects an already-active dark dataset theme on mount and syncs theme-color meta', () => {
     const meta = document.createElement('meta');
     meta.name = 'theme-color';
-    meta.content = '#A82402';
+    meta.content = '#DC2028';
     document.head.appendChild(meta);
 
     try {
@@ -61,10 +61,10 @@ describe('ThemeToggle', () => {
       expect(button).toHaveAttribute('aria-pressed', 'true');
 
       fireEvent.click(button);
-      expect(meta.getAttribute('content')).toBe('#A82402');
+      expect(meta.getAttribute('content')).toBe('#DC2028');
 
       fireEvent.click(button);
-      expect(meta.getAttribute('content')).toBe('#071A21');
+      expect(meta.getAttribute('content')).toBe('#18191E');
     } finally {
       meta.remove();
     }

@@ -39,8 +39,7 @@ type GateState =
 
 type SelectedPath = 'STUDENT' | 'TEACHER';
 
-const fieldInputClassName =
-  'w-full border-2 border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2.5 font-body text-base font-bold text-[var(--color-ink)] placeholder:text-[var(--color-ink-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]';
+const fieldInputClassName = 'studio-field';
 
 export function OnboardingFlow({
   messages,
@@ -276,15 +275,15 @@ export function OnboardingFlow({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
+          className="rounded-2xl border border-line bg-canvas p-4 sm:p-6 text-base font-bold"
         >
           {messages.workspace.loadingSession}
         </div>
       ) : null}
 
       {gateState.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
-          <p role="alert" className="font-body text-base font-bold">
+        <div className="space-y-4 rounded-2xl border border-transparent bg-tint p-6 text-accent">
+          <p role="alert" className="text-base font-bold">
             {gateState.message}
           </p>
           <Button variant="inverted" onClick={handleRetryGate}>
@@ -296,13 +295,10 @@ export function OnboardingFlow({
       {gateState.kind === 'ready' ? (
         <div className="space-y-8">
           <section aria-labelledby="role-choice-heading">
-            <h2 id="role-choice-heading" className="text-xl font-black">
-              {'// '}
+            <h2 id="role-choice-heading" className="text-xl font-extrabold">
               {copy.rolePromptTitle}
             </h2>
-            <p className="mt-1 font-body text-sm font-bold">
-              {copy.rolePromptSubtitle}
-            </p>
+            <p className="mt-1 text-sm font-bold">{copy.rolePromptSubtitle}</p>
 
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <button
@@ -313,14 +309,16 @@ export function OnboardingFlow({
                   setSubmitError(null);
                 }}
                 className={cn(
-                  'border-2 border-[var(--color-border)] p-5 text-start transition-colors',
+                  'rounded-2xl border p-5 text-start transition-colors',
                   selectedPath === 'STUDENT'
-                    ? 'flare-surface bg-[var(--color-flare-action)]'
-                    : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
+                    ? 'border-accent bg-tint text-accent'
+                    : 'border-line bg-canvas text-ink hover:bg-subtle',
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <Badge variant={selectedPath === 'STUDENT' ? 'ink' : 'flare'}>
+                  <Badge
+                    variant={selectedPath === 'STUDENT' ? 'ink' : 'accent'}
+                  >
                     {copy.studentPathBadge}
                   </Badge>
                   <GraduationCap
@@ -328,10 +326,10 @@ export function OnboardingFlow({
                     aria-hidden="true"
                   />
                 </div>
-                <p className="mt-3 text-lg font-black">
+                <p className="mt-3 text-lg font-extrabold">
                   {copy.studentPathTitle}
                 </p>
-                <p className="mt-1 font-body text-sm font-bold leading-relaxed">
+                <p className="mt-1 text-sm font-medium leading-loose">
                   {copy.studentPathSummary}
                 </p>
               </button>
@@ -344,14 +342,16 @@ export function OnboardingFlow({
                   setSubmitError(null);
                 }}
                 className={cn(
-                  'border-2 border-[var(--color-border)] p-5 text-start transition-colors',
+                  'rounded-2xl border p-5 text-start transition-colors',
                   selectedPath === 'TEACHER'
-                    ? 'flare-surface bg-[var(--color-flare-action)]'
-                    : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
+                    ? 'border-accent bg-tint text-accent'
+                    : 'border-line bg-canvas text-ink hover:bg-subtle',
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <Badge variant={selectedPath === 'TEACHER' ? 'ink' : 'flare'}>
+                  <Badge
+                    variant={selectedPath === 'TEACHER' ? 'ink' : 'accent'}
+                  >
                     {copy.teacherPathBadge}
                   </Badge>
                   <BookOpenCheck
@@ -359,10 +359,10 @@ export function OnboardingFlow({
                     aria-hidden="true"
                   />
                 </div>
-                <p className="mt-3 text-lg font-black">
+                <p className="mt-3 text-lg font-extrabold">
                   {copy.teacherPathTitle}
                 </p>
-                <p className="mt-1 font-body text-sm font-bold leading-relaxed">
+                <p className="mt-1 text-sm font-medium leading-loose">
                   {copy.teacherPathSummary}
                 </p>
               </button>
@@ -372,7 +372,7 @@ export function OnboardingFlow({
           {submitError ? (
             <div
               role="alert"
-              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
+              className="rounded-2xl border border-transparent bg-tint px-4 py-3 text-sm font-bold text-accent"
             >
               {submitError}
             </div>
@@ -382,14 +382,13 @@ export function OnboardingFlow({
             <form
               onSubmit={(e) => void handleStudentSubmit(e)}
               noValidate
-              className="space-y-6 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6"
+              className="space-y-6 rounded-2xl border border-line bg-canvas p-4 sm:p-6"
             >
-              <div className="border-b-2 border-[var(--color-border)] pb-4">
-                <h2 className="text-xl font-black">
-                  {'// '}
+              <div className="border-b border-line pb-4">
+                <h2 className="text-xl font-extrabold">
                   {copy.studentForm.title}
                 </h2>
-                <p className="mt-1 font-body text-sm font-bold">
+                <p className="mt-1 text-sm font-bold">
                   {copy.studentForm.subtitle}
                 </p>
               </div>
@@ -398,7 +397,7 @@ export function OnboardingFlow({
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="student-full-name"
-                    className="mb-1.5 block text-sm font-extrabold"
+                    className="mb-1.5 block text-sm font-bold"
                   >
                     {copy.studentForm.fullNameLabel}
                   </label>
@@ -413,7 +412,7 @@ export function OnboardingFlow({
                     required
                   />
                   {fieldErrors.fullNameAr ? (
-                    <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                    <p className="mt-1.5 rounded-lg bg-tint px-2.5 py-1 text-sm font-medium text-accent">
                       {fieldErrors.fullNameAr}
                     </p>
                   ) : null}
@@ -422,7 +421,7 @@ export function OnboardingFlow({
                 <div>
                   <label
                     htmlFor="student-phone"
-                    className="mb-1.5 block text-sm font-extrabold"
+                    className="mb-1.5 block text-sm font-bold"
                   >
                     {copy.studentForm.phoneLabel}
                   </label>
@@ -436,15 +435,15 @@ export function OnboardingFlow({
                     placeholder={copy.studentForm.phonePlaceholder}
                     className={cn(
                       fieldInputClassName,
-                      'tabular-telemetry text-start',
+                      'tabular-nums text-start',
                     )}
                     required
                   />
-                  <p className="mt-1 font-body text-xs font-bold">
+                  <p className="mt-1 text-sm font-medium">
                     {copy.studentForm.phoneHint}
                   </p>
                   {fieldErrors.phone ? (
-                    <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                    <p className="mt-1.5 rounded-lg bg-tint px-2.5 py-1 text-sm font-medium text-accent">
                       {fieldErrors.phone}
                     </p>
                   ) : null}
@@ -453,7 +452,7 @@ export function OnboardingFlow({
                 <div>
                   <label
                     htmlFor="student-parent-phone"
-                    className="mb-1.5 block text-sm font-extrabold"
+                    className="mb-1.5 block text-sm font-bold"
                   >
                     {copy.studentForm.parentPhoneLabel}
                   </label>
@@ -467,12 +466,12 @@ export function OnboardingFlow({
                     placeholder={copy.studentForm.parentPhonePlaceholder}
                     className={cn(
                       fieldInputClassName,
-                      'tabular-telemetry text-start',
+                      'tabular-nums text-start',
                     )}
                     required
                   />
                   {fieldErrors.parentPhone ? (
-                    <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                    <p className="mt-1.5 rounded-lg bg-tint px-2.5 py-1 text-sm font-medium text-accent">
                       {fieldErrors.parentPhone}
                     </p>
                   ) : null}
@@ -481,7 +480,7 @@ export function OnboardingFlow({
                 <div>
                   <label
                     htmlFor="student-grade"
-                    className="mb-1.5 block text-sm font-extrabold"
+                    className="mb-1.5 block text-sm font-bold"
                   >
                     {copy.studentForm.gradeLabel}
                   </label>
@@ -503,7 +502,7 @@ export function OnboardingFlow({
                     ))}
                   </select>
                   {fieldErrors.gradeId ? (
-                    <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                    <p className="mt-1.5 rounded-lg bg-tint px-2.5 py-1 text-sm font-medium text-accent">
                       {fieldErrors.gradeId}
                     </p>
                   ) : null}
@@ -512,7 +511,7 @@ export function OnboardingFlow({
                 <div>
                   <label
                     htmlFor="student-track"
-                    className="mb-1.5 block text-sm font-extrabold"
+                    className="mb-1.5 block text-sm font-bold"
                   >
                     {copy.studentForm.trackLabel}
                   </label>
@@ -561,7 +560,7 @@ export function OnboardingFlow({
                     ) : null}
                   </select>
                   {fieldErrors.trackId ? (
-                    <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                    <p className="mt-1.5 rounded-lg bg-tint px-2.5 py-1 text-sm font-medium text-accent">
                       {fieldErrors.trackId}
                     </p>
                   ) : null}
@@ -570,7 +569,7 @@ export function OnboardingFlow({
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="student-governorate"
-                    className="mb-1.5 block text-sm font-extrabold"
+                    className="mb-1.5 block text-sm font-bold"
                   >
                     {copy.studentForm.governorateLabel}
                   </label>
@@ -594,14 +593,14 @@ export function OnboardingFlow({
                     ))}
                   </select>
                   {fieldErrors.governorate ? (
-                    <p className="mt-1.5 border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+                    <p className="mt-1.5 rounded-lg bg-tint px-2.5 py-1 text-sm font-medium text-accent">
                       {fieldErrors.governorate}
                     </p>
                   ) : null}
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-end gap-3 border-t-2 border-[var(--color-border)] pt-4">
+              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
                 <Button type="submit" size="lg" disabled={submitting}>
                   <span>
                     {submitting
@@ -613,32 +612,28 @@ export function OnboardingFlow({
               </div>
             </form>
           ) : (
-            <section className="space-y-5 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6">
-              <div className="border-b-2 border-[var(--color-border)] pb-4">
-                <h2 className="text-xl font-black">
-                  {'// '}
+            <section className="space-y-5 rounded-2xl border border-line bg-canvas p-4 sm:p-6">
+              <div className="border-b border-line pb-4">
+                <h2 className="text-xl font-extrabold">
                   {copy.teacherConfirm.title}
                 </h2>
-                <p className="mt-2 font-body text-sm font-bold leading-relaxed">
+                <p className="mt-2 text-sm font-medium leading-loose">
                   {copy.teacherConfirm.description}
                 </p>
               </div>
 
               <div>
-                <h3 className="text-sm font-extrabold">
+                <h3 className="text-sm font-bold">
                   {copy.teacherConfirm.requirementsHeading}
                 </h3>
-                <ul className="mt-3 space-y-2 border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] p-4 font-body text-sm font-bold text-[var(--color-on-flare)]">
+                <ul className="mt-3 space-y-2 rounded-2xl border border-transparent bg-tint p-4 text-sm font-bold text-accent">
                   {copy.teacherConfirm.requirements.map((item) => (
-                    <li key={item}>
-                      {'// '}
-                      {item}
-                    </li>
+                    <li key={item}>{item}</li>
                   ))}
                 </ul>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--color-border)] pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                 <Button
                   variant="outline"
                   disabled={submitting}

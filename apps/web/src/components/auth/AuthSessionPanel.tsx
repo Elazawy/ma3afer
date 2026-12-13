@@ -7,13 +7,7 @@ import {
   AUTH_ERROR_QUERY_PARAM,
   type CurrentUser,
 } from '@ma3afer/shared';
-import {
-  ArrowLeft,
-  LogOut,
-  RotateCw,
-  ShieldCheck,
-  UserCheck,
-} from 'lucide-react';
+import { ArrowLeft, LogOut, RotateCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
@@ -43,25 +37,6 @@ type PanelState =
       reason: 'network_error' | 'invalid_response' | 'unexpected_status';
     };
 
-function getBadgeMeta(
-  kind: PanelState['kind'],
-  copy: AppMessages['auth'],
-): {
-  variant: 'default' | 'flare' | 'ink' | 'alert';
-  label: string;
-} {
-  const map: Record<
-    PanelState['kind'],
-    { variant: 'default' | 'flare' | 'ink' | 'alert'; label: string }
-  > = {
-    authenticated: { variant: 'flare', label: copy.badges.active },
-    error: { variant: 'alert', label: copy.badges.error },
-    loading: { variant: 'default', label: copy.badges.loading },
-    unauthenticated: { variant: 'ink', label: copy.badges.guest },
-  };
-  return map[kind];
-}
-
 function readCancelledQueryError(initialAuthError: string | null): boolean {
   if (initialAuthError === AUTH_ERROR_CODES.GOOGLE_CANCELLED) {
     return true;
@@ -88,15 +63,25 @@ function toPanelState(result: CurrentSessionResult): PanelState {
 function GoogleMark(): React.JSX.Element {
   return (
     <svg
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
+      viewBox="0 0 48 48"
       aria-hidden="true"
-      className="h-4.5 w-4.5 shrink-0"
+      className="size-[2.35em] shrink-0 rounded-full bg-white p-[.38em]"
     >
       <path
-        fill="currentColor"
-        d="M12.24 10.285V14.4h6.806c-.275 1.765-2.056 5.174-6.806 5.174-4.095 0-7.439-3.389-7.439-7.574s3.345-7.574 7.439-7.574c2.33 0 3.891.989 4.785 1.849l3.254-3.138C18.189 1.186 15.479 0 12.24 0c-6.635 0-12 5.365-12 12s5.365 12 12 12c6.926 0 11.52-4.869 11.52-11.726 0-.788-.085-1.39-.189-1.989H12.24z"
+        fill="#FFC107"
+        d="M43.6 20H24v8h11.3A12 12 0 1 1 32 15l5.7-5.7A20 20 0 1 0 44 24c0-1.34-.13-2.68-.4-4Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M6.3 14.7 13 19.6A12 12 0 0 1 32 15l5.7-5.7A20 20 0 0 0 6.3 14.7Z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 44c5.15 0 9.84-1.95 13.38-5.15l-6.2-5.23A12 12 0 0 1 13 28.4l-6.65 5.1A20 20 0 0 0 24 44Z"
+      />
+      <path
+        fill="#4285F4"
+        d="M43.6 20H24v8h11.3a12 12 0 0 1-4.12 5.62l6.2 5.23A20 20 0 0 0 44 24c0-1.34-.13-2.68-.4-4Z"
       />
     </svg>
   );
@@ -204,175 +189,104 @@ export function AuthSessionPanel({
     returnTo,
     deviceId,
   });
-  const badge = getBadgeMeta(panelState.kind, copy);
-  const headingTitle =
-    panelState.kind === 'authenticated'
-      ? copy.signedInTitle
-      : copy.sectionTitle;
 
+  if (panelState.kind === 'authenticated') {
+    const { user } = panelState;
+    const target = getAuthenticatedRouteTarget(user, copy.routes);
+    return (
+      <section
+        aria-label={copy.signedInTitle}
+        aria-busy={signingOut}
+        className="space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-xl font-bold">
+              {user.displayName ?? user.email ?? copy.signedInTitle}
+            </h2>
+            {user.email && user.displayName && (
+              <p className="mt-1 text-sm text-muted">
+                <bdi dir="ltr">{user.email}</bdi>
+              </p>
+            )}
+          </div>
+          <Badge variant="ink">{copy.roles[user.role]}</Badge>
+        </div>
+        <p className="text-sm text-muted">
+          {user.onboardingCompleted
+            ? copy.onboardingStates.completed
+            : copy.onboardingStates.pending}
+        </p>
+        {signOutError && (
+          <p role="alert" className="text-accent">
+            {signOutError}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-3">
+          <Link
+            id="account-session"
+            href={target.href}
+            className={cn(buttonVariants(), 'grow scroll-mt-24')}
+          >
+            {target.label}
+            <ArrowLeft size={18} aria-hidden="true" />
+          </Link>
+          <Button
+            variant="outline"
+            disabled={signingOut}
+            onClick={handleSignOut}
+          >
+            <LogOut size={18} aria-hidden="true" />
+            {signingOut ? copy.signingOutLabel : copy.signOutCta}
+          </Button>
+        </div>
+      </section>
+    );
+  }
   return (
     <section
-      id="account-session"
       aria-labelledby="auth-session-heading"
-      aria-busy={
-        panelState.kind === 'loading' || signingOut ? 'true' : undefined
-      }
-      className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)]"
+      aria-busy={panelState.kind === 'loading'}
+      className="space-y-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--color-border)] px-4 py-3">
-        <div className="flex items-center gap-2">
-          {panelState.kind === 'authenticated' ? (
-            <UserCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-          ) : (
-            <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-          )}
-          <h2 id="auth-session-heading" className="text-sm font-extrabold">
-            {'// '}
-            {headingTitle}
-          </h2>
-        </div>
-        <Badge variant={badge.variant} className="shrink-0 whitespace-nowrap">
-          {badge.label}
-        </Badge>
-      </div>
-
-      <div className="space-y-4 px-4 py-4">
-        {authError === AUTH_ERROR_CODES.GOOGLE_CANCELLED ? (
-          <p
-            role="alert"
-            className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-3 py-2 font-body text-sm font-bold leading-relaxed text-[var(--color-cyan-display)]"
+      <h2 id="auth-session-heading" className="sr-only">
+        {copy.unauthenticatedHeadline}
+      </h2>
+      <a
+        id="account-session"
+        href={panelState.kind === 'loading' ? undefined : googleSignInHref}
+        className={cn(
+          buttonVariants(),
+          'scroll-mt-24 min-h-[clamp(3.25rem,4.9vw,4.9rem)] w-full gap-[1em] px-2 py-1 text-[clamp(1rem,1.6vw,1.6rem)] font-semibold md:max-lg:gap-2 md:max-lg:text-sm lg:justify-start lg:ps-[2vw] lg:gap-[1.25em]',
+        )}
+      >
+        <GoogleMark />
+        {panelState.kind === 'loading'
+          ? copy.loadingMessage
+          : copy.signInWithGoogleCta}
+      </a>
+      {authError === AUTH_ERROR_CODES.GOOGLE_CANCELLED && (
+        <p role="alert" className="text-sm text-accent">
+          {copy.errors.googleCancelled}
+        </p>
+      )}
+      {panelState.kind === 'error' && (
+        <div className="flex flex-wrap items-center gap-x-3 text-sm">
+          <p role="alert" className="text-muted">
+            {panelState.reason === 'network_error'
+              ? copy.errors.networkError
+              : copy.errors.unexpectedError}
+          </p>
+          <button
+            type="button"
+            className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-accent hover:underline"
+            onClick={handleRetry}
           >
-            {copy.errors.googleCancelled}
-          </p>
-        ) : null}
-
-        {panelState.kind === 'loading' ? (
-          <p className="font-body text-sm font-bold leading-relaxed">
-            {copy.loadingMessage}
-          </p>
-        ) : null}
-
-        {panelState.kind === 'unauthenticated' ? (
-          <div className="space-y-3">
-            <h3 className="text-base font-black leading-snug">
-              {copy.unauthenticatedHeadline}
-            </h3>
-            <p className="font-body text-sm font-bold leading-relaxed">
-              {copy.unauthenticatedDescription}
-            </p>
-            <a
-              href={googleSignInHref}
-              className={cn(
-                buttonVariants({ variant: 'default', size: 'default' }),
-                'w-full',
-              )}
-            >
-              <GoogleMark />
-              <span>{copy.signInWithGoogleCta}</span>
-            </a>
-          </div>
-        ) : null}
-
-        {panelState.kind === 'authenticated' ? (
-          <div className="space-y-4">
-            <div className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-3 py-3 text-[var(--color-on-flare)]">
-              <p className="text-base font-black leading-snug">
-                {panelState.user.displayName ??
-                  panelState.user.email ??
-                  copy.roles[panelState.user.role]}
-              </p>
-              {panelState.user.email ? (
-                <p className="tabular-telemetry mt-1 text-start font-mono text-xs font-bold">
-                  <bdi dir="ltr">{panelState.user.email}</bdi>
-                </p>
-              ) : null}
-            </div>
-
-            <dl className="divide-y-2 divide-[var(--color-border)] border-2 border-[var(--color-border)]">
-              <div className="flex items-center justify-between gap-4 px-3 py-2.5">
-                <dt className="text-xs font-bold">{copy.roleLabel}</dt>
-                <dd>
-                  <Badge variant="ink">
-                    {copy.roles[panelState.user.role]}
-                  </Badge>
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 px-3 py-2.5">
-                <dt className="text-xs font-bold">{copy.onboardingLabel}</dt>
-                <dd className="text-xs font-extrabold">
-                  {panelState.user.onboardingCompleted
-                    ? copy.onboardingStates.completed
-                    : copy.onboardingStates.pending}
-                </dd>
-              </div>
-            </dl>
-
-            {signOutError ? (
-              <p
-                role="alert"
-                className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-3 py-2 font-body text-sm font-bold leading-relaxed text-[var(--color-cyan-display)]"
-              >
-                {signOutError}
-              </p>
-            ) : null}
-
-            {(() => {
-              const target = getAuthenticatedRouteTarget(
-                panelState.user,
-                copy.routes,
-              );
-              return (
-                <Link
-                  href={target.href}
-                  className={cn(
-                    buttonVariants({ variant: 'default', size: 'default' }),
-                    'w-full',
-                  )}
-                >
-                  <span>{target.label}</span>
-                  <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-                </Link>
-              );
-            })()}
-
-            <Button
-              variant="outline"
-              size="default"
-              className="w-full"
-              disabled={signingOut}
-              onClick={handleSignOut}
-            >
-              <LogOut
-                className="h-4 w-4 shrink-0 rtl:scale-x-[-1]"
-                aria-hidden="true"
-              />
-              <span>{signingOut ? copy.signingOutLabel : copy.signOutCta}</span>
-            </Button>
-          </div>
-        ) : null}
-
-        {panelState.kind === 'error' ? (
-          <div className="space-y-3">
-            <p
-              role="alert"
-              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-3 py-2 font-body text-sm font-bold leading-relaxed text-[var(--color-cyan-display)]"
-            >
-              {panelState.reason === 'network_error'
-                ? copy.errors.networkError
-                : copy.errors.unexpectedError}
-            </p>
-            <Button
-              variant="outline"
-              size="default"
-              className="w-full"
-              onClick={handleRetry}
-            >
-              <RotateCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{copy.retryCta}</span>
-            </Button>
-          </div>
-        ) : null}
-      </div>
+            <RotateCw size={16} aria-hidden="true" />
+            {copy.retryCta}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

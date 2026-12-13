@@ -140,16 +140,16 @@ export function BlockedDevicesView({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
+          className="rounded-2xl border border-line bg-canvas p-4 sm:p-6 text-base font-bold"
         >
           {copy.loadingMessage}
         </div>
       ) : null}
 
       {state.kind === 'expired' ? (
-        <section className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6">
-          <h2 className="text-xl font-black">{copy.expiredTitle}</h2>
-          <p className="font-body text-sm font-bold leading-relaxed">
+        <section className="space-y-4 rounded-2xl border border-line bg-canvas p-4 sm:p-6">
+          <h2 className="text-xl font-extrabold">{copy.expiredTitle}</h2>
+          <p className="text-sm font-medium leading-loose">
             {copy.expiredDescription}
           </p>
           <a
@@ -164,8 +164,8 @@ export function BlockedDevicesView({
       ) : null}
 
       {state.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
-          <p role="alert" className="font-body text-base font-bold">
+        <div className="space-y-4 rounded-2xl border border-transparent bg-tint p-6 text-accent">
+          <p role="alert" className="text-base font-bold">
             {copy.loadError}
           </p>
           <Button variant="inverted" onClick={() => void reloadStatus()}>
@@ -179,10 +179,10 @@ export function BlockedDevicesView({
           {slotFreed || state.data.canSignInNow ? (
             <section
               role="status"
-              className="flare-surface space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] p-6"
+              className="text-accent space-y-4 rounded-2xl border border-transparent bg-tint p-6"
             >
-              <h2 className="text-xl font-black">{copy.slotFreedTitle}</h2>
-              <p className="font-body text-sm font-bold leading-relaxed">
+              <h2 className="text-xl font-extrabold">{copy.slotFreedTitle}</h2>
+              <p className="text-sm font-medium leading-loose">
                 {copy.slotFreedDescription}
               </p>
               <a
@@ -195,15 +195,15 @@ export function BlockedDevicesView({
               </a>
             </section>
           ) : (
-            <section className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5">
-              <h2 className="text-xl font-black">{copy.headline}</h2>
+            <section className="rounded-2xl border border-line bg-canvas p-4 sm:p-5">
+              <h2 className="text-xl font-extrabold">{copy.headline}</h2>
             </section>
           )}
 
           {actionError ? (
             <p
               role="alert"
-              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
+              className="rounded-2xl border border-transparent bg-tint px-4 py-3 text-sm font-bold text-accent"
             >
               {actionError}
             </p>
@@ -214,19 +214,21 @@ export function BlockedDevicesView({
           !state.data.canSignInNow ? (
             <section
               role="status"
-              className="space-y-2 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]"
+              className="space-y-2 rounded-2xl border border-transparent bg-tint p-5 text-accent"
             >
               <div className="flex items-center gap-2">
                 <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <h3 className="text-base font-black">{copy.cooldownTitle}</h3>
+                <h3 className="text-base font-extrabold">
+                  {copy.cooldownTitle}
+                </h3>
               </div>
-              <p className="font-body text-sm font-bold leading-relaxed">
+              <p className="text-sm font-medium leading-loose">
                 {copy.cooldownSupportBody}
               </p>
               {state.data.nextSelfRemovalAvailableAt ? (
-                <p className="text-xs font-extrabold">
+                <p className="text-sm font-semibold text-muted">
                   {copy.nextAvailableLabel}:{' '}
-                  <bdi dir="ltr" className="tabular-telemetry font-mono">
+                  <bdi dir="ltr" className="tabular-nums font-mono">
                     {formatLocalizedTimestamp(
                       state.data.nextSelfRemovalAvailableAt,
                     ) ?? state.data.nextSelfRemovalAvailableAt}
@@ -239,13 +241,12 @@ export function BlockedDevicesView({
           <section aria-labelledby="blocked-active-devices-heading">
             <h3
               id="blocked-active-devices-heading"
-              className="mb-3 text-lg font-black"
+              className="mb-3 text-lg font-extrabold"
             >
-              {'// '}
               {copy.activeDevicesHeading}
             </h3>
 
-            <div className="divide-y-2 divide-[var(--color-border)] border-2 border-[var(--color-border)] bg-[var(--color-canvas)]">
+            <div className="divide-y divide-line rounded-2xl border border-line bg-canvas">
               {state.data.activeDevices.map((device) => {
                 const isConfirming = confirmDeviceId === device.id;
                 const isRemoving = removingId === device.id;
@@ -261,15 +262,15 @@ export function BlockedDevicesView({
                           className="h-4 w-4 shrink-0"
                           aria-hidden="true"
                         />
-                        <h4 dir="auto" className="text-base font-black">
+                        <h4 dir="auto" className="text-base font-extrabold">
                           {device.label}
                         </h4>
                       </div>
-                      <p className="font-body text-xs font-bold">
+                      <p className="text-sm font-medium">
                         {copy.lastActiveLabel}:{' '}
                         <bdi
                           dir="ltr"
-                          className="tabular-telemetry font-mono font-bold"
+                          className="tabular-nums font-mono font-bold"
                         >
                           {formatLocalizedTimestamp(device.lastActiveAt) ??
                             device.lastActiveAt}

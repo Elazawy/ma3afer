@@ -105,7 +105,9 @@ describe('HomePage (SSR landing page seam)', () => {
       messages.hero.headline,
     );
     expect(screen.getByText(messages.brand.name)).toBeInTheDocument();
-    expect(screen.getByText(messages.hero.primaryCta)).toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', { name: messages.hero.gradeLabel }),
+    ).toBeInTheDocument();
     expect(
       await screen.findByRole('link', {
         name: messages.auth.signInWithGoogleCta,

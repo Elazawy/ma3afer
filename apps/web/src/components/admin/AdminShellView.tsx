@@ -98,7 +98,7 @@ export function AdminShellView({
       messages={messages}
       title={copy.pageTitle}
       badgeLabel={copy.badge}
-      badgeVariant="flare"
+      badgeVariant="accent"
       user={state.kind === 'ready' ? state.user : null}
       onSignOut={state.kind === 'ready' ? handleSignOut : undefined}
       signingOut={signingOut}
@@ -107,15 +107,15 @@ export function AdminShellView({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
+          className="rounded-2xl border border-line bg-canvas p-4 sm:p-6 text-base font-bold"
         >
           {messages.workspace.loadingSession}
         </div>
       ) : null}
 
       {state.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
-          <p role="alert" className="font-body text-base font-bold">
+        <div className="space-y-4 rounded-2xl border border-transparent bg-tint p-6 text-accent">
+          <p role="alert" className="text-base font-bold">
             {messages.workspace.sessionError}
           </p>
           <Button variant="inverted" onClick={handleRetry}>
@@ -126,12 +126,9 @@ export function AdminShellView({
 
       {state.kind === 'ready' ? (
         <div className="space-y-6">
-          <section className="space-y-5 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6">
-            <h2 className="text-xl font-black">
-              {'// '}
-              {copy.headline}
-            </h2>
-            <p className="max-w-[65ch] font-body text-base font-bold leading-relaxed">
+          <section className="space-y-5 rounded-2xl border border-line bg-canvas p-4 sm:p-6">
+            <h2 className="text-xl font-extrabold">{copy.headline}</h2>
+            <p className="max-w-[65ch] text-base font-medium leading-loose">
               {copy.description}
             </p>
             <div className="flex flex-wrap gap-3">
@@ -157,7 +154,7 @@ export function AdminShellView({
           <div
             role="tablist"
             aria-label={copy.pageTitle}
-            className="flex flex-wrap gap-2 border-b-2 border-[var(--color-border)] pb-4"
+            className="flex flex-wrap gap-2 border-b border-line pb-4"
           >
             <button
               type="button"
@@ -166,12 +163,7 @@ export function AdminShellView({
               aria-selected={activeSection === 'catalog'}
               aria-controls="admin-section-panel"
               onClick={() => setActiveSection('catalog')}
-              className={cn(
-                'border-2 border-[var(--color-border)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
-                activeSection === 'catalog'
-                  ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
-                  : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
-              )}
+              className="studio-tab"
             >
               {copy.tabs.catalog}
             </button>
@@ -183,12 +175,7 @@ export function AdminShellView({
               aria-selected={activeSection === 'teacherApplications'}
               aria-controls="admin-section-panel"
               onClick={() => setActiveSection('teacherApplications')}
-              className={cn(
-                'border-2 border-[var(--color-border)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
-                activeSection === 'teacherApplications'
-                  ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
-                  : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
-              )}
+              className="studio-tab"
             >
               {copy.tabs.teacherApplications}
             </button>
@@ -200,12 +187,7 @@ export function AdminShellView({
               aria-selected={activeSection === 'teachingPermissions'}
               aria-controls="admin-section-panel"
               onClick={() => setActiveSection('teachingPermissions')}
-              className={cn(
-                'border-2 border-[var(--color-border)] px-5 py-2.5 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
-                activeSection === 'teachingPermissions'
-                  ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
-                  : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
-              )}
+              className="studio-tab"
             >
               {copy.tabs.teachingPermissions}
             </button>

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
-import { ErrorBroadsheet } from '@/components/errors/ErrorBroadsheet';
+import { ErrorPage } from '@/components/errors/ErrorPage';
 import { buttonVariants } from '@/components/ui/button';
 import { DEFAULT_LOCALE, getMessages } from '@/i18n';
 import { cn } from '@/lib/utils';
@@ -10,7 +10,7 @@ export default function NotFound(): React.JSX.Element {
   const copy = messages.errors.notFound;
 
   return (
-    <ErrorBroadsheet
+    <ErrorPage
       code={copy.code}
       badge={copy.badge}
       title={copy.title}

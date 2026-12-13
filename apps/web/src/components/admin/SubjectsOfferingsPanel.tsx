@@ -319,22 +319,21 @@ export function SubjectsOfferingsPanel({
   return (
     <div className="space-y-8">
       <section aria-labelledby="admin-subjects-heading" className="space-y-4">
-        <h3 id="admin-subjects-heading" className="text-lg font-black">
-          {'// '}
+        <h3 id="admin-subjects-heading" className="text-lg font-extrabold">
           {copy.subjects.heading}
         </h3>
 
         <form
           onSubmit={(e) => void handleCreateSubject(e)}
           noValidate
-          className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4"
+          className="space-y-4 rounded-2xl border border-line bg-subtle p-4"
         >
-          <h4 className="text-sm font-black">{copy.subjects.createTitle}</h4>
+          <h4 className="text-sm font-bold">{copy.subjects.createTitle}</h4>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label
                 htmlFor="new-subject-name"
-                className="mb-1 block text-xs font-extrabold"
+                className="mb-1 block text-sm font-semibold text-muted"
               >
                 {copy.common.nameArLabel}
               </label>
@@ -352,7 +351,7 @@ export function SubjectsOfferingsPanel({
             <div>
               <label
                 htmlFor="new-subject-slug"
-                className="mb-1 block text-xs font-extrabold"
+                className="mb-1 block text-sm font-semibold text-muted"
               >
                 {copy.common.slugLabel}
               </label>
@@ -363,17 +362,15 @@ export function SubjectsOfferingsPanel({
                 value={newSubjectSlug}
                 onChange={(e) => setNewSubjectSlug(e.target.value)}
                 placeholder={copy.common.slugPlaceholder}
-                className={`${adminFieldClassName} tabular-telemetry text-start`}
+                className={`${adminFieldClassName} tabular-nums text-start`}
               />
-              <p className="mt-1 font-body text-xs font-bold">
-                {copy.common.slugHint}
-              </p>
+              <p className="mt-1 text-sm font-medium">{copy.common.slugHint}</p>
             </div>
 
             <div>
               <label
                 htmlFor="new-subject-sort"
-                className="mb-1 block text-xs font-extrabold"
+                className="mb-1 block text-sm font-semibold text-muted"
               >
                 {copy.common.sortOrderLabel}
               </label>
@@ -385,7 +382,7 @@ export function SubjectsOfferingsPanel({
                 dir="ltr"
                 value={newSubjectSortOrder}
                 onChange={(e) => setNewSubjectSortOrder(e.target.value)}
-                className={`${adminFieldClassName} tabular-telemetry text-start`}
+                className={`${adminFieldClassName} tabular-nums text-start`}
               />
             </div>
           </div>
@@ -407,11 +404,11 @@ export function SubjectsOfferingsPanel({
         </form>
 
         {subjects.length === 0 ? (
-          <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5 font-body text-sm font-bold">
+          <p className="rounded-2xl border border-line bg-canvas p-4 sm:p-5 text-sm font-bold">
             {copy.subjects.emptyMessage}
           </p>
         ) : (
-          <div className="divide-y-2 divide-[var(--color-border)] border-2 border-[var(--color-border)] bg-[var(--color-canvas)]">
+          <div className="divide-y divide-line rounded-2xl border border-line bg-canvas">
             {subjects.map((subject) => {
               const isEditing = editingSubjectId === subject.id;
               const isConfirmingDelete = confirmDeleteSubjectId === subject.id;
@@ -426,13 +423,13 @@ export function SubjectsOfferingsPanel({
                     <form
                       onSubmit={(e) => void handleUpdateSubject(e, subject.id)}
                       noValidate
-                      className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3"
+                      className="space-y-3 rounded-2xl border border-line bg-subtle p-3"
                     >
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <div>
                           <label
                             htmlFor={`edit-subject-name-${subject.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.common.nameArLabel}
                           </label>
@@ -451,7 +448,7 @@ export function SubjectsOfferingsPanel({
                         <div>
                           <label
                             htmlFor={`edit-subject-slug-${subject.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.common.slugLabel}
                           </label>
@@ -461,14 +458,14 @@ export function SubjectsOfferingsPanel({
                             dir="ltr"
                             value={editSubjectSlug}
                             onChange={(e) => setEditSubjectSlug(e.target.value)}
-                            className={`${adminFieldClassName} tabular-telemetry text-start`}
+                            className={`${adminFieldClassName} tabular-nums text-start`}
                           />
                         </div>
 
                         <div>
                           <label
                             htmlFor={`edit-subject-sort-${subject.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.common.sortOrderLabel}
                           </label>
@@ -482,7 +479,7 @@ export function SubjectsOfferingsPanel({
                             onChange={(e) =>
                               setEditSubjectSortOrder(e.target.value)
                             }
-                            className={`${adminFieldClassName} tabular-telemetry text-start`}
+                            className={`${adminFieldClassName} tabular-nums text-start`}
                           />
                         </div>
                       </div>
@@ -511,23 +508,23 @@ export function SubjectsOfferingsPanel({
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="text-base font-black">
+                          <h4 className="text-base font-extrabold">
                             {subject.nameAr}
                           </h4>
                           <Badge variant="ink">
-                            <span dir="ltr" className="tabular-telemetry">
+                            <span dir="ltr" className="tabular-nums">
                               #{subject.sortOrder}
                             </span>
                           </Badge>
                           <Badge variant="default">
-                            <span dir="ltr" className="tabular-telemetry">
+                            <span dir="ltr" className="tabular-nums">
                               {subject.slug}
                             </span>
                           </Badge>
                         </div>
-                        <p className="font-body text-xs font-bold">
+                        <p className="text-sm font-medium">
                           {copy.common.offeringCountLabel}:{' '}
-                          <span dir="ltr" className="tabular-telemetry">
+                          <span dir="ltr" className="tabular-nums">
                             {subject.offeringCount}
                           </span>
                         </p>
@@ -572,22 +569,21 @@ export function SubjectsOfferingsPanel({
       </section>
 
       <section aria-labelledby="admin-offerings-heading" className="space-y-4">
-        <h3 id="admin-offerings-heading" className="text-lg font-black">
-          {'// '}
+        <h3 id="admin-offerings-heading" className="text-lg font-extrabold">
           {copy.offerings.heading}
         </h3>
 
         <form
           onSubmit={(e) => void handleCreateOffering(e)}
           noValidate
-          className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4"
+          className="space-y-4 rounded-2xl border border-line bg-subtle p-4"
         >
-          <h4 className="text-sm font-black">{copy.offerings.createTitle}</h4>
+          <h4 className="text-sm font-bold">{copy.offerings.createTitle}</h4>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label
                 htmlFor="new-offering-subject"
-                className="mb-1 block text-xs font-extrabold"
+                className="mb-1 block text-sm font-semibold text-muted"
               >
                 {copy.offerings.subjectLabel}
               </label>
@@ -612,7 +608,7 @@ export function SubjectsOfferingsPanel({
             <div>
               <label
                 htmlFor="new-offering-grade"
-                className="mb-1 block text-xs font-extrabold"
+                className="mb-1 block text-sm font-semibold text-muted"
               >
                 {copy.offerings.gradeLabel}
               </label>
@@ -640,7 +636,7 @@ export function SubjectsOfferingsPanel({
             <div>
               <label
                 htmlFor="new-offering-track"
-                className="mb-1 block text-xs font-extrabold"
+                className="mb-1 block text-sm font-semibold text-muted"
               >
                 {copy.offerings.trackLabel}
               </label>
@@ -668,7 +664,7 @@ export function SubjectsOfferingsPanel({
             <div>
               <label
                 htmlFor="new-offering-sort"
-                className="mb-1 block text-xs font-extrabold"
+                className="mb-1 block text-sm font-semibold text-muted"
               >
                 {copy.common.sortOrderLabel}
               </label>
@@ -680,7 +676,7 @@ export function SubjectsOfferingsPanel({
                 dir="ltr"
                 value={newOfferingSortOrder}
                 onChange={(e) => setNewOfferingSortOrder(e.target.value)}
-                className={`${adminFieldClassName} tabular-telemetry text-start`}
+                className={`${adminFieldClassName} tabular-nums text-start`}
               />
             </div>
           </div>
@@ -701,11 +697,11 @@ export function SubjectsOfferingsPanel({
           </div>
         </form>
 
-        <div className="grid grid-cols-1 gap-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 rounded-2xl border border-line bg-canvas p-4 sm:grid-cols-2">
           <div>
             <label
               htmlFor="filter-offerings-grade"
-              className="mb-1 block text-xs font-extrabold"
+              className="mb-1 block text-sm font-semibold text-muted"
             >
               {copy.offerings.filterGradeLabel}
             </label>
@@ -730,7 +726,7 @@ export function SubjectsOfferingsPanel({
           <div>
             <label
               htmlFor="filter-offerings-track"
-              className="mb-1 block text-xs font-extrabold"
+              className="mb-1 block text-sm font-semibold text-muted"
             >
               {copy.offerings.filterTrackLabel}
             </label>
@@ -752,11 +748,11 @@ export function SubjectsOfferingsPanel({
         </div>
 
         {visibleOfferings.length === 0 ? (
-          <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5 font-body text-sm font-bold">
+          <p className="rounded-2xl border border-line bg-canvas p-4 sm:p-5 text-sm font-bold">
             {copy.offerings.emptyMessage}
           </p>
         ) : (
-          <div className="divide-y-2 divide-[var(--color-border)] border-2 border-[var(--color-border)] bg-[var(--color-canvas)]">
+          <div className="divide-y divide-line rounded-2xl border border-line bg-canvas">
             {visibleOfferings.map((offering) => {
               const isEditing = editingOfferingId === offering.id;
               const isConfirmingDelete =
@@ -774,13 +770,13 @@ export function SubjectsOfferingsPanel({
                         void handleUpdateOffering(e, offering.id)
                       }
                       noValidate
-                      className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3"
+                      className="space-y-3 rounded-2xl border border-line bg-subtle p-3"
                     >
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
                           <label
                             htmlFor={`edit-offering-subject-${offering.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.offerings.subjectLabel}
                           </label>
@@ -803,7 +799,7 @@ export function SubjectsOfferingsPanel({
                         <div>
                           <label
                             htmlFor={`edit-offering-grade-${offering.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.offerings.gradeLabel}
                           </label>
@@ -827,7 +823,7 @@ export function SubjectsOfferingsPanel({
                         <div>
                           <label
                             htmlFor={`edit-offering-track-${offering.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.offerings.trackLabel}
                           </label>
@@ -857,7 +853,7 @@ export function SubjectsOfferingsPanel({
                         <div>
                           <label
                             htmlFor={`edit-offering-sort-${offering.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.common.sortOrderLabel}
                           </label>
@@ -871,7 +867,7 @@ export function SubjectsOfferingsPanel({
                             onChange={(e) =>
                               setEditOfferingSortOrder(e.target.value)
                             }
-                            className={`${adminFieldClassName} tabular-telemetry text-start`}
+                            className={`${adminFieldClassName} tabular-nums text-start`}
                           />
                         </div>
                       </div>
@@ -899,13 +895,13 @@ export function SubjectsOfferingsPanel({
                   ) : (
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="text-base font-black">
+                        <h4 className="text-base font-extrabold">
                           {offering.subject.nameAr}
                         </h4>
                         <Badge variant="default">{offering.grade.nameAr}</Badge>
-                        <Badge variant="flare">{offering.track.nameAr}</Badge>
+                        <Badge variant="accent">{offering.track.nameAr}</Badge>
                         <Badge variant="ink">
-                          <span dir="ltr" className="tabular-telemetry">
+                          <span dir="ltr" className="tabular-nums">
                             #{offering.sortOrder}
                           </span>
                         </Badge>

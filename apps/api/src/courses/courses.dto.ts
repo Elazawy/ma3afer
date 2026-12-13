@@ -1,0 +1,146 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  COURSE_STATUSES,
+  MAX_COURSE_DESCRIPTION_LENGTH,
+  MAX_COURSE_TITLE_LENGTH,
+  MIN_COURSE_TITLE_LENGTH,
+  type CourseStatus,
+  type CreateCourseDraftInput,
+  type PermittedSubjectOfferingItem,
+  type TeacherCourse,
+  type TeacherCourseDetailResponse,
+  type TeacherCourseMutationResponse,
+  type TeacherCoursesResponse,
+  type UpdateCourseDraftInput,
+} from '@ma3afer/shared';
+import {
+  GradeSummaryDto,
+  SubjectItemDto,
+  TrackItemDto,
+} from '../catalog/catalog.dto';
+
+export class PermittedSubjectOfferingItemDto implements PermittedSubjectOfferingItem {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  subjectId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  gradeId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  trackId!: string;
+
+  @ApiProperty({ type: SubjectItemDto })
+  subject!: SubjectItemDto;
+
+  @ApiProperty({ type: GradeSummaryDto })
+  grade!: GradeSummaryDto;
+
+  @ApiProperty({ type: TrackItemDto })
+  track!: TrackItemDto;
+}
+
+export class TeacherCourseDto implements TeacherCourse {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'الفيزياء الحديثة — المراجعة الشاملة' })
+  title!: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'شرح شامل لوحدة الفيزياء الحديثة مع تدريبات.',
+  })
+  description!: string | null;
+
+  @ApiProperty({ example: '2026/2027' })
+  academicYear!: string;
+
+  @ApiProperty({
+    enum: [...COURSE_STATUSES],
+    example: 'DRAFT',
+  })
+  status!: CourseStatus;
+
+  @ApiProperty({ format: 'uuid' })
+  subjectOfferingId!: string;
+
+  @ApiProperty({ type: PermittedSubjectOfferingItemDto })
+  subjectOffering!: PermittedSubjectOfferingItemDto;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updatedAt!: string;
+}
+
+export class CreateCourseDraftDto implements CreateCourseDraftInput {
+  @ApiProperty({ format: 'uuid' })
+  subjectOfferingId!: string;
+
+  @ApiProperty({ example: '2026/2027' })
+  academicYear!: string;
+
+  @ApiProperty({
+    minLength: MIN_COURSE_TITLE_LENGTH,
+    maxLength: MAX_COURSE_TITLE_LENGTH,
+    example: 'الفيزياء الحديثة — المراجعة الشاملة',
+  })
+  title!: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: MAX_COURSE_DESCRIPTION_LENGTH,
+    example: 'شرح شامل لوحدة الفيزياء الحديثة مع تدريبات.',
+  })
+  description?: string | null;
+}
+
+export class UpdateCourseDraftDto implements UpdateCourseDraftInput {
+  @ApiPropertyOptional({ format: 'uuid' })
+  subjectOfferingId?: string;
+
+  @ApiPropertyOptional({ example: '2026/2027' })
+  academicYear?: string;
+
+  @ApiPropertyOptional({
+    minLength: MIN_COURSE_TITLE_LENGTH,
+    maxLength: MAX_COURSE_TITLE_LENGTH,
+    example: 'الفيزياء الحديثة — نسخة محدّثة',
+  })
+  title?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: MAX_COURSE_DESCRIPTION_LENGTH,
+    example: 'وصف محدّث لمحتوى المسودة.',
+  })
+  description?: string | null;
+}
+
+export class TeacherCoursesResponseDto implements TeacherCoursesResponse {
+  @ApiProperty({ type: [TeacherCourseDto] })
+  courses!: TeacherCourseDto[];
+
+  @ApiProperty({ type: [PermittedSubjectOfferingItemDto] })
+  permittedOfferings!: PermittedSubjectOfferingItemDto[];
+}
+
+export class TeacherCourseDetailResponseDto implements TeacherCourseDetailResponse {
+  @ApiProperty({ type: TeacherCourseDto })
+  course!: TeacherCourseDto;
+
+  @ApiProperty({ type: [PermittedSubjectOfferingItemDto] })
+  permittedOfferings!: PermittedSubjectOfferingItemDto[];
+}
+
+export class TeacherCourseMutationResponseDto implements TeacherCourseMutationResponse {
+  @ApiProperty({ type: TeacherCourseDto })
+  course!: TeacherCourseDto;
+}

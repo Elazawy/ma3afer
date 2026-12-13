@@ -696,6 +696,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the approved Teacher owned Courses and currently permitted Subject Offerings */
+        get: operations["listTeacherCourses"];
+        put?: never;
+        /** Create a new DRAFT Course for a permitted Subject Offering and Academic Year */
+        post: operations["createTeacherCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve an owned Course draft for editing alongside permitted Subject Offerings */
+        get: operations["getTeacherCourse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update an owned DRAFT Course metadata, Academic Year, or Offering */
+        patch: operations["updateTeacherCourse"];
+        trace?: never;
+    };
     "/teacher/dashboard": {
         parameters: {
             query?: never;
@@ -963,6 +999,16 @@ export interface components {
             /** Format: uuid */
             trackId: string;
         };
+        CreateCourseDraftDto: {
+            /** @example 2026/2027 */
+            academicYear: string;
+            /** @example شرح شامل لوحدة الفيزياء الحديثة مع تدريبات. */
+            description?: string | null;
+            /** Format: uuid */
+            subjectOfferingId: string;
+            /** @example الفيزياء الحديثة — المراجعة الشاملة */
+            title: string;
+        };
         CreateGradeDto: {
             /** @example الصف الأول الثانوي */
             nameAr: string;
@@ -1158,6 +1204,19 @@ export interface components {
             /** Format: date-time */
             uploadedAt: string;
         };
+        PermittedSubjectOfferingItemDto: {
+            grade: components["schemas"]["GradeSummaryDto"];
+            /** Format: uuid */
+            gradeId: string;
+            /** Format: uuid */
+            id: string;
+            subject: components["schemas"]["SubjectItemDto"];
+            /** Format: uuid */
+            subjectId: string;
+            track: components["schemas"]["TrackItemDto"];
+            /** Format: uuid */
+            trackId: string;
+        };
         RegisteredDeviceDto: {
             /** Format: date-time */
             createdAt: string;
@@ -1301,6 +1360,39 @@ export interface components {
             /** Format: uuid */
             subjectId: string;
         };
+        TeacherCourseDetailResponseDto: {
+            course: components["schemas"]["TeacherCourseDto"];
+            permittedOfferings: components["schemas"]["PermittedSubjectOfferingItemDto"][];
+        };
+        TeacherCourseDto: {
+            /** @example 2026/2027 */
+            academicYear: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @example شرح شامل لوحدة الفيزياء الحديثة مع تدريبات. */
+            description: string | null;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @example DRAFT
+             * @enum {string}
+             */
+            status: "DRAFT" | "IN_REVIEW" | "PUBLISHED" | "REJECTED" | "UNPUBLISHED";
+            subjectOffering: components["schemas"]["PermittedSubjectOfferingItemDto"];
+            /** Format: uuid */
+            subjectOfferingId: string;
+            /** @example الفيزياء الحديثة — المراجعة الشاملة */
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        TeacherCourseMutationResponseDto: {
+            course: components["schemas"]["TeacherCourseDto"];
+        };
+        TeacherCoursesResponseDto: {
+            courses: components["schemas"]["TeacherCourseDto"][];
+            permittedOfferings: components["schemas"]["PermittedSubjectOfferingItemDto"][];
+        };
         TeacherDashboardApplicationSummaryDto: {
             /** Format: date-time */
             approvedAt: string | null;
@@ -1360,6 +1452,16 @@ export interface components {
              * @enum {string}
              */
             system: "GENERAL_SECONDARY" | "BACCALAUREATE";
+        };
+        UpdateCourseDraftDto: {
+            /** @example 2026/2027 */
+            academicYear?: string;
+            /** @example وصف محدّث لمحتوى المسودة. */
+            description?: string | null;
+            /** Format: uuid */
+            subjectOfferingId?: string;
+            /** @example الفيزياء الحديثة — نسخة محدّثة */
+            title?: string;
         };
         UpdateGradeDto: {
             /** @example الصف الأول الثانوي (محدّث) */
@@ -3727,6 +3829,192 @@ export interface operations {
             };
             /** @description Application or document not found or not owned by caller */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listTeacherCourses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherCoursesResponseDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher role and APPROVED Teacher Application status required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createTeacherCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCourseDraftDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherCourseMutationResponseDto"];
+                };
+            };
+            /** @description Invalid payload or unknown Subject Offering */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher Application and matching Subject-Grade Teaching Permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getTeacherCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherCourseDetailResponseDto"];
+                };
+            };
+            /** @description Invalid courseId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher role and APPROVED Teacher Application status required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateTeacherCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCourseDraftDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherCourseMutationResponseDto"];
+                };
+            };
+            /** @description Invalid courseId, payload, or unknown Subject Offering */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher and matching Teaching Permission required when changing Subject Offering */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

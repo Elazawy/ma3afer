@@ -366,6 +366,35 @@ describe('OpenAPI 3 document generation', () => {
     ).toBeDefined();
   });
 
+  it('documents Teacher Course draft management routes and DTOs', () => {
+    expect(doc.paths['/teacher/courses']?.get?.operationId).toBe(
+      'listTeacherCourses',
+    );
+    expect(doc.paths['/teacher/courses']?.post?.operationId).toBe(
+      'createTeacherCourse',
+    );
+    expect(doc.paths['/teacher/courses/{courseId}']?.get?.operationId).toBe(
+      'getTeacherCourse',
+    );
+    expect(doc.paths['/teacher/courses/{courseId}']?.patch?.operationId).toBe(
+      'updateTeacherCourse',
+    );
+
+    expect(
+      doc.components?.schemas?.PermittedSubjectOfferingItemDto,
+    ).toBeDefined();
+    expect(doc.components?.schemas?.TeacherCourseDto).toBeDefined();
+    expect(doc.components?.schemas?.CreateCourseDraftDto).toBeDefined();
+    expect(doc.components?.schemas?.UpdateCourseDraftDto).toBeDefined();
+    expect(doc.components?.schemas?.TeacherCoursesResponseDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.TeacherCourseDetailResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.TeacherCourseMutationResponseDto,
+    ).toBeDefined();
+  });
+
   it('serializes deterministically with sorted keys and a trailing newline', async () => {
     const first = serializeOpenApiDocument(doc);
     const second = serializeOpenApiDocument(await generateOpenApiDocument());

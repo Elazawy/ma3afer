@@ -1038,6 +1038,9 @@ export class CatalogService {
       const offering = await this.prisma.$transaction(async (tx) => {
         const existing = await tx.subjectOffering.findUnique({
           where: { id: offeringId },
+          include: {
+            _count: { select: { courses: true } },
+          },
         });
         if (!existing) {
           throwNotFound('مقرر المادة المطلوب غير موجود.');
@@ -1046,6 +1049,17 @@ export class CatalogService {
         const nextSubjectId = input.subjectId ?? existing.subjectId;
         const nextGradeId = input.gradeId ?? existing.gradeId;
         const nextTrackId = input.trackId ?? existing.trackId;
+
+        if (
+          existing._count.courses > 0 &&
+          (nextSubjectId !== existing.subjectId ||
+            nextGradeId !== existing.gradeId ||
+            nextTrackId !== existing.trackId)
+        ) {
+          throwInUse(
+            `لا يمكن تعديل المادة أو الصف أو الشعبة لمقرر المادة لوجود ${existing._count.courses} كورس مرتبط به.`,
+          );
+        }
 
         if (nextSubjectId !== existing.subjectId) {
           const subject = await tx.subject.findUnique({
@@ -1107,10 +1121,17 @@ export class CatalogService {
       await this.prisma.$transaction(async (tx) => {
         const existing = await tx.subjectOffering.findUnique({
           where: { id: offeringId },
-          select: { id: true },
+          include: {
+            _count: { select: { courses: true } },
+          },
         });
         if (!existing) {
           throwNotFound('مقرر المادة المطلوب غير موجود.');
+        }
+        if (existing._count.courses > 0) {
+          throwInUse(
+            `لا يمكن حذف مقرر المادة لوجود ${existing._count.courses} كورس مرتبط به. يظل المقرر محفوظاً لحماية الكورسات القائمة.`,
+          );
         }
 
         await tx.subjectOffering.delete({ where: { id: offeringId } });

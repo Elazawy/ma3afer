@@ -76,6 +76,9 @@ jobs:
         with:
           node-version: 24
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Build, push, and release Heroku EU container images
         env:
           HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
@@ -86,26 +89,71 @@ jobs:
           RELEASE_TAG="registry.heroku.com/${HEROKU_APP_NAME}/release"
           WEB_TAG="registry.heroku.com/${HEROKU_APP_NAME}/web"
 
-          docker build -f apps/api/Dockerfile --target release -t "$RELEASE_TAG" .
-          docker build -f apps/api/Dockerfile --target web -t "$WEB_TAG" .
+          # Heroku Container Registry rejects OCI manifest lists / attestations;
+          # force single-arch Docker v2 Schema 2 manifests.
+          docker buildx build \
+            --platform linux/amd64 \
+            --provenance=false \
+            --sbom=false \
+            --output "type=image,name=${RELEASE_TAG},push=true,oci-mediatypes=false" \
+            --metadata-file /tmp/heroku-release-meta.json \
+            -f apps/api/Dockerfile \
+            --target release \
+            .
+          docker buildx build \
+            --platform linux/amd64 \
+            --provenance=false \
+            --sbom=false \
+            --output "type=image,name=${WEB_TAG},push=true,oci-mediatypes=false" \
+            --metadata-file /tmp/heroku-web-meta.json \
+            -f apps/api/Dockerfile \
+            --target web \
+            .
 
-          docker push "$RELEASE_TAG"
-          docker push "$WEB_TAG"
+          RELEASE_IMAGE_ID=$(jq -r '.["containerimage.config.digest"] // empty' /tmp/heroku-release-meta.json)
+          if [ -z "$RELEASE_IMAGE_ID" ]; then
+            RELEASE_IMAGE_ID=$(docker buildx imagetools inspect --raw "$RELEASE_TAG" | jq -er '.config.digest')
+          fi
 
-          RELEASE_IMAGE_ID=$(docker inspect --format='{{.Id}}' "$RELEASE_TAG")
-          WEB_IMAGE_ID=$(docker inspect --format='{{.Id}}' "$WEB_TAG")
+          WEB_IMAGE_ID=$(jq -r '.["containerimage.config.digest"] // empty' /tmp/heroku-web-meta.json)
+          if [ -z "$WEB_IMAGE_ID" ]; then
+            WEB_IMAGE_ID=$(docker buildx imagetools inspect --raw "$WEB_TAG" | jq -er '.config.digest')
+          fi
 
           node scripts/heroku-release.mjs \
             --app "$HEROKU_APP_NAME" \
             --release-image "$RELEASE_IMAGE_ID" \
             --web-image "$WEB_IMAGE_ID"
 
+          # Ensure at least 1 non-sleeping Basic web dyno is running (ADR-0005),
+          # especially on first container release when Heroku defaults quantity to 0.
+          WEB_FORMATION=$(curl -fsSL \
+            -H "Authorization: Bearer ${HEROKU_API_KEY}" \
+            -H "Accept: application/vnd.heroku+json; version=3" \
+            "https://api.heroku.com/apps/${HEROKU_APP_NAME}/formation/web")
+          WEB_QTY=$(printf '%s' "$WEB_FORMATION" | jq -r '.quantity // 0')
+          WEB_SIZE=$(printf '%s' "$WEB_FORMATION" | jq -r '.size // ""')
+          WEB_SIZE_LOWER=$(printf '%s' "$WEB_SIZE" | tr '[:upper:]' '[:lower:]')
+          if [ "$WEB_QTY" -lt 1 ] || [ "$WEB_SIZE_LOWER" = "eco" ] || [ "$WEB_SIZE_LOWER" = "free" ] || [ -z "$WEB_SIZE_LOWER" ]; then
+            TARGET_QTY="$WEB_QTY"
+            if [ "$TARGET_QTY" -lt 1 ]; then
+              TARGET_QTY=1
+            fi
+            curl -fsSL -X PATCH \
+              -H "Authorization: Bearer ${HEROKU_API_KEY}" \
+              -H "Accept: application/vnd.heroku+json; version=3" \
+              -H "Content-Type: application/json" \
+              -d "{\"quantity\":${TARGET_QTY},\"size\":\"basic\"}" \
+              "https://api.heroku.com/apps/${HEROKU_APP_NAME}/formation/web" >/dev/null
+            echo "Scaled Heroku web dyno to ${TARGET_QTY}:basic (was ${WEB_QTY}:${WEB_SIZE:-none})."
+          fi
+
       - name: Smoke test production API /health
         env:
           PRODUCTION_API_BASE_URL: ${{ vars.PRODUCTION_API_BASE_URL }}
         run: |
           TARGET_URL="${PRODUCTION_API_BASE_URL:-https://api.mo3afer.com}"
-          node scripts/smoke-test-health.mjs "${TARGET_URL%/}/health"
+          node scripts/smoke-test-health.mjs --attempts 20 --delay-ms 3000 "${TARGET_URL%/}/health"
 
   deploy-web-production:
     name: Deploy Web (Cloudflare Workers Production)
@@ -159,4 +207,4 @@ jobs:
           PRODUCTION_WEB_URL: ${{ vars.PRODUCTION_WEB_URL }}
         run: |
           TARGET_URL="${PRODUCTION_WEB_URL:-https://mo3afer.com}"
-          node scripts/smoke-test-health.mjs --mode web "${TARGET_URL%/}"
+          node scripts/smoke-test-health.mjs --mode web --attempts 20 --delay-ms 3000 "${TARGET_URL%/}"

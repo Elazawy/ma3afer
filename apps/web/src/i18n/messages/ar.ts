@@ -436,12 +436,13 @@ export const arMessages: AppMessages = {
     badge: 'صلاحية مسؤول',
     headline: 'حساب المسؤول مفعّل بنجاح',
     description:
-      'يمكنك إدارة الكتالوج الأكاديمي ومراجعة طلبات انضمام المعلمين ومنح صلاحيات التدريس من الأقسام أدناه. يتجاوز حساب المسؤول خطوة استكمال بيانات الطالب ويعفى من حد الأجهزة المسجّلة.',
+      'يمكنك إدارة الكتالوج الأكاديمي ومراجعة طلبات انضمام المعلمين وإدارة صلاحيات التدريس المعتمدة من الأقسام أدناه. يتجاوز حساب المسؤول خطوة استكمال بيانات الطالب ويعفى من حد الأجهزة المسجّلة.',
     devicesCta: 'عرض الأجهزة المسجّلة لهذا الحساب',
     backHomeCta: 'العودة إلى الرئيسية',
     tabs: {
       catalog: 'الكتالوج الأكاديمي',
       teacherApplications: 'طلبات انضمام المعلمين',
+      teachingPermissions: 'صلاحيات التدريس',
     },
   },
   adminTeacherApplications: {
@@ -494,6 +495,7 @@ export const arMessages: AppMessages = {
       staleSelectionBadge: 'غير متاح حالياً في الكتالوج',
       grantedPermissionsHeading: 'صلاحيات التدريس الممنوحة',
       noGrantedPermissions: 'لم تُمنح صلاحيات تدريس لهذا الطلب.',
+      managePermissionsCta: 'إدارة صلاحيات التدريس',
       rejectionReasonLabel: 'سبب الرفض المسجّل',
     },
     reviewForm: {
@@ -528,6 +530,66 @@ export const arMessages: AppMessages = {
       rejectionReasonRequired:
         'يرجى كتابة سبب واضح للرفض لمساعدة المتقدم على تعديل طلبه.',
       actionFailed: 'تعذر حفظ قرار المراجعة. تحقق من البيانات وحاول مرة أخرى.',
+      networkError: 'تعذر الاتصال بالخادم حالياً. حاول مرة أخرى.',
+    },
+  },
+  adminTeachingPermissions: {
+    sectionTitle: 'إدارة صلاحيات التدريس بعد الاعتماد',
+    sectionSubtitle:
+      'استعرض صلاحيات التدريس الحالية لكل معلم معتمد وأضف مواد وصفوفاً دراسية جديدة أو اسحب صلاحية قائمة دون التأثير على باقي الصلاحيات.',
+    loadingMessage: 'جارٍ تحميل قائمة المعلمين المعتمدين...',
+    loadError: 'تعذر تحميل قائمة المعلمين المعتمدين حالياً.',
+    detailLoadError: 'تعذر تحميل صلاحيات التدريس لهذا المعلم حالياً.',
+    catalogLoadError:
+      'تعذر تحميل خيارات المواد والصفوف من الكتالوج. يمكنك الاستمرار في استعراض وسحب الصلاحيات الحالية.',
+    emptyTeachersMessage: 'لا يوجد معلمون معتمدون مسجلون في المنصة حالياً.',
+    selectTeacherPrompt:
+      'اختر معلماً معتمداً من القائمة لاستعراض صلاحيات التدريس الخاصة به وتعديلها.',
+    teacherList: {
+      unnamedTeacher: 'معلم بدون اسم مسجّل',
+      permissionsCountLabel: 'صلاحيات نشطة',
+      approvedAtLabel: 'تاريخ الاعتماد',
+      manageCta: 'إدارة الصلاحيات',
+    },
+    detail: {
+      teacherHeading: 'بيانات المعلم المعتمد',
+      emailLabel: 'البريد الإلكتروني',
+      phoneLabel: 'رقم الهاتف المصري',
+      approvedAtLabel: 'تاريخ الاعتماد',
+      activePermissionsHeading: 'صلاحيات التدريس الحالية',
+      activePermissionsCountLabel: 'الصلاحيات النشطة',
+      emptyPermissions: 'لا توجد صلاحيات تدريس نشطة لهذا المعلم حالياً.',
+      grantedAtLabel: 'تاريخ المنح',
+    },
+    grantForm: {
+      heading: 'منح صلاحية تدريس جديدة',
+      hint: 'اختر الصف الدراسي ثم المادة المتاحة في الكتالوج لإضافتها إلى صلاحيات المعلم دون تغيير الصلاحيات الأخرى.',
+      gradeLabel: 'الصف الدراسي',
+      selectGradePlaceholder: 'اختر الصف الدراسي',
+      subjectLabel: 'المادة الدراسية',
+      selectSubjectPlaceholder: 'اختر المادة الدراسية',
+      noSubjectsForGradeHint: 'لا توجد مواد متاحة لهذا الصف في الكتالوج حالياً.',
+      emptyCatalogHint: 'لا توجد مواد وصفوف متاحة في الكتالوج الأكاديمي حالياً.',
+      alreadyGrantedTag: 'ممنوحة بالفعل',
+      submitCta: 'منح صلاحية التدريس',
+      submittingLabel: 'جارٍ منح الصلاحية...',
+    },
+    revoke: {
+      revokeCta: 'سحب الصلاحية',
+      confirmRevokeLabel: 'تأكيد سحب هذه الصلاحية؟',
+      confirmRevokeAction: 'تأكيد السحب',
+      cancelCta: 'إلغاء',
+      revokingLabel: 'جارٍ السحب...',
+    },
+    notices: {
+      grantedSuccess: 'تم منح صلاحية التدريس الجديدة للمعلم بنجاح.',
+      revokedSuccess: 'تم سحب صلاحية التدريس المحددة بنجاح.',
+    },
+    errors: {
+      selectionRequired: 'يرجى اختيار الصف الدراسي والمادة الدراسية أولاً.',
+      alreadyGranted: 'يمتلك المعلم صلاحية تدريس لهذه المادة والصف بالفعل.',
+      actionFailed:
+        'تعذر تحديث صلاحية التدريس. تحقق من البيانات وحاول مرة أخرى.',
       networkError: 'تعذر الاتصال بالخادم حالياً. حاول مرة أخرى.',
     },
   },

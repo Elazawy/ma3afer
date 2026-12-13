@@ -31,6 +31,7 @@ import { readStoredNationalIdOrThrow } from './national-id-file';
 import {
   ADMIN_APPLICATION_INCLUDE,
   TEACHING_PERMISSION_INCLUDE,
+  TEACHING_PERMISSION_ORDER_BY,
   deduplicateSelections,
   lockUserForUpdate,
   resolveValidSubjectGradeKeys,
@@ -59,11 +60,7 @@ export class AdminTeacherApplicationsService {
       db.teachingPermission.findMany({
         where: { teacherId: record.userId },
         include: TEACHING_PERMISSION_INCLUDE,
-        orderBy: [
-          { grade: { sortOrder: 'asc' } },
-          { subject: { sortOrder: 'asc' } },
-          { subject: { nameAr: 'asc' } },
-        ],
+        orderBy: TEACHING_PERMISSION_ORDER_BY,
       }),
     ]);
 

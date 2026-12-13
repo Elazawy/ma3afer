@@ -27,6 +27,7 @@ import {
 interface AdminTeacherApplicationsWorkspaceProps {
   messages: AppMessages;
   apiBaseUrl?: string;
+  onManageTeachingPermissions?: (teacherId: string) => void;
 }
 
 type QueueState =
@@ -47,6 +48,7 @@ type DetailState =
 export function AdminTeacherApplicationsWorkspace({
   messages,
   apiBaseUrl,
+  onManageTeachingPermissions,
 }: AdminTeacherApplicationsWorkspaceProps): React.JSX.Element {
   const copy = messages.adminTeacherApplications;
 
@@ -450,6 +452,7 @@ export function AdminTeacherApplicationsWorkspace({
                 onReject={(reason) =>
                   void handleReject(detailState.detail.id, reason)
                 }
+                onManageTeachingPermissions={onManageTeachingPermissions}
               />
             ) : null}
           </div>

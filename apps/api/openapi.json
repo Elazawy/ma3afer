@@ -15,6 +15,63 @@
         ],
         "type": "object"
       },
+      "AdminApprovedTeacherListResponseDto": {
+        "properties": {
+          "teachers": {
+            "items": {
+              "$ref": "#/components/schemas/AdminApprovedTeacherSummaryDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "teachers"
+        ],
+        "type": "object"
+      },
+      "AdminApprovedTeacherSummaryDto": {
+        "properties": {
+          "approvedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "avatarUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "permissionsCount": {
+            "example": 2,
+            "type": "number"
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "avatarUrl",
+          "phone",
+          "approvedAt",
+          "permissionsCount"
+        ],
+        "type": "object"
+      },
       "AdminGradeItemDto": {
         "properties": {
           "id": {
@@ -520,6 +577,24 @@
           "rejectionReason",
           "createdAt",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "AdminTeacherPermissionsResponseDto": {
+        "properties": {
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/TeachingPermissionItemDto"
+            },
+            "type": "array"
+          },
+          "teacher": {
+            "$ref": "#/components/schemas/AdminApprovedTeacherSummaryDto"
+          }
+        },
+        "required": [
+          "teacher",
+          "permissions"
         ],
         "type": "object"
       },
@@ -1103,6 +1178,41 @@
         ],
         "type": "object"
       },
+      "GrantTeachingPermissionDto": {
+        "properties": {
+          "gradeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subjectId",
+          "gradeId"
+        ],
+        "type": "object"
+      },
+      "GrantTeachingPermissionResponseDto": {
+        "properties": {
+          "permission": {
+            "$ref": "#/components/schemas/TeachingPermissionItemDto"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/TeachingPermissionItemDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "permission",
+          "permissions"
+        ],
+        "type": "object"
+      },
       "HealthResponseDto": {
         "properties": {
           "database": {
@@ -1245,6 +1355,25 @@
         },
         "required": [
           "reason"
+        ],
+        "type": "object"
+      },
+      "RevokeTeachingPermissionResponseDto": {
+        "properties": {
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/TeachingPermissionItemDto"
+            },
+            "type": "array"
+          },
+          "revokedPermissionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revokedPermissionId",
+          "permissions"
         ],
         "type": "object"
       },
@@ -2978,6 +3107,192 @@
         "summary": "Reject a SUBMITTED Teacher Application with feedback so the applicant can revise and resubmit (Admin)",
         "tags": [
           "admin-teacher-applications"
+        ]
+      }
+    },
+    "/admin/teachers": {
+      "get": {
+        "operationId": "listAdminApprovedTeachers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApprovedTeacherListResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "List approved Teachers with current Teaching Permission counts (Admin)",
+        "tags": [
+          "admin-teaching-permissions"
+        ]
+      }
+    },
+    "/admin/teachers/{teacherId}/permissions": {
+      "get": {
+        "operationId": "getAdminTeacherPermissions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "teacherId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTeacherPermissionsResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid teacherId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          },
+          "404": {
+            "description": "Teacher account not found"
+          },
+          "409": {
+            "description": "Teacher Application is not in APPROVED status"
+          }
+        },
+        "summary": "Retrieve active Subject-Grade Teaching Permissions for an approved Teacher (Admin)",
+        "tags": [
+          "admin-teaching-permissions"
+        ]
+      },
+      "post": {
+        "operationId": "grantTeachingPermission",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "teacherId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantTeachingPermissionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantTeachingPermissionResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid teacherId/payload or Subject-Grade not in catalog"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Teacher account not found"
+          },
+          "409": {
+            "description": "Teacher is not approved or already holds this Teaching Permission"
+          }
+        },
+        "summary": "Grant one Subject-Grade Teaching Permission to an approved Teacher (Admin)",
+        "tags": [
+          "admin-teaching-permissions"
+        ]
+      }
+    },
+    "/admin/teachers/{teacherId}/permissions/{permissionId}": {
+      "delete": {
+        "operationId": "revokeTeachingPermission",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "teacherId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "permissionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeTeachingPermissionResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid teacherId or permissionId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Teacher account or Teaching Permission not found"
+          },
+          "409": {
+            "description": "Teacher Application is not in APPROVED status"
+          }
+        },
+        "summary": "Revoke one Subject-Grade Teaching Permission from an approved Teacher (Admin)",
+        "tags": [
+          "admin-teaching-permissions"
         ]
       }
     },

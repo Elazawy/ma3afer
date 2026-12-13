@@ -46,6 +46,12 @@ export const TEACHING_PERMISSION_INCLUDE = {
   grade: true,
 } satisfies Prisma.TeachingPermissionInclude;
 
+export const TEACHING_PERMISSION_ORDER_BY = [
+  { grade: { sortOrder: 'asc' } },
+  { subject: { sortOrder: 'asc' } },
+  { subject: { nameAr: 'asc' } },
+] satisfies Prisma.TeachingPermissionOrderByWithRelationInput[];
+
 export type TeacherApplicationRecord = Prisma.TeacherApplicationGetPayload<{
   include: typeof APPLICATION_INCLUDE;
 }>;
@@ -62,7 +68,7 @@ export type TeachingPermissionRecord = Prisma.TeachingPermissionGetPayload<{
 export type PrismaDbClient = PrismaService | Prisma.TransactionClient;
 
 export function selectionPairKey(subjectId: string, gradeId: string): string {
-  return `${subjectId}:${gradeId}`;
+  return `${subjectId.toLowerCase()}:${gradeId.toLowerCase()}`;
 }
 
 export function deduplicateSelections(

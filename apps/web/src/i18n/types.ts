@@ -368,6 +368,7 @@ export interface AppMessages {
     readonly tabs: {
       readonly catalog: string;
       readonly teacherApplications: string;
+      readonly teachingPermissions: string;
     };
   };
   readonly adminTeacherApplications: {
@@ -417,6 +418,7 @@ export interface AppMessages {
       readonly staleSelectionBadge: string;
       readonly grantedPermissionsHeading: string;
       readonly noGrantedPermissions: string;
+      readonly managePermissionsCta: string;
       readonly rejectionReasonLabel: string;
     };
     readonly reviewForm: {
@@ -442,6 +444,62 @@ export interface AppMessages {
       readonly phoneCheckRequired: string;
       readonly permissionRequired: string;
       readonly rejectionReasonRequired: string;
+      readonly actionFailed: string;
+      readonly networkError: string;
+    };
+  };
+  readonly adminTeachingPermissions: {
+    readonly sectionTitle: string;
+    readonly sectionSubtitle: string;
+    readonly loadingMessage: string;
+    readonly loadError: string;
+    readonly detailLoadError: string;
+    readonly catalogLoadError: string;
+    readonly emptyTeachersMessage: string;
+    readonly selectTeacherPrompt: string;
+    readonly teacherList: {
+      readonly unnamedTeacher: string;
+      readonly permissionsCountLabel: string;
+      readonly approvedAtLabel: string;
+      readonly manageCta: string;
+    };
+    readonly detail: {
+      readonly teacherHeading: string;
+      readonly emailLabel: string;
+      readonly phoneLabel: string;
+      readonly approvedAtLabel: string;
+      readonly activePermissionsHeading: string;
+      readonly activePermissionsCountLabel: string;
+      readonly emptyPermissions: string;
+      readonly grantedAtLabel: string;
+    };
+    readonly grantForm: {
+      readonly heading: string;
+      readonly hint: string;
+      readonly gradeLabel: string;
+      readonly selectGradePlaceholder: string;
+      readonly subjectLabel: string;
+      readonly selectSubjectPlaceholder: string;
+      readonly noSubjectsForGradeHint: string;
+      readonly emptyCatalogHint: string;
+      readonly alreadyGrantedTag: string;
+      readonly submitCta: string;
+      readonly submittingLabel: string;
+    };
+    readonly revoke: {
+      readonly revokeCta: string;
+      readonly confirmRevokeLabel: string;
+      readonly confirmRevokeAction: string;
+      readonly cancelCta: string;
+      readonly revokingLabel: string;
+    };
+    readonly notices: {
+      readonly grantedSuccess: string;
+      readonly revokedSuccess: string;
+    };
+    readonly errors: {
+      readonly selectionRequired: string;
+      readonly alreadyGranted: string;
       readonly actionFailed: string;
       readonly networkError: string;
     };

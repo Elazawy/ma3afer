@@ -1,6 +1,17 @@
-import { Body, Controller, Get, Param, Patch, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -15,8 +26,10 @@ import {
   courseIdSchema,
   type CurrentUser as SharedCurrentUser,
 } from '@ma3afer/shared';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
+import { AUTH_CONFIG, type AuthConfig } from '../auth/auth.config';
 import { CurrentUser, RequireApprovedTeacher, Roles } from '../auth/decorators';
+import { assertAllowedOrigin } from '../auth/origin-check';
 import { parseWithZod } from '../common/zod-validation';
 import { UserRole } from '../generated/prisma/client';
 import {
@@ -33,7 +46,10 @@ import { TeacherCoursesService } from './teacher-courses.service';
 @RequireApprovedTeacher()
 @Controller('teacher/courses')
 export class TeacherCoursesController {
-  constructor(private readonly teacherCoursesService: TeacherCoursesService) {}
+  constructor(
+    private readonly teacherCoursesService: TeacherCoursesService,
+    @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -61,6 +77,7 @@ export class TeacherCoursesController {
     summary:
       'Create a new DRAFT Course for a permitted Subject Offering and Academic Year',
   })
+  @ApiBody({ type: CreateCourseDraftDto })
   @ApiCreatedResponse({ type: TeacherCourseMutationResponseDto })
   @ApiBadRequestResponse({
     description: 'Invalid payload or unknown Subject Offering',
@@ -68,14 +85,16 @@ export class TeacherCoursesController {
   @ApiUnauthorizedResponse({ description: 'Authentication required' })
   @ApiForbiddenResponse({
     description:
-      'Approved Teacher Application and matching Subject-Grade Teaching Permission required',
+      'Approved Teacher Application and matching Subject-Grade Teaching Permission required, or untrusted origin',
   })
   createTeacherCourse(
     @CurrentUser() user: SharedCurrentUser,
-    @Body() body: CreateCourseDraftDto,
+    @Body() body: unknown,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<TeacherCourseMutationResponseDto> {
     res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
     return this.teacherCoursesService.createDraft(user.id, body);
   }
 
@@ -111,6 +130,7 @@ export class TeacherCoursesController {
       'Update an owned DRAFT Course metadata, Academic Year, or Offering',
   })
   @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiBody({ type: UpdateCourseDraftDto })
   @ApiOkResponse({ type: TeacherCourseMutationResponseDto })
   @ApiBadRequestResponse({
     description: 'Invalid courseId, payload, or unknown Subject Offering',
@@ -118,17 +138,19 @@ export class TeacherCoursesController {
   @ApiUnauthorizedResponse({ description: 'Authentication required' })
   @ApiForbiddenResponse({
     description:
-      'Approved Teacher and matching Teaching Permission required when changing Subject Offering',
+      'Approved Teacher and matching Teaching Permission required when changing Subject Offering, or untrusted origin',
   })
   @ApiNotFoundResponse({ description: 'Owned Course not found' })
   @ApiConflictResponse({ description: 'Course is no longer in DRAFT status' })
   updateTeacherCourse(
     @CurrentUser() user: SharedCurrentUser,
     @Param('courseId') rawCourseId: string,
-    @Body() body: UpdateCourseDraftDto,
+    @Body() body: unknown,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<TeacherCourseMutationResponseDto> {
     res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
     const courseId = parseWithZod(courseIdSchema, rawCourseId);
     return this.teacherCoursesService.updateDraft(user.id, courseId, body);
   }

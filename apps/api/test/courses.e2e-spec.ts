@@ -475,6 +475,34 @@ describe('Teacher Course Draft Creation & Ownership (e2e)', () => {
     expect(rejectedPatchRes.body).toMatchObject({
       code: TEACHER_APPLICATION_ERROR_CODES.TEACHER_APPROVAL_REQUIRED,
     });
+
+    // Untrusted Origin header on mutating Course routes -> 403
+    const approvedForOrigin = await approveTeacher({
+      adminCookie: catalog.admin.accessCookie,
+      code: 'origin-check-teacher',
+      sub: 'origin-check-sub',
+      email: 'origin-check@mo3afer.com',
+      displayName: 'معلم فحص المصدر',
+      phone: '01099001122',
+      selections: [
+        {
+          subjectId: catalog.physicsSec3Science.subjectId,
+          gradeId: catalog.physicsSec3Science.gradeId,
+        },
+      ],
+    });
+    await request(app.getHttpServer())
+      .post('/teacher/courses')
+      .set('Origin', 'https://evil.example')
+      .set('Cookie', [`ma3afer_access=${approvedForOrigin.accessCookie}`])
+      .send(validCreateBody)
+      .expect(403);
+    await request(app.getHttpServer())
+      .patch(`/teacher/courses/${PLACEHOLDER_UUID}`)
+      .set('Origin', 'https://evil.example')
+      .set('Cookie', [`ma3afer_access=${approvedForOrigin.accessCookie}`])
+      .send({ title: 'طلب من مصدر غير موثوق' })
+      .expect(403);
   });
 
   it('lists only permitted Subject Offerings, creates a DRAFT Course with Academic Year, and reopens it from the Teacher Dashboard', async () => {

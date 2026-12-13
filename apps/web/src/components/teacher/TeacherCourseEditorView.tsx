@@ -33,8 +33,11 @@ import { CourseDraftFormFields } from './CourseDraftFormFields';
 import {
   COURSE_STATUS_BADGE_VARIANT,
   buildAcademicYearOptions,
-  extractCourseZodFieldErrors,
+  clearCourseFieldError,
   mapCourseMutationError,
+  resolveTeacherGateRedirect,
+  validateCourseDraftForm,
+  type CourseDraftFormValues,
   type CourseFormFieldErrors,
   type CourseFormFieldKey,
 } from './course-form-helpers';
@@ -57,6 +60,13 @@ type EditorState =
       permittedOfferings: PermittedSubjectOfferingItem[];
     };
 
+const EMPTY_FORM_VALUES: CourseDraftFormValues = {
+  subjectOfferingId: '',
+  academicYear: '',
+  title: '',
+  description: '',
+};
+
 export function TeacherCourseEditorView({
   courseId,
   messages,
@@ -67,20 +77,20 @@ export function TeacherCourseEditorView({
   const copy = messages.teacherCourses;
 
   const [state, setState] = useState<EditorState>({ kind: 'loading' });
-  const [subjectOfferingId, setSubjectOfferingId] = useState('');
-  const [academicYear, setAcademicYear] = useState('');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const [formValues, setFormValues] =
+    useState<CourseDraftFormValues>(EMPTY_FORM_VALUES);
   const [saving, setSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<CourseFormFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   const hydrateFormFromCourse = useCallback((course: TeacherCourse) => {
-    setSubjectOfferingId(course.subjectOfferingId);
-    setAcademicYear(course.academicYear);
-    setTitle(course.title);
-    setDescription(course.description ?? '');
+    setFormValues({
+      subjectOfferingId: course.subjectOfferingId,
+      academicYear: course.academicYear,
+      title: course.title,
+      description: course.description ?? '',
+    });
     setFieldErrors({});
     setFormError(null);
   }, []);
@@ -91,29 +101,15 @@ export function TeacherCourseEditorView({
       fetchTeacherCourse(courseId, { baseUrl: apiBaseUrl }),
     ]);
 
-    if (
-      session.state === 'unauthenticated' ||
-      courseResult.state === 'unauthenticated'
-    ) {
-      return { kind: 'redirect', to: '/' };
-    }
-
-    if (courseResult.state === 'onboarding_required') {
-      return { kind: 'redirect', to: '/onboarding' };
-    }
-
-    if (courseResult.state === 'approval_required') {
-      return { kind: 'redirect', to: '/teacher/apply' };
-    }
-
-    if (courseResult.state === 'forbidden') {
-      if (session.state === 'authenticated') {
-        return {
-          kind: 'redirect',
-          to: resolveAuthenticatedHomeRoute(session.user),
-        };
-      }
-      return { kind: 'error' };
+    const redirectTo = await resolveTeacherGateRedirect(
+      [session.state, courseResult.state],
+      async () =>
+        session.state === 'authenticated'
+          ? resolveAuthenticatedHomeRoute(session.user)
+          : null,
+    );
+    if (redirectTo) {
+      return { kind: 'redirect', to: redirectTo };
     }
 
     if (session.state !== 'authenticated') {
@@ -170,24 +166,8 @@ export function TeacherCourseEditorView({
   }, [hydrateFormFromCourse, loadEditorState]);
 
   const handleFieldChange = (field: CourseFormFieldKey, value: string) => {
-    if (field === 'subjectOfferingId') {
-      setSubjectOfferingId(value);
-    } else if (field === 'academicYear') {
-      setAcademicYear(value);
-    } else if (field === 'title') {
-      setTitle(value);
-    } else {
-      setDescription(value);
-    }
-
-    setFieldErrors((prev) => {
-      if (!(field in prev)) {
-        return prev;
-      }
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
+    setFormValues((prev) => ({ ...prev, [field]: value }));
+    setFieldErrors((prev) => clearCourseFieldError(prev, field));
     setFormError(null);
     setSaveSuccess(false);
   };
@@ -201,23 +181,23 @@ export function TeacherCourseEditorView({
     setFormError(null);
     setSaveSuccess(false);
 
-    const parsed = updateCourseDraftInputSchema.safeParse({
-      subjectOfferingId,
-      academicYear,
-      title,
-      description,
-    });
+    const validated = validateCourseDraftForm(
+      updateCourseDraftInputSchema,
+      formValues,
+      copy.errors,
+      copy.errors.updateFailed,
+    );
 
-    if (!parsed.success) {
-      setFieldErrors(extractCourseZodFieldErrors(parsed.error.issues));
-      setFormError(parsed.error.issues[0]?.message ?? copy.errors.updateFailed);
+    if (!validated.ok) {
+      setFieldErrors(validated.fieldErrors);
+      setFormError(validated.formError);
       return;
     }
 
     setFieldErrors({});
     setSaving(true);
     try {
-      const result = await updateTeacherCourseDraft(courseId, parsed.data, {
+      const result = await updateTeacherCourseDraft(courseId, validated.data, {
         baseUrl: apiBaseUrl,
       });
 
@@ -346,7 +326,7 @@ export function TeacherCourseEditorView({
                   state.permittedOfferings.some(
                     (item) => item.id === state.course.subjectOfferingId,
                   );
-                const extraArchivedOffering = isCurrentOfferingPermitted
+                const revokedCurrentOffering = isCurrentOfferingPermitted
                   ? null
                   : state.course.subjectOffering;
 
@@ -396,12 +376,9 @@ export function TeacherCourseEditorView({
                       idPrefix="edit-course"
                       copy={copy}
                       permittedOfferings={state.permittedOfferings}
-                      extraArchivedOffering={extraArchivedOffering}
+                      revokedCurrentOffering={revokedCurrentOffering}
                       academicYearOptions={yearOptions}
-                      subjectOfferingId={subjectOfferingId}
-                      academicYear={academicYear}
-                      title={title}
-                      description={description}
+                      values={formValues}
                       disabled={saving || !isDraft}
                       fieldErrors={fieldErrors}
                       onFieldChange={handleFieldChange}

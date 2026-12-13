@@ -346,22 +346,29 @@ describe('TeacherDashboardView', () => {
       messages.teacherCourses.descriptionLabel,
     );
 
-    fireEvent.change(offeringSelect, {
-      target: { value: PHYSICS_OFFERING.id },
-    });
-    fireEvent.change(yearSelect, { target: { value: targetYear } });
+    // Explicit empty offering placeholder choice stays empty and triggers localized i18n error
+    fireEvent.change(offeringSelect, { target: { value: '' } });
+    expect((offeringSelect as HTMLSelectElement).value).toBe('');
     fireEvent.change(titleInput, { target: { value: 'أب' } });
 
-    // Invalid short title is caught client-side before sending API request
+    // Invalid offering + short title are caught client-side before sending API request
     fireEvent.click(
       screen.getByRole('button', {
         name: messages.teacherCourses.createSubmitCta,
       }),
     );
     expect(mockCreateTeacherCourseDraft).not.toHaveBeenCalled();
+    expect(offeringSelect).toHaveAttribute('aria-invalid', 'true');
     expect(titleInput).toHaveAttribute('aria-invalid', 'true');
+    expect(
+      screen.getByText(messages.teacherCourses.errors.invalidTitle),
+    ).toBeInTheDocument();
 
-    // Fill valid title & description and submit
+    // Restore valid offering, fill valid title & description, and submit
+    fireEvent.change(offeringSelect, {
+      target: { value: PHYSICS_OFFERING.id },
+    });
+    fireEvent.change(yearSelect, { target: { value: targetYear } });
     fireEvent.change(titleInput, {
       target: { value: 'مراجعة الفيزياء النهائية' },
     });

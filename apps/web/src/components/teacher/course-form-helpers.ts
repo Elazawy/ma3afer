@@ -1,5 +1,6 @@
 import {
   COURSE_ERROR_CODES,
+  ONBOARDING_ERROR_CODES,
   getSuggestedAcademicYears,
   type CourseStatus,
   type PermittedSubjectOfferingItem,
@@ -7,8 +8,14 @@ import {
 import type { AppMessages } from '@/i18n';
 import type { TeacherCourseMutationApiResult } from '@/lib/api/teacher-courses';
 
-export type CourseFormFieldKey =
-  'subjectOfferingId' | 'academicYear' | 'title' | 'description';
+export interface CourseDraftFormValues {
+  subjectOfferingId: string;
+  academicYear: string;
+  title: string;
+  description: string;
+}
+
+export type CourseFormFieldKey = keyof CourseDraftFormValues;
 
 export type CourseFormFieldErrors = Partial<Record<CourseFormFieldKey, string>>;
 
@@ -28,6 +35,58 @@ export const COURSE_STATUS_BADGE_VARIANT: Record<
   REJECTED: 'alert',
   UNPUBLISHED: 'default',
 };
+
+const COURSE_FORM_FIELDS: readonly CourseFormFieldKey[] = [
+  'subjectOfferingId',
+  'academicYear',
+  'title',
+  'description',
+];
+
+function isCourseFormFieldKey(value: unknown): value is CourseFormFieldKey {
+  return (
+    typeof value === 'string' &&
+    (COURSE_FORM_FIELDS as readonly string[]).includes(value)
+  );
+}
+
+function getLocalizedFieldError(
+  field: CourseFormFieldKey,
+  errorsCopy: AppMessages['teacherCourses']['errors'],
+): string {
+  switch (field) {
+    case 'subjectOfferingId':
+      return errorsCopy.offeringRequired;
+    case 'academicYear':
+      return errorsCopy.invalidAcademicYear;
+    case 'title':
+      return errorsCopy.invalidTitle;
+    case 'description':
+      return errorsCopy.invalidDescription;
+  }
+}
+
+/**
+ * Resolves shared Teacher auth/approval/onboarding gate redirects across dashboard and editor views.
+ */
+export async function resolveTeacherGateRedirect(
+  states: readonly string[],
+  resolveForbiddenRoute: () => Promise<string | null>,
+): Promise<string | null> {
+  if (states.includes('unauthenticated')) {
+    return '/';
+  }
+  if (states.includes('onboarding_required')) {
+    return '/onboarding';
+  }
+  if (states.includes('approval_required')) {
+    return '/teacher/apply';
+  }
+  if (states.includes('forbidden')) {
+    return resolveForbiddenRoute();
+  }
+  return null;
+}
 
 /**
  * Groups ordered permitted Subject Offerings by Grade for `<optgroup>` dropdown rendering.
@@ -77,66 +136,113 @@ export function buildAcademicYearOptions(currentYear?: string): string[] {
 }
 
 /**
- * Extracts per-field validation messages from Zod issues keyed by Course form fields.
+ * Removes a single field's validation error without mutating the source object.
  */
-export function extractCourseZodFieldErrors(
-  issues: ReadonlyArray<{
-    readonly path: ReadonlyArray<PropertyKey>;
-    readonly message: string;
-  }>,
+export function clearCourseFieldError(
+  prev: CourseFormFieldErrors,
+  field: CourseFormFieldKey,
 ): CourseFormFieldErrors {
-  const fieldErrors: CourseFormFieldErrors = {};
-  for (const issue of issues) {
-    const key = issue.path[0];
-    if (
-      key === 'subjectOfferingId' ||
-      key === 'academicYear' ||
-      key === 'title' ||
-      key === 'description'
-    ) {
-      if (!(key in fieldErrors)) {
-        fieldErrors[key] = issue.message;
-      }
-    }
+  if (!(field in prev)) {
+    return prev;
   }
-  return fieldErrors;
+  const next = { ...prev };
+  delete next[field];
+  return next;
 }
 
 /**
- * Maps a failed Course create/update API result to localized Arabic error text and field errors.
+ * Validates Course draft form values against a shared Zod schema and resolves localized i18n errors.
+ */
+export function validateCourseDraftForm<T>(
+  schema: {
+    safeParse(input: unknown):
+      | { success: true; data: T }
+      | {
+          success: false;
+          error: {
+            issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey> }>;
+          };
+        };
+  },
+  values: CourseDraftFormValues,
+  errorsCopy: AppMessages['teacherCourses']['errors'],
+  fallbackMessage: string,
+):
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      fieldErrors: CourseFormFieldErrors;
+      formError: string;
+    } {
+  const parsed = schema.safeParse(values);
+  if (parsed.success) {
+    return { ok: true, data: parsed.data };
+  }
+
+  const fieldErrors: CourseFormFieldErrors = {};
+  let firstError: string | null = null;
+  let hasRootIssue = false;
+
+  for (const issue of parsed.error.issues) {
+    const key = issue.path[0];
+    if (isCourseFormFieldKey(key)) {
+      const msg = getLocalizedFieldError(key, errorsCopy);
+      if (!(key in fieldErrors)) {
+        fieldErrors[key] = msg;
+      }
+      if (!firstError) {
+        firstError = msg;
+      }
+    } else if (issue.path.length === 0) {
+      hasRootIssue = true;
+    }
+  }
+
+  return {
+    ok: false,
+    fieldErrors,
+    formError:
+      firstError ?? (hasRootIssue ? errorsCopy.emptyUpdate : fallbackMessage),
+  };
+}
+
+/**
+ * Maps a failed Course create/update API result exclusively to localized `src/i18n` error text.
  */
 export function mapCourseMutationError(
   result: Extract<TeacherCourseMutationApiResult, { ok: false }>,
   errorsCopy: AppMessages['teacherCourses']['errors'],
   fallbackMessage: string,
 ): { formError: string; fieldErrors: CourseFormFieldErrors } {
-  let formError = fallbackMessage;
+  const fieldErrors: CourseFormFieldErrors = {};
+  let firstFieldError: string | null = null;
 
+  if (result.fieldErrors) {
+    for (const fieldKey of COURSE_FORM_FIELDS) {
+      const raw = result.fieldErrors[fieldKey];
+      if (typeof raw === 'string' && raw.length > 0) {
+        const msg = getLocalizedFieldError(fieldKey, errorsCopy);
+        fieldErrors[fieldKey] = msg;
+        if (!firstFieldError) {
+          firstFieldError = msg;
+        }
+      }
+    }
+  }
+
+  let formError = fallbackMessage;
   if (result.code === COURSE_ERROR_CODES.TEACHING_PERMISSION_REQUIRED) {
     formError = errorsCopy.permissionRequired;
   } else if (result.code === COURSE_ERROR_CODES.INVALID_SUBJECT_OFFERING) {
     formError = errorsCopy.invalidOffering;
   } else if (result.code === COURSE_ERROR_CODES.COURSE_NOT_EDITABLE) {
     formError = errorsCopy.notEditable;
+  } else if (result.code === COURSE_ERROR_CODES.COURSE_NOT_FOUND) {
+    formError = errorsCopy.notFound;
+  } else if (result.code === ONBOARDING_ERROR_CODES.VALIDATION_ERROR) {
+    formError = firstFieldError ?? fallbackMessage;
   } else if (result.status === 0) {
     formError = errorsCopy.networkError;
-  } else if (result.message) {
-    formError = result.message;
-  }
-
-  const fieldErrors: CourseFormFieldErrors = {};
-  if (result.fieldErrors) {
-    for (const fieldKey of [
-      'subjectOfferingId',
-      'academicYear',
-      'title',
-      'description',
-    ] as const) {
-      const msg = result.fieldErrors[fieldKey];
-      if (typeof msg === 'string' && msg.length > 0) {
-        fieldErrors[fieldKey] = msg;
-      }
-    }
   }
 
   return { formError, fieldErrors };

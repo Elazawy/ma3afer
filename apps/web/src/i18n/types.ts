@@ -439,6 +439,12 @@ export interface AppMessages {
       readonly loadError: string;
       readonly createFailed: string;
       readonly updateFailed: string;
+      readonly offeringRequired: string;
+      readonly invalidAcademicYear: string;
+      readonly invalidTitle: string;
+      readonly invalidDescription: string;
+      readonly emptyUpdate: string;
+      readonly notFound: string;
       readonly permissionRequired: string;
       readonly invalidOffering: string;
       readonly notEditable: string;

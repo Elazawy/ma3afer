@@ -20,6 +20,7 @@ import { fetchCurrentSession } from '@/lib/api/auth';
 import { fetchTeacherCourses } from '@/lib/api/teacher-courses';
 import { fetchTeacherDashboard } from '@/lib/api/teacher-dashboard';
 import { TeacherCoursesSection } from './TeacherCoursesSection';
+import { resolveTeacherGateRedirect } from './course-form-helpers';
 
 interface TeacherDashboardViewProps {
   messages: AppMessages;
@@ -45,47 +46,31 @@ export function TeacherDashboardView({
   const { signingOut, handleSignOut } = useWorkspaceSignOut(apiBaseUrl);
   const [state, setState] = useState<ViewState>({ kind: 'loading' });
 
+  const resolveForbiddenTarget = useCallback(async (): Promise<
+    string | null
+  > => {
+    const session = await fetchCurrentSession({ baseUrl: apiBaseUrl });
+    if (session.state === 'authenticated') {
+      return resolveAuthenticatedHomeRoute(session.user);
+    }
+    if (session.state === 'unauthenticated') {
+      return '/';
+    }
+    return null;
+  }, [apiBaseUrl]);
+
   const resolveDashboardState = useCallback(async (): Promise<ViewState> => {
     const [dashboard, coursesResult] = await Promise.all([
       fetchTeacherDashboard({ baseUrl: apiBaseUrl }),
       fetchTeacherCourses({ baseUrl: apiBaseUrl }),
     ]);
 
-    if (
-      dashboard.state === 'unauthenticated' ||
-      coursesResult.state === 'unauthenticated'
-    ) {
-      return { kind: 'redirect', to: '/' };
-    }
-
-    if (
-      dashboard.state === 'onboarding_required' ||
-      coursesResult.state === 'onboarding_required'
-    ) {
-      return { kind: 'redirect', to: '/onboarding' };
-    }
-
-    if (
-      dashboard.state === 'approval_required' ||
-      coursesResult.state === 'approval_required'
-    ) {
-      return { kind: 'redirect', to: '/teacher/apply' };
-    }
-
-    if (
-      dashboard.state === 'forbidden' ||
-      coursesResult.state === 'forbidden'
-    ) {
-      const session = await fetchCurrentSession({ baseUrl: apiBaseUrl });
-      if (session.state === 'authenticated') {
-        return {
-          kind: 'redirect',
-          to: resolveAuthenticatedHomeRoute(session.user),
-        };
-      }
-      if (session.state === 'unauthenticated') {
-        return { kind: 'redirect', to: '/' };
-      }
+    const redirectTo = await resolveTeacherGateRedirect(
+      [dashboard.state, coursesResult.state],
+      resolveForbiddenTarget,
+    );
+    if (redirectTo) {
+      return { kind: 'redirect', to: redirectTo };
     }
 
     if (dashboard.state !== 'ok') {
@@ -98,7 +83,7 @@ export function TeacherDashboardView({
       coursesData: coursesResult.state === 'ok' ? coursesResult.data : null,
       coursesLoadError: coursesResult.state !== 'ok',
     };
-  }, [apiBaseUrl]);
+  }, [apiBaseUrl, resolveForbiddenTarget]);
 
   useEffect(() => {
     let active = true;
@@ -124,31 +109,30 @@ export function TeacherDashboardView({
   }, [resolveDashboardState]);
 
   const handleRetryCourses = useCallback(() => {
-    void fetchTeacherCourses({ baseUrl: apiBaseUrl }).then((coursesResult) => {
-      if (coursesResult.state === 'unauthenticated') {
-        setState({ kind: 'redirect', to: '/' });
-        return;
-      }
-      if (coursesResult.state === 'onboarding_required') {
-        setState({ kind: 'redirect', to: '/onboarding' });
-        return;
-      }
-      if (coursesResult.state === 'approval_required') {
-        setState({ kind: 'redirect', to: '/teacher/apply' });
-        return;
-      }
-      setState((prev) => {
-        if (prev.kind !== 'ready') {
-          return prev;
+    void fetchTeacherCourses({ baseUrl: apiBaseUrl }).then(
+      async (coursesResult) => {
+        const redirectTo = await resolveTeacherGateRedirect(
+          [coursesResult.state],
+          resolveForbiddenTarget,
+        );
+        if (redirectTo) {
+          setState({ kind: 'redirect', to: redirectTo });
+          return;
         }
-        return {
-          ...prev,
-          coursesData: coursesResult.state === 'ok' ? coursesResult.data : null,
-          coursesLoadError: coursesResult.state !== 'ok',
-        };
-      });
-    });
-  }, [apiBaseUrl]);
+        setState((prev) => {
+          if (prev.kind !== 'ready') {
+            return prev;
+          }
+          return {
+            ...prev,
+            coursesData:
+              coursesResult.state === 'ok' ? coursesResult.data : null,
+            coursesLoadError: coursesResult.state !== 'ok',
+          };
+        });
+      },
+    );
+  }, [apiBaseUrl, resolveForbiddenTarget]);
 
   const handleCourseCreated = useCallback((course: TeacherCourse) => {
     setState((prev) => {

@@ -16,8 +16,10 @@ import { CourseDraftFormFields } from './CourseDraftFormFields';
 import {
   COURSE_STATUS_BADGE_VARIANT,
   buildAcademicYearOptions,
-  extractCourseZodFieldErrors,
+  clearCourseFieldError,
   mapCourseMutationError,
+  validateCourseDraftForm,
+  type CourseDraftFormValues,
   type CourseFormFieldErrors,
   type CourseFormFieldKey,
 } from './course-form-helpers';
@@ -43,12 +45,16 @@ export function TeacherCoursesSection({
   const yearOptions = useMemo(() => buildAcademicYearOptions(), []);
 
   const [createFormOpen, setCreateFormOpen] = useState(false);
-  const [selectedOfferingId, setSelectedOfferingId] = useState('');
-  const [selectedAcademicYear, setSelectedAcademicYear] = useState(
-    yearOptions[0] ?? '',
+  const [offeringSelection, setOfferingSelection] = useState<string | null>(
+    null,
   );
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const [formValues, setFormValues] = useState<
+    Omit<CourseDraftFormValues, 'subjectOfferingId'>
+  >({
+    academicYear: yearOptions[0] ?? '',
+    title: '',
+    description: '',
+  });
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<CourseFormFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -64,18 +70,27 @@ export function TeacherCoursesSection({
   const hasPermittedOfferings = permittedOfferings.length > 0;
 
   const effectiveOfferingId =
-    selectedOfferingId &&
-    permittedOfferings.some((item) => item.id === selectedOfferingId)
-      ? selectedOfferingId
-      : (permittedOfferings[0]?.id ?? '');
+    offeringSelection === null
+      ? (permittedOfferings[0]?.id ?? '')
+      : offeringSelection === '' ||
+          permittedOfferings.some((item) => item.id === offeringSelection)
+        ? offeringSelection
+        : (permittedOfferings[0]?.id ?? '');
 
-  const effectiveAcademicYear = selectedAcademicYear || yearOptions[0] || '';
+  const effectiveValues: CourseDraftFormValues = {
+    subjectOfferingId: effectiveOfferingId,
+    academicYear: formValues.academicYear || yearOptions[0] || '',
+    title: formValues.title,
+    description: formValues.description,
+  };
 
   const resetCreateForm = () => {
-    setSelectedOfferingId(permittedOfferings[0]?.id ?? '');
-    setSelectedAcademicYear(yearOptions[0] ?? '');
-    setTitle('');
-    setDescription('');
+    setOfferingSelection(null);
+    setFormValues({
+      academicYear: yearOptions[0] ?? '',
+      title: '',
+      description: '',
+    });
     setFieldErrors({});
     setFormError(null);
   };
@@ -94,23 +109,11 @@ export function TeacherCoursesSection({
 
   const handleFieldChange = (field: CourseFormFieldKey, value: string) => {
     if (field === 'subjectOfferingId') {
-      setSelectedOfferingId(value);
-    } else if (field === 'academicYear') {
-      setSelectedAcademicYear(value);
-    } else if (field === 'title') {
-      setTitle(value);
+      setOfferingSelection(value);
     } else {
-      setDescription(value);
+      setFormValues((prev) => ({ ...prev, [field]: value }));
     }
-
-    setFieldErrors((prev) => {
-      if (!(field in prev)) {
-        return prev;
-      }
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
+    setFieldErrors((prev) => clearCourseFieldError(prev, field));
     setFormError(null);
   };
 
@@ -119,23 +122,23 @@ export function TeacherCoursesSection({
     setFormError(null);
     setCreatedCourse(null);
 
-    const parsed = createCourseDraftInputSchema.safeParse({
-      subjectOfferingId: effectiveOfferingId,
-      academicYear: effectiveAcademicYear,
-      title,
-      description,
-    });
+    const validated = validateCourseDraftForm(
+      createCourseDraftInputSchema,
+      effectiveValues,
+      copy.errors,
+      copy.errors.createFailed,
+    );
 
-    if (!parsed.success) {
-      setFieldErrors(extractCourseZodFieldErrors(parsed.error.issues));
-      setFormError(parsed.error.issues[0]?.message ?? copy.errors.createFailed);
+    if (!validated.ok) {
+      setFieldErrors(validated.fieldErrors);
+      setFormError(validated.formError);
       return;
     }
 
     setFieldErrors({});
     setSubmitting(true);
     try {
-      const result = await createTeacherCourseDraft(parsed.data, {
+      const result = await createTeacherCourseDraft(validated.data, {
         baseUrl: apiBaseUrl,
       });
 
@@ -278,10 +281,7 @@ export function TeacherCoursesSection({
             copy={copy}
             permittedOfferings={permittedOfferings}
             academicYearOptions={yearOptions}
-            subjectOfferingId={effectiveOfferingId}
-            academicYear={effectiveAcademicYear}
-            title={title}
-            description={description}
+            values={effectiveValues}
             disabled={submitting}
             fieldErrors={fieldErrors}
             onFieldChange={handleFieldChange}

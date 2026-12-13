@@ -5,6 +5,7 @@ import type { AppMessages } from '@/i18n';
 import {
   formatOfferingOptionLabel,
   groupOfferingsByGrade,
+  type CourseDraftFormValues,
   type CourseFormFieldErrors,
   type CourseFormFieldKey,
 } from './course-form-helpers';
@@ -13,12 +14,9 @@ interface CourseDraftFormFieldsProps {
   idPrefix: string;
   copy: AppMessages['teacherCourses'];
   permittedOfferings: readonly PermittedSubjectOfferingItem[];
-  extraArchivedOffering?: PermittedSubjectOfferingItem | null;
+  revokedCurrentOffering?: PermittedSubjectOfferingItem | null;
   academicYearOptions: readonly string[];
-  subjectOfferingId: string;
-  academicYear: string;
-  title: string;
-  description: string;
+  values: CourseDraftFormValues;
   disabled?: boolean;
   fieldErrors: CourseFormFieldErrors;
   onFieldChange: (field: CourseFormFieldKey, value: string) => void;
@@ -28,12 +26,9 @@ export function CourseDraftFormFields({
   idPrefix,
   copy,
   permittedOfferings,
-  extraArchivedOffering = null,
+  revokedCurrentOffering = null,
   academicYearOptions,
-  subjectOfferingId,
-  academicYear,
-  title,
-  description,
+  values,
   disabled = false,
   fieldErrors,
   onFieldChange,
@@ -57,7 +52,7 @@ export function CourseDraftFormFields({
           </label>
           <select
             id={offeringFieldId}
-            value={subjectOfferingId}
+            value={values.subjectOfferingId}
             disabled={disabled}
             aria-invalid={Boolean(fieldErrors.subjectOfferingId)}
             aria-describedby={
@@ -69,9 +64,9 @@ export function CourseDraftFormFields({
             className="studio-field disabled:opacity-60"
           >
             <option value="">{copy.selectOfferingPlaceholder}</option>
-            {extraArchivedOffering ? (
-              <option value={extraArchivedOffering.id}>
-                {`${extraArchivedOffering.grade.nameAr} — ${formatOfferingOptionLabel(extraArchivedOffering, copy.systemLabels)} (${copy.editor.revokedOfferingTag})`}
+            {revokedCurrentOffering ? (
+              <option value={revokedCurrentOffering.id}>
+                {`${revokedCurrentOffering.grade.nameAr} — ${formatOfferingOptionLabel(revokedCurrentOffering, copy.systemLabels)} (${copy.editor.revokedOfferingTag})`}
               </option>
             ) : null}
             {offeringGroups.map((group) => (
@@ -105,7 +100,7 @@ export function CourseDraftFormFields({
           <select
             id={yearFieldId}
             dir="ltr"
-            value={academicYear}
+            value={values.academicYear}
             disabled={disabled}
             aria-invalid={Boolean(fieldErrors.academicYear)}
             aria-describedby={
@@ -142,7 +137,7 @@ export function CourseDraftFormFields({
         <input
           id={titleFieldId}
           type="text"
-          value={title}
+          value={values.title}
           disabled={disabled}
           placeholder={copy.titlePlaceholder}
           aria-invalid={Boolean(fieldErrors.title)}
@@ -173,7 +168,7 @@ export function CourseDraftFormFields({
         <textarea
           id={descriptionFieldId}
           rows={3}
-          value={description}
+          value={values.description}
           disabled={disabled}
           placeholder={copy.descriptionPlaceholder}
           aria-invalid={Boolean(fieldErrors.description)}

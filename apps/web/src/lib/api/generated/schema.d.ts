@@ -3904,7 +3904,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Approved Teacher Application and matching Subject-Grade Teaching Permission required */
+            /** @description Approved Teacher Application and matching Subject-Grade Teaching Permission required, or untrusted origin */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3999,7 +3999,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Approved Teacher and matching Teaching Permission required when changing Subject Offering */
+            /** @description Approved Teacher and matching Teaching Permission required when changing Subject Offering, or untrusted origin */
             403: {
                 headers: {
                     [name: string]: unknown;

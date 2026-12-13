@@ -4475,7 +4475,7 @@
             "description": "Authentication required"
           },
           "403": {
-            "description": "Approved Teacher Application and matching Subject-Grade Teaching Permission required"
+            "description": "Approved Teacher Application and matching Subject-Grade Teaching Permission required, or untrusted origin"
           }
         },
         "summary": "Create a new DRAFT Course for a permitted Subject Offering and Academic Year",
@@ -4568,7 +4568,7 @@
             "description": "Authentication required"
           },
           "403": {
-            "description": "Approved Teacher and matching Teaching Permission required when changing Subject Offering"
+            "description": "Approved Teacher and matching Teaching Permission required when changing Subject Offering, or untrusted origin"
           },
           "404": {
             "description": "Owned Course not found"

@@ -1,183 +1,432 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-13T14:52:00.000Z",
+  "generatedAt": "2026-12-13T18:22:36Z",
   "title": "Design System: Ma3afer (معافر)",
   "extensions": {
     "colorMeta": {
       "canvas": {
-        "role": "primary",
-        "displayName": "Mineral Mist Canvas",
-        "canonical": "oklch(96.0% 0.015 207.1)",
+        "role": "neutral",
+        "displayName": "Chalk white",
+        "canonical": "#fff",
         "tonalRamp": [
-          "oklch(15% 0.010 207.1)",
-          "oklch(25% 0.015 207.1)",
-          "oklch(38% 0.022 207.1)",
-          "oklch(50% 0.024 207.1)",
-          "oklch(63% 0.024 207.1)",
-          "oklch(76% 0.022 207.1)",
-          "oklch(86% 0.019 207.1)",
-          "oklch(96% 0.015 207.1)"
+          "oklch(15% 0.000 0.0)",
+          "oklch(26% 0.000 0.0)",
+          "oklch(38% 0.000 0.0)",
+          "oklch(50% 0.000 0.0)",
+          "oklch(62% 0.000 0.0)",
+          "oklch(74% 0.000 0.0)",
+          "oklch(85% 0.000 0.0)",
+          "oklch(95% 0.000 0.0)"
         ]
       },
-      "canvas-deep": {
-        "role": "primary",
-        "displayName": "Deep Mineral Mist",
-        "canonical": "oklch(92.3% 0.027 205.4)",
+      "subtle": {
+        "role": "neutral",
+        "displayName": "Workspace gray",
+        "canonical": "#f7f7f9",
         "tonalRamp": [
-          "oklch(15% 0.014 205.4)",
-          "oklch(25% 0.022 205.4)",
-          "oklch(38% 0.032 205.4)",
-          "oklch(50% 0.036 205.4)",
-          "oklch(63% 0.036 205.4)",
-          "oklch(76% 0.032 205.4)",
-          "oklch(86% 0.029 205.4)",
-          "oklch(95% 0.018 205.4)"
-        ]
-      },
-      "cyan-display": {
-        "role": "primary",
-        "displayName": "Mineral Ice Cyan",
-        "canonical": "oklch(96.0% 0.029 201.9)",
-        "tonalRamp": [
-          "oklch(15% 0.016 201.9)",
-          "oklch(25% 0.024 201.9)",
-          "oklch(38% 0.034 201.9)",
-          "oklch(50% 0.038 201.9)",
-          "oklch(63% 0.038 201.9)",
-          "oklch(76% 0.034 201.9)",
-          "oklch(86% 0.031 201.9)",
-          "oklch(96% 0.029 201.9)"
-        ]
-      },
-      "cyan-accent": {
-        "role": "primary",
-        "displayName": "Electric Cyan Accent",
-        "canonical": "oklch(82.1% 0.138 206.0)",
-        "tonalRamp": [
-          "oklch(15% 0.048 206.0)",
-          "oklch(25% 0.090 206.0)",
-          "oklch(38% 0.138 206.0)",
-          "oklch(50% 0.138 206.0)",
-          "oklch(63% 0.138 206.0)",
-          "oklch(76% 0.138 206.0)",
-          "oklch(86% 0.090 206.0)",
-          "oklch(95% 0.034 206.0)"
+          "oklch(15% 0.001 286.4)",
+          "oklch(26% 0.001 286.4)",
+          "oklch(38% 0.002 286.4)",
+          "oklch(50% 0.003 286.4)",
+          "oklch(62% 0.003 286.4)",
+          "oklch(74% 0.002 286.4)",
+          "oklch(85% 0.001 286.4)",
+          "oklch(95% 0.000 286.4)"
         ]
       },
       "ink": {
         "role": "neutral",
-        "displayName": "Cyan-Midnight Ink",
-        "canonical": "oklch(22.8% 0.037 223.6)",
+        "displayName": "Charcoal",
+        "canonical": "#191a20",
         "tonalRamp": [
-          "oklch(15% 0.013 223.6)",
-          "oklch(25% 0.024 223.6)",
-          "oklch(38% 0.037 223.6)",
-          "oklch(50% 0.037 223.6)",
-          "oklch(63% 0.037 223.6)",
-          "oklch(76% 0.037 223.6)",
-          "oklch(86% 0.024 223.6)",
-          "oklch(95% 0.009 223.6)"
+          "oklch(15% 0.003 277.9)",
+          "oklch(26% 0.006 277.9)",
+          "oklch(38% 0.009 277.9)",
+          "oklch(50% 0.011 277.9)",
+          "oklch(62% 0.012 277.9)",
+          "oklch(74% 0.009 277.9)",
+          "oklch(85% 0.005 277.9)",
+          "oklch(95% 0.001 277.9)"
         ]
       },
-      "ink-soft": {
+      "muted": {
         "role": "neutral",
-        "displayName": "Muted Midnight Ink",
-        "canonical": "oklch(41.3% 0.056 222.1)",
+        "displayName": "Supporting text",
+        "canonical": "#555760",
         "tonalRamp": [
-          "oklch(15% 0.020 222.1)",
-          "oklch(25% 0.036 222.1)",
-          "oklch(38% 0.056 222.1)",
-          "oklch(50% 0.056 222.1)",
-          "oklch(63% 0.056 222.1)",
-          "oklch(76% 0.056 222.1)",
-          "oklch(86% 0.036 222.1)",
-          "oklch(95% 0.014 222.1)"
+          "oklch(15% 0.004 275.8)",
+          "oklch(26% 0.008 275.8)",
+          "oklch(38% 0.011 275.8)",
+          "oklch(50% 0.014 275.8)",
+          "oklch(62% 0.015 275.8)",
+          "oklch(74% 0.011 275.8)",
+          "oklch(85% 0.006 275.8)",
+          "oklch(95% 0.002 275.8)"
         ]
       },
-      "flare-slab": {
-        "role": "secondary",
-        "displayName": "Burnt Flare Slab",
-        "canonical": "oklch(47.8% 0.172 33.6)",
+      "line": {
+        "role": "neutral",
+        "displayName": "Fine rule",
+        "canonical": "#e2e2e7",
         "tonalRamp": [
-          "oklch(15% 0.060 33.6)",
-          "oklch(25% 0.112 33.6)",
-          "oklch(38% 0.172 33.6)",
-          "oklch(50% 0.172 33.6)",
-          "oklch(63% 0.172 33.6)",
-          "oklch(76% 0.172 33.6)",
-          "oklch(86% 0.112 33.6)",
-          "oklch(95% 0.040 33.6)"
+          "oklch(15% 0.002 286.3)",
+          "oklch(26% 0.004 286.3)",
+          "oklch(38% 0.005 286.3)",
+          "oklch(50% 0.006 286.3)",
+          "oklch(62% 0.007 286.3)",
+          "oklch(74% 0.005 286.3)",
+          "oklch(85% 0.003 286.3)",
+          "oklch(95% 0.001 286.3)"
         ]
       },
-      "flare-action": {
-        "role": "secondary",
-        "displayName": "Flare Orange",
-        "canonical": "oklch(66.0% 0.199 37.5)",
+      "field": {
+        "role": "neutral",
+        "displayName": "Field border",
+        "canonical": "#91929a",
         "tonalRamp": [
-          "oklch(15% 0.070 37.5)",
-          "oklch(25% 0.129 37.5)",
-          "oklch(38% 0.199 37.5)",
-          "oklch(50% 0.199 37.5)",
-          "oklch(63% 0.199 37.5)",
-          "oklch(76% 0.199 37.5)",
-          "oklch(86% 0.112 37.5)",
-          "oklch(95% 0.040 37.5)"
+          "oklch(15% 0.003 280.4)",
+          "oklch(26% 0.006 280.4)",
+          "oklch(38% 0.009 280.4)",
+          "oklch(50% 0.011 280.4)",
+          "oklch(62% 0.012 280.4)",
+          "oklch(74% 0.009 280.4)",
+          "oklch(85% 0.005 280.4)",
+          "oklch(95% 0.001 280.4)"
         ]
       },
-      "flare-active": {
-        "role": "secondary",
-        "displayName": "Hot Flare Orange",
-        "canonical": "oklch(68.8% 0.206 37.0)",
+      "brand": {
+        "role": "primary",
+        "displayName": "Tomato red",
+        "canonical": "#ed2026",
         "tonalRamp": [
-          "oklch(15% 0.072 37.0)",
-          "oklch(25% 0.134 37.0)",
-          "oklch(38% 0.206 37.0)",
-          "oklch(50% 0.206 37.0)",
-          "oklch(63% 0.206 37.0)",
-          "oklch(76% 0.206 37.0)",
-          "oklch(86% 0.112 37.0)",
-          "oklch(95% 0.040 37.0)"
+          "oklch(15% 0.050 27.0)",
+          "oklch(26% 0.095 27.0)",
+          "oklch(38% 0.137 27.0)",
+          "oklch(50% 0.173 27.0)",
+          "oklch(62% 0.180 27.0)",
+          "oklch(74% 0.131 27.0)",
+          "oklch(85% 0.074 27.0)",
+          "oklch(95% 0.022 27.0)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Action red",
+        "canonical": "#dc2028",
+        "tonalRamp": [
+          "oklch(15% 0.050 26.2)",
+          "oklch(26% 0.095 26.2)",
+          "oklch(38% 0.137 26.2)",
+          "oklch(50% 0.173 26.2)",
+          "oklch(62% 0.180 26.2)",
+          "oklch(74% 0.131 26.2)",
+          "oklch(85% 0.074 26.2)",
+          "oklch(95% 0.022 26.2)"
+        ]
+      },
+      "pressed": {
+        "role": "primary",
+        "displayName": "Deep red",
+        "canonical": "#b11720",
+        "tonalRamp": [
+          "oklch(15% 0.050 25.6)",
+          "oklch(26% 0.095 25.6)",
+          "oklch(38% 0.137 25.6)",
+          "oklch(50% 0.173 25.6)",
+          "oklch(62% 0.180 25.6)",
+          "oklch(74% 0.131 25.6)",
+          "oklch(85% 0.074 25.6)",
+          "oklch(95% 0.022 25.6)"
+        ]
+      },
+      "tint": {
+        "role": "primary",
+        "displayName": "Rose wash",
+        "canonical": "#fff1f0",
+        "tonalRamp": [
+          "oklch(15% 0.004 22.4)",
+          "oklch(26% 0.008 22.4)",
+          "oklch(38% 0.012 22.4)",
+          "oklch(50% 0.015 22.4)",
+          "oklch(62% 0.015 22.4)",
+          "oklch(74% 0.011 22.4)",
+          "oklch(85% 0.006 22.4)",
+          "oklch(95% 0.002 22.4)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Accent red",
+        "canonical": "#be1720",
+        "tonalRamp": [
+          "oklch(15% 0.050 26.1)",
+          "oklch(26% 0.095 26.1)",
+          "oklch(38% 0.137 26.1)",
+          "oklch(50% 0.173 26.1)",
+          "oklch(62% 0.180 26.1)",
+          "oklch(74% 0.131 26.1)",
+          "oklch(85% 0.074 26.1)",
+          "oklch(95% 0.022 26.1)"
+        ]
+      },
+      "contrast": {
+        "role": "neutral",
+        "displayName": "High contrast",
+        "canonical": "#22232a",
+        "tonalRamp": [
+          "oklch(15% 0.004 279.0)",
+          "oklch(26% 0.007 279.0)",
+          "oklch(38% 0.010 279.0)",
+          "oklch(50% 0.013 279.0)",
+          "oklch(62% 0.013 279.0)",
+          "oklch(74% 0.010 279.0)",
+          "oklch(85% 0.005 279.0)",
+          "oklch(95% 0.002 279.0)"
+        ]
+      },
+      "on-contrast": {
+        "role": "neutral",
+        "displayName": "Contrast label",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0.000 0.0)",
+          "oklch(26% 0.000 0.0)",
+          "oklch(38% 0.000 0.0)",
+          "oklch(50% 0.000 0.0)",
+          "oklch(62% 0.000 0.0)",
+          "oklch(74% 0.000 0.0)",
+          "oklch(85% 0.000 0.0)",
+          "oklch(95% 0.000 0.0)"
+        ]
+      },
+      "dark-canvas": {
+        "role": "neutral",
+        "displayName": "Night canvas",
+        "canonical": "#18191e",
+        "tonalRamp": [
+          "oklch(15% 0.003 276.6)",
+          "oklch(26% 0.005 276.6)",
+          "oklch(38% 0.008 276.6)",
+          "oklch(50% 0.010 276.6)",
+          "oklch(62% 0.010 276.6)",
+          "oklch(74% 0.007 276.6)",
+          "oklch(85% 0.004 276.6)",
+          "oklch(95% 0.001 276.6)"
+        ]
+      },
+      "dark-subtle": {
+        "role": "neutral",
+        "displayName": "Night workspace",
+        "canonical": "#101115",
+        "tonalRamp": [
+          "oklch(15% 0.002 274.4)",
+          "oklch(26% 0.004 274.4)",
+          "oklch(38% 0.006 274.4)",
+          "oklch(50% 0.008 274.4)",
+          "oklch(62% 0.008 274.4)",
+          "oklch(74% 0.006 274.4)",
+          "oklch(85% 0.003 274.4)",
+          "oklch(95% 0.001 274.4)"
+        ]
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Night text",
+        "canonical": "#fcfafb",
+        "tonalRamp": [
+          "oklch(15% 0.001 345.2)",
+          "oklch(26% 0.001 345.2)",
+          "oklch(38% 0.002 345.2)",
+          "oklch(50% 0.002 345.2)",
+          "oklch(62% 0.002 345.2)",
+          "oklch(74% 0.002 345.2)",
+          "oklch(85% 0.001 345.2)",
+          "oklch(95% 0.000 345.2)"
+        ]
+      },
+      "dark-muted": {
+        "role": "neutral",
+        "displayName": "Night supporting text",
+        "canonical": "#c1bfc8",
+        "tonalRamp": [
+          "oklch(15% 0.004 296.3)",
+          "oklch(26% 0.007 296.3)",
+          "oklch(38% 0.010 296.3)",
+          "oklch(50% 0.012 296.3)",
+          "oklch(62% 0.013 296.3)",
+          "oklch(74% 0.009 296.3)",
+          "oklch(85% 0.005 296.3)",
+          "oklch(95% 0.002 296.3)"
+        ]
+      },
+      "dark-line": {
+        "role": "neutral",
+        "displayName": "Night fine rule",
+        "canonical": "#393a44",
+        "tonalRamp": [
+          "oklch(15% 0.005 280.9)",
+          "oklch(26% 0.009 280.9)",
+          "oklch(38% 0.013 280.9)",
+          "oklch(50% 0.017 280.9)",
+          "oklch(62% 0.017 280.9)",
+          "oklch(74% 0.013 280.9)",
+          "oklch(85% 0.007 280.9)",
+          "oklch(95% 0.002 280.9)"
+        ]
+      },
+      "dark-field": {
+        "role": "neutral",
+        "displayName": "Night field border",
+        "canonical": "#82838e",
+        "tonalRamp": [
+          "oklch(15% 0.005 281.8)",
+          "oklch(26% 0.009 281.8)",
+          "oklch(38% 0.013 281.8)",
+          "oklch(50% 0.016 281.8)",
+          "oklch(62% 0.017 281.8)",
+          "oklch(74% 0.012 281.8)",
+          "oklch(85% 0.007 281.8)",
+          "oklch(95% 0.002 281.8)"
+        ]
+      },
+      "dark-brand": {
+        "role": "primary",
+        "displayName": "Night tomato",
+        "canonical": "#ff686b",
+        "tonalRamp": [
+          "oklch(15% 0.050 21.9)",
+          "oklch(26% 0.095 21.9)",
+          "oklch(38% 0.137 21.9)",
+          "oklch(50% 0.173 21.9)",
+          "oklch(62% 0.180 21.9)",
+          "oklch(74% 0.131 21.9)",
+          "oklch(85% 0.074 21.9)",
+          "oklch(95% 0.022 21.9)"
+        ]
+      },
+      "dark-primary": {
+        "role": "primary",
+        "displayName": "Night action red",
+        "canonical": "#d7212b",
+        "tonalRamp": [
+          "oklch(15% 0.050 25.5)",
+          "oklch(26% 0.095 25.5)",
+          "oklch(38% 0.137 25.5)",
+          "oklch(50% 0.173 25.5)",
+          "oklch(62% 0.180 25.5)",
+          "oklch(74% 0.131 25.5)",
+          "oklch(85% 0.074 25.5)",
+          "oklch(95% 0.022 25.5)"
+        ]
+      },
+      "dark-pressed": {
+        "role": "primary",
+        "displayName": "Night deep red",
+        "canonical": "#b11720",
+        "tonalRamp": [
+          "oklch(15% 0.050 25.6)",
+          "oklch(26% 0.095 25.6)",
+          "oklch(38% 0.137 25.6)",
+          "oklch(50% 0.173 25.6)",
+          "oklch(62% 0.180 25.6)",
+          "oklch(74% 0.131 25.6)",
+          "oklch(85% 0.074 25.6)",
+          "oklch(95% 0.022 25.6)"
+        ]
+      },
+      "dark-tint": {
+        "role": "primary",
+        "displayName": "Night rose",
+        "canonical": "#412126",
+        "tonalRamp": [
+          "oklch(15% 0.014 10.6)",
+          "oklch(26% 0.026 10.6)",
+          "oklch(38% 0.038 10.6)",
+          "oklch(50% 0.048 10.6)",
+          "oklch(62% 0.050 10.6)",
+          "oklch(74% 0.036 10.6)",
+          "oklch(85% 0.020 10.6)",
+          "oklch(95% 0.006 10.6)"
+        ]
+      },
+      "dark-accent": {
+        "role": "primary",
+        "displayName": "Night pink",
+        "canonical": "#ff9799",
+        "tonalRamp": [
+          "oklch(15% 0.035 19.1)",
+          "oklch(26% 0.066 19.1)",
+          "oklch(38% 0.095 19.1)",
+          "oklch(50% 0.120 19.1)",
+          "oklch(62% 0.125 19.1)",
+          "oklch(74% 0.091 19.1)",
+          "oklch(85% 0.051 19.1)",
+          "oklch(95% 0.015 19.1)"
+        ]
+      },
+      "dark-contrast": {
+        "role": "neutral",
+        "displayName": "Night high contrast",
+        "canonical": "#f3f3f7",
+        "tonalRamp": [
+          "oklch(15% 0.001 286.3)",
+          "oklch(26% 0.003 286.3)",
+          "oklch(38% 0.004 286.3)",
+          "oklch(50% 0.005 286.3)",
+          "oklch(62% 0.005 286.3)",
+          "oklch(74% 0.004 286.3)",
+          "oklch(85% 0.002 286.3)",
+          "oklch(95% 0.001 286.3)"
+        ]
+      },
+      "dark-on-contrast": {
+        "role": "neutral",
+        "displayName": "Night contrast label",
+        "canonical": "#16171c",
+        "tonalRamp": [
+          "oklch(15% 0.003 276.5)",
+          "oklch(26% 0.005 276.5)",
+          "oklch(38% 0.008 276.5)",
+          "oklch(50% 0.010 276.5)",
+          "oklch(62% 0.010 276.5)",
+          "oklch(74% 0.007 276.5)",
+          "oklch(85% 0.004 276.5)",
+          "oklch(95% 0.001 276.5)"
         ]
       }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Display (Noto Kufi Arabic Black)",
-        "purpose": "Hero broadsheet statements set inside tilted Burnt Flare Slab blocks."
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Arabic brand signature."
       },
       "headline": {
-        "displayName": "Headline (Noto Kufi Arabic Black)",
-        "purpose": "Section titles, workspace page slabs, and error broadsheet headings preceded by the // editorial delimiter."
+        "displayName": "Headline",
+        "purpose": "Workspace heading at phone width."
       },
       "title": {
-        "displayName": "Title (Noto Kufi Arabic ExtraBold)",
-        "purpose": "Card titles, grade headers, glossary tab labels, onboarding role titles, and structural feature headings."
+        "displayName": "Title",
+        "purpose": "Record group heading."
       },
       "body": {
-        "displayName": "Body (Noto Naskh Arabic Bold)",
-        "purpose": "Editorial descriptions, form input values, workspace subtitles, alerts, and curriculum summaries capped at 55ch–65ch."
+        "displayName": "Body",
+        "purpose": "Workspace descriptions."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Standard button label."
       },
       "label": {
-        "displayName": "Label (Noto Kufi Arabic Bold)",
-        "purpose": "Badges, track chips, form field labels, inline field error chips, navigation links, workspace tabs, and metadata keys."
+        "displayName": "Label",
+        "purpose": "Compact badge text."
       }
     },
     "shadows": [],
     "motion": [
       {
-        "name": "duration-fast",
-        "value": "150ms",
-        "purpose": "Instant color-channel and arrow-rotation transitions across buttons, links, glossary tabs, and workspace tabs (disabled under prefers-reduced-motion)."
-      },
-      {
-        "name": "duration-channel-swap",
-        "value": "220ms",
-        "purpose": "Duration of the duotoneChannelFlash vertical settle and opacity pulse on glossary tab selection."
-      },
-      {
-        "name": "ease-channel-swap",
-        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Crisp print-snap deceleration curve used by duotone-channel-swap; disabled under prefers-reduced-motion."
+        "name": "button-colors",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Color transitions on shared actions."
       }
     ],
     "breakpoints": [
@@ -197,159 +446,100 @@
   },
   "components": [
     {
-      "name": "Primary Button",
+      "name": "Primary button",
       "kind": "button",
-      "refersTo": "button-default",
-      "description": "Primary Flare Orange CTA with 2px Cyan-Midnight Ink border and Burnt Flare Slab hover inversion.",
-      "html": "<button type=\"button\" dir=\"rtl\" class=\"ds-btn-primary\"><span>تابع جاهزية المنصة الآن</span><svg class=\"ds-btn-icon\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/></svg></button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 12px 32px; border: 2px solid var(--color-ink, #052029); border-radius: 0px; background-color: var(--color-flare-action, #f25824); color: var(--color-ink, #052029); font-family: 'Noto Kufi Arabic', Tahoma, sans-serif; font-size: 1.125rem; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; } .ds-btn-primary:hover, .ds-btn-primary:active { background-color: var(--color-flare-slab, #a82402); color: var(--color-cyan-display, #dcf8fa); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-ink, #052029); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.5; pointer-events: none; } .ds-btn-icon { width: 20px; height: 20px; flex-shrink: 0; }"
+      "refersTo": "button-primary",
+      "description": "Continue the account setup flow.",
+      "html": "<button type=\"button\" dir=\"rtl\" lang=\"ar\" class=\"ds-button-primary\">استكمال بيانات الحساب</button>",
+      "css": ".ds-button-primary{font-family:Alexandria,Tahoma,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:44px;padding:10px 24px;border:1px solid transparent;border-radius:9999px;background:var(--primary, #dc2028);color:#fff;font-size:16px;font-weight:700;line-height:1.5;cursor:pointer;transition:color 150ms,background-color 150ms,border-color 150ms} .ds-button-primary:hover,.ds-button-primary:active{background:var(--pressed, #b11720)} .ds-button-primary:focus-visible{outline:2px solid var(--accent, #be1720);outline-offset:2px} .ds-button-primary:disabled{pointer-events:none;opacity:.5}"
     },
     {
-      "name": "Outline Button",
+      "name": "Outline button",
       "kind": "button",
       "refersTo": "button-outline",
-      "description": "Secondary transparent broadsheet action button that fills with Cyan-Midnight Ink on hover.",
-      "html": "<button type=\"button\" dir=\"rtl\" class=\"ds-btn-outline\">استكشف نظام الدراسة</button>",
-      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 24px; border: 2px solid var(--color-ink, #052029); border-radius: 0px; background-color: transparent; color: var(--color-ink, #052029); font-family: 'Noto Kufi Arabic', Tahoma, sans-serif; font-size: 1rem; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; } .ds-btn-outline:hover, .ds-btn-outline:active { background-color: var(--color-ink, #052029); color: var(--color-canvas, #e7f5f7); } .ds-btn-outline:focus-visible { outline: 2px solid var(--color-ink, #052029); outline-offset: 2px; } .ds-btn-outline:disabled { opacity: 0.5; pointer-events: none; }"
+      "description": "Offer a secondary action in the header.",
+      "html": "<button type=\"button\" dir=\"rtl\" lang=\"ar\" class=\"ds-button-outline\">تسجيل الخروج</button>",
+      "css": ".ds-button-outline{font-family:Alexandria,Tahoma,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:44px;padding:10px 24px;border:1px solid var(--field, #91929a);border-radius:9999px;background:var(--canvas, #fff);color:var(--ink, #191a20);font-size:16px;font-weight:700;line-height:1.5;cursor:pointer;transition:color 150ms,background-color 150ms,border-color 150ms} .ds-button-outline:hover,.ds-button-outline:active{border-color:var(--accent, #be1720);color:var(--accent, #be1720)} .ds-button-outline:focus-visible{outline:2px solid var(--accent, #be1720);outline-offset:2px} .ds-button-outline:disabled{pointer-events:none;opacity:.5}"
     },
     {
-      "name": "Inverted Button",
+      "name": "Inverted button",
       "kind": "button",
       "refersTo": "button-inverted",
-      "description": "Dark Cyan-Midnight Ink action block with Mineral Ice Cyan border for dark, flare, or confirm contexts.",
-      "html": "<button type=\"button\" dir=\"rtl\" class=\"ds-btn-inverted\">تأكيد الحذف</button>",
-      "css": ".ds-btn-inverted { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 24px; border: 2px solid var(--color-cyan-display, #dcf8fa); border-radius: 0px; background-color: var(--color-ink, #052029); color: var(--color-canvas, #e7f5f7); font-family: 'Noto Kufi Arabic', Tahoma, sans-serif; font-size: 1rem; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; } .ds-btn-inverted:hover, .ds-btn-inverted:active { background-color: var(--color-flare-action, #f25824); color: var(--color-ink, #052029); } .ds-btn-inverted:focus-visible { outline: 2px solid var(--color-ink, #052029); outline-offset: 2px; } .ds-btn-inverted:disabled { opacity: 0.5; pointer-events: none; }"
+      "description": "Retry a request inside an alert.",
+      "html": "<button type=\"button\" dir=\"rtl\" lang=\"ar\" class=\"ds-button-inverted\">إعادة المحاولة</button>",
+      "css": ".ds-button-inverted{font-family:Alexandria,Tahoma,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:44px;padding:10px 24px;border:1px solid transparent;border-radius:9999px;background:var(--contrast, #22232a);color:var(--on-contrast, #fff);font-size:16px;font-weight:700;line-height:1.5;cursor:pointer;transition:color 150ms,background-color 150ms,border-color 150ms} .ds-button-inverted:hover,.ds-button-inverted:active{background:var(--primary, #dc2028);color:#fff} .ds-button-inverted:focus-visible{outline:2px solid var(--accent, #be1720);outline-offset:2px} .ds-button-inverted:disabled{pointer-events:none;opacity:.5}"
     },
     {
-      "name": "Status Badges",
+      "name": "Role badge",
       "kind": "chip",
-      "refersTo": "badge-flare",
-      "description": "Zero-radius 2px-bordered status chips across default, flare, ink, and alert duotone registers.",
-      "html": "<div dir=\"rtl\" class=\"ds-badge-row\"><span class=\"ds-badge ds-badge-default\">مسار علمي</span><span class=\"ds-badge ds-badge-flare\">متصل الآن</span><span class=\"ds-badge ds-badge-ink\" dir=\"ltr\">RTL · PWA</span><span class=\"ds-badge ds-badge-alert\">خدمة متدهورة</span></div>",
-      "css": ".ds-badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .ds-badge { display: inline-flex; align-items: center; gap: 8px; border: 2px solid var(--color-ink, #052029); border-radius: 0px; padding: 4px 12px; font-family: 'Noto Kufi Arabic', Tahoma, sans-serif; font-size: 0.75rem; font-weight: 700; line-height: 1.33; letter-spacing: 0; font-variant-numeric: tabular-nums; } .ds-badge-default { background-color: var(--color-canvas, #e7f5f7); color: var(--color-ink, #052029); } .ds-badge-flare { background-color: var(--color-flare-action, #f25824); color: var(--color-ink, #052029); } .ds-badge-ink { background-color: var(--color-ink, #052029); color: var(--color-canvas, #e7f5f7); } .ds-badge-alert { background-color: var(--color-flare-slab, #a82402); color: var(--color-cyan-display, #dcf8fa); }"
+      "refersTo": "badge-accent",
+      "description": "Identify the active role in the workspace header.",
+      "html": "<span class=\"ds-role\" lang=\"ar\" dir=\"rtl\">طالب</span>",
+      "css": ".ds-role{font-family:Alexandria,Tahoma,sans-serif;display:inline-flex;gap:8px;align-items:center;border-radius:9999px;padding:4px 12px;border:1px solid transparent;background:var(--tint, #fff1f0);color:var(--accent, #be1720);font-size:12px;font-weight:700;line-height:16px}"
     },
     {
-      "name": "Form Input & Validation",
+      "name": "Arabic name field",
       "kind": "input",
-      "refersTo": "input-field",
-      "description": "Zero-radius 2px-bordered RTL/LTR inputs and selects nested on Deep Mineral Mist with Burnt Flare inline errors.",
-      "html": "<div dir=\"rtl\" class=\"ds-form-recessed\"><div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-name\">الاسم الرباعي بالعربية</label><input id=\"ds-name\" type=\"text\" class=\"ds-input\" placeholder=\"مثال: أحمد محمد عبد الله حسن\" value=\"أحمد محمود سعيد\" /></div><div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-phone\">رقم الهاتف</label><input id=\"ds-phone\" type=\"tel\" dir=\"ltr\" class=\"ds-input ds-input-ltr\" placeholder=\"01012345678\" value=\"01012\" /><p class=\"ds-field-error\">يرجى إدخال رقم هاتف مصري مكوّن من 11 رقمًا.</p></div><div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-grade\">الصف الدراسي</label><select id=\"ds-grade\" class=\"ds-input\"><option>الصف الثالث الثانوي</option><option>الصف الثاني الثانوي</option></select></div></div>",
-      "css": ".ds-form-recessed { display: grid; gap: 12px; border: 2px solid var(--color-ink, #052029); border-radius: 0px; background-color: var(--color-canvas-deep, #d2ebee); color: var(--color-ink, #052029); padding: 16px; font-family: 'Noto Kufi Arabic', Tahoma, sans-serif; } .ds-field { display: flex; flex-direction: column; } .ds-field-label { margin-bottom: 6px; font-size: 0.75rem; font-weight: 800; line-height: 1.33; } .ds-input { width: 100%; box-sizing: border-box; border: 2px solid var(--color-ink, #052029); border-radius: 0px; background-color: var(--color-canvas, #e7f5f7); color: var(--color-ink, #052029); padding: 10px 12px; font-family: 'Noto Naskh Arabic', 'Noto Kufi Arabic', Tahoma, sans-serif; font-size: 1rem; font-weight: 700; line-height: 1.5; } .ds-input::placeholder { color: var(--color-ink-soft, #245261); opacity: 1; } .ds-input:focus-visible { outline: 2px solid var(--color-ink, #052029); outline-offset: 2px; } .ds-input:disabled { opacity: 0.6; } .ds-input-ltr { text-align: start; font-variant-numeric: tabular-nums; } .ds-field-error { margin: 6px 0 0; border: 1px solid var(--color-ink, #052029); background-color: var(--color-flare-slab, #a82402); color: var(--color-cyan-display, #dcf8fa); padding: 4px 10px; font-size: 0.75rem; font-weight: 700; line-height: 1.33; }"
+      "refersTo": "field",
+      "description": "Collect the full Arabic name during onboarding.",
+      "html": "<label lang=\"ar\" dir=\"rtl\" class=\"ds-label\">الاسم الكامل باللغة العربية<input autocomplete=\"name\" class=\"ds-field\"></label>",
+      "css": ".ds-label{font-family:Alexandria,Tahoma,sans-serif;display:block;font-size:14px;font-weight:700;color:var(--ink, #191a20)} .ds-field{font-family:Alexandria,Tahoma,sans-serif;box-sizing:border-box;display:block;margin-top:8px;min-width:0;width:100%;min-height:44px;padding:10px 16px;font-size:16px;font-weight:500;line-height:1.5;border:1px solid var(--field, #91929a);background:var(--canvas, #fff);border-radius:12px;color:var(--ink, #191a20);caret-color:var(--accent, #be1720)} .ds-field:hover,.ds-field:active{cursor:text} .ds-field:focus-visible{outline:3px solid var(--accent, #be1720);outline-offset:3px;border-color:var(--accent, #be1720)}"
     },
     {
-      "name": "Editorial Card",
+      "name": "Workspace loading panel",
       "kind": "card",
-      "refersTo": "card",
-      "description": "Flat 2px-bordered architectural container with a ruled header band and Naskh body copy.",
-      "html": "<article dir=\"rtl\" class=\"ds-card\"><div class=\"ds-card-header\"><h3 class=\"ds-card-title\">الصف الثالث الثانوي</h3></div><div class=\"ds-card-content\"><span class=\"ds-card-tag\">علمي علوم // علمي رياضة // أدبي</span><p class=\"ds-card-body\">محاضرات مجزأة وباقات شهرية منظمة حسب الشعبة والمادة الدراسية.</p></div></article>",
-      "css": ".ds-card { border: 2px solid var(--color-ink, #052029); border-radius: 0px; background-color: var(--color-canvas, #e7f5f7); color: var(--color-ink, #052029); } .ds-card-header { border-bottom: 2px solid var(--color-ink, #052029); padding: 16px 20px; } .ds-card-title { margin: 0; font-family: 'Noto Kufi Arabic', Tahoma, sans-serif; font-size: 1.125rem; font-weight: 800; line-height: 1.375; } .ds-card-content { padding: 20px; } .ds-card-tag { display: inline-block; border: 1px solid var(--color-ink, #052029); background-color: var(--color-flare-action, #f25824); padding: 4px 8px; font-family: 'Noto Kufi Arabic', Tahoma, sans-serif; font-size: 0.75rem; font-weight: 800; line-height: 1.375; } .ds-card-body { margin: 12px 0 0; font-family: 'Noto Naskh Arabic', 'Noto Kufi Arabic', Tahoma, sans-serif; font-size: 0.875rem; font-weight: 700; line-height: 1.625; }"
+      "refersTo": "panel",
+      "description": "Announce pending session data in place.",
+      "html": "<div class=\"ds-panel\" lang=\"ar\" dir=\"rtl\" role=\"status\" aria-busy=\"true\">جارٍ التحقق من الجلسة النشطة...</div>",
+      "css": ".ds-panel{font-family:Alexandria,Tahoma,sans-serif;padding:16px;background:var(--canvas, #fff);color:var(--ink, #191a20);border:1px solid var(--line, #e2e2e7);border-radius:16px;font-size:16px;line-height:1.5;font-weight:700} @media(min-width:640px){.ds-panel{padding:24px}}"
     },
     {
-      "name": "RTL Masthead Navigation",
+      "name": "Workspace links",
       "kind": "nav",
-      "refersTo": "nav-bar",
-      "description": "Full-bleed RTL masthead pairing the Burnt Flare geometric SVG emblem, // link delimiters, and LTR status badge.",
-      "html": "<header dir=\"rtl\" class=\"ds-masthead\"><div class=\"ds-masthead-inner\"><a href=\"#top\" class=\"ds-brand\"><svg viewBox=\"0 0 36 36\" width=\"36\" height=\"36\" aria-hidden=\"true\" class=\"ds-brand-emblem\"><polygon points=\"7,10 29,7 29,15 7,18\" fill=\"#18DDF0\"/><path d=\"M27 23 L17 23 L11 28 L11 19\" fill=\"none\" stroke=\"#18DDF0\" stroke-width=\"3.5\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"/><rect x=\"23\" y=\"21\" width=\"6\" height=\"6\" fill=\"#052029\"/></svg><span class=\"ds-brand-text\"><span class=\"ds-brand-name\">معافر <span class=\"ds-slash\">//</span></span><span class=\"ds-brand-tagline\">منصة الثانوية العامة</span></span></a><nav class=\"ds-nav\"><a href=\"#account-session\" class=\"ds-nav-link\">الحساب</a><span aria-hidden=\"true\" class=\"ds-slash\">//</span><a href=\"#grades\" class=\"ds-nav-link\">الصفوف</a><span aria-hidden=\"true\" class=\"ds-slash\">//</span><a href=\"#structure\" class=\"ds-nav-link\">البنية</a><span aria-hidden=\"true\" class=\"ds-slash\">//</span><a href=\"#system-health\" class=\"ds-nav-link\">جاهزية النظام</a></nav><span class=\"ds-nav-badge\" dir=\"ltr\">RTL · PWA</span></div></header>",
-      "css": ".ds-masthead { border-bottom: 2px solid var(--color-ink, #052029); background-color: var(--color-canvas, #e7f5f7); color: var(--color-ink, #052029); font-family: 'Noto Kufi Arabic', Tahoma, sans-serif; } .ds-masthead-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; } .ds-brand { display: inline-flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; } .ds-brand:focus-visible, .ds-nav-link:focus-visible { outline: 2px solid var(--color-ink, #052029); outline-offset: 4px; } .ds-brand-emblem { width: 36px; height: 36px; flex-shrink: 0; border: 2px solid var(--color-ink, #052029); background-color: var(--color-flare-slab, #a82402); } .ds-brand-text { display: flex; flex-direction: column; } .ds-brand-name { font-size: 1.5rem; font-weight: 900; line-height: 1; } .ds-brand-tagline { margin-top: 4px; font-size: 0.75rem; font-weight: 700; } .ds-slash { color: var(--color-flare-slab, #a82402); font-weight: 900; } .ds-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; font-size: 0.875rem; font-weight: 800; } .ds-nav-link { color: inherit; text-decoration: none; text-underline-offset: 4px; white-space: nowrap; } .ds-nav-link:hover, .ds-nav-link:active { text-decoration: underline; } .ds-nav-badge { display: inline-flex; align-items: center; border: 2px solid var(--color-ink, #052029); background-color: var(--color-ink, #052029); color: var(--color-canvas, #e7f5f7); padding: 4px 12px; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }"
+      "refersTo": "navigation",
+      "description": "Link home and to registered devices in reading order.",
+      "html": "<nav lang=\"ar\" dir=\"rtl\" aria-label=\"الرئيسية\" class=\"ds-nav\"><a class=\"ds-link\" href=\"/\">الرئيسية</a><a class=\"ds-link\" href=\"/settings/devices\">الأجهزة المسجّلة</a></nav>",
+      "css": ".ds-nav{font-family:Alexandria,Tahoma,sans-serif;display:flex;align-items:center;flex-wrap:wrap;gap:8px 24px;background:var(--canvas, #fff);color:var(--ink, #191a20);font-size:14px;font-weight:700;line-height:20px} .ds-link{color:inherit;text-decoration:none} .ds-link:hover,.ds-link:active{color:var(--accent, #be1720)} .ds-link:focus-visible{outline:3px solid var(--accent, #be1720);outline-offset:3px}"
     },
     {
-      "name": "Interactive Glossary Rail",
+      "name": "Ma3afer wordmark",
       "kind": "custom",
-      "refersTo": "glossary-tab",
-      "description": "Signature duotone tablist rail with Burnt Flare active tab, visited underline memory, and Flare Orange definition drawer.",
-      "html": "<section dir=\"rtl\" class=\"ds-glossary\"><div class=\"ds-glossary-head\"><h2 class=\"ds-glossary-title\">// مسرد المنصة</h2><span class=\"ds-glossary-hint\">اختر مصطلحًا</span></div><div role=\"tablist\" class=\"ds-glossary-list\"><button type=\"button\" role=\"tab\" aria-selected=\"true\" class=\"ds-glossary-tab ds-glossary-tab-active\"><span class=\"ds-glossary-term\">محاضرة</span><span class=\"ds-glossary-meta\">نشط <svg class=\"ds-glossary-arrow ds-glossary-arrow-active\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\" aria-hidden=\"true\"><path d=\"M17 7 7 17\"/><path d=\"M17 17H7V7\"/></svg></span></button><button type=\"button\" role=\"tab\" aria-selected=\"false\" class=\"ds-glossary-tab\"><span class=\"ds-glossary-term ds-glossary-visited\">باقة</span><span class=\"ds-glossary-meta\"><svg class=\"ds-glossary-arrow\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\" aria-hidden=\"true\"><path d=\"M17 7 7 17\"/><path d=\"M17 17H7V7\"/></svg></span></button></div><div role=\"tabpanel\" class=\"ds-glossary-panel\"><p class=\"ds-glossary-panel-title\">وحدة الشرح المركزة</p><p class=\"ds-glossary-panel-body\">تُفتح بالمعاينة المجانية أو الشراء الفردي مع المرفقات والاختبار التلقائي.</p></div></section>",
-      "css": ".ds-glossary { border: 2px solid var(--color-ink, #052029); border-radius: 0px; background-color: var(--color-canvas, #e7f5f7); color: var(--color-ink, #052029); font-family: 'Noto Kufi Arabic', Tahoma, sans-serif; } .ds-glossary-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--color-ink, #052029); background-color: var(--color-ink, #052029); color: var(--color-canvas, #e7f5f7); padding: 12px 16px; } .ds-glossary-title { margin: 0; font-size: 0.875rem; font-weight: 800; } .ds-glossary-hint { font-size: 0.75rem; font-weight: 500; color: var(--color-cyan-display, #dcf8fa); } .ds-glossary-list { display: flex; flex-direction: column; } .ds-glossary-tab { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; border: 0; border-bottom: 2px solid var(--color-ink, #052029); padding: 12px 16px; text-align: start; font-family: inherit; background-color: var(--color-canvas, #e7f5f7); color: var(--color-ink, #052029); cursor: pointer; transition: background-color 150ms ease, color 150ms ease; } .ds-glossary-tab:last-child { border-bottom: 0; } .ds-glossary-tab:hover, .ds-glossary-tab:active { background-color: var(--color-flare-action, #f25824); color: var(--color-ink, #052029); } .ds-glossary-tab:focus-visible { outline: 2px solid var(--color-ink, #052029); outline-offset: -2px; } .ds-glossary-tab-active, .ds-glossary-tab-active:hover, .ds-glossary-tab-active:active { background-color: var(--color-flare-slab, #a82402); color: var(--color-cyan-display, #dcf8fa); } .ds-glossary-term { font-size: 1rem; font-weight: 800; } .ds-glossary-visited { text-decoration: underline; text-decoration-color: var(--color-flare-slab, #a82402); text-decoration-thickness: 2px; text-underline-offset: 4px; } .ds-glossary-meta { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 700; } .ds-glossary-arrow { width: 16px; height: 16px; flex-shrink: 0; transition: transform 150ms ease; } .ds-glossary-arrow-active { transform: rotate(45deg); } .ds-glossary-panel { border-top: 2px solid var(--color-ink, #052029); background-color: var(--color-flare-action, #f25824); color: var(--color-ink, #052029); padding: 16px; } .ds-glossary-panel-title { margin: 0; font-size: 0.875rem; font-weight: 800; } .ds-glossary-panel-body { margin: 6px 0 0; font-family: 'Noto Naskh Arabic', 'Noto Kufi Arabic', Tahoma, sans-serif; font-size: 0.875rem; line-height: 1.625; }"
+      "refersTo": "wordmark",
+      "description": "Anchor the header with the Arabic home link.",
+      "html": "<a dir=\"rtl\" lang=\"ar\" class=\"ds-wordmark\" href=\"/\">معافر</a>",
+      "css": ".ds-wordmark{font-family:Alexandria,Tahoma,sans-serif;display:inline-block;position:relative;color:var(--brand, #ed2026);font-size:clamp(2rem,3.65vw,3.5rem);line-height:1.25;font-weight:900;padding-bottom:.18em;text-decoration:none} .ds-wordmark::after{content:\"\";position:absolute;bottom:-.1em;right:5%;width:81%;height:.32em;border-top:.085em solid currentColor;border-radius:50%;transform:rotate(-3deg)} .ds-wordmark:hover,.ds-wordmark:active{color:var(--brand, #ed2026)} .ds-wordmark:focus-visible{outline:3px solid var(--accent, #be1720);outline-offset:3px}"
     },
     {
-      "name": "Live Telemetry Health Panel",
-      "kind": "custom",
-      "refersTo": "health-panel",
-      "description": "Accessible live connectivity card featuring tabular LTR endpoint tokens and a -55deg diagonal stripe meter.",
-      "html": "<section dir=\"rtl\" role=\"status\" aria-live=\"polite\" class=\"ds-health\"><div class=\"ds-health-head\"><div class=\"ds-health-title-wrap\"><svg class=\"ds-health-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\" aria-hidden=\"true\"><path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\"/></svg><h2 class=\"ds-health-title\">// جاهزية النظام</h2></div><span class=\"ds-health-badge\">متصل</span></div><div class=\"ds-health-row\"><div class=\"ds-health-meta\"><span>المصدر</span><code dir=\"ltr\" class=\"ds-health-code\">GET /health</code></div><p class=\"ds-health-summary\">الواجهة البرمجية وقاعدة البيانات تعملان بشكل طبيعي.</p></div><dl class=\"ds-health-dl\"><div class=\"ds-health-dl-row\"><dt class=\"ds-health-dt\"><svg class=\"ds-health-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\" aria-hidden=\"true\"><rect width=\"20\" height=\"8\" x=\"2\" y=\"2\"/><rect width=\"20\" height=\"8\" x=\"2\" y=\"14\"/><line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\"/><line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\"/></svg><span>الواجهة البرمجية</span></dt><dd class=\"ds-health-dd\">متصلة</dd></div><div class=\"ds-health-dl-row\"><dt class=\"ds-health-dt\"><svg class=\"ds-health-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\" aria-hidden=\"true\"><ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5v14a9 3 0 0 0 18 0V5\"/><path d=\"M3 12a9 3 0 0 0 18 0\"/></svg><span>قاعدة البيانات</span></dt><dd class=\"ds-health-dd\">متصلة</dd></div></dl><div class=\"ds-health-footer\"><div class=\"ds-health-meta\"><span>آخر فحص</span><span class=\"ds-health-tabular\">15:01</span></div><div aria-hidden=\"true\" class=\"ds-health-meter\"></div></div></section>",
-      "css": ".ds-health { border: 2px solid var(--color-ink, #052029); border-radius: 0px; background-color: var(--color-canvas, #e7f5f7); color: var(--color-ink, #052029); font-family: 'Noto Kufi Arabic', Tahoma, sans-serif; } .ds-health-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 2px solid var(--color-ink, #052029); padding: 12px 16px; } .ds-health-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; } .ds-health-icon { width: 16px; height: 16px; flex-shrink: 0; } .ds-health-title { margin: 0; font-size: 0.875rem; font-weight: 800; } .ds-health-badge { border: 2px solid var(--color-ink, #052029); background-color: var(--color-flare-action, #f25824); color: var(--color-ink, #052029); padding: 4px 12px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; } .ds-health-row { border-bottom: 2px solid var(--color-ink, #052029); padding: 12px 16px; } .ds-health-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.75rem; font-weight: 700; } .ds-health-code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 700; font-variant-numeric: tabular-nums; } .ds-health-summary { margin: 8px 0 0; font-family: 'Noto Naskh Arabic', 'Noto Kufi Arabic', Tahoma, sans-serif; font-size: 0.875rem; font-weight: 700; line-height: 1.625; } .ds-health-dl { margin: 0; } .ds-health-dl-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 2px solid var(--color-ink, #052029); padding: 12px 16px; } .ds-health-dt { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 700; } .ds-health-dd { margin: 0; font-size: 1rem; font-weight: 900; } .ds-health-footer { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px; } .ds-health-tabular { font-variant-numeric: tabular-nums; } .ds-health-meter { height: 12px; width: 100%; border: 2px solid var(--color-ink, #052029); background-image: repeating-linear-gradient(-55deg, var(--color-flare-slab, #a82402), var(--color-flare-slab, #a82402) 10px, var(--color-canvas-deep, #d2ebee) 10px, var(--color-canvas-deep, #d2ebee) 20px); }"
-    },
-    {
-      "name": "Inline Confirm & Banners",
-      "kind": "custom",
-      "refersTo": "confirm-strip",
-      "description": "Zero-modal operational feedback stack combining a Flare Orange inline delete confirmation strip, status notice, and Burnt Flare alert banner.",
-      "html": "<div dir=\"rtl\" class=\"ds-ops-stack\"><div class=\"ds-confirm-strip\"><span class=\"ds-confirm-label\">تأكيد الحذف النهائي؟</span><button type=\"button\" class=\"ds-confirm-yes\">نعم، احذف</button><button type=\"button\" class=\"ds-confirm-no\">إلغاء</button></div><p role=\"status\" class=\"ds-banner-status\">تم حفظ التعديلات وتحديث الدليل الدراسي بنجاح.</p><div role=\"alert\" class=\"ds-banner-alert\">لا يمكن حذف هذا الصف لارتباطه بشعب أو طلاب مسجّلين.</div></div>",
-      "css": ".ds-ops-stack { display: flex; flex-direction: column; gap: 12px; font-family: 'Noto Kufi Arabic', Tahoma, sans-serif; } .ds-confirm-strip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; border: 2px solid var(--color-ink, #052029); border-radius: 0px; background-color: var(--color-flare-action, #f25824); color: var(--color-ink, #052029); padding: 6px 12px; } .ds-confirm-label { font-size: 0.75rem; font-weight: 800; } .ds-confirm-yes { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 6px 16px; border: 2px solid var(--color-cyan-display, #dcf8fa); border-radius: 0px; background-color: var(--color-ink, #052029); color: var(--color-canvas, #e7f5f7); font-family: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; } .ds-confirm-yes:hover, .ds-confirm-yes:active { background-color: var(--color-flare-slab, #a82402); color: var(--color-cyan-display, #dcf8fa); } .ds-confirm-no { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 6px 16px; border: 2px solid var(--color-ink, #052029); border-radius: 0px; background-color: transparent; color: var(--color-ink, #052029); font-family: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; } .ds-confirm-no:hover, .ds-confirm-no:active { background-color: var(--color-ink, #052029); color: var(--color-canvas, #e7f5f7); } .ds-confirm-yes:focus-visible, .ds-confirm-no:focus-visible { outline: 2px solid var(--color-ink, #052029); outline-offset: 2px; } .ds-banner-status { margin: 0; border: 2px solid var(--color-ink, #052029); border-radius: 0px; background-color: var(--color-flare-action, #f25824); color: var(--color-ink, #052029); padding: 12px 16px; font-family: 'Noto Naskh Arabic', 'Noto Kufi Arabic', Tahoma, sans-serif; font-size: 0.875rem; font-weight: 700; line-height: 1.625; } .ds-banner-alert { border: 2px solid var(--color-ink, #052029); border-radius: 0px; background-color: var(--color-flare-slab, #a82402); color: var(--color-cyan-display, #dcf8fa); padding: 12px 16px; font-family: 'Noto Naskh Arabic', 'Noto Kufi Arabic', Tahoma, sans-serif; font-size: 0.875rem; font-weight: 700; line-height: 1.625; }"
+      "name": "Selected section",
+      "kind": "chip",
+      "refersTo": "tab-selected",
+      "description": "Mark the selected administration tab.",
+      "html": "<div lang=\"ar\" dir=\"rtl\" role=\"tablist\"><button class=\"ds-tab\" type=\"button\" role=\"tab\" aria-selected=\"true\">الكتالوج الأكاديمي</button></div>",
+      "css": ".ds-tab{font-family:Alexandria,Tahoma,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line, #e2e2e7);border-radius:9999px;background:var(--canvas, #fff);color:var(--ink, #191a20);padding:8px 16px;font-size:14px;font-weight:600;line-height:20px;cursor:pointer} .ds-tab:hover,.ds-tab:active{background:var(--subtle, #f7f7f9)} .ds-tab[aria-selected=true]{border-color:var(--accent, #be1720);background:var(--tint, #fff1f0);color:var(--accent, #be1720)} .ds-tab:focus-visible{outline:3px solid var(--accent, #be1720);outline-offset:3px}"
     }
   ],
   "narrative": {
-    "northStar": "The Mineral Mist Duotone Broadsheet (Day / Midnight Ink Night Study)",
-    "overview": "Ma3afer's visual system translates Egyptian General Secondary study into an eye-comfortable Arabic editorial print sheet. Rather than softening education behind generic white SaaS cards or fatiguing students with neon backgrounds, the interface behaves like a two-ink risograph broadsheet on sunlit mineral-cyan paper (`#e7f5f7`) cut by hard midnight-cyan rules, burnt flare-orange display slabs, and crisp architectural columns designed natively for right-to-left Arabic reading.\n\nEvery surface, border, and state change operates strictly within this cyan-and-flare polarity. Depth comes from ink contrast, hard 2px geometric partitions, slight angular tension on display slabs, and diagonal stripe telemetry rather than ambient shadows or blurred glass, while full-saturation Electric Cyan (`#18ddf0`) is reserved exclusively for tight brand-emblem accents.",
+    "northStar": "Student Studio",
+    "overview": "Warm daylight on a library desk sets the scene for studying with معافر. A red Arabic wordmark, chalk white surfaces and charcoal type carry that identity from the public homepage into onboarding, device settings and every workspace.",
     "keyCharacteristics": [
-      "Eye-comfortable duotone palette pairing Mineral Mist Cyan (`#e7f5f7` / `#d2ebee`) with Flare Orange (`#f25824` / `#a82402`), Cyan-Midnight Ink (`#052029`), and restrained Electric Cyan (`#18ddf0`) brand accents",
-      "Pure Arabic RTL-first spatial flow using logical CSS properties and zero-tracking Kufi/Naskh typography",
-      "Sharp `0px` architectural corners framed by uniform `2px` solid ink borders and `//` technical delimiters",
-      "Flat print elevation where interactive states trigger instant duotone channel swaps instead of drop shadows",
-      "Zero-modal operational workflows pairing recessed Deep Mineral Mist (`#d2ebee`) forms and informational callouts, Flare Orange inline confirmation strips, and Burnt Flare alert banners",
-      "Lean, self-hosted static font and SVG primitives built for mobile-first PWA study under strict edge bundle limits"
+      "Arabic first, with a clear reading order from the right.",
+      "A curved stroke under the wordmark and a short red line under section titles.",
+      "Soft corners and fine dividers around forms and study records."
     ],
     "rules": [
       {
-        "name": "The Zero-Achromatic Rule",
-        "body": "Never use pure white (`#ffffff`), pure black (`#000000`), or neutral gray anywhere in the interface; daytime light surfaces are Mineral Mist (`#e7f5f7` / `#d2ebee`) and nighttime dark surfaces are Midnight Ink (`#071a21` / `#0f2b36` / `#133642`) with tinted ice text (`#e3f2f4`).",
+        "name": "The Red Rule.",
+        "body": "Use `brand` for the wordmark and display highlights, `primary` with white text for the main action and `accent` for small red text and keyboard focus.",
         "section": "colors"
-      },
-      {
-        "name": "The Burnt-Slab Polarity Rule",
-        "body": "Foreground content on Burnt Flare Slab (`#a82402` / `#9c2204`) must always use Mineral Ice Cyan (`#dcf8fa` / `#eefafd`), whereas Flare Orange (`#f25824` / `#ff7342`) always takes deep Cyan-Midnight Ink (`#052029`, `--color-on-flare`) foregrounds in both light and dark themes.",
-        "section": "colors"
-      },
-      {
-        "name": "The Dedicated Dark-Border Rule",
-        "body": "Never tie dark-mode borders directly to `--color-ink`; structural `2px` borders and dividers always use `--color-border` (`#052029` light, `#3b798c` dark) so the broadsheet grid stays calm at night while maintaining WCAG AA UI contrast.",
-        "section": "colors"
-      },
-      {
-        "name": "The Zero-Tracking Arabic Rule",
-        "body": "Keep `letter-spacing` at `0em` (`tracking-normal`) on all Arabic display, body, and label styles; positive letter-spacing breaks cursive Arabic glyph connections.",
-        "section": "typography"
-      },
-      {
-        "name": "The Tabular Telemetry Rule",
-        "body": "Technical codes, endpoint paths (`GET /health`), emails, phone numbers, slugs, sort orders, slot ratios (`1 / 2`), HTTP status codes, and status timestamps must carry `tabular-nums` (`tabular-telemetry`) and explicit `dir=\"ltr\"` (or `<bdi dir=\"ltr\">`) isolation inside RTL layouts.",
-        "section": "typography"
-      },
-      {
-        "name": "The Logical-RTL Flow Rule",
-        "body": "All directional spacing, borders, alignment, and directional icons must use logical properties (`border-s-2`, `ps-8`, `text-start`, `border-inline-start`) and RTL-oriented transforms (`rtl:scale-x-[-1]` on directional icons like `LogOut`) so layout geometry flows naturally from right to left.",
-        "section": "layout"
-      },
-      {
-        "name": "The Asymmetric Column Split Rule",
-        "body": "Pair wide reading or profile bands (`7` columns) with dense, interactive margin tools (`5` columns) separated by a hard `2px` ink rule or crisp gutter rather than floating isolated cards in equal-width grids.",
-        "section": "layout"
-      },
-      {
-        "name": "The Flat-Print Depth Rule",
-        "body": "Surfaces remain completely unshadowed at rest and in motion; communicate priority and state exclusively through border weight, color-channel inversion, and print pattern contrast.",
-        "section": "elevation"
-      },
-      {
-        "name": "The Zero-Modal Inline Action Rule",
-        "body": "Never open floating modal dialogs, translucent backdrops, or toast overlays for destructive confirmations or form feedback; swap destructive controls inline into a `2px`-bordered Flare Orange (`#f25824`) confirmation strip (`inverted` confirm + `outline` cancel), surface success in Flare Orange status banners (`role=\"status\"`), and render errors or cooldowns in Burnt Flare Slab (`#a82402`) alert banners (`role=\"alert\"`).",
-        "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** enforce **The Zero-Achromatic Rule** by keeping all light surfaces in cyan-tinted Mineral Mist (`#e7f5f7` / `#d2ebee` / `#dcf8fa`) and all dark ink and borders in Cyan-Midnight (`#052029`).",
-      "**Do** pair Burnt Flare Slab (`#a82402`) backgrounds exclusively with Mineral Ice Cyan (`#dcf8fa`) foregrounds per **The Burnt-Slab Polarity Rule**.",
-      "**Do** keep every corner at `0px` radius, frame modules with `2px solid #052029` borders, and separate sibling rows or columns with shared `2px` ink rules.",
-      "**Do** preserve `0em` letter-spacing on all Arabic typography and isolate LTR protocol tokens, emails, phone numbers, slugs, and counters with `dir=\"ltr\"` (or `<bdi dir=\"ltr\">`) and `tabular-nums`.",
-      "**Do** use logical CSS directional properties (`border-s-2`, `ps-8`, `text-start`), RTL icon flips (`rtl:scale-x-[-1]`), and `prefers-reduced-motion: reduce` safeguards on all transitions and channel swaps.",
-      "**Do** nest operational create/edit forms and passive informational callouts on recessed Deep Mineral Mist (`#d2ebee`) planes and handle destructive confirmations and feedback inline per **The Zero-Modal Inline Action Rule**."
+      "Do set Arabic pages to `lang=\"ar\"` and `dir=\"rtl\"` and source interface text from `src/i18n`.",
+      "Do check long Arabic labels, keyboard focus and both themes at phone and desktop widths."
     ],
     "donts": [
-      "**Don't** introduce pure white (`#ffffff`), pure black (`#000000`), neutral gray surfaces, soft pastel SaaS backgrounds, or full-viewport neon cyan (`#18ddf0`) page grounds.",
-      "**Don't** apply `box-shadow`, `backdrop-filter: blur(...)`, or rounded pill/card corners (`border-radius > 0`) to any component.",
-      "**Don't** apply positive `letter-spacing` (`tracking-wide` / `tracking-wider`) to Arabic Kufi or Naskh text.",
-      "**Don't** place dark Cyan-Midnight Ink (`#052029`) text directly on Burnt Flare Slab (`#a82402`) or pale cyan text on Flare Orange (`#f25824`).",
-      "**Don't** fabricate placeholder metrics, student counts, or decorative charts inside telemetry panels when real backend data is absent.",
-      "**Don't** introduce floating modal dialogs, translucent backdrop overlays, or toast popups for destructive confirmations or form validation; keep all feedback and confirmations inline within the bordered broadsheet flow."
+      "Don't invent teachers, courses, prices, enrollment numbers or testimonials.",
+      "Don't use color alone to communicate selection or failure."
     ]
   }
 }

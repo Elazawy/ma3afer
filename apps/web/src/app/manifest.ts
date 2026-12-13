@@ -1,8 +1,9 @@
+import { PWA_LIGHT_THEME_COLOR } from '@/lib/theme';
 import type { MetadataRoute } from 'next';
 import { DEFAULT_LOCALE, getLocaleDirection, getMessages } from '@/i18n';
 
-export const PWA_THEME_COLOR = '#A82402';
-export const PWA_BACKGROUND_COLOR = '#E7F5F7';
+export const PWA_THEME_COLOR = PWA_LIGHT_THEME_COLOR;
+export const PWA_BACKGROUND_COLOR = '#FFFFFF';
 
 export default function manifest(): MetadataRoute.Manifest {
   const messages = getMessages(DEFAULT_LOCALE);

@@ -1,212 +1,155 @@
 @import 'tailwindcss';
 
 @font-face {
-  font-family: 'Noto Kufi Arabic';
+  font-family: Alexandria;
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('/fonts/NotoKufiArabic-Regular.ttf') format('truetype');
-}
-
-@font-face {
-  font-family: 'Noto Kufi Arabic';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/NotoKufiArabic-Medium.ttf') format('truetype');
-}
-
-@font-face {
-  font-family: 'Noto Kufi Arabic';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/NotoKufiArabic-Bold.ttf') format('truetype');
-}
-
-@font-face {
-  font-family: 'Noto Kufi Arabic';
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url('/fonts/NotoKufiArabic-ExtraBold.ttf') format('truetype');
-}
-
-@font-face {
-  font-family: 'Noto Kufi Arabic';
-  font-style: normal;
-  font-weight: 900;
-  font-display: swap;
-  src: url('/fonts/NotoKufiArabic-Black.ttf') format('truetype');
-}
-
-@font-face {
-  font-family: 'Noto Naskh Arabic';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/NotoNaskhArabic-Regular.ttf') format('truetype');
-}
-
-@font-face {
-  font-family: 'Noto Naskh Arabic';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/NotoNaskhArabic-Bold.ttf') format('truetype');
+  src: url('/fonts/alexandria/alexandria-arabic-wght-normal.woff2')
+    format('woff2');
 }
 
 :root {
   color-scheme: light;
-  --color-canvas: #e7f5f7;
-  --color-canvas-deep: #d2ebee;
-  --color-ink: #052029;
-  --color-ink-soft: #245261;
-  --color-border: #052029;
-  --color-surface-inverted: #052029;
-  --color-on-inverted: #e7f5f7;
-  --color-flare-slab: #a82402;
-  --color-flare-text: #a82402;
-  --color-flare-action: #f25824;
-  --color-flare-active: #ff5e2b;
-  --color-on-flare: #052029;
-  --color-cyan-display: #dcf8fa;
-  --color-cyan-accent: #18ddf0;
+  --canvas: #fff;
+  --subtle: #f7f7f9;
+  --ink: #191a20;
+  --muted: #555760;
+  --line: #e2e2e7;
+  --field: #91929a;
+  --brand: #ed2026;
+  --primary: #dc2028;
+  --pressed: #b11720;
+  --tint: #fff1f0;
+  --accent: #be1720;
+  --contrast: #22232a;
+  --on-contrast: #fff;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-canvas: #071a21;
-  --color-canvas-deep: #0f2b36;
-  --color-ink: #e3f2f4;
-  --color-ink-soft: #91bac6;
-  --color-border: #3b798c;
-  --color-surface-inverted: #133642;
-  --color-on-inverted: #dcf8fa;
-  --color-flare-slab: #9c2204;
-  --color-flare-text: #ff7342;
-  --color-flare-action: #ff7342;
-  --color-flare-active: #ff8559;
-  --color-on-flare: #052029;
-  --color-cyan-display: #eefafd;
-  --color-cyan-accent: #22d3e6;
+  --canvas: #18191e;
+  --subtle: #101115;
+  --ink: #fcfafb;
+  --muted: #c1bfc8;
+  --line: #393a44;
+  --field: #82838e;
+  --brand: #ff686b;
+  --primary: #d7212b;
+  --pressed: #b11720;
+  --tint: #412126;
+  --accent: #ff9799;
+  --contrast: #f3f3f7;
+  --on-contrast: #16171c;
 }
 
 @theme inline {
-  --color-canvas: var(--color-canvas);
-  --color-canvas-deep: var(--color-canvas-deep);
-  --color-ink: var(--color-ink);
-  --color-ink-soft: var(--color-ink-soft);
-  --color-border: var(--color-border);
-  --color-surface-inverted: var(--color-surface-inverted);
-  --color-on-inverted: var(--color-on-inverted);
-  --color-flare-slab: var(--color-flare-slab);
-  --color-flare-text: var(--color-flare-text);
-  --color-flare-action: var(--color-flare-action);
-  --color-on-flare: var(--color-on-flare);
-  --color-cyan-display: var(--color-cyan-display);
-  --color-cyan-accent: var(--color-cyan-accent);
-  --font-display: 'Noto Kufi Arabic', Tahoma, sans-serif;
-  --font-body: 'Noto Naskh Arabic', 'Noto Kufi Arabic', Tahoma, sans-serif;
+  --font-display: Alexandria, Tahoma, sans-serif;
+  --font-body: var(--font-display);
+  --color-canvas: var(--canvas);
+  --color-subtle: var(--subtle);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-brand: var(--brand);
+  --color-primary: var(--primary);
+  --color-pressed: var(--pressed);
+  --color-tint: var(--tint);
+  --color-accent: var(--accent);
+  --color-contrast: var(--contrast);
+  --color-on-contrast: var(--on-contrast);
 }
 
 @layer base {
   html {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
-    caret-color: var(--color-flare-text);
-    font-family: var(--font-display);
+    font-family: Alexandria, Tahoma, sans-serif;
+    background: var(--canvas);
+    color: var(--ink);
+    caret-color: var(--accent);
+    accent-color: var(--primary);
+    scrollbar-color: var(--field) var(--subtle);
     scroll-behavior: smooth;
   }
-
   body {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
     min-height: 100dvh;
-    overflow-x: clip;
   }
-
+  button:not(:disabled),
+  summary,
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea {
+    min-height: 44px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  a {
+    text-underline-offset: 0.25em;
+  }
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
   ::selection {
-    background-color: var(--color-flare-slab);
-    color: var(--color-cyan-display);
+    background: var(--primary);
+    color: white;
   }
-
-  ::-webkit-scrollbar {
-    width: 10px;
+  :where(h1, h2, h3, p, dd, td, a, button) {
+    overflow-wrap: anywhere;
   }
-
-  ::-webkit-scrollbar-track {
-    background: var(--color-canvas-deep);
-    border-inline-start: 2px solid var(--color-border);
+  :where(h1, h2, h3) {
+    text-wrap: balance;
   }
-
-  ::-webkit-scrollbar-thumb {
-    background: var(--color-flare-slab);
-    border: 2px solid var(--color-border);
+  :where(section, article, aside, fieldset, main, form) {
+    min-width: 0;
   }
-}
-
-.flare-surface {
-  --color-ink: var(--color-on-flare);
-  --color-border: var(--color-on-flare);
-  --color-canvas: var(--color-cyan-display);
-  color: var(--color-on-flare);
-}
-
-.duotone-halftone {
-  background-image: radial-gradient(rgba(5, 32, 41, 0.14) 1.25px, transparent 1.25px);
-  background-size: 8px 8px;
-}
-
-:root[data-theme='dark'] .duotone-halftone {
-  background-image: radial-gradient(rgba(227, 242, 244, 0.1) 1.25px, transparent 1.25px);
-}
-
-.duotone-stripe-meter {
-  background-image: repeating-linear-gradient(
-    -55deg,
-    var(--color-flare-text),
-    var(--color-flare-text) 10px,
-    var(--color-canvas-deep) 10px,
-    var(--color-canvas-deep) 20px
-  );
-}
-
-.duotone-stripe-degraded {
-  background-image: repeating-linear-gradient(
-    -55deg,
-    var(--color-on-flare),
-    var(--color-on-flare) 10px,
-    var(--color-flare-action) 10px,
-    var(--color-flare-action) 20px
-  );
-}
-
-.tabular-telemetry {
-  font-variant-numeric: tabular-nums;
-}
-
-@keyframes duotoneChannelFlash {
-  0% {
-    opacity: 0.72;
-    transform: translateY(2px);
+  :where(input, select, textarea):focus-visible {
+    border-color: var(--accent);
   }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 }
 
-.duotone-channel-swap {
-  animation: duotoneChannelFlash 220ms cubic-bezier(0.16, 1, 0.3, 1);
+.wordmark {
+  display: inline-block;
+  position: relative;
+  color: var(--brand);
+  font-weight: 900;
+  font-size: clamp(2rem, 3.65vw, 3.5rem);
+  line-height: 1.25;
+  padding-bottom: 0.18em;
+}
+.wordmark::after {
+  content: '';
+  position: absolute;
+  bottom: -0.1em;
+  right: 5%;
+  width: 81%;
+  height: 0.32em;
+  border-top: 0.085em solid currentColor;
+  border-radius: 50%;
+  transform: rotate(-3deg);
+}
+.studio-title::after {
+  content: '';
+  display: block;
+  width: 1.6em;
+  height: 0.105em;
+  margin-block-start: 0.45em;
+  background: var(--brand);
+  border-radius: 1em;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+@utility studio-field {
+  @apply w-full rounded-xl border border-field bg-canvas px-4 py-2.5 text-base font-medium text-ink placeholder:text-muted focus-visible:outline-accent;
+}
 
-  .duotone-channel-swap {
-    animation: none;
-  }
+@utility studio-tab {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-canvas px-4 py-2 text-sm font-semibold text-ink hover:bg-subtle aria-selected:border-accent aria-selected:bg-tint aria-selected:text-accent;
 }

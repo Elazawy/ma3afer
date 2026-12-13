@@ -17,11 +17,11 @@ import { adminFieldClassName } from './catalog-form-helpers';
 
 export const APPLICATION_STATUS_BADGE_VARIANT: Record<
   TeacherApplicationStatus,
-  'default' | 'flare' | 'ink' | 'alert'
+  'default' | 'accent' | 'ink' | 'alert'
 > = {
   DRAFT: 'default',
   SUBMITTED: 'ink',
-  APPROVED: 'flare',
+  APPROVED: 'accent',
   REJECTED: 'alert',
 };
 
@@ -135,15 +135,15 @@ export function AdminTeacherApplicationDetailPanel({
   };
 
   return (
-    <div className="space-y-6 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[var(--color-border)] pb-4">
+    <div className="space-y-6 rounded-2xl border border-line bg-canvas p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1">
-          <h3 className="text-lg font-black">
+          <h3 className="text-lg font-extrabold">
             {detail.applicant.displayName ?? copy.queue.unnamedApplicant}
           </h3>
           {detail.applicant.email ? (
-            <p className="font-mono text-xs font-bold">
-              <bdi dir="ltr" className="tabular-telemetry">
+            <p className="font-mono text-sm font-medium">
+              <bdi dir="ltr" className="tabular-nums">
                 {detail.applicant.email}
               </bdi>
             </p>
@@ -158,35 +158,36 @@ export function AdminTeacherApplicationDetailPanel({
         aria-labelledby="admin-review-applicant-heading"
         className="space-y-4"
       >
-        <h4 id="admin-review-applicant-heading" className="text-sm font-black">
-          {'// '}
+        <h4 id="admin-review-applicant-heading" className="text-sm font-bold">
           {detailCopy.applicantHeading}
         </h4>
 
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
-            <dt className="text-xs font-extrabold">{detailCopy.phoneLabel}</dt>
+          <div className="rounded-2xl border border-line bg-subtle p-3">
+            <dt className="text-sm font-semibold text-muted">
+              {detailCopy.phoneLabel}
+            </dt>
             <dd className="mt-1 flex flex-wrap items-center gap-2">
               <bdi
                 dir="ltr"
-                className="tabular-telemetry font-mono text-sm font-black"
+                className="tabular-nums font-mono text-sm font-bold"
               >
                 {detail.phone ?? '—'}
               </bdi>
               {detail.phoneVerified ? (
-                <Badge variant="flare">{copy.queue.phoneVerifiedBadge}</Badge>
+                <Badge variant="accent">{copy.queue.phoneVerifiedBadge}</Badge>
               ) : null}
             </dd>
           </div>
 
-          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
-            <dt className="text-xs font-extrabold">
+          <div className="rounded-2xl border border-line bg-subtle p-3">
+            <dt className="text-sm font-semibold text-muted">
               {detailCopy.yearsOfExperienceLabel}
             </dt>
-            <dd className="mt-1 font-body text-sm font-black">
+            <dd className="mt-1 text-sm font-bold">
               {detail.yearsOfExperience !== null ? (
                 <>
-                  <bdi dir="ltr" className="tabular-telemetry">
+                  <bdi dir="ltr" className="tabular-nums">
                     {detail.yearsOfExperience}
                   </bdi>{' '}
                   {detailCopy.yearsUnit}
@@ -198,12 +199,12 @@ export function AdminTeacherApplicationDetailPanel({
           </div>
 
           {submittedAt ? (
-            <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
-              <dt className="text-xs font-extrabold">
+            <div className="rounded-2xl border border-line bg-subtle p-3">
+              <dt className="text-sm font-semibold text-muted">
                 {detailCopy.submittedAtLabel}
               </dt>
-              <dd className="mt-1 font-mono text-xs font-bold">
-                <bdi dir="ltr" className="tabular-telemetry">
+              <dd className="mt-1 font-mono text-sm font-medium">
+                <bdi dir="ltr" className="tabular-nums">
                   {submittedAt}
                 </bdi>
               </dd>
@@ -211,12 +212,12 @@ export function AdminTeacherApplicationDetailPanel({
           ) : null}
 
           {reviewedAt ? (
-            <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
-              <dt className="text-xs font-extrabold">
+            <div className="rounded-2xl border border-line bg-subtle p-3">
+              <dt className="text-sm font-semibold text-muted">
                 {detailCopy.reviewedAtLabel}
               </dt>
-              <dd className="mt-1 font-mono text-xs font-bold">
-                <bdi dir="ltr" className="tabular-telemetry">
+              <dd className="mt-1 font-mono text-sm font-medium">
+                <bdi dir="ltr" className="tabular-nums">
                   {reviewedAt}
                 </bdi>
               </dd>
@@ -225,14 +226,14 @@ export function AdminTeacherApplicationDetailPanel({
         </dl>
 
         {detail.reviewedBy ? (
-          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3 text-xs font-bold">
+          <div className="rounded-2xl border border-line bg-subtle p-3 text-sm font-medium">
             <span>{detailCopy.reviewedByLabel}: </span>
             {detail.reviewedBy.displayName ? (
-              <span className="font-black">
+              <span className="font-extrabold">
                 {detail.reviewedBy.displayName}
               </span>
             ) : (
-              <bdi dir="ltr" className="tabular-telemetry font-mono font-bold">
+              <bdi dir="ltr" className="tabular-nums font-mono font-bold">
                 {detail.reviewedBy.email ?? detail.reviewedBy.id}
               </bdi>
             )}
@@ -240,8 +241,8 @@ export function AdminTeacherApplicationDetailPanel({
         ) : null}
 
         {detail.sampleVideoUrl ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
-            <span className="text-xs font-extrabold">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-subtle p-3">
+            <span className="text-sm font-semibold text-muted">
               {detailCopy.sampleVideoLabel}
             </span>
             <a
@@ -259,21 +260,21 @@ export function AdminTeacherApplicationDetailPanel({
           </div>
         ) : null}
 
-        <div className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4">
+        <div className="space-y-3 rounded-2xl border border-line bg-subtle p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <FileLock2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="text-sm font-black">
+              <span className="text-sm font-bold">
                 {detailCopy.evidenceHeading}
               </span>
             </div>
           </div>
-          <p className="font-body text-xs font-bold">
+          <p className="text-sm font-medium">
             {detailCopy.evidencePrivacyNote}
           </p>
           {detail.nationalIdDocument ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2.5">
-              <bdi dir="ltr" className="font-mono text-xs font-bold">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-canvas px-3 py-2.5">
+              <bdi dir="ltr" className="font-mono text-sm font-medium">
                 {detail.nationalIdDocument.fileName}
               </bdi>
               <a
@@ -292,9 +293,7 @@ export function AdminTeacherApplicationDetailPanel({
               </a>
             </div>
           ) : (
-            <p className="font-body text-xs font-bold">
-              {detailCopy.noEvidenceLabel}
-            </p>
+            <p className="text-sm font-medium">{detailCopy.noEvidenceLabel}</p>
           )}
         </div>
       </section>
@@ -302,18 +301,17 @@ export function AdminTeacherApplicationDetailPanel({
       {detail.status === 'SUBMITTED' ? (
         <section
           aria-labelledby="admin-review-decision-heading"
-          className="space-y-5 border-t-2 border-[var(--color-border)] pt-5"
+          className="space-y-5 border-t border-line pt-5"
         >
           <h4
             id="admin-review-decision-heading"
-            className="text-base font-black"
+            className="text-base font-extrabold"
           >
-            {'// '}
             {reviewCopy.decisionHeading}
           </h4>
 
-          <div className="flare-surface space-y-2 border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] p-4">
-            <label className="flex cursor-pointer items-start gap-3 text-sm font-black">
+          <div className="text-accent space-y-2 rounded-2xl border border-transparent bg-tint p-4">
+            <label className="flex cursor-pointer items-start gap-3 text-sm font-bold">
               <input
                 type="checkbox"
                 checked={phoneVerified}
@@ -322,31 +320,29 @@ export function AdminTeacherApplicationDetailPanel({
                   onClearFeedback();
                   setPhoneVerified(e.target.checked);
                 }}
-                className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-ink)]"
+                className="mt-1 h-4 w-4 shrink-0 accent-ink"
               />
               <span className="flex items-center gap-2">
                 <PhoneCall className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{reviewCopy.phoneVerifyLabel}</span>
               </span>
             </label>
-            <p className="font-body text-xs font-bold">
-              {reviewCopy.phoneVerifyHint}
-            </p>
+            <p className="text-sm font-medium">{reviewCopy.phoneVerifyHint}</p>
           </div>
 
-          <div className="space-y-3 border-2 border-[var(--color-border)] p-4">
+          <div className="space-y-3 rounded-2xl border border-line p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="space-y-1">
-                <p className="text-sm font-black">
+                <p className="text-sm font-bold">
                   {reviewCopy.permissionsSelectHeading}
                 </p>
-                <p className="font-body text-xs font-bold">
+                <p className="text-sm font-medium">
                   {reviewCopy.permissionsSelectHint}
                 </p>
               </div>
               <Badge variant="ink">
                 {reviewCopy.selectedPermissionsCountLabel}:{' '}
-                <bdi dir="ltr" className="tabular-telemetry">
+                <bdi dir="ltr" className="tabular-nums">
                   {selectedPermissions.length}
                 </bdi>
               </Badge>
@@ -365,10 +361,10 @@ export function AdminTeacherApplicationDetailPanel({
                   <label
                     key={key}
                     className={cn(
-                      'flex items-center justify-between gap-3 border-2 border-[var(--color-border)] px-3 py-2.5 text-sm font-bold',
+                      'flex items-center justify-between gap-3 rounded-2xl border border-line px-3 py-2.5 text-sm font-bold',
                       selection.isCatalogValid
-                        ? 'cursor-pointer bg-[var(--color-canvas-deep)]'
-                        : 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]',
+                        ? 'cursor-pointer bg-subtle'
+                        : 'border-accent bg-tint text-accent',
                     )}
                   >
                     <span className="flex items-center gap-2.5">
@@ -382,7 +378,7 @@ export function AdminTeacherApplicationDetailPanel({
                             selection.gradeId,
                           )
                         }
-                        className="h-4 w-4 shrink-0 accent-[var(--color-ink)]"
+                        className="h-4 w-4 shrink-0 accent-ink"
                       />
                       <span>
                         {selection.subject.nameAr} — {selection.grade.nameAr}
@@ -413,12 +409,12 @@ export function AdminTeacherApplicationDetailPanel({
             </Button>
           </div>
 
-          <div className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4">
-            <h5 className="text-sm font-black">{reviewCopy.rejectHeading}</h5>
+          <div className="space-y-3 rounded-2xl border border-line bg-subtle p-4">
+            <h5 className="text-sm font-bold">{reviewCopy.rejectHeading}</h5>
             <div>
               <label
                 htmlFor={`reject-reason-${detail.id}`}
-                className="mb-1.5 block text-xs font-extrabold"
+                className="mb-1.5 block text-sm font-semibold text-muted"
               >
                 {reviewCopy.rejectionReasonLabel}
               </label>
@@ -449,21 +445,21 @@ export function AdminTeacherApplicationDetailPanel({
           </div>
         </section>
       ) : (
-        <section className="space-y-4 border-t-2 border-[var(--color-border)] pt-5">
+        <section className="space-y-4 border-t border-line pt-5">
           {detail.status === 'REJECTED' && detail.rejectionReason ? (
-            <div className="space-y-1 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-4 text-[var(--color-cyan-display)]">
-              <p className="text-xs font-black">
+            <div className="space-y-1 rounded-2xl border border-transparent bg-tint p-4 text-accent">
+              <p className="text-sm font-semibold text-muted">
                 {detailCopy.rejectionReasonLabel}
               </p>
-              <p className="font-body text-sm font-bold leading-relaxed">
+              <p className="text-sm font-medium leading-loose">
                 {detail.rejectionReason}
               </p>
             </div>
           ) : null}
 
-          <div className="space-y-2 border-2 border-[var(--color-border)] p-4">
+          <div className="space-y-2 rounded-2xl border border-line p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-sm font-black">
+              <h4 className="text-sm font-bold">
                 {detailCopy.grantedPermissionsHeading}
               </h4>
               {detail.status === 'APPROVED' && onManageTeachingPermissions ? (
@@ -480,13 +476,13 @@ export function AdminTeacherApplicationDetailPanel({
               ) : null}
             </div>
             {detail.grantedPermissions.length === 0 ? (
-              <p className="font-body text-xs font-bold">
+              <p className="text-sm font-medium">
                 {detailCopy.noGrantedPermissions}
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {detail.grantedPermissions.map((perm) => (
-                  <Badge key={perm.id} variant="flare">
+                  <Badge key={perm.id} variant="accent">
                     {perm.subject.nameAr} — {perm.grade.nameAr}
                   </Badge>
                 ))}
@@ -494,8 +490,8 @@ export function AdminTeacherApplicationDetailPanel({
             )}
           </div>
 
-          <div className="space-y-2 border-2 border-[var(--color-border)] p-4">
-            <h4 className="text-sm font-black">
+          <div className="space-y-2 rounded-2xl border border-line p-4">
+            <h4 className="text-sm font-bold">
               {detailCopy.requestedSelectionsHeading}
             </h4>
             <div className="flex flex-wrap gap-2">

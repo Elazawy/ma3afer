@@ -14,7 +14,7 @@
     "start": "next start --port 3001",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "openapi:generate": "openapi-typescript ../api/openapi.json -o src/lib/api/generated/schema.d.ts",
     "openapi:check": "node scripts/check-openapi-drift.mjs"

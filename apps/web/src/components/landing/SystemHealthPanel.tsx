@@ -1,4 +1,3 @@
-import { Activity, Database, Server } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
   formatLocalizedTimestamp,
@@ -15,14 +14,12 @@ interface SystemHealthPanelProps {
 
 interface SystemHealthCardShellProps {
   copy: AppMessages['systemHealth'];
-  badgeVariant: 'default' | 'flare' | 'ink' | 'alert';
+  badgeVariant: 'default' | 'accent' | 'ink' | 'alert';
   badgeLabel: string;
   headline: string;
   apiStatus: string;
   databaseStatus: string;
   timestamp: string | null;
-  meterClass: string;
-  highlightHeadline?: boolean;
   busy?: boolean;
 }
 
@@ -34,86 +31,36 @@ function SystemHealthCardShell({
   apiStatus,
   databaseStatus,
   timestamp,
-  meterClass,
-  highlightHeadline = false,
   busy = false,
 }: SystemHealthCardShellProps): React.JSX.Element {
   return (
-    <section
-      id="system-health"
+    <div
       role="status"
       aria-live="polite"
-      aria-busy={busy ? 'true' : undefined}
-      aria-labelledby="system-health-heading"
-      className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)]"
+      aria-busy={busy || undefined}
+      className="max-w-lg"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--color-border)] px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Activity className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <h2 id="system-health-heading" className="text-sm font-extrabold">
-            {'// '}
-            {copy.sectionTitle}
-          </h2>
-        </div>
-        <Badge variant={badgeVariant} className="shrink-0 whitespace-nowrap">
-          {badgeLabel}
-        </Badge>
-      </div>
-
-      <div className="divide-y-2 divide-[var(--color-border)]">
-        <div className="px-4 py-3">
-          <div className="flex items-center justify-between gap-2 text-xs font-bold">
-            <span>{copy.sourceLabel}</span>
-            <code dir="ltr" className="tabular-telemetry font-mono font-bold">
-              {copy.endpointPath}
-            </code>
-          </div>
-          <p
-            className={
-              highlightHeadline
-                ? 'mt-2.5 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-3 py-2 font-body text-sm font-bold leading-relaxed text-[var(--color-cyan-display)]'
-                : 'mt-2 font-body text-sm font-bold leading-relaxed'
-            }
-          >
-            {headline}
-          </p>
-        </div>
-
-        <dl className="divide-y-2 divide-[var(--color-border)]">
-          <div className="flex items-center justify-between gap-4 px-4 py-3">
-            <dt className="flex items-center gap-2 text-xs font-bold sm:text-sm">
-              <Server className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{copy.apiLabel}</span>
-            </dt>
-            <dd className="text-sm font-black sm:text-base">{apiStatus}</dd>
-          </div>
-
-          <div className="flex items-center justify-between gap-4 px-4 py-3">
-            <dt className="flex items-center gap-2 text-xs font-bold sm:text-sm">
-              <Database className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{copy.databaseLabel}</span>
-            </dt>
-            <dd className="text-sm font-black sm:text-base">
-              {databaseStatus}
-            </dd>
-          </div>
+      <details>
+        <summary className="py-3 font-semibold">{copy.sectionTitle}</summary>
+        <Badge variant={badgeVariant}>{badgeLabel}</Badge>
+        <p className="my-3">{headline}</p>
+        <dl className="space-y-2">
+          {[
+            [copy.apiLabel, apiStatus],
+            [copy.databaseLabel, databaseStatus],
+            [copy.timestampLabel, timestamp ?? copy.timestampUnavailable],
+            [copy.sourceLabel, copy.endpointPath],
+          ].map(([label, value]) => (
+            <div className="flex flex-wrap justify-between gap-2" key={label}>
+              <dt>{label}</dt>
+              <dd>
+                <bdi>{value}</bdi>
+              </dd>
+            </div>
+          ))}
         </dl>
-
-        <div className="space-y-3 px-4 py-3">
-          <div className="flex items-center justify-between gap-2 text-xs font-bold">
-            <span>{copy.timestampLabel}</span>
-            <span className="tabular-telemetry">
-              {timestamp ?? copy.timestampUnavailable}
-            </span>
-          </div>
-
-          <div
-            aria-hidden="true"
-            className={`h-3 w-full border-2 border-[var(--color-border)] ${meterClass}`}
-          />
-        </div>
-      </div>
-    </section>
+      </details>
+    </div>
   );
 }
 
@@ -126,13 +73,12 @@ export function SystemHealthPanel({
     return (
       <SystemHealthCardShell
         copy={copy}
-        badgeVariant="flare"
+        badgeVariant="accent"
         badgeLabel={copy.states.ok.badge}
         headline={copy.states.ok.headline}
         apiStatus={copy.states.ok.apiStatus}
         databaseStatus={copy.databaseStates[health.health.database]}
         timestamp={formatLocalizedTimestamp(health.health.timestamp, locale)}
-        meterClass="duotone-stripe-meter"
       />
     );
   }
@@ -153,7 +99,6 @@ export function SystemHealthPanel({
         apiStatus={copy.states.degraded.apiStatus}
         databaseStatus={databaseStatus}
         timestamp={formatLocalizedTimestamp(health.health.timestamp, locale)}
-        meterClass="duotone-stripe-degraded"
       />
     );
   }
@@ -167,8 +112,6 @@ export function SystemHealthPanel({
       apiStatus={copy.states.unreachable.apiStatus}
       databaseStatus={copy.databaseStates.unknown}
       timestamp={null}
-      meterClass="duotone-stripe-degraded"
-      highlightHeadline
     />
   );
 }
@@ -187,7 +130,6 @@ export function SystemHealthPanelFallback({
       apiStatus={copy.states.loading.apiStatus}
       databaseStatus={copy.states.loading.databaseStatus}
       timestamp={null}
-      meterClass="duotone-stripe-meter"
       busy
     />
   );

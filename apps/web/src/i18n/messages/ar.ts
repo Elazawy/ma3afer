@@ -19,11 +19,10 @@ export const arMessages: AppMessages = {
   },
   nav: {
     homeLabel: 'الرئيسية',
-    accountLabel: 'الحساب',
+    accountLabel: 'تسجيل الدخول',
     tracksLabel: 'الصفوف والشعب',
     structureLabel: 'آلية الدراسة',
-    healthLabel: 'حالة المنصة',
-    statusBadge: 'RTL · PWA',
+    menuLabel: 'القائمة',
   },
   theme: {
     switchToDarkLabel: 'الوضع الليلي',
@@ -32,16 +31,38 @@ export const arMessages: AppMessages = {
     switchToLightAriaLabel: 'التبديل إلى الوضع النهاري',
   },
   hero: {
-    headline: 'محاضرات وباقات الثانوية العامة، منظّمة على قدر يومك الدراسي.',
-    subheadline:
-      'معافر يجمع الطالب بالمعلم في تجربة عربية صُمّمت من اليمين لليسار: معاينة مجانية قبل الشراء، محفظة مسبقة الدفع بالجنيه المصري، واختبارات إلكترونية تدعم المعادلات العلمية.',
-    primaryCta: 'تابع جاهزية المنصة الآن',
-    secondaryCta: 'تعرّف على هيكل المنصة',
+    headline: 'ابدأ مذاكرتك',
+    brandLine: 'مع معافر',
+    subheadline: 'محاضرات وباقات الثانوية العامة حسب صفك وشعبتك',
+    gradeLabel: 'اختر صفك الدراسي',
+  },
+  preview: {
+    title: 'معاينة مجانية',
+    lesson: 'مثال في الجبر · حل معادلة من الدرجة الأولى',
+    steps: [
+      {
+        explanation: 'ما قيمة س التي تجعل طرفي المعادلة متساويين؟',
+        equation: '٢س + ٤ = ١٢',
+      },
+      {
+        explanation: 'نطرح ٤ من الطرفين حتى يتبقى الحد الذي يحتوي على س.',
+        equation: '٢س = ١٢ − ٤',
+      },
+      {
+        explanation: 'نقسم الطرفين على ٢ لنحصل على قيمة س.',
+        equation: 'س = ٨ ÷ ٢ = ٤',
+      },
+      {
+        explanation: 'نعوّض عن س بالعدد ٤ ونتأكد من تساوي الطرفين.',
+        equation: '٢ × ٤ + ٤ = ١٢',
+      },
+    ],
+    close: 'إغلاق',
+    play: 'متابعة',
+    pause: 'إيقاف مؤقت',
+    replay: 'إعادة العرض',
   },
   catalogPreview: {
-    sectionTitle: 'هيكلة المنهج المصري',
-    sectionSubtitle:
-      'تنظيم دقيق يبدأ من الصف الدراسي والشعبة ليصل الطالب مباشرة إلى المقرر المناسب دون تشتيت.',
     grades: [
       {
         label: 'الصف الأول الثانوي',
@@ -63,7 +84,7 @@ export const arMessages: AppMessages = {
     ],
   },
   capabilities: {
-    sectionTitle: 'كيف تعمل منظومة معافر',
+    sectionTitle: 'كيف تعمل معافر؟',
     sectionSubtitle:
       'تجربة تعليمية وتجارية مصممة لاحتياجات الطالب والمعلم في مصر بدون تعقيد.',
     items: [
@@ -94,7 +115,7 @@ export const arMessages: AppMessages = {
     ],
   },
   systemHealth: {
-    sectionTitle: 'حالة الخادم وقاعدة البيانات',
+    sectionTitle: 'تفاصيل الاتصال',
     apiLabel: 'خادم الواجهة البرمجية (API)',
     databaseLabel: 'قاعدة البيانات (PostgreSQL)',
     timestampLabel: 'آخر تحقق',
@@ -785,8 +806,7 @@ export const arMessages: AppMessages = {
     ],
   },
   footer: {
-    note: 'معافر — البنية التأسيسية لمنصة الثانوية العامة المصرية.',
-    contractNote: 'واجهة عربية RTL-first متصلة بعقد OpenAPI موثّق.',
+    note: 'معافر — منصة الثانوية العامة المصرية',
   },
   errors: {
     notFound: {

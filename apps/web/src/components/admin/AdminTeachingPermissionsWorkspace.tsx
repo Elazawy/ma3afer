@@ -308,17 +308,16 @@ export function AdminTeachingPermissionsWorkspace({
   return (
     <section
       aria-labelledby="admin-teaching-permissions-title"
-      className="space-y-6 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6"
+      className="space-y-6 rounded-2xl border border-line bg-canvas p-4 sm:p-6"
     >
-      <div className="space-y-2 border-b-2 border-[var(--color-border)] pb-4">
+      <div className="space-y-2 border-b border-line pb-4">
         <h2
           id="admin-teaching-permissions-title"
-          className="text-xl font-black"
+          className="text-xl font-extrabold"
         >
-          {'// '}
           {copy.sectionTitle}
         </h2>
-        <p className="max-w-[65ch] font-body text-sm font-bold leading-relaxed">
+        <p className="max-w-[65ch] text-sm font-medium leading-loose">
           {copy.sectionSubtitle}
         </p>
       </div>
@@ -326,7 +325,7 @@ export function AdminTeachingPermissionsWorkspace({
       {actionError ? (
         <div
           role="alert"
-          className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
+          className="rounded-2xl border border-transparent bg-tint px-4 py-3 text-sm font-bold text-accent"
         >
           {actionError}
         </div>
@@ -335,7 +334,7 @@ export function AdminTeachingPermissionsWorkspace({
       {notice ? (
         <p
           role="status"
-          className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-on-flare)]"
+          className="rounded-2xl border border-transparent bg-tint px-4 py-3 text-sm font-bold text-accent"
         >
           {notice}
         </p>
@@ -345,15 +344,15 @@ export function AdminTeachingPermissionsWorkspace({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5 font-body text-sm font-bold"
+          className="rounded-2xl border border-line bg-subtle p-5 text-sm font-bold"
         >
           {copy.loadingMessage}
         </div>
       ) : null}
 
       {teachersState.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
-          <p role="alert" className="font-body text-sm font-bold">
+        <div className="space-y-4 rounded-2xl border border-transparent bg-tint p-5 text-accent">
+          <p role="alert" className="text-sm font-bold">
             {teachersState.message}
           </p>
           <Button
@@ -372,7 +371,7 @@ export function AdminTeachingPermissionsWorkspace({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-5">
             {teachersState.teachers.length === 0 ? (
-              <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5 font-body text-sm font-bold">
+              <p className="rounded-2xl border border-line bg-subtle p-5 text-sm font-bold">
                 {copy.emptyTeachersMessage}
               </p>
             ) : (
@@ -386,40 +385,40 @@ export function AdminTeachingPermissionsWorkspace({
                   <article
                     key={teacher.id}
                     className={cn(
-                      'space-y-3 border-2 border-[var(--color-border)] p-4',
+                      'space-y-3 rounded-2xl border border-line p-4',
                       isActive
-                        ? 'flare-surface bg-[var(--color-flare-action)]'
-                        : 'bg-[var(--color-canvas-deep)] text-[var(--color-ink)]',
+                        ? 'border-accent bg-tint text-accent'
+                        : 'bg-subtle text-ink',
                     )}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-1">
-                        <h3 className="text-base font-black">
+                        <h3 className="text-base font-extrabold">
                           {teacher.displayName ??
                             copy.teacherList.unnamedTeacher}
                         </h3>
                         {teacher.email ? (
-                          <p className="font-mono text-xs font-bold">
-                            <bdi dir="ltr" className="tabular-telemetry">
+                          <p className="font-mono text-sm font-medium">
+                            <bdi dir="ltr" className="tabular-nums">
                               {teacher.email}
                             </bdi>
                           </p>
                         ) : null}
                       </div>
-                      <Badge variant={isActive ? 'ink' : 'flare'}>
+                      <Badge variant={isActive ? 'ink' : 'accent'}>
                         {copy.teacherList.permissionsCountLabel}:{' '}
-                        <bdi dir="ltr" className="tabular-telemetry">
+                        <bdi dir="ltr" className="tabular-nums">
                           {teacher.permissionsCount}
                         </bdi>
                       </Badge>
                     </div>
 
                     {approvedAt ? (
-                      <p className="font-body text-xs font-bold">
+                      <p className="text-sm font-medium">
                         {copy.teacherList.approvedAtLabel}:{' '}
                         <bdi
                           dir="ltr"
-                          className="tabular-telemetry font-mono font-bold"
+                          className="tabular-nums font-mono font-bold"
                         >
                           {approvedAt}
                         </bdi>
@@ -444,7 +443,7 @@ export function AdminTeachingPermissionsWorkspace({
 
           <div className="lg:col-span-7">
             {detailState.kind === 'idle' ? (
-              <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-6 font-body text-sm font-bold">
+              <div className="rounded-2xl border border-line bg-subtle p-6 text-sm font-bold">
                 {copy.selectTeacherPrompt}
               </div>
             ) : null}
@@ -453,15 +452,15 @@ export function AdminTeachingPermissionsWorkspace({
               <div
                 role="status"
                 aria-busy="true"
-                className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-6 font-body text-sm font-bold"
+                className="rounded-2xl border border-line bg-subtle p-6 text-sm font-bold"
               >
                 {copy.loadingMessage}
               </div>
             ) : null}
 
             {detailState.kind === 'error' ? (
-              <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
-                <p role="alert" className="font-body text-sm font-bold">
+              <div className="space-y-4 rounded-2xl border border-transparent bg-tint p-5 text-accent">
+                <p role="alert" className="text-sm font-bold">
                   {detailState.message}
                 </p>
                 {selectedTeacherId ? (

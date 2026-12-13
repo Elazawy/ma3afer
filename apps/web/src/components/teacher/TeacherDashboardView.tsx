@@ -100,7 +100,7 @@ export function TeacherDashboardView({
       title={copy.pageTitle}
       subtitle={copy.pageSubtitle}
       badgeLabel={state.kind === 'ready' ? copy.badge : undefined}
-      badgeVariant="flare"
+      badgeVariant="accent"
       user={state.kind === 'ready' ? state.data.user : null}
       onSignOut={state.kind === 'ready' ? handleSignOut : undefined}
       signingOut={signingOut}
@@ -109,15 +109,15 @@ export function TeacherDashboardView({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
+          className="rounded-2xl border border-line bg-canvas p-4 sm:p-6 text-base font-bold"
         >
           {copy.loadingMessage}
         </div>
       ) : null}
 
       {state.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
-          <p role="alert" className="font-body text-base font-bold">
+        <div className="space-y-4 rounded-2xl border border-transparent bg-tint p-6 text-accent">
+          <p role="alert" className="text-base font-bold">
             {copy.loadError}
           </p>
           <Button variant="inverted" onClick={handleRetry}>
@@ -130,37 +130,32 @@ export function TeacherDashboardView({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <section
             aria-labelledby="teacher-permissions-heading"
-            className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 lg:col-span-7"
+            className="rounded-2xl border border-line bg-canvas p-4 sm:p-6 lg:col-span-7"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[var(--color-border)] pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
               <div className="space-y-1">
                 <h2
                   id="teacher-permissions-heading"
-                  className="flex items-center gap-2 text-xl font-black"
+                  className="flex items-center gap-2 text-xl font-extrabold"
                 >
                   <BookOpenCheck
                     className="h-5 w-5 shrink-0"
                     aria-hidden="true"
                   />
-                  <span>
-                    {'// '}
-                    {copy.permissionsHeading}
-                  </span>
+                  <span>{copy.permissionsHeading}</span>
                 </h2>
-                <p className="font-body text-sm font-bold">
-                  {copy.permissionsSubtitle}
-                </p>
+                <p className="text-sm font-bold">{copy.permissionsSubtitle}</p>
               </div>
               <Badge variant="ink">
                 {copy.permissionsCountLabel}:{' '}
-                <bdi dir="ltr" className="tabular-telemetry">
+                <bdi dir="ltr" className="tabular-nums">
                   {state.data.permissions.length}
                 </bdi>
               </Badge>
             </div>
 
             {state.data.permissions.length === 0 ? (
-              <p className="mt-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4 font-body text-sm font-bold">
+              <p className="mt-4 rounded-2xl border border-line bg-subtle p-4 text-sm font-bold">
                 {copy.emptyPermissions}
               </p>
             ) : (
@@ -172,20 +167,22 @@ export function TeacherDashboardView({
                   return (
                     <li
                       key={permission.id}
-                      className="space-y-2 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4"
+                      className="space-y-2 rounded-2xl border border-line bg-subtle p-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-base font-black">
+                        <span className="text-base font-extrabold">
                           {permission.subject.nameAr}
                         </span>
-                        <Badge variant="flare">{permission.grade.nameAr}</Badge>
+                        <Badge variant="accent">
+                          {permission.grade.nameAr}
+                        </Badge>
                       </div>
                       {grantedAt ? (
-                        <p className="font-body text-xs font-bold">
+                        <p className="text-sm font-medium">
                           {copy.permissionGrantedAtLabel}:{' '}
                           <bdi
                             dir="ltr"
-                            className="tabular-telemetry font-mono font-bold"
+                            className="tabular-nums font-mono font-bold"
                           >
                             {grantedAt}
                           </bdi>
@@ -201,31 +198,28 @@ export function TeacherDashboardView({
           <aside className="space-y-6 lg:col-span-5">
             <section
               aria-labelledby="teacher-profile-heading"
-              className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)]"
+              className="rounded-2xl border border-line bg-canvas"
             >
-              <div className="border-b-2 border-[var(--color-border)] px-5 py-3">
+              <div className="border-b border-line px-5 py-5">
                 <h2
                   id="teacher-profile-heading"
-                  className="flex items-center gap-2 text-lg font-black"
+                  className="flex items-center gap-2 text-lg font-extrabold"
                 >
                   <ShieldCheck
                     className="h-5 w-5 shrink-0"
                     aria-hidden="true"
                   />
-                  <span>
-                    {'// '}
-                    {copy.profileHeading}
-                  </span>
+                  <span>{copy.profileHeading}</span>
                 </h2>
               </div>
 
-              <dl className="divide-y-2 divide-[var(--color-border)]">
+              <dl className="divide-y divide-line">
                 {state.data.user.displayName ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                    <dt className="text-xs font-extrabold">
+                    <dt className="text-sm font-semibold text-muted">
                       {copy.displayNameLabel}
                     </dt>
-                    <dd className="text-base font-black">
+                    <dd className="text-base font-extrabold">
                       {state.data.user.displayName}
                     </dd>
                   </div>
@@ -233,13 +227,13 @@ export function TeacherDashboardView({
 
                 {state.data.user.email ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                    <dt className="text-xs font-extrabold">
+                    <dt className="text-sm font-semibold text-muted">
                       {copy.emailLabel}
                     </dt>
                     <dd>
                       <bdi
                         dir="ltr"
-                        className="tabular-telemetry font-mono text-sm font-bold"
+                        className="tabular-nums font-mono text-sm font-bold"
                       >
                         {state.data.user.email}
                       </bdi>
@@ -249,19 +243,21 @@ export function TeacherDashboardView({
 
                 {state.data.application.phone ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                    <dt className="text-xs font-extrabold">
+                    <dt className="text-sm font-semibold text-muted">
                       {copy.phoneLabel}
                     </dt>
                     <dd className="flex flex-wrap items-center gap-2">
                       <bdi
                         dir="ltr"
-                        className="tabular-telemetry font-mono text-sm font-bold"
+                        className="tabular-nums font-mono text-sm font-bold"
                       >
                         {state.data.application.phone}
                       </bdi>
                       <Badge
                         variant={
-                          state.data.application.phoneVerified ? 'flare' : 'ink'
+                          state.data.application.phoneVerified
+                            ? 'accent'
+                            : 'ink'
                         }
                       >
                         {state.data.application.phoneVerified
@@ -274,11 +270,11 @@ export function TeacherDashboardView({
 
                 {state.data.application.yearsOfExperience !== null ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                    <dt className="text-xs font-extrabold">
+                    <dt className="text-sm font-semibold text-muted">
                       {copy.yearsOfExperienceLabel}
                     </dt>
-                    <dd className="font-body text-sm font-black">
-                      <bdi dir="ltr" className="tabular-telemetry">
+                    <dd className="text-sm font-bold">
+                      <bdi dir="ltr" className="tabular-nums">
                         {state.data.application.yearsOfExperience}
                       </bdi>{' '}
                       {copy.yearsUnit}
@@ -294,13 +290,13 @@ export function TeacherDashboardView({
                     : null;
                   return approvedAt ? (
                     <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                      <dt className="text-xs font-extrabold">
+                      <dt className="text-sm font-semibold text-muted">
                         {copy.approvedAtLabel}
                       </dt>
                       <dd>
                         <bdi
                           dir="ltr"
-                          className="tabular-telemetry font-mono text-xs font-bold"
+                          className="tabular-nums font-mono text-sm font-medium"
                         >
                           {approvedAt}
                         </bdi>
@@ -311,12 +307,11 @@ export function TeacherDashboardView({
               </dl>
             </section>
 
-            <section className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5 text-[var(--color-ink)]">
-              <h3 className="text-base font-black">
-                <span className="text-[var(--color-flare-text)]">{'// '}</span>
+            <section className="rounded-2xl border border-line bg-subtle p-5 text-ink">
+              <h3 className="text-base font-extrabold">
                 {copy.nextStepsHeading}
               </h3>
-              <p className="mt-2 font-body text-sm font-bold leading-relaxed">
+              <p className="mt-2 text-sm font-medium leading-loose">
                 {copy.nextStepsBody}
               </p>
             </section>

@@ -1,250 +1,179 @@
 ---
-name: "Ma3afer (معافر)"
-description: "Mineral Mist cyan and flare-orange RTL editorial learning system for Egyptian General Secondary students."
+name: 'Ma3afer (معافر)'
+description: 'Student Studio for the Arabic learning site and its student, teacher and admin workspaces.'
 colors:
-  canvas: "#e7f5f7"
-  canvas-deep: "#d2ebee"
-  cyan-display: "#dcf8fa"
-  cyan-accent: "#18ddf0"
-  ink: "#052029"
-  ink-soft: "#245261"
-  border: "#052029"
-  surface-inverted: "#052029"
-  on-inverted: "#e7f5f7"
-  flare-slab: "#a82402"
-  flare-text: "#a82402"
-  flare-action: "#f25824"
-  flare-active: "#ff5e2b"
-  on-flare: "#052029"
-  dark-canvas: "#071a21"
-  dark-canvas-deep: "#0f2b36"
-  dark-ink: "#e3f2f4"
-  dark-ink-soft: "#91bac6"
-  dark-border: "#3b798c"
-  dark-surface-inverted: "#133642"
-  dark-flare-slab: "#9c2204"
-  dark-flare-action: "#ff7342"
-  dark-cyan-display: "#eefafd"
+  canvas: '#fff'
+  subtle: '#f7f7f9'
+  ink: '#191a20'
+  muted: '#555760'
+  line: '#e2e2e7'
+  field: '#91929a'
+  brand: '#ed2026'
+  primary: '#dc2028'
+  pressed: '#b11720'
+  tint: '#fff1f0'
+  accent: '#be1720'
+  contrast: '#22232a'
+  on-contrast: '#fff'
+  dark-canvas: '#18191e'
+  dark-subtle: '#101115'
+  dark-ink: '#fcfafb'
+  dark-muted: '#c1bfc8'
+  dark-line: '#393a44'
+  dark-field: '#82838e'
+  dark-brand: '#ff686b'
+  dark-primary: '#d7212b'
+  dark-pressed: '#b11720'
+  dark-tint: '#412126'
+  dark-accent: '#ff9799'
+  dark-contrast: '#f3f3f7'
+  dark-on-contrast: '#16171c'
 typography:
-  display:
-    fontFamily: "'Noto Kufi Arabic', Tahoma, sans-serif"
-    fontSize: "2.75rem"
+  wordmark:
+    fontFamily: 'Alexandria, Tahoma, sans-serif'
+    fontSize: 'clamp(2rem, 3.65vw, 3.5rem)'
     fontWeight: 900
-    lineHeight: 1.3
-    letterSpacing: "0em"
+    lineHeight: 1.25
   headline:
-    fontFamily: "'Noto Kufi Arabic', Tahoma, sans-serif"
-    fontSize: "1.875rem"
-    fontWeight: 900
-    lineHeight: 1.375
-    letterSpacing: "0em"
-  title:
-    fontFamily: "'Noto Kufi Arabic', Tahoma, sans-serif"
-    fontSize: "1.125rem"
+    fontFamily: 'Alexandria, Tahoma, sans-serif'
+    fontSize: '1.5rem'
     fontWeight: 800
     lineHeight: 1.375
-    letterSpacing: "0em"
+  title:
+    fontFamily: 'Alexandria, Tahoma, sans-serif'
+    fontSize: '1.125rem'
+    fontWeight: 800
   body:
-    fontFamily: "'Noto Naskh Arabic', 'Noto Kufi Arabic', Tahoma, sans-serif"
-    fontSize: "1rem"
+    fontFamily: 'Alexandria, Tahoma, sans-serif'
+    fontSize: '1rem'
+    lineHeight: 1.5
+  action:
+    fontFamily: 'Alexandria, Tahoma, sans-serif'
+    fontSize: '1rem'
     fontWeight: 700
-    lineHeight: 1.625
-    letterSpacing: "0em"
+    lineHeight: 1.5
   label:
-    fontFamily: "'Noto Kufi Arabic', Tahoma, sans-serif"
-    fontSize: "0.75rem"
+    fontFamily: 'Alexandria, Tahoma, sans-serif'
+    fontSize: '0.75rem'
     fontWeight: 700
-    lineHeight: 1.33
-    letterSpacing: "0em"
 rounded:
-  none: "0px"
+  xl: '12px'
+  2xl: '16px'
+  full: '9999px'
 spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "12px"
-  base: "16px"
-  lg: "20px"
-  xl: "24px"
-  2xl: "32px"
-  3xl: "48px"
+  '1': '4px'
+  '2': '8px'
+  '3': '12px'
+  '4': '16px'
+  '5': '20px'
+  '6': '24px'
+  '8': '32px'
+  '10': '40px'
+  '12': '48px'
 components:
-  button-default:
-    backgroundColor: "{colors.flare-action}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.none}"
-    padding: "10px 24px"
-    height: "44px"
-  button-default-hover:
-    backgroundColor: "{colors.flare-slab}"
-    textColor: "{colors.cyan-display}"
+  button-primary:
+    backgroundColor: '{colors.primary}'
+    textColor: '#fff'
+    typography: '{typography.action}'
+    rounded: '{rounded.full}'
+    padding: '10px 24px'
+  button-primary-hover:
+    backgroundColor: '{colors.pressed}'
   button-outline:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.none}"
-    padding: "10px 24px"
-    height: "44px"
-  button-outline-hover:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.canvas}"
+    backgroundColor: '{colors.canvas}'
+    textColor: '{colors.ink}'
+    typography: '{typography.action}'
+    rounded: '{rounded.full}'
+    padding: '10px 24px'
   button-inverted:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.canvas}"
-    typography: "{typography.body}"
-    rounded: "{rounded.none}"
-    padding: "10px 24px"
-    height: "44px"
-  button-inverted-hover:
-    backgroundColor: "{colors.flare-action}"
-    textColor: "{colors.ink}"
-  badge-default:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.none}"
-    padding: "4px 12px"
-  badge-flare:
-    backgroundColor: "{colors.flare-action}"
-    textColor: "{colors.ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.none}"
-    padding: "4px 12px"
-  badge-ink:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.canvas}"
-    typography: "{typography.label}"
-    rounded: "{rounded.none}"
-    padding: "4px 12px"
-  badge-alert:
-    backgroundColor: "{colors.flare-slab}"
-    textColor: "{colors.cyan-display}"
-    typography: "{typography.label}"
-    rounded: "{rounded.none}"
-    padding: "4px 12px"
-  input-field:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.none}"
-    padding: "10px 12px"
-  input-field-compact:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.none}"
-    padding: "8px 12px"
-  card:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
-    padding: "20px"
-  card-recessed:
-    backgroundColor: "{colors.canvas-deep}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
-    padding: "16px"
-  banner-status:
-    backgroundColor: "{colors.flare-action}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.none}"
-    padding: "12px 16px"
-  banner-alert:
-    backgroundColor: "{colors.flare-slab}"
-    textColor: "{colors.cyan-display}"
-    typography: "{typography.body}"
-    rounded: "{rounded.none}"
-    padding: "12px 16px"
-  confirm-strip:
-    backgroundColor: "{colors.flare-action}"
-    textColor: "{colors.ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.none}"
-    padding: "6px 12px"
-  nav-bar:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.none}"
-    padding: "16px 32px"
-  workspace-slab:
-    backgroundColor: "{colors.flare-slab}"
-    textColor: "{colors.cyan-display}"
-    typography: "{typography.headline}"
-    rounded: "{rounded.none}"
-    padding: "20px 28px"
-  workspace-tab:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.none}"
-    padding: "10px 20px"
-  workspace-tab-hover:
-    backgroundColor: "{colors.canvas-deep}"
-    textColor: "{colors.ink}"
-  workspace-tab-active:
-    backgroundColor: "{colors.flare-slab}"
-    textColor: "{colors.cyan-display}"
-    typography: "{typography.label}"
-    rounded: "{rounded.none}"
-    padding: "10px 20px"
-  glossary-tab:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.title}"
-    rounded: "{rounded.none}"
-    padding: "12px 16px"
-  glossary-tab-active:
-    backgroundColor: "{colors.flare-slab}"
-    textColor: "{colors.cyan-display}"
-    typography: "{typography.title}"
-    rounded: "{rounded.none}"
-    padding: "12px 16px"
-  glossary-panel:
-    backgroundColor: "{colors.flare-action}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.none}"
-    padding: "16px"
-  health-panel:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
-    padding: "12px 16px"
+    backgroundColor: '{colors.contrast}'
+    textColor: '{colors.on-contrast}'
+    typography: '{typography.action}'
+    rounded: '{rounded.full}'
+    padding: '10px 24px'
+  tab-selected:
+    backgroundColor: '{colors.tint}'
+    textColor: '{colors.accent}'
+    rounded: '{rounded.full}'
+    padding: '8px 16px'
+  badge-accent:
+    backgroundColor: '{colors.tint}'
+    textColor: '{colors.accent}'
+    rounded: '{rounded.full}'
+    typography: '{typography.label}'
+    padding: '4px 12px'
+  field:
+    backgroundColor: '{colors.canvas}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.xl}'
+    padding: '10px 16px'
+  panel:
+    backgroundColor: '{colors.canvas}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.2xl}'
+    padding: '16px'
+  navigation:
+    backgroundColor: '{colors.canvas}'
+    textColor: '{colors.ink}'
+  wordmark:
+    textColor: '{colors.brand}'
+    typography: '{typography.wordmark}'
 ---
 
 # Design System: Ma3afer (معافر)
 
-<!-- impeccable:design-map -->
-Name: Ma3afer (معافر)
-Colors: primary: canvas #e7f5f7 (dark #071a21); secondary: flare-slab #a82402 (dark #9c2204); neutral: ink #052029 (dark #e3f2f4); primary: canvas-deep #d2ebee (dark #0f2b36); primary: cyan-display #dcf8fa (dark #eefafd); neutral: border #052029 (dark #3b798c); secondary: flare-action #f25824 (dark #ff7342) (+more in the sidecar)
-Fonts: Noto Kufi Arabic (display, headline, title, label); Noto Naskh Arabic (body)
-Type sizes: display 2.75rem, headline 1.875rem, title 1.125rem, body 1rem, label 0.75rem
-Spacing: xs 4px, sm 8px, md 12px, base 16px, lg 20px, xl 24px, 2xl 32px, 3xl 48px
-Radius: none 0px
-North Star: "The Mineral Mist Duotone Broadsheet (Day / Midnight Ink Night Study)"
-Rules:
-- The Zero-Achromatic Rule. Never use pure white (`#ffffff`), pure black (`#000000`), or neutral gray anywhere in the interface; daytime light surfaces are Mineral Mist (`#e7f5f7` / `#d2ebee`) and nighttime dark surfaces are Midnight Ink (`#071a21` / `#0f2b36` / `#133642`) with tinted ice text (`#e3f2f4`).
-- The Burnt-Slab Polarity Rule. Foreground content on Burnt Flare Slab (`#a82402` / `#9c2204`) must always use Mineral Ice Cyan (`#dcf8fa` / `#eefafd`), whereas Flare Orange (`#f25824` / `#ff7342`) always takes deep Cyan-Midnight Ink (`#052029`, `--color-on-flare`) foregrounds in both light and dark themes.
-- The Dedicated Dark-Border Rule. Never mechanically invert ink borders to bright text color in dark mode; structural 2px rules use `--color-border` (`#052029` light, `#3b798c` dark — ≥3:1 WCAG AA UI contrast without glowing wireframes).
-- (+6 more)
-Don't:
-- Don't introduce pure white (`#ffffff`), pure black (`#000000`), neutral gray surfaces, soft pastel SaaS backgrounds, or full-viewport neon cyan (`#18ddf0`) page grounds.
-- Don't apply `box-shadow`, `backdrop-filter: blur(...)`, or rounded pill/card corners (`border-radius > 0`) to any component.
-- Don't apply positive `letter-spacing` (`tracking-wide` / `tracking-wider`) to Arabic Kufi or Naskh text.
-- Don't place dark Cyan-Midnight Ink (`#052029`) text directly on Burnt Flare Slab (`#a82402`) or pale cyan text on Flare Orange (`#f25824`).
-- Don't fabricate placeholder metrics, student counts, or decorative charts inside telemetry panels when real backend data is absent.
-- Don't introduce floating modal dialogs, translucent backdrop overlays, or toast popups for destructive confirmations or form validation; keep all feedback and confirmations inline within the bordered broadsheet flow.
-Components (12): Buttons, Chips, Interactive Glossary Rail, Auth Session Panel, Error Broadsheet, Theme Toggle, Primary Button, Outline Button, Inverted Button, Status Badges, Editorial Card, RTL Masthead Navigation
-Map: src/app/icon.svg
-Map: src/lib/theme.ts
-Map: src/components/shell/ThemeToggle.tsx
-Map: src/components/ui/button.tsx
-Map: src/components/ui/badge.tsx
-Map: src/components/onboarding/OnboardingFlow.tsx
-Map: src/components/admin/catalog-form-helpers.ts
-Map: src/components/admin/CatalogDeleteControl.tsx
-Map: src/components/devices/DevicesSettingsView.tsx
-Map: src/components/landing/LandingPageView.tsx
-Full: .impeccable/design-full.md (read a section when you need its detail)
+## Overview
+
+**Student Studio**
+
+Warm daylight on a library desk sets the scene for studying with معافر. A red Arabic wordmark, chalk white surfaces and charcoal type carry that identity from the public homepage into onboarding, device settings and every workspace.
+
+**Key Characteristics**
+
+- Arabic first, with a clear reading order from the right.
+- A curved stroke under the wordmark and a short red line under section titles.
+- Soft corners and fine dividers around forms and study records.
+
+## Colors
+
+**The Red Rule.** Use `brand` for the wordmark and display highlights, `primary` with white text for the main action and `accent` for small red text and keyboard focus.
+
+Use `ink` and `muted` on `canvas` or `subtle`. Separate rows with `line` and outline inputs with `field`. Pair `tint` with `accent` and `contrast` with `on-contrast`. The dark palette uses the same roles through `data-theme="dark"`.
+
+## Typography
+
+Use the self-hosted Alexandria variable font throughout. Keep Arabic tracking natural. Set the wordmark in the heaviest weight, workspace headings at 24px rising to 36px from 640px, section titles at 18–20px, body text at 16px, navigation at 14px and badge labels at 12px.
+
+## Layout
+
+On wide screens, the library photograph fills the left side with a diagonal inner edge. The two-line heading, grade picker and Google sign-in align on the right. On phones, the photo comes first. Follow the controls with a study preview and explain the platform’s terms.
+
+`WorkspaceFrame` centers a 1280px maximum container with 16px gutters, growing to 28px at 640px and 40px at 1024px. Student and teacher dashboards stack on phones and split into seven and five columns with a 24px gap at 1024px.
+
+## Elevation & Depth
+
+Keep panels flat. Use a change of surface tone and a 1px rule to separate the header, content and rows.
+
+## Shapes
+
+Use full rounding for actions and badges, 12px corners on standard fields and 16px corners on panels. Reserve the diagonal crop for the opening photograph.
+
+## Components
+
+- **Navigation** pairs the linked wordmark with relevant destinations and a circular 44px theme control.
+- **Buttons** use solid red for the main action, outline for secondary actions and inverted for contrast. Default and small buttons have a 44px minimum height, large buttons 52px.
+- **Tabs** use the shared `studio-tab` style with a red outline and tint on the selected section.
+- **Fields** use `studio-field` in forms. Show a visible label and place validation beside the input.
+- **Badges and panels** group roles, account details and permissions. Keep loading, errors, retry and destructive confirmations close to the affected record.
+
+## Do's and Don'ts
+
+### Do
+
+- **Do** set Arabic pages to `lang="ar"` and `dir="rtl"` and source interface text from `src/i18n`.
+- **Do** check long Arabic labels, keyboard focus and both themes at phone and desktop widths.
+
+### Don't
+
+- **Don't** invent teachers, courses, prices, enrollment numbers or testimonials.
+- **Don't** use color alone to communicate selection or failure.

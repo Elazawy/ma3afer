@@ -3,20 +3,19 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 font-bold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)] disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-2 max-w-full rounded-full text-center border font-bold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
-        default:
-          'border-[var(--color-border)] bg-[var(--color-flare-action)] text-[var(--color-on-flare)] hover:bg-[var(--color-flare-slab)] hover:text-[var(--color-cyan-display)]',
+        default: 'border-transparent bg-primary text-white hover:bg-pressed',
         outline:
-          'border-[var(--color-border)] bg-transparent text-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-[var(--color-canvas)]',
+          'border-field bg-canvas text-ink hover:border-accent hover:text-accent',
         inverted:
-          'border-[var(--color-cyan-display)] bg-[var(--color-on-flare)] text-[var(--color-cyan-display)] hover:bg-[var(--color-flare-action)] hover:text-[var(--color-on-flare)]',
+          'border-transparent bg-contrast text-on-contrast hover:bg-primary hover:text-white',
       },
       size: {
         default: 'min-h-11 px-6 py-2.5 text-base',
-        sm: 'min-h-9 px-4 py-1.5 text-sm',
+        sm: 'min-h-11 px-4 py-1.5 text-sm',
         lg: 'min-h-13 px-8 py-3 text-lg',
       },
     },

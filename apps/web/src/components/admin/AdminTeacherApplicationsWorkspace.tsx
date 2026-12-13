@@ -203,17 +203,16 @@ export function AdminTeacherApplicationsWorkspace({
   return (
     <section
       aria-labelledby="admin-teacher-applications-title"
-      className="space-y-6 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6"
+      className="space-y-6 rounded-2xl border border-line bg-canvas p-4 sm:p-6"
     >
-      <div className="space-y-2 border-b-2 border-[var(--color-border)] pb-4">
+      <div className="space-y-2 border-b border-line pb-4">
         <h2
           id="admin-teacher-applications-title"
-          className="text-xl font-black"
+          className="text-xl font-extrabold"
         >
-          {'// '}
           {copy.sectionTitle}
         </h2>
-        <p className="max-w-[65ch] font-body text-sm font-bold leading-relaxed">
+        <p className="max-w-[65ch] text-sm font-medium leading-loose">
           {copy.sectionSubtitle}
         </p>
       </div>
@@ -221,7 +220,7 @@ export function AdminTeacherApplicationsWorkspace({
       <div
         role="tablist"
         aria-label={copy.sectionTitle}
-        className="flex flex-wrap gap-2 border-b-2 border-[var(--color-border)] pb-4"
+        className="flex flex-wrap gap-2 border-b border-line pb-4"
       >
         {ADMIN_TEACHER_APPLICATION_FILTER_STATUSES.map((status) => {
           const isSelected = statusFilter === status;
@@ -243,17 +242,12 @@ export function AdminTeacherApplicationsWorkspace({
                 setActionError(null);
                 setNotice(null);
               }}
-              className={cn(
-                'inline-flex items-center gap-2 border-2 border-[var(--color-border)] px-4 py-2 text-sm font-black transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]',
-                isSelected
-                  ? 'bg-[var(--color-flare-slab)] text-[var(--color-cyan-display)]'
-                  : 'bg-[var(--color-canvas)] text-[var(--color-ink)] hover:bg-[var(--color-canvas-deep)]',
-              )}
+              className="studio-tab"
             >
               <span>{copy.tabs[status]}</span>
               {count !== null ? (
-                <Badge variant={isSelected ? 'flare' : 'ink'}>
-                  <bdi dir="ltr" className="tabular-telemetry">
+                <Badge variant={isSelected ? 'accent' : 'ink'}>
+                  <bdi dir="ltr" className="tabular-nums">
                     {count}
                   </bdi>
                 </Badge>
@@ -266,7 +260,7 @@ export function AdminTeacherApplicationsWorkspace({
       {actionError ? (
         <div
           role="alert"
-          className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
+          className="rounded-2xl border border-transparent bg-tint px-4 py-3 text-sm font-bold text-accent"
         >
           {actionError}
         </div>
@@ -275,7 +269,7 @@ export function AdminTeacherApplicationsWorkspace({
       {notice ? (
         <p
           role="status"
-          className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-on-flare)]"
+          className="rounded-2xl border border-transparent bg-tint px-4 py-3 text-sm font-bold text-accent"
         >
           {notice}
         </p>
@@ -285,15 +279,15 @@ export function AdminTeacherApplicationsWorkspace({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5 font-body text-sm font-bold"
+          className="rounded-2xl border border-line bg-subtle p-5 text-sm font-bold"
         >
           {copy.loadingMessage}
         </div>
       ) : null}
 
       {queueState.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
-          <p role="alert" className="font-body text-sm font-bold">
+        <div className="space-y-4 rounded-2xl border border-transparent bg-tint p-5 text-accent">
+          <p role="alert" className="text-sm font-bold">
             {queueState.message}
           </p>
           <Button
@@ -312,7 +306,7 @@ export function AdminTeacherApplicationsWorkspace({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-5">
             {queueState.applications.length === 0 ? (
-              <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5 font-body text-sm font-bold">
+              <p className="rounded-2xl border border-line bg-subtle p-5 text-sm font-bold">
                 {copy.emptyQueueMessage}
               </p>
             ) : (
@@ -330,21 +324,21 @@ export function AdminTeacherApplicationsWorkspace({
                   <article
                     key={item.id}
                     className={cn(
-                      'space-y-3 border-2 border-[var(--color-border)] p-4',
+                      'space-y-3 rounded-2xl border border-line p-4',
                       isActive
-                        ? 'flare-surface bg-[var(--color-flare-action)]'
-                        : 'bg-[var(--color-canvas-deep)] text-[var(--color-ink)]',
+                        ? 'border-accent bg-tint text-accent'
+                        : 'bg-subtle text-ink',
                     )}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-1">
-                        <h3 className="text-base font-black">
+                        <h3 className="text-base font-extrabold">
                           {item.applicant.displayName ??
                             copy.queue.unnamedApplicant}
                         </h3>
                         {item.applicant.email ? (
-                          <p className="font-mono text-xs font-bold">
-                            <bdi dir="ltr" className="tabular-telemetry">
+                          <p className="font-mono text-sm font-medium">
+                            <bdi dir="ltr" className="tabular-nums">
                               {item.applicant.email}
                             </bdi>
                           </p>
@@ -357,17 +351,17 @@ export function AdminTeacherApplicationsWorkspace({
                       </Badge>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
                       <span>
                         {copy.queue.requestedCountLabel}:{' '}
-                        <bdi dir="ltr" className="tabular-telemetry">
+                        <bdi dir="ltr" className="tabular-nums">
                           {item.requestedSelectionsCount}
                         </bdi>
                       </span>
                       {item.status === 'APPROVED' ? (
                         <span>
                           · {copy.queue.grantedCountLabel}:{' '}
-                          <bdi dir="ltr" className="tabular-telemetry">
+                          <bdi dir="ltr" className="tabular-nums">
                             {item.grantedPermissionsCount}
                           </bdi>
                         </span>
@@ -380,14 +374,14 @@ export function AdminTeacherApplicationsWorkspace({
                     </div>
 
                     {formattedTime ? (
-                      <p className="font-body text-xs font-bold">
+                      <p className="text-sm font-medium">
                         {item.status === 'SUBMITTED'
                           ? copy.queue.submittedAtLabel
                           : copy.queue.reviewedAtLabel}
                         :{' '}
                         <bdi
                           dir="ltr"
-                          className="tabular-telemetry font-mono font-bold"
+                          className="tabular-nums font-mono font-bold"
                         >
                           {formattedTime}
                         </bdi>
@@ -411,7 +405,7 @@ export function AdminTeacherApplicationsWorkspace({
 
           <div className="lg:col-span-7">
             {detailState.kind === 'idle' ? (
-              <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-6 font-body text-sm font-bold">
+              <div className="rounded-2xl border border-line bg-subtle p-6 text-sm font-bold">
                 {copy.selectPromptMessage}
               </div>
             ) : null}
@@ -420,15 +414,15 @@ export function AdminTeacherApplicationsWorkspace({
               <div
                 role="status"
                 aria-busy="true"
-                className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-6 font-body text-sm font-bold"
+                className="rounded-2xl border border-line bg-subtle p-6 text-sm font-bold"
               >
                 {copy.loadingMessage}
               </div>
             ) : null}
 
             {detailState.kind === 'error' ? (
-              <div className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]">
-                <p role="alert" className="font-body text-sm font-bold">
+              <div className="rounded-2xl border border-transparent bg-tint p-5 text-accent">
+                <p role="alert" className="text-sm font-bold">
                   {detailState.message}
                 </p>
               </div>

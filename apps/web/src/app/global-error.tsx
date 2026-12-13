@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowLeft, RotateCcw } from 'lucide-react';
-import { ErrorBroadsheet } from '@/components/errors/ErrorBroadsheet';
+import { ErrorPage } from '@/components/errors/ErrorPage';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { DEFAULT_LOCALE, getLocaleDirection, getMessages } from '@/i18n';
 import { cn } from '@/lib/utils';
@@ -26,7 +26,7 @@ export default function GlobalError({
       suppressHydrationWarning
     >
       <body className="antialiased">
-        <ErrorBroadsheet
+        <ErrorPage
           code={copy.code}
           badge={copy.badge}
           title={copy.title}

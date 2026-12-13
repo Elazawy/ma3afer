@@ -2,8 +2,8 @@ export type ThemeMode = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'ma3afer-theme';
 export const THEME_CHANGE_EVENT = 'ma3afer-theme-change';
-export const PWA_LIGHT_THEME_COLOR = '#A82402';
-export const PWA_DARK_THEME_COLOR = '#071A21';
+export const PWA_LIGHT_THEME_COLOR = '#DC2028';
+export const PWA_DARK_THEME_COLOR = '#18191E';
 
 export const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('${THEME_STORAGE_KEY}');var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;var t=s==='dark'||s==='light'?s:(m?'dark':'light');document.documentElement.dataset.theme=t;var c=t==='dark'?'${PWA_DARK_THEME_COLOR}':'${PWA_LIGHT_THEME_COLOR}';var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++){metas[i].setAttribute('content',c);}}catch(e){}})();`;
 

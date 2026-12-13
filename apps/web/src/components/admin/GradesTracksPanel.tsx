@@ -300,22 +300,21 @@ export function GradesTracksPanel({
   return (
     <div className="space-y-8">
       <section aria-labelledby="admin-grades-heading" className="space-y-4">
-        <h3 id="admin-grades-heading" className="text-lg font-black">
-          {'// '}
+        <h3 id="admin-grades-heading" className="text-lg font-extrabold">
           {copy.grades.heading}
         </h3>
 
         <form
           onSubmit={(e) => void handleCreateGrade(e)}
           noValidate
-          className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4"
+          className="space-y-4 rounded-2xl border border-line bg-subtle p-4"
         >
-          <h4 className="text-sm font-black">{copy.grades.createTitle}</h4>
+          <h4 className="text-sm font-bold">{copy.grades.createTitle}</h4>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label
                 htmlFor="new-grade-name"
-                className="mb-1 block text-xs font-extrabold"
+                className="mb-1 block text-sm font-semibold text-muted"
               >
                 {copy.common.nameArLabel}
               </label>
@@ -333,7 +332,7 @@ export function GradesTracksPanel({
             <div>
               <label
                 htmlFor="new-grade-slug"
-                className="mb-1 block text-xs font-extrabold"
+                className="mb-1 block text-sm font-semibold text-muted"
               >
                 {copy.common.slugLabel}
               </label>
@@ -344,17 +343,15 @@ export function GradesTracksPanel({
                 value={newGradeSlug}
                 onChange={(e) => setNewGradeSlug(e.target.value)}
                 placeholder={copy.common.slugPlaceholder}
-                className={`${adminFieldClassName} tabular-telemetry text-start`}
+                className={`${adminFieldClassName} tabular-nums text-start`}
               />
-              <p className="mt-1 font-body text-xs font-bold">
-                {copy.common.slugHint}
-              </p>
+              <p className="mt-1 text-sm font-medium">{copy.common.slugHint}</p>
             </div>
 
             <div>
               <label
                 htmlFor="new-grade-sort"
-                className="mb-1 block text-xs font-extrabold"
+                className="mb-1 block text-sm font-semibold text-muted"
               >
                 {copy.common.sortOrderLabel}
               </label>
@@ -366,7 +363,7 @@ export function GradesTracksPanel({
                 dir="ltr"
                 value={newGradeSortOrder}
                 onChange={(e) => setNewGradeSortOrder(e.target.value)}
-                className={`${adminFieldClassName} tabular-telemetry text-start`}
+                className={`${adminFieldClassName} tabular-nums text-start`}
               />
             </div>
           </div>
@@ -388,11 +385,11 @@ export function GradesTracksPanel({
         </form>
 
         {grades.length === 0 ? (
-          <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5 font-body text-sm font-bold">
+          <p className="rounded-2xl border border-line bg-canvas p-4 sm:p-5 text-sm font-bold">
             {copy.grades.emptyMessage}
           </p>
         ) : (
-          <div className="divide-y-2 divide-[var(--color-border)] border-2 border-[var(--color-border)] bg-[var(--color-canvas)]">
+          <div className="divide-y divide-line rounded-2xl border border-line bg-canvas">
             {grades.map((grade) => {
               const pairedIds = new Set(grade.tracks.map((t) => t.id));
               const availableTracks = tracks.filter(
@@ -411,13 +408,13 @@ export function GradesTracksPanel({
                     <form
                       onSubmit={(e) => void handleUpdateGrade(e, grade.id)}
                       noValidate
-                      className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3"
+                      className="space-y-3 rounded-2xl border border-line bg-subtle p-3"
                     >
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <div>
                           <label
                             htmlFor={`edit-grade-name-${grade.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.common.nameArLabel}
                           </label>
@@ -434,7 +431,7 @@ export function GradesTracksPanel({
                         <div>
                           <label
                             htmlFor={`edit-grade-slug-${grade.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.common.slugLabel}
                           </label>
@@ -444,14 +441,14 @@ export function GradesTracksPanel({
                             dir="ltr"
                             value={editGradeSlug}
                             onChange={(e) => setEditGradeSlug(e.target.value)}
-                            className={`${adminFieldClassName} tabular-telemetry text-start`}
+                            className={`${adminFieldClassName} tabular-nums text-start`}
                           />
                         </div>
 
                         <div>
                           <label
                             htmlFor={`edit-grade-sort-${grade.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.common.sortOrderLabel}
                           </label>
@@ -465,7 +462,7 @@ export function GradesTracksPanel({
                             onChange={(e) =>
                               setEditGradeSortOrder(e.target.value)
                             }
-                            className={`${adminFieldClassName} tabular-telemetry text-start`}
+                            className={`${adminFieldClassName} tabular-nums text-start`}
                           />
                         </div>
                       </div>
@@ -494,27 +491,27 @@ export function GradesTracksPanel({
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="text-base font-black">
+                          <h4 className="text-base font-extrabold">
                             {grade.nameAr}
                           </h4>
                           <Badge variant="ink">
-                            <span dir="ltr" className="tabular-telemetry">
+                            <span dir="ltr" className="tabular-nums">
                               #{grade.sortOrder}
                             </span>
                           </Badge>
                           <Badge variant="default">
-                            <span dir="ltr" className="tabular-telemetry">
+                            <span dir="ltr" className="tabular-nums">
                               {grade.slug}
                             </span>
                           </Badge>
                         </div>
-                        <p className="font-body text-xs font-bold">
+                        <p className="text-sm font-medium">
                           {copy.common.studentCountLabel}:{' '}
-                          <span dir="ltr" className="tabular-telemetry">
+                          <span dir="ltr" className="tabular-nums">
                             {grade.studentCount}
                           </span>{' '}
                           · {copy.common.offeringCountLabel}:{' '}
-                          <span dir="ltr" className="tabular-telemetry">
+                          <span dir="ltr" className="tabular-nums">
                             {grade.subjectOfferingCount}
                           </span>
                         </p>
@@ -550,13 +547,13 @@ export function GradesTracksPanel({
                     </div>
                   )}
 
-                  <div className="space-y-3 border-t-2 border-[var(--color-border)] pt-3">
-                    <p className="text-xs font-black">
+                  <div className="space-y-3 border-t border-line pt-3">
+                    <p className="text-sm font-semibold text-muted">
                       {copy.grades.pairedTracksLabel}
                     </p>
 
                     {grade.tracks.length === 0 ? (
-                      <p className="font-body text-xs font-bold">
+                      <p className="text-sm font-medium">
                         {copy.grades.noPairedTracks}
                       </p>
                     ) : (
@@ -564,12 +561,12 @@ export function GradesTracksPanel({
                         {grade.tracks.map((track) => (
                           <li
                             key={track.id}
-                            className="flex flex-wrap items-center gap-2 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] px-3 py-1.5"
+                            className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-subtle px-3 py-1.5"
                           >
-                            <span className="text-xs font-black">
+                            <span className="text-sm font-semibold text-muted">
                               {track.nameAr}
                             </span>
-                            <Badge variant="flare">
+                            <Badge variant="accent">
                               {copy.common.systemLabels[track.system]}
                             </Badge>
                             <Button
@@ -594,7 +591,7 @@ export function GradesTracksPanel({
                     )}
 
                     {availableTracks.length === 0 ? (
-                      <p className="font-body text-xs font-bold">
+                      <p className="text-sm font-medium">
                         {copy.grades.allTracksPairedHint}
                       </p>
                     ) : (
@@ -605,7 +602,7 @@ export function GradesTracksPanel({
                         <div className="min-w-52 flex-1">
                           <label
                             htmlFor={`pair-track-${grade.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.grades.associateTrackLabel}
                           </label>
@@ -661,22 +658,21 @@ export function GradesTracksPanel({
       </section>
 
       <section aria-labelledby="admin-tracks-heading" className="space-y-4">
-        <h3 id="admin-tracks-heading" className="text-lg font-black">
-          {'// '}
+        <h3 id="admin-tracks-heading" className="text-lg font-extrabold">
           {copy.tracks.heading}
         </h3>
 
         <form
           onSubmit={(e) => void handleCreateTrack(e)}
           noValidate
-          className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4"
+          className="space-y-4 rounded-2xl border border-line bg-subtle p-4"
         >
-          <h4 className="text-sm font-black">{copy.tracks.createTitle}</h4>
+          <h4 className="text-sm font-bold">{copy.tracks.createTitle}</h4>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label
                 htmlFor="new-track-name"
-                className="mb-1 block text-xs font-extrabold"
+                className="mb-1 block text-sm font-semibold text-muted"
               >
                 {copy.common.nameArLabel}
               </label>
@@ -694,7 +690,7 @@ export function GradesTracksPanel({
             <div>
               <label
                 htmlFor="new-track-system"
-                className="mb-1 block text-xs font-extrabold"
+                className="mb-1 block text-sm font-semibold text-muted"
               >
                 {copy.common.systemLabel}
               </label>
@@ -718,7 +714,7 @@ export function GradesTracksPanel({
             <div>
               <label
                 htmlFor="new-track-slug"
-                className="mb-1 block text-xs font-extrabold"
+                className="mb-1 block text-sm font-semibold text-muted"
               >
                 {copy.common.slugLabel}
               </label>
@@ -729,14 +725,14 @@ export function GradesTracksPanel({
                 value={newTrackSlug}
                 onChange={(e) => setNewTrackSlug(e.target.value)}
                 placeholder={copy.common.slugPlaceholder}
-                className={`${adminFieldClassName} tabular-telemetry text-start`}
+                className={`${adminFieldClassName} tabular-nums text-start`}
               />
             </div>
 
             <div>
               <label
                 htmlFor="new-track-sort"
-                className="mb-1 block text-xs font-extrabold"
+                className="mb-1 block text-sm font-semibold text-muted"
               >
                 {copy.common.sortOrderLabel}
               </label>
@@ -748,7 +744,7 @@ export function GradesTracksPanel({
                 dir="ltr"
                 value={newTrackSortOrder}
                 onChange={(e) => setNewTrackSortOrder(e.target.value)}
-                className={`${adminFieldClassName} tabular-telemetry text-start`}
+                className={`${adminFieldClassName} tabular-nums text-start`}
               />
             </div>
           </div>
@@ -770,11 +766,11 @@ export function GradesTracksPanel({
         </form>
 
         {tracks.length === 0 ? (
-          <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5 font-body text-sm font-bold">
+          <p className="rounded-2xl border border-line bg-canvas p-4 sm:p-5 text-sm font-bold">
             {copy.tracks.emptyMessage}
           </p>
         ) : (
-          <div className="divide-y-2 divide-[var(--color-border)] border-2 border-[var(--color-border)] bg-[var(--color-canvas)]">
+          <div className="divide-y divide-line rounded-2xl border border-line bg-canvas">
             {tracks.map((track) => {
               const isEditing = editingTrackId === track.id;
               const isConfirmingDelete = confirmDeleteTrackId === track.id;
@@ -789,13 +785,13 @@ export function GradesTracksPanel({
                     <form
                       onSubmit={(e) => void handleUpdateTrack(e, track.id)}
                       noValidate
-                      className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3"
+                      className="space-y-3 rounded-2xl border border-line bg-subtle p-3"
                     >
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
                           <label
                             htmlFor={`edit-track-name-${track.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.common.nameArLabel}
                           </label>
@@ -812,7 +808,7 @@ export function GradesTracksPanel({
                         <div>
                           <label
                             htmlFor={`edit-track-system-${track.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.common.systemLabel}
                           </label>
@@ -836,7 +832,7 @@ export function GradesTracksPanel({
                         <div>
                           <label
                             htmlFor={`edit-track-slug-${track.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.common.slugLabel}
                           </label>
@@ -846,14 +842,14 @@ export function GradesTracksPanel({
                             dir="ltr"
                             value={editTrackSlug}
                             onChange={(e) => setEditTrackSlug(e.target.value)}
-                            className={`${adminFieldClassName} tabular-telemetry text-start`}
+                            className={`${adminFieldClassName} tabular-nums text-start`}
                           />
                         </div>
 
                         <div>
                           <label
                             htmlFor={`edit-track-sort-${track.id}`}
-                            className="mb-1 block text-xs font-extrabold"
+                            className="mb-1 block text-sm font-semibold text-muted"
                           >
                             {copy.common.sortOrderLabel}
                           </label>
@@ -867,7 +863,7 @@ export function GradesTracksPanel({
                             onChange={(e) =>
                               setEditTrackSortOrder(e.target.value)
                             }
-                            className={`${adminFieldClassName} tabular-telemetry text-start`}
+                            className={`${adminFieldClassName} tabular-nums text-start`}
                           />
                         </div>
                       </div>
@@ -896,34 +892,34 @@ export function GradesTracksPanel({
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="text-base font-black">
+                          <h4 className="text-base font-extrabold">
                             {track.nameAr}
                           </h4>
-                          <Badge variant="flare">
+                          <Badge variant="accent">
                             {copy.common.systemLabels[track.system]}
                           </Badge>
                           <Badge variant="ink">
-                            <span dir="ltr" className="tabular-telemetry">
+                            <span dir="ltr" className="tabular-nums">
                               #{track.sortOrder}
                             </span>
                           </Badge>
                           <Badge variant="default">
-                            <span dir="ltr" className="tabular-telemetry">
+                            <span dir="ltr" className="tabular-nums">
                               {track.slug}
                             </span>
                           </Badge>
                         </div>
-                        <p className="font-body text-xs font-bold">
+                        <p className="text-sm font-medium">
                           {copy.common.gradeCountLabel}:{' '}
-                          <span dir="ltr" className="tabular-telemetry">
+                          <span dir="ltr" className="tabular-nums">
                             {track.gradeCount}
                           </span>{' '}
                           · {copy.common.studentCountLabel}:{' '}
-                          <span dir="ltr" className="tabular-telemetry">
+                          <span dir="ltr" className="tabular-nums">
                             {track.studentCount}
                           </span>{' '}
                           · {copy.common.offeringCountLabel}:{' '}
-                          <span dir="ltr" className="tabular-telemetry">
+                          <span dir="ltr" className="tabular-nums">
                             {track.subjectOfferingCount}
                           </span>
                         </p>

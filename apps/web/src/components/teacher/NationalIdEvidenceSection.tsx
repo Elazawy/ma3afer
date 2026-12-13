@@ -63,49 +63,50 @@ export function NationalIdEvidenceSection({
   return (
     <section
       aria-labelledby="national-id-evidence-heading"
-      className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5"
+      className="space-y-4 rounded-2xl border border-line bg-subtle p-5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[var(--color-border)] pb-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div>
           <h3
             id="national-id-evidence-heading"
-            className="flex items-center gap-2 text-lg font-black"
+            className="flex items-center gap-2 text-lg font-extrabold"
           >
             <FileLock2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>
-              {'// '}
-              {copy.evidenceHeading}
-            </span>
+            <span>{copy.evidenceHeading}</span>
           </h3>
-          <p className="mt-1 font-body text-sm font-bold leading-relaxed">
+          <p className="mt-1 text-sm font-medium leading-loose">
             {copy.evidencePrivacyNote}
           </p>
         </div>
         <Badge variant="ink">{copy.maxFileSizeBadgeLabel}</Badge>
       </div>
 
-      <p className="font-body text-xs font-bold">
-        {copy.evidenceAcceptedTypesHint}
-      </p>
+      <p className="text-sm font-medium">{copy.evidenceAcceptedTypesHint}</p>
 
       {document ? (
-        <div className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-4">
+        <div className="space-y-3 rounded-2xl border border-line bg-canvas p-4">
           <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
             <div>
-              <dt className="text-xs font-extrabold">{copy.fileNameLabel}</dt>
+              <dt className="text-sm font-semibold text-muted">
+                {copy.fileNameLabel}
+              </dt>
               <dd className="mt-1 font-mono font-bold">
                 <bdi dir="ltr">{document.fileName}</bdi>
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-extrabold">{copy.fileSizeLabel}</dt>
-              <dd className="mt-1 font-body font-bold tabular-telemetry">
+              <dt className="text-sm font-semibold text-muted">
+                {copy.fileSizeLabel}
+              </dt>
+              <dd className="mt-1 font-bold tabular-nums">
                 {formatBytesToLabel(document.sizeBytes, copy)}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-extrabold">{copy.uploadedAtLabel}</dt>
-              <dd className="mt-1 font-mono font-bold tabular-telemetry">
+              <dt className="text-sm font-semibold text-muted">
+                {copy.uploadedAtLabel}
+              </dt>
+              <dd className="mt-1 font-mono font-bold tabular-nums">
                 <bdi dir="ltr">
                   {formattedUploadTime ?? document.uploadedAt}
                 </bdi>
@@ -113,7 +114,7 @@ export function NationalIdEvidenceSection({
             </div>
           </dl>
 
-          <div className="flex flex-wrap items-center gap-3 border-t-2 border-[var(--color-border)] pt-3">
+          <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
             <a
               href={downloadUrl}
               target="_blank"
@@ -139,8 +140,8 @@ export function NationalIdEvidenceSection({
                 <span>{copy.deleteDocumentCta}</span>
               </Button>
             ) : (
-              <div className="flare-surface flex flex-wrap items-center gap-2 border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-3 py-1.5">
-                <span className="text-xs font-extrabold">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-tint text-accent px-3 py-1.5">
+                <span className="text-sm font-semibold text-muted">
                   {copy.confirmDeleteDocumentLabel}
                 </span>
                 <Button
@@ -205,7 +206,7 @@ export function NationalIdEvidenceSection({
       </div>
 
       {fieldError ? (
-        <p className="border border-[var(--color-border)] bg-[var(--color-flare-slab)] px-2.5 py-1 text-xs font-bold text-[var(--color-cyan-display)]">
+        <p className="rounded-lg bg-tint px-2.5 py-1 text-sm font-medium text-accent">
           {fieldError}
         </p>
       ) : null}

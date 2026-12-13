@@ -109,15 +109,15 @@ export function StudentHomeView({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
+          className="rounded-2xl border border-line bg-canvas p-4 sm:p-6 text-base font-bold"
         >
           {copy.loadingMessage}
         </div>
       ) : null}
 
       {state.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
-          <p role="alert" className="font-body text-base font-bold">
+        <div className="space-y-4 rounded-2xl border border-transparent bg-tint p-6 text-accent">
+          <p role="alert" className="text-base font-bold">
             {copy.loadError}
           </p>
           <Button variant="inverted" onClick={handleRetry}>
@@ -130,58 +130,70 @@ export function StudentHomeView({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <section
             aria-labelledby="student-profile-heading"
-            className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] lg:col-span-7"
+            className="rounded-2xl border border-line bg-canvas lg:col-span-7"
           >
-            <div className="border-b-2 border-[var(--color-border)] px-5 py-3">
-              <h2 id="student-profile-heading" className="text-lg font-black">
-                {'// '}
+            <div className="border-b border-line px-5 py-5">
+              <h2
+                id="student-profile-heading"
+                className="text-lg font-extrabold"
+              >
                 {copy.profileHeading}
               </h2>
             </div>
 
-            <dl className="divide-y-2 divide-[var(--color-border)]">
+            <dl className="divide-y divide-line">
               <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                <dt className="text-xs font-extrabold">{copy.fullNameLabel}</dt>
-                <dd className="text-base font-black">
+                <dt className="text-sm font-semibold text-muted">
+                  {copy.fullNameLabel}
+                </dt>
+                <dd className="text-base font-extrabold">
                   {state.data.profile.fullNameAr}
                 </dd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                <dt className="text-xs font-extrabold">{copy.gradeLabel}</dt>
-                <dd className="text-sm font-black">
+                <dt className="text-sm font-semibold text-muted">
+                  {copy.gradeLabel}
+                </dt>
+                <dd className="text-sm font-bold">
                   {state.data.profile.grade.nameAr}
                 </dd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                <dt className="text-xs font-extrabold">{copy.trackLabel}</dt>
+                <dt className="text-sm font-semibold text-muted">
+                  {copy.trackLabel}
+                </dt>
                 <dd className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-black">
+                  <span className="text-sm font-bold">
                     {state.data.profile.track.nameAr}
                   </span>
-                  <Badge variant="flare">
+                  <Badge variant="accent">
                     {copy.systemLabels[state.data.profile.track.system]}
                   </Badge>
                 </dd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                <dt className="text-xs font-extrabold">
+                <dt className="text-sm font-semibold text-muted">
                   {copy.governorateLabel}
                 </dt>
-                <dd className="text-sm font-black">
+                <dd className="text-sm font-bold">
                   {state.data.profile.governorateNameAr}
                 </dd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                <dt className="text-xs font-extrabold">{copy.phoneLabel}</dt>
+                <dt className="text-sm font-semibold text-muted">
+                  {copy.phoneLabel}
+                </dt>
                 <dd className="flex flex-wrap items-center gap-2">
                   <bdi
                     dir="ltr"
-                    className="tabular-telemetry font-mono text-sm font-bold"
+                    className="tabular-nums font-mono text-sm font-bold"
                   >
                     {state.data.profile.phone}
                   </bdi>
                   <Badge
-                    variant={state.data.profile.phoneVerified ? 'flare' : 'ink'}
+                    variant={
+                      state.data.profile.phoneVerified ? 'accent' : 'ink'
+                    }
                   >
                     {state.data.profile.phoneVerified
                       ? copy.phoneVerifiedBadge
@@ -190,13 +202,13 @@ export function StudentHomeView({
                 </dd>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                <dt className="text-xs font-extrabold">
+                <dt className="text-sm font-semibold text-muted">
                   {copy.parentPhoneLabel}
                 </dt>
                 <dd>
                   <bdi
                     dir="ltr"
-                    className="tabular-telemetry font-mono text-sm font-bold"
+                    className="tabular-nums font-mono text-sm font-bold"
                   >
                     {state.data.profile.parentPhone}
                   </bdi>
@@ -208,23 +220,25 @@ export function StudentHomeView({
           <aside className="space-y-6 lg:col-span-5">
             <section
               aria-labelledby="student-devices-heading"
-              className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5"
+              className="rounded-2xl border border-line bg-canvas p-4 sm:p-5"
             >
               <div className="flex items-center gap-2">
                 <Laptop className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <h2 id="student-devices-heading" className="text-lg font-black">
-                  {'// '}
+                <h2
+                  id="student-devices-heading"
+                  className="text-lg font-extrabold"
+                >
                   {copy.devicesHeading}
                 </h2>
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-4 py-3 text-[var(--color-on-flare)]">
-                <span className="text-xs font-extrabold">
+              <div className="mt-4 flex items-center justify-between rounded-2xl border border-transparent bg-tint px-4 py-3 text-accent">
+                <span className="text-sm font-semibold text-muted">
                   {copy.devicesCountLabel}
                 </span>
                 <span
                   dir="ltr"
-                  className="tabular-telemetry font-mono text-lg font-black"
+                  className="tabular-nums font-mono text-lg font-extrabold"
                 >
                   {state.data.registeredDevicesCount} /{' '}
                   {state.data.maxRegisteredDevices}
@@ -242,15 +256,17 @@ export function StudentHomeView({
               </Link>
             </section>
 
-            <section className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-5">
+            <section className="rounded-2xl border border-line bg-subtle p-5">
               <div className="flex items-center gap-2">
                 <ShieldAlert
-                  className="h-5 w-5 shrink-0 text-[var(--color-flare-text)]"
+                  className="h-5 w-5 shrink-0 text-accent"
                   aria-hidden="true"
                 />
-                <h3 className="text-base font-black">{copy.m0NoticeTitle}</h3>
+                <h3 className="text-base font-extrabold">
+                  {copy.m0NoticeTitle}
+                </h3>
               </div>
-              <p className="mt-2 font-body text-sm font-bold leading-relaxed">
+              <p className="mt-2 text-sm font-medium leading-loose">
                 {copy.m0NoticeBody}
               </p>
             </section>

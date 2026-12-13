@@ -103,18 +103,18 @@ export function AdminTeacherPermissionsPanel({
   };
 
   return (
-    <div className="space-y-6 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[var(--color-border)] pb-4">
+    <div className="space-y-6 rounded-2xl border border-line bg-canvas p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1">
-          <h3 className="flex items-center gap-2 text-lg font-black">
+          <h3 className="flex items-center gap-2 text-lg font-extrabold">
             <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>
               {teacher.displayName ?? copy.teacherList.unnamedTeacher}
             </span>
           </h3>
           {teacher.email ? (
-            <p className="font-mono text-xs font-bold">
-              <bdi dir="ltr" className="tabular-telemetry">
+            <p className="font-mono text-sm font-medium">
+              <bdi dir="ltr" className="tabular-nums">
                 {teacher.email}
               </bdi>
             </p>
@@ -122,7 +122,7 @@ export function AdminTeacherPermissionsPanel({
         </div>
         <Badge variant="ink">
           {detailCopy.activePermissionsCountLabel}:{' '}
-          <bdi dir="ltr" className="tabular-telemetry">
+          <bdi dir="ltr" className="tabular-nums">
             {permissions.length}
           </bdi>
         </Badge>
@@ -132,35 +132,38 @@ export function AdminTeacherPermissionsPanel({
         aria-labelledby="admin-teacher-summary-heading"
         className="space-y-3"
       >
-        <h4 id="admin-teacher-summary-heading" className="text-sm font-black">
-          {'// '}
+        <h4 id="admin-teacher-summary-heading" className="text-sm font-bold">
           {detailCopy.teacherHeading}
         </h4>
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
-            <dt className="text-xs font-extrabold">{detailCopy.emailLabel}</dt>
-            <dd className="mt-1 font-mono text-xs font-bold">
-              <bdi dir="ltr" className="tabular-telemetry">
+          <div className="rounded-2xl border border-line bg-subtle p-3">
+            <dt className="text-sm font-semibold text-muted">
+              {detailCopy.emailLabel}
+            </dt>
+            <dd className="mt-1 font-mono text-sm font-medium">
+              <bdi dir="ltr" className="tabular-nums">
                 {teacher.email ?? '—'}
               </bdi>
             </dd>
           </div>
 
-          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
-            <dt className="text-xs font-extrabold">{detailCopy.phoneLabel}</dt>
-            <dd className="mt-1 font-mono text-xs font-bold">
-              <bdi dir="ltr" className="tabular-telemetry">
+          <div className="rounded-2xl border border-line bg-subtle p-3">
+            <dt className="text-sm font-semibold text-muted">
+              {detailCopy.phoneLabel}
+            </dt>
+            <dd className="mt-1 font-mono text-sm font-medium">
+              <bdi dir="ltr" className="tabular-nums">
                 {teacher.phone ?? '—'}
               </bdi>
             </dd>
           </div>
 
-          <div className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3">
-            <dt className="text-xs font-extrabold">
+          <div className="rounded-2xl border border-line bg-subtle p-3">
+            <dt className="text-sm font-semibold text-muted">
               {detailCopy.approvedAtLabel}
             </dt>
-            <dd className="mt-1 font-mono text-xs font-bold">
-              <bdi dir="ltr" className="tabular-telemetry">
+            <dd className="mt-1 font-mono text-sm font-medium">
+              <bdi dir="ltr" className="tabular-nums">
                 {approvedAt ?? '—'}
               </bdi>
             </dd>
@@ -170,28 +173,25 @@ export function AdminTeacherPermissionsPanel({
 
       <section
         aria-labelledby="admin-active-permissions-heading"
-        className="space-y-3 border-t-2 border-[var(--color-border)] pt-5"
+        className="space-y-3 border-t border-line pt-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4
             id="admin-active-permissions-heading"
-            className="flex items-center gap-2 text-base font-black"
+            className="flex items-center gap-2 text-base font-extrabold"
           >
             <BookOpenCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              {'// '}
-              {detailCopy.activePermissionsHeading}
-            </span>
+            <span>{detailCopy.activePermissionsHeading}</span>
           </h4>
-          <Badge variant="flare">
-            <bdi dir="ltr" className="tabular-telemetry">
+          <Badge variant="accent">
+            <bdi dir="ltr" className="tabular-nums">
               {permissions.length}
             </bdi>
           </Badge>
         </div>
 
         {permissions.length === 0 ? (
-          <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4 font-body text-sm font-bold">
+          <p className="rounded-2xl border border-line bg-subtle p-4 text-sm font-bold">
             {detailCopy.emptyPermissions}
           </p>
         ) : (
@@ -203,21 +203,21 @@ export function AdminTeacherPermissionsPanel({
               return (
                 <li
                   key={permission.id}
-                  className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-subtle p-3"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-black">
+                      <span className="text-sm font-bold">
                         {permission.subject.nameAr}
                       </span>
-                      <Badge variant="flare">{permission.grade.nameAr}</Badge>
+                      <Badge variant="accent">{permission.grade.nameAr}</Badge>
                     </div>
                     {grantedAt ? (
-                      <p className="font-body text-xs font-bold">
+                      <p className="text-sm font-medium">
                         {detailCopy.grantedAtLabel}:{' '}
                         <bdi
                           dir="ltr"
-                          className="tabular-telemetry font-mono font-bold"
+                          className="tabular-nums font-mono font-bold"
                         >
                           {grantedAt}
                         </bdi>
@@ -226,8 +226,8 @@ export function AdminTeacherPermissionsPanel({
                   </div>
 
                   {isConfirming ? (
-                    <div className="flare-surface flex flex-wrap items-center gap-2 border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-3 py-1.5">
-                      <span className="text-xs font-extrabold">
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl bg-tint text-accent px-3 py-1.5">
+                      <span className="text-sm font-semibold text-muted">
                         {revokeCopy.confirmRevokeLabel}
                       </span>
                       <Button
@@ -278,24 +278,21 @@ export function AdminTeacherPermissionsPanel({
 
       <section
         aria-labelledby="admin-grant-permission-heading"
-        className="space-y-4 border-t-2 border-[var(--color-border)] pt-5"
+        className="space-y-4 border-t border-line pt-5"
       >
         <div className="space-y-1">
           <h4
             id="admin-grant-permission-heading"
-            className="text-base font-black"
+            className="text-base font-extrabold"
           >
-            {'// '}
             {grantCopy.heading}
           </h4>
-          <p className="font-body text-xs font-bold leading-relaxed">
-            {grantCopy.hint}
-          </p>
+          <p className="text-xs font-medium leading-loose">{grantCopy.hint}</p>
         </div>
 
         {catalogError ? (
-          <div className="space-y-3 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-4 text-[var(--color-cyan-display)]">
-            <p role="alert" className="font-body text-sm font-bold">
+          <div className="space-y-3 rounded-2xl border border-transparent bg-tint p-4 text-accent">
+            <p role="alert" className="text-sm font-bold">
               {catalogError}
             </p>
             <Button
@@ -308,19 +305,19 @@ export function AdminTeacherPermissionsPanel({
             </Button>
           </div>
         ) : grades.length === 0 ? (
-          <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4 font-body text-xs font-bold">
+          <p className="rounded-2xl border border-line bg-subtle p-4 text-sm font-medium">
             {grantCopy.emptyCatalogHint}
           </p>
         ) : (
           <form
             onSubmit={(e) => void handleGrantSubmit(e)}
-            className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-canvas-deep)] p-4"
+            className="space-y-4 rounded-2xl border border-line bg-subtle p-4"
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor={`grant-grade-${teacher.id}`}
-                  className="mb-1.5 block text-xs font-extrabold"
+                  className="mb-1.5 block text-sm font-semibold text-muted"
                 >
                   {grantCopy.gradeLabel}
                 </label>
@@ -343,7 +340,7 @@ export function AdminTeacherPermissionsPanel({
               <div>
                 <label
                   htmlFor={`grant-subject-${teacher.id}`}
-                  className="mb-1.5 block text-xs font-extrabold"
+                  className="mb-1.5 block text-sm font-semibold text-muted"
                 >
                   {grantCopy.subjectLabel}
                 </label>
@@ -375,7 +372,7 @@ export function AdminTeacherPermissionsPanel({
                   })}
                 </select>
                 {selectedGrade && availableSubjects.length === 0 ? (
-                  <p className="mt-1 font-body text-xs font-bold">
+                  <p className="mt-1 text-sm font-medium">
                     {grantCopy.noSubjectsForGradeHint}
                   </p>
                 ) : null}

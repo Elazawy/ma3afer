@@ -139,15 +139,15 @@ export function DevicesSettingsView({
         <div
           role="status"
           aria-busy="true"
-          className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-base font-bold"
+          className="rounded-2xl border border-line bg-canvas p-4 sm:p-6 text-base font-bold"
         >
           {copy.loadingMessage}
         </div>
       ) : null}
 
       {state.kind === 'error' ? (
-        <div className="space-y-4 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-6 text-[var(--color-cyan-display)]">
-          <p role="alert" className="font-body text-base font-bold">
+        <div className="space-y-4 rounded-2xl border border-transparent bg-tint p-6 text-accent">
+          <p role="alert" className="text-base font-bold">
             {copy.loadError}
           </p>
           <Button variant="inverted" onClick={() => void reloadDevices()}>
@@ -159,15 +159,15 @@ export function DevicesSettingsView({
       {state.kind === 'ready' ? (
         <div className="space-y-6">
           {state.data.exempt ? (
-            <div className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-5 py-4 font-body text-sm font-bold text-[var(--color-on-flare)]">
+            <div className="rounded-2xl border border-transparent bg-tint px-5 py-4 text-sm font-bold text-accent">
               {copy.exemptBanner}
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--color-border)] bg-[var(--color-canvas)] px-5 py-4">
-              <span className="text-sm font-black">{copy.slotUsageLabel}</span>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-canvas px-5 py-4">
+              <span className="text-sm font-bold">{copy.slotUsageLabel}</span>
               <span
                 dir="ltr"
-                className="tabular-telemetry border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-3 py-1 font-mono text-base font-black text-[var(--color-on-flare)]"
+                className="tabular-nums rounded-2xl border border-transparent bg-tint px-3 py-1 font-mono text-base font-extrabold text-accent"
               >
                 {state.data.devices.length} / {state.data.maxDevices}
               </span>
@@ -177,7 +177,7 @@ export function DevicesSettingsView({
           {removedBanner ? (
             <p
               role="status"
-              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] px-4 py-3 font-body text-sm font-bold text-[var(--color-on-flare)]"
+              className="rounded-2xl border border-transparent bg-tint px-4 py-3 text-sm font-bold text-accent"
             >
               {copy.removedSuccessMessage}
             </p>
@@ -186,7 +186,7 @@ export function DevicesSettingsView({
           {actionError ? (
             <p
               role="alert"
-              className="border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] px-4 py-3 font-body text-sm font-bold text-[var(--color-cyan-display)]"
+              className="rounded-2xl border border-transparent bg-tint px-4 py-3 text-sm font-bold text-accent"
             >
               {actionError}
             </p>
@@ -195,21 +195,21 @@ export function DevicesSettingsView({
           {!state.data.exempt && !state.data.canSelfRemove ? (
             <section
               role="status"
-              className="space-y-2 border-2 border-[var(--color-border)] bg-[var(--color-flare-slab)] p-5 text-[var(--color-cyan-display)]"
+              className="space-y-2 rounded-2xl border border-transparent bg-tint p-5 text-accent"
             >
               <div className="flex items-center gap-2">
                 <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <h2 className="text-base font-black">
+                <h2 className="text-base font-extrabold">
                   {copy.cooldownActiveTitle}
                 </h2>
               </div>
-              <p className="font-body text-sm font-bold leading-relaxed">
+              <p className="text-sm font-medium leading-loose">
                 {copy.cooldownActiveBody}
               </p>
               {state.data.nextSelfRemovalAvailableAt ? (
-                <p className="text-xs font-extrabold">
+                <p className="text-sm font-semibold text-muted">
                   {copy.nextAvailableLabel}:{' '}
-                  <bdi dir="ltr" className="tabular-telemetry font-mono">
+                  <bdi dir="ltr" className="tabular-nums font-mono">
                     {formatLocalizedTimestamp(
                       state.data.nextSelfRemovalAvailableAt,
                     ) ?? state.data.nextSelfRemovalAvailableAt}
@@ -220,11 +220,11 @@ export function DevicesSettingsView({
           ) : null}
 
           {state.data.devices.length === 0 ? (
-            <p className="border-2 border-[var(--color-border)] bg-[var(--color-canvas)] p-6 font-body text-sm font-bold">
+            <p className="rounded-2xl border border-line bg-canvas p-4 sm:p-6 text-sm font-bold">
               {copy.emptyMessage}
             </p>
           ) : (
-            <div className="divide-y-2 divide-[var(--color-border)] border-2 border-[var(--color-border)] bg-[var(--color-canvas)]">
+            <div className="divide-y divide-line rounded-2xl border border-line bg-canvas">
               {state.data.devices.map((device) => {
                 const isConfirming = confirmDeviceId === device.id;
                 const isRemoving = removingId === device.id;
@@ -243,31 +243,31 @@ export function DevicesSettingsView({
                           className="h-4 w-4 shrink-0"
                           aria-hidden="true"
                         />
-                        <h3 dir="auto" className="text-base font-black">
+                        <h3 dir="auto" className="text-base font-extrabold">
                           {device.label}
                         </h3>
                         {device.isCurrent ? (
-                          <Badge variant="flare">
+                          <Badge variant="accent">
                             {copy.currentDeviceBadge}
                           </Badge>
                         ) : null}
                       </div>
 
-                      <p className="font-body text-xs font-bold">
+                      <p className="text-sm font-medium">
                         {copy.lastActiveLabel}:{' '}
                         <bdi
                           dir="ltr"
-                          className="tabular-telemetry font-mono font-bold"
+                          className="tabular-nums font-mono font-bold"
                         >
                           {formatLocalizedTimestamp(device.lastActiveAt) ??
                             device.lastActiveAt}
                         </bdi>
                       </p>
-                      <p className="font-body text-xs font-bold">
+                      <p className="text-sm font-medium">
                         {copy.createdAtLabel}:{' '}
                         <bdi
                           dir="ltr"
-                          className="tabular-telemetry font-mono font-bold"
+                          className="tabular-nums font-mono font-bold"
                         >
                           {formatLocalizedTimestamp(device.createdAt) ??
                             device.createdAt}
@@ -277,8 +277,8 @@ export function DevicesSettingsView({
 
                     <div className="flex flex-wrap items-center gap-2">
                       {isConfirming ? (
-                        <div className="flare-surface space-y-2 border-2 border-[var(--color-border)] bg-[var(--color-flare-action)] p-3">
-                          <p className="text-xs font-extrabold">
+                        <div className="text-accent space-y-2 rounded-2xl border border-transparent bg-tint p-3">
+                          <p className="text-sm font-semibold text-muted">
                             {copy.confirmRemoveTitle}
                           </p>
                           <div className="flex flex-wrap gap-2">

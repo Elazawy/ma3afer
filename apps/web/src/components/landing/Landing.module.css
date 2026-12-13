@@ -1,0 +1,232 @@
+.main,
+.bar {
+  --gutter: 3.25%;
+  max-width: 100rem;
+  margin-inline: auto;
+}
+.bar,
+.links,
+.actions,
+.links a,
+.login {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  padding-inline: var(--gutter);
+  justify-content: space-between;
+  min-height: clamp(4.5rem, 6vw, 6rem);
+  font-weight: 700;
+  font-size: clamp(0.9rem, 1.3vw, 1.3rem);
+}
+.actions {
+  order: 1;
+  gap: clamp(1.25rem, 3vw, 3rem);
+}
+.login {
+  border: 1.5px solid var(--brand);
+  border-radius: 999px;
+  color: var(--accent);
+  min-height: 2.75rem;
+  padding: 0.55em 1.4em;
+  position: relative;
+}
+.login::before {
+  content: '';
+  height: 60%;
+  width: 1px;
+  background: var(--line);
+  position: absolute;
+  inset-inline-start: min(-1rem, -1.9vw);
+}
+.login:hover {
+  background: var(--tint);
+}
+.links {
+  gap: min(4vw, 4rem);
+}
+.links a {
+  gap: 0.5em;
+  min-height: 44px;
+}
+.links a:last-child {
+  display: none;
+}
+.links a:hover {
+  color: var(--accent);
+}
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: min(43.3vw, 43.3rem);
+}
+.photo {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 59.85%;
+  clip-path: polygon(0 0, 100% 0, 82% 100%, 0 100%);
+}
+.intro {
+  margin-inline-start: var(--gutter);
+  width: 37%;
+  padding-block: min(5.45vw, 5.45rem) min(2.75vw, 2.75rem);
+}
+.intro h1 {
+  font-size: min(5.05vw, 5.05rem);
+  font-weight: 900;
+  line-height: 1.36;
+}
+.intro h1 span {
+  font-size: 1.07em;
+}
+.tagline {
+  font-weight: 550;
+  font-size: clamp(0.9rem, 1.53vw, 1.53rem);
+  margin-block: min(1.15vw, 1.15rem) min(2.2vw, 2.2rem);
+  line-height: 1.8;
+  width: 106%;
+}
+.grade {
+  font-size: clamp(0.95rem, 1.45vw, 1.45rem);
+  width: 97%;
+  margin-bottom: clamp(1rem, 1.9vw, 1.9rem);
+}
+.grade label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.55em;
+}
+.grade select {
+  scroll-margin: 25vh;
+  font-weight: 500;
+  border: 1.5px solid var(--field);
+  min-height: clamp(3rem, 4.65vw, 4.65rem);
+  border-radius: 0.85em;
+  padding: 0.45em 1.2em;
+  padding-inline-end: 3em;
+}
+.guide {
+  display: grid;
+  grid-template-columns: 1fr 48%;
+  align-items: center;
+  gap: 2rem;
+  margin: min(1.2vw, 1.2rem) var(--gutter) 0;
+  border-top: 1px solid var(--line);
+  padding: min(2.35vw, 2.35rem) 4% 0 11%;
+}
+.guide h2 {
+  font-size: min(2.93vw, 2.93rem);
+  line-height: 1.4;
+  padding-block-end: 0.5em;
+  font-weight: 800;
+}
+.preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(7rem, 10vw, 10rem);
+  color: white;
+  overflow: hidden;
+  border-radius: 1rem;
+}
+.play {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: clamp(3rem, 4.6vw, 4.6rem);
+  aspect-ratio: 1;
+  border: 0.28rem solid white;
+  background: rgb(0 0 0 / 0.28);
+}
+.preview:hover .play {
+  background: var(--primary);
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .preview {
+    height: 9rem;
+  }
+  .tagline {
+    text-wrap: balance;
+  }
+}
+@media (max-width: 767px) {
+  .main,
+  .bar {
+    --gutter: 5%;
+  }
+  .bar {
+    min-height: 4.6rem;
+    padding-inline-end: 2.5%;
+  }
+  .links {
+    position: absolute;
+    inset: 100% 0 auto;
+    display: none;
+    background: var(--canvas);
+    padding: 0.5rem 5% 1rem;
+    border-block: 1px solid var(--line);
+  }
+  .links[data-open='true'] {
+    display: block;
+  }
+  .links a:last-child {
+    display: flex;
+    color: var(--accent);
+  }
+  .actions {
+    order: 0;
+    gap: 0.6rem;
+  }
+  .login {
+    display: none;
+  }
+  .hero {
+    display: block;
+  }
+  .photo {
+    position: relative;
+    width: 100%;
+    height: min(54vw, 21rem);
+    clip-path: none;
+  }
+  .photo img {
+    object-position: 50% 28%;
+  }
+  .intro {
+    width: auto;
+    margin-inline: var(--gutter);
+    padding-block: 1rem 2rem;
+  }
+  .intro h1 {
+    font-size: clamp(2rem, 9.9vw, 3.25rem);
+    line-height: 1.34;
+    margin-inline-start: 10%;
+  }
+  .tagline {
+    width: auto;
+    font-size: clamp(0.82rem, 3.5vw, 1rem);
+    margin-block: 1rem 1.35rem;
+  }
+  .grade {
+    width: 100%;
+    font-size: 1rem;
+    margin-bottom: 1.2rem;
+  }
+  .guide {
+    margin-top: 0;
+    grid-template-columns: 100%;
+    gap: 1.25rem;
+    padding: 1.5rem 0 0;
+  }
+  .guide h2 {
+    padding-block-end: 0;
+    font-size: clamp(1.6rem, 7.3vw, 2.1rem);
+  }
+  .preview {
+    height: clamp(7.5rem, 30vw, 11rem);
+    border-radius: 0.85rem;
+  }
+}

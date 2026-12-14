@@ -10,3 +10,4 @@ export * from './teacher-dashboard.js';
 export * from './teaching-permissions.js';
 export * from './courses.js';
 export * from './course-outline.js';
+export * from './lecture-videos.js';

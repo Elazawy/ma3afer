@@ -29,7 +29,10 @@ interface TeacherCourseOutlineSectionProps {
   minLecturePricePiasters: number;
   copy: CourseOutlineCopy;
   apiBaseUrl?: string;
-  onOutlineChange: (sections: CourseSection[]) => void;
+  onOutlineChange: (
+    updater:
+      CourseSection[] | ((prevSections: CourseSection[]) => CourseSection[]),
+  ) => void;
   onMinPriceUpdated: (minPricePiasters: number) => void;
 }
 
@@ -280,6 +283,8 @@ export function TeacherCourseOutlineSection({
           {sections.map((section, sectionIndex) => (
             <CourseSectionCard
               key={section.id}
+              courseId={courseId}
+              apiBaseUrl={apiBaseUrl}
               section={section}
               sectionIndex={sectionIndex}
               totalSections={sections.length}
@@ -294,6 +299,7 @@ export function TeacherCourseOutlineSection({
                   ? editingLecture.lectureId
                   : null
               }
+              onOutlineChange={onOutlineChange}
               onInteractionStart={clearBannerMessages}
               onStartEditSection={() => {
                 clearBannerMessages();

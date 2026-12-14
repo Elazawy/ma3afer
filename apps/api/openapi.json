@@ -701,6 +701,130 @@
         ],
         "type": "object"
       },
+      "BunnyDirectUploadAuthorizationDto": {
+        "properties": {
+          "authorizationExpire": {
+            "example": 1797250000,
+            "type": "number"
+          },
+          "authorizationSignature": {
+            "example": "sha256hexsignature",
+            "type": "string"
+          },
+          "endpoint": {
+            "example": "https://video.bunnycdn.com/tusupload",
+            "format": "uri",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "libraryId": {
+            "example": "12345",
+            "type": "string"
+          },
+          "protocol": {
+            "enum": [
+              "TUS"
+            ],
+            "example": "TUS",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "BUNNY_STREAM"
+            ],
+            "example": "BUNNY_STREAM",
+            "type": "string"
+          },
+          "videoId": {
+            "example": "0a1b2c3d-4e5f-6789-abcd-ef0123456789",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "protocol",
+          "endpoint",
+          "libraryId",
+          "videoId",
+          "authorizationSignature",
+          "authorizationExpire",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "BunnyStreamWebhookPayloadDto": {
+        "properties": {
+          "EventId": {
+            "example": "evt-123",
+            "type": "string"
+          },
+          "IsLiveStreamWebhook": {
+            "example": false,
+            "type": "boolean"
+          },
+          "Status": {
+            "example": 3,
+            "type": "number"
+          },
+          "Timestamp": {
+            "example": "2026-12-14T10:05:00.000Z",
+            "type": "string"
+          },
+          "VideoGuid": {
+            "example": "0a1b2c3d-4e5f-6789-abcd-ef0123456789",
+            "type": "string"
+          },
+          "VideoLibraryId": {
+            "example": 12345,
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "required": [
+          "VideoLibraryId",
+          "VideoGuid",
+          "Status"
+        ],
+        "type": "object"
+      },
+      "BunnyStreamWebhookResponseDto": {
+        "properties": {
+          "applied": {
+            "example": true,
+            "type": "boolean"
+          },
+          "received": {
+            "example": true,
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "UPLOADING",
+              "PROCESSING",
+              "READY",
+              "FAILED"
+            ],
+            "example": "READY",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "received",
+          "applied",
+          "status"
+        ],
+        "type": "object"
+      },
       "CatalogDeleteResponseDto": {
         "properties": {
           "deleted": {
@@ -801,6 +925,12 @@
             "example": false,
             "type": "boolean"
           },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CourseLectureItemDto"
+            },
+            "type": "array"
+          },
           "pricePiasters": {
             "example": 2500,
             "nullable": true,
@@ -830,6 +960,62 @@
           "isFree",
           "pricePiasters",
           "sortOrder",
+          "items",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "CourseLectureItemDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lectureId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 1,
+            "type": "number"
+          },
+          "title": {
+            "example": "الجزء الأول: شدة التيار الكهربي",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "VIDEO"
+            ],
+            "example": "VIDEO",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "video": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LectureVideoDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "lectureId",
+          "type",
+          "title",
+          "sortOrder",
+          "video",
           "createdAt",
           "updatedAt"
         ],
@@ -990,6 +1176,50 @@
         },
         "required": [
           "nameAr"
+        ],
+        "type": "object"
+      },
+      "CreateLectureVideoItemDto": {
+        "properties": {
+          "clientUploadId": {
+            "example": "upload-client-attempt-01",
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+          },
+          "fileName": {
+            "example": "lecture-1.mp4",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "fileSizeBytes": {
+            "example": 15728640,
+            "maximum": 5368709120,
+            "minimum": 1,
+            "type": "number"
+          },
+          "mimeType": {
+            "enum": [
+              "video/mp4",
+              "video/webm",
+              "video/quicktime",
+              "video/x-matroska",
+              "video/x-msvideo",
+              "video/mpeg",
+              "video/mp2t"
+            ],
+            "example": "video/mp4",
+            "type": "string"
+          },
+          "title": {
+            "example": "الجزء الأول: شدة التيار الكهربي",
+            "maxLength": 160,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
         ],
         "type": "object"
       },
@@ -1456,6 +1686,136 @@
         ],
         "type": "object"
       },
+      "LectureItemMutationResponseDto": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/CourseLectureItemDto"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/CourseSectionDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "item",
+          "sections"
+        ],
+        "type": "object"
+      },
+      "LectureVideoDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "drmReady": {
+            "example": false,
+            "type": "boolean"
+          },
+          "durationSeconds": {
+            "example": 420,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "encodeProgress": {
+            "example": 0,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "failureReason": {
+            "example": null,
+            "nullable": true,
+            "type": "string"
+          },
+          "fileName": {
+            "example": "ohm-law.mp4",
+            "nullable": true,
+            "type": "string"
+          },
+          "fileSizeBytes": {
+            "example": 15728640,
+            "maximum": 5368709120,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mimeType": {
+            "example": "video/mp4",
+            "nullable": true,
+            "type": "string"
+          },
+          "readyAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "UPLOADING",
+              "PROCESSING",
+              "READY",
+              "FAILED"
+            ],
+            "example": "UPLOADING",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "uploadedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "drmReady",
+          "encodeProgress",
+          "durationSeconds",
+          "fileName",
+          "mimeType",
+          "fileSizeBytes",
+          "failureReason",
+          "uploadedAt",
+          "readyAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "LectureVideoUploadResponseDto": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/CourseLectureItemDto"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/CourseSectionDto"
+            },
+            "type": "array"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/BunnyDirectUploadAuthorizationDto"
+          }
+        },
+        "required": [
+          "item",
+          "upload",
+          "sections"
+        ],
+        "type": "object"
+      },
       "LogoutResponseDto": {
         "properties": {
           "ok": {
@@ -1624,6 +1984,21 @@
         ],
         "type": "object"
       },
+      "ReorderLectureItemsDto": {
+        "properties": {
+          "itemIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "itemIds"
+        ],
+        "type": "object"
+      },
       "ReorderSectionLecturesDto": {
         "properties": {
           "lectureIds": {
@@ -1637,6 +2012,51 @@
         "required": [
           "lectureIds"
         ],
+        "type": "object"
+      },
+      "ReportLectureVideoUploadFailureDto": {
+        "properties": {
+          "reason": {
+            "example": "انقطع الاتصال أثناء رفع الفيديو إلى خادم البث.",
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RetryLectureVideoUploadDto": {
+        "properties": {
+          "clientUploadId": {
+            "example": "retry-client-attempt-02",
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+          },
+          "fileName": {
+            "example": "lecture-1-retry.mp4",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "fileSizeBytes": {
+            "example": 15728640,
+            "maximum": 5368709120,
+            "minimum": 1,
+            "type": "number"
+          },
+          "mimeType": {
+            "enum": [
+              "video/mp4",
+              "video/webm",
+              "video/quicktime",
+              "video/x-matroska",
+              "video/x-msvideo",
+              "video/mpeg",
+              "video/mp2t"
+            ],
+            "example": "video/mp4",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "RevokeTeachingPermissionResponseDto": {
@@ -2236,6 +2656,54 @@
         "required": [
           "user",
           "nextRoute"
+        ],
+        "type": "object"
+      },
+      "TeacherVideoPlaybackResponseDto": {
+        "properties": {
+          "drmEnabled": {
+            "example": true,
+            "type": "boolean"
+          },
+          "durationSeconds": {
+            "example": 420,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "embedUrl": {
+            "example": "https://iframe.mediadelivery.net/embed/12345/0a1b2c3d?token=abc&expires=1797250000",
+            "format": "uri",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "BUNNY_STREAM"
+            ],
+            "example": "BUNNY_STREAM",
+            "type": "string"
+          },
+          "videoId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "itemId",
+          "videoId",
+          "provider",
+          "embedUrl",
+          "expiresAt",
+          "drmEnabled",
+          "durationSeconds"
         ],
         "type": "object"
       },
@@ -5227,6 +5695,555 @@
         ]
       }
     },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/reorder": {
+      "put": {
+        "operationId": "reorderLectureItems",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderLectureItemsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseOutlineResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid IDs or mismatched Lecture Item IDs"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course, Section, or Lecture not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status"
+          }
+        },
+        "summary": "Reorder all Lecture Items inside a Lecture of an owned DRAFT Course",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/videos": {
+      "post": {
+        "operationId": "createLectureVideoItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLectureVideoItemDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureVideoUploadResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid IDs or Video Lecture Item payload"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course, Section, or Lecture not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status"
+          },
+          "503": {
+            "description": "Bunny Stream provider is unavailable or unconfigured"
+          }
+        },
+        "summary": "Create a Video Lecture Item and issue scoped Bunny Stream direct TUS upload credentials",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/playback": {
+      "post": {
+        "operationId": "authorizeTeacherVideoPlayback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherVideoPlaybackResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid resource IDs"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course, Section, Lecture, or Video Item not found"
+          },
+          "409": {
+            "description": "Video processing and DRM preparation are not ready yet"
+          },
+          "503": {
+            "description": "Bunny Stream playback signing is unavailable or unconfigured"
+          }
+        },
+        "summary": "Authorize signed Bunny Stream embed preview playback for a READY DRM Video owned by the Teacher",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/retry": {
+      "post": {
+        "operationId": "retryLectureVideoUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryLectureVideoUploadDto"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureVideoUploadResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid resource IDs or retry payload"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course, Section, Lecture, or Video Item not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status or Video cannot be retried in current state"
+          },
+          "503": {
+            "description": "Bunny Stream provider is unavailable or unconfigured"
+          }
+        },
+        "summary": "Issue fresh Bunny Stream direct upload credentials on the same Video Lecture Item after failure",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/sync": {
+      "post": {
+        "operationId": "syncLectureVideoStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureItemMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid resource IDs"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course, Section, Lecture, or Video Item not found"
+          },
+          "503": {
+            "description": "Bunny Stream provider is unavailable or unconfigured"
+          }
+        },
+        "summary": "Refresh a Video Lecture Item processing and DRM preparation status from Bunny Stream",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/upload-complete": {
+      "post": {
+        "operationId": "completeLectureVideoUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureItemMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid resource IDs"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course, Section, Lecture, or Video Item not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status"
+          }
+        },
+        "summary": "Transition an UPLOADING Video Lecture Item to PROCESSING after direct Bunny TUS upload finishes",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/upload-failed": {
+      "post": {
+        "operationId": "failLectureVideoUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportLectureVideoUploadFailureDto"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureItemMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid resource IDs or failure reason"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course, Section, Lecture, or Video Item not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status"
+          }
+        },
+        "summary": "Mark an UPLOADING Video Lecture Item as FAILED when browser direct upload fails",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
     "/teacher/dashboard": {
       "get": {
         "operationId": "getTeacherDashboard",
@@ -5252,6 +6269,54 @@
         "summary": "Retrieve the approved Teacher Dashboard summary and granted Subject-Grade Teaching Permissions",
         "tags": [
           "teacher-dashboard"
+        ]
+      }
+    },
+    "/webhooks/bunny/stream": {
+      "post": {
+        "operationId": "handleBunnyStreamWebhook",
+        "parameters": [
+          {
+            "description": "HMAC-SHA256 hex signature of the raw request body using the Bunny Stream webhook secret",
+            "in": "header",
+            "name": "X-BunnyStream-Signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BunnyStreamWebhookPayloadDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BunnyStreamWebhookResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid Bunny Stream webhook payload"
+          },
+          "401": {
+            "description": "Missing or invalid Bunny Stream webhook signature"
+          }
+        },
+        "summary": "Receive HMAC-signed Bunny Stream processing status webhook updates idempotently",
+        "tags": [
+          "webhooks"
         ]
       }
     }

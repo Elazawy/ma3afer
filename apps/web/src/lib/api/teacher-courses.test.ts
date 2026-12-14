@@ -1,50 +1,77 @@
 import type {
+  BunnyDirectUploadAuthorization,
   CourseLecture,
+  CourseLectureItem,
   CourseLectureMutationResponse,
   CourseOutlineResponse,
   CourseSection,
   CourseSectionMutationResponse,
   CreateCourseDraftInput,
   CreateCourseSectionInput,
+  CreateLectureVideoItemInput,
   CreateSectionLectureInput,
+  LectureItemMutationResponse,
+  LectureVideo,
+  LectureVideoUploadResponse,
   PermittedSubjectOfferingItem,
   ReorderCourseSectionsInput,
+  ReorderLectureItemsInput,
   ReorderSectionLecturesInput,
+  ReportLectureVideoUploadFailureInput,
+  RetryLectureVideoUploadInput,
   TeacherCourse,
   TeacherCourseDetailResponse,
   TeacherCourseMutationResponse,
   TeacherCoursesResponse,
+  TeacherVideoPlaybackResponse,
   UpdateCourseDraftInput,
   UpdateCourseSectionInput,
   UpdateSectionLectureInput,
 } from '@ma3afer/shared';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
+  authorizeTeacherVideoPlayback,
+  completeLectureVideoUpload,
   createCourseSection,
+  createLectureVideoItem,
   createSectionLecture,
   createTeacherCourseDraft,
+  failLectureVideoUpload,
   fetchTeacherCourse,
   fetchTeacherCourses,
   reorderCourseSections,
+  reorderLectureItems,
   reorderSectionLectures,
+  retryLectureVideoUpload,
+  syncLectureVideoStatus,
   updateCourseSection,
   updateSectionLecture,
   updateTeacherCourseDraft,
+  type OpenApiBunnyDirectUploadAuthorizationDto,
   type OpenApiCourseLectureDto,
+  type OpenApiCourseLectureItemDto,
   type OpenApiCourseLectureMutationResponseDto,
   type OpenApiCourseOutlineResponseDto,
   type OpenApiCourseSectionDto,
   type OpenApiCourseSectionMutationResponseDto,
   type OpenApiCreateCourseDraftDto,
   type OpenApiCreateCourseSectionDto,
+  type OpenApiCreateLectureVideoItemDto,
   type OpenApiCreateSectionLectureDto,
+  type OpenApiLectureItemMutationResponseDto,
+  type OpenApiLectureVideoDto,
+  type OpenApiLectureVideoUploadResponseDto,
   type OpenApiPermittedSubjectOfferingItemDto,
   type OpenApiReorderCourseSectionsDto,
+  type OpenApiReorderLectureItemsDto,
   type OpenApiReorderSectionLecturesDto,
+  type OpenApiReportLectureVideoUploadFailureDto,
+  type OpenApiRetryLectureVideoUploadDto,
   type OpenApiTeacherCourseDetailResponseDto,
   type OpenApiTeacherCourseDto,
   type OpenApiTeacherCourseMutationResponseDto,
   type OpenApiTeacherCoursesResponseDto,
+  type OpenApiTeacherVideoPlaybackResponseDto,
   type OpenApiUpdateCourseDraftDto,
   type OpenApiUpdateCourseSectionDto,
   type OpenApiUpdateSectionLectureDto,
@@ -54,6 +81,8 @@ const COURSE_ID = '70000000-0000-4000-8000-000000000001';
 const SECTION_ID = '80000000-0000-4000-8000-000000000001';
 const LECTURE_ID_1 = '90000000-0000-4000-8000-000000000001';
 const LECTURE_ID_2 = '90000000-0000-4000-8000-000000000002';
+const ITEM_ID_1 = 'a0000000-0000-4000-8000-000000000001';
+const VIDEO_ID_1 = 'b0000000-0000-4000-8000-000000000001';
 const OFFERING_ID = '40000000-0000-4000-8000-000000000001';
 const SUBJECT_ID = '30000000-0000-4000-8000-000000000001';
 const GRADE_ID = '10000000-0000-4000-8000-000000000003';
@@ -104,6 +133,7 @@ const sampleFreeLecture: CourseLecture = {
   isFree: true,
   pricePiasters: null,
   sortOrder: 1,
+  items: [],
   createdAt: '2026-12-14T10:00:00.000Z',
   updatedAt: '2026-12-14T10:00:00.000Z',
 };
@@ -115,8 +145,34 @@ const samplePaidLecture: CourseLecture = {
   isFree: false,
   pricePiasters: 2500,
   sortOrder: 2,
+  items: [],
   createdAt: '2026-12-14T10:05:00.000Z',
   updatedAt: '2026-12-14T10:05:00.000Z',
+};
+
+const sampleVideoItem: CourseLectureItem = {
+  id: ITEM_ID_1,
+  lectureId: LECTURE_ID_1,
+  type: 'VIDEO',
+  title: 'الجزء الأول',
+  sortOrder: 1,
+  video: {
+    id: VIDEO_ID_1,
+    status: 'READY',
+    drmReady: true,
+    encodeProgress: 100,
+    durationSeconds: 420,
+    fileName: 'part-1.mp4',
+    mimeType: 'video/mp4',
+    fileSizeBytes: 15_728_640,
+    failureReason: null,
+    uploadedAt: '2026-12-14T10:02:00.000Z',
+    readyAt: '2026-12-14T10:04:00.000Z',
+    createdAt: '2026-12-14T10:00:00.000Z',
+    updatedAt: '2026-12-14T10:04:00.000Z',
+  },
+  createdAt: '2026-12-14T10:00:00.000Z',
+  updatedAt: '2026-12-14T10:04:00.000Z',
 };
 
 const sampleSection: CourseSection = {
@@ -149,6 +205,16 @@ describe('OpenAPI teacher courses contract alignment', () => {
     expectTypeOf<OpenApiCourseSectionMutationResponseDto>().toEqualTypeOf<CourseSectionMutationResponse>();
     expectTypeOf<OpenApiCourseLectureMutationResponseDto>().toEqualTypeOf<CourseLectureMutationResponse>();
     expectTypeOf<OpenApiCourseOutlineResponseDto>().toEqualTypeOf<CourseOutlineResponse>();
+    expectTypeOf<OpenApiLectureVideoDto>().toEqualTypeOf<LectureVideo>();
+    expectTypeOf<OpenApiCourseLectureItemDto>().toEqualTypeOf<CourseLectureItem>();
+    expectTypeOf<OpenApiBunnyDirectUploadAuthorizationDto>().toEqualTypeOf<BunnyDirectUploadAuthorization>();
+    expectTypeOf<OpenApiCreateLectureVideoItemDto>().toEqualTypeOf<CreateLectureVideoItemInput>();
+    expectTypeOf<OpenApiReportLectureVideoUploadFailureDto>().toEqualTypeOf<ReportLectureVideoUploadFailureInput>();
+    expectTypeOf<OpenApiRetryLectureVideoUploadDto>().toEqualTypeOf<RetryLectureVideoUploadInput>();
+    expectTypeOf<OpenApiReorderLectureItemsDto>().toEqualTypeOf<ReorderLectureItemsInput>();
+    expectTypeOf<OpenApiLectureVideoUploadResponseDto>().toEqualTypeOf<LectureVideoUploadResponse>();
+    expectTypeOf<OpenApiLectureItemMutationResponseDto>().toEqualTypeOf<LectureItemMutationResponse>();
+    expectTypeOf<OpenApiTeacherVideoPlaybackResponseDto>().toEqualTypeOf<TeacherVideoPlaybackResponse>();
   });
 
   it('maps GET /teacher/courses and GET /teacher/courses/:courseId across ok, not_found, auth/gate statuses, and errors', async () => {
@@ -487,6 +553,162 @@ describe('OpenAPI teacher courses contract alignment', () => {
               headers: { 'content-type': 'application/json' },
             });
           },
+        },
+      ),
+    ).toEqual({ ok: true, data: outlineResponse });
+  });
+
+  it('calls Lecture Video upload, lifecycle, retry, sync, playback, and reorder endpoints', async () => {
+    const uploadAuth: BunnyDirectUploadAuthorization = {
+      provider: 'BUNNY_STREAM',
+      protocol: 'TUS',
+      endpoint: 'https://video.bunnycdn.com/tusupload',
+      libraryId: '12345',
+      videoId: 'bunny-guid-1',
+      authorizationSignature: 'sig123',
+      authorizationExpire: 1797250000,
+      expiresAt: '2026-12-14T11:00:00.000Z',
+    };
+    const uploadResponse: LectureVideoUploadResponse = {
+      item: sampleVideoItem,
+      upload: uploadAuth,
+      sections: [sampleSection],
+    };
+    const itemMutation: LectureItemMutationResponse = {
+      item: sampleVideoItem,
+      sections: [sampleSection],
+    };
+    const playbackResponse: TeacherVideoPlaybackResponse = {
+      itemId: ITEM_ID_1,
+      videoId: VIDEO_ID_1,
+      provider: 'BUNNY_STREAM',
+      embedUrl:
+        'https://iframe.mediadelivery.net/embed/12345/bunny-guid-1?token=t&expires=1797250000',
+      expiresAt: '2026-12-14T10:10:00.000Z',
+      drmEnabled: true,
+      durationSeconds: 420,
+    };
+    const outlineResponse: CourseOutlineResponse = {
+      sections: [sampleSection],
+    };
+
+    expect(
+      await createLectureVideoItem(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        { title: 'الجزء الأول', fileName: 'part-1.mp4', mimeType: 'video/mp4' },
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async () =>
+            new Response(JSON.stringify(uploadResponse), {
+              status: 201,
+              headers: { 'content-type': 'application/json' },
+            }),
+        },
+      ),
+    ).toEqual({ ok: true, data: uploadResponse });
+
+    expect(
+      await completeLectureVideoUpload(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        ITEM_ID_1,
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async () =>
+            new Response(JSON.stringify(itemMutation), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        },
+      ),
+    ).toEqual({ ok: true, data: itemMutation });
+
+    expect(
+      await failLectureVideoUpload(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        ITEM_ID_1,
+        { reason: 'network' },
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async () =>
+            new Response(JSON.stringify(itemMutation), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        },
+      ),
+    ).toEqual({ ok: true, data: itemMutation });
+
+    expect(
+      await retryLectureVideoUpload(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        ITEM_ID_1,
+        { fileName: 'retry.mp4' },
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async () =>
+            new Response(JSON.stringify(uploadResponse), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        },
+      ),
+    ).toEqual({ ok: true, data: uploadResponse });
+
+    expect(
+      await syncLectureVideoStatus(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        ITEM_ID_1,
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async () =>
+            new Response(JSON.stringify(itemMutation), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        },
+      ),
+    ).toEqual({ ok: true, data: itemMutation });
+
+    expect(
+      await authorizeTeacherVideoPlayback(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        ITEM_ID_1,
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async () =>
+            new Response(JSON.stringify(playbackResponse), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        },
+      ),
+    ).toEqual({ ok: true, data: playbackResponse });
+
+    expect(
+      await reorderLectureItems(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        { itemIds: [ITEM_ID_1] },
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async () =>
+            new Response(JSON.stringify(outlineResponse), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
         },
       ),
     ).toEqual({ ok: true, data: outlineResponse });

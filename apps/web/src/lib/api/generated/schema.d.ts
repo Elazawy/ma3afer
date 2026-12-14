@@ -834,6 +834,125 @@ export interface paths {
         patch: operations["updateSectionLecture"];
         trace?: never;
     };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder all Lecture Items inside a Lecture of an owned DRAFT Course */
+        put: operations["reorderLectureItems"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a Video Lecture Item and issue scoped Bunny Stream direct TUS upload credentials */
+        post: operations["createLectureVideoItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/playback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authorize signed Bunny Stream embed preview playback for a READY DRM Video owned by the Teacher */
+        post: operations["authorizeTeacherVideoPlayback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue fresh Bunny Stream direct upload credentials on the same Video Lecture Item after failure */
+        post: operations["retryLectureVideoUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh a Video Lecture Item processing and DRM preparation status from Bunny Stream */
+        post: operations["syncLectureVideoStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/upload-complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transition an UPLOADING Video Lecture Item to PROCESSING after direct Bunny TUS upload finishes */
+        post: operations["completeLectureVideoUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/upload-failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark an UPLOADING Video Lecture Item as FAILED when browser direct upload fails */
+        post: operations["failLectureVideoUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/dashboard": {
         parameters: {
             query?: never;
@@ -845,6 +964,23 @@ export interface paths {
         get: operations["getTeacherDashboard"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/bunny/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive HMAC-signed Bunny Stream processing status webhook updates idempotently */
+        post: operations["handleBunnyStreamWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1075,6 +1211,58 @@ export interface components {
             /** Format: uuid */
             trackId: string;
         };
+        BunnyDirectUploadAuthorizationDto: {
+            /** @example 1797250000 */
+            authorizationExpire: number;
+            /** @example sha256hexsignature */
+            authorizationSignature: string;
+            /**
+             * Format: uri
+             * @example https://video.bunnycdn.com/tusupload
+             */
+            endpoint: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** @example 12345 */
+            libraryId: string;
+            /**
+             * @example TUS
+             * @enum {string}
+             */
+            protocol: "TUS";
+            /**
+             * @example BUNNY_STREAM
+             * @enum {string}
+             */
+            provider: "BUNNY_STREAM";
+            /** @example 0a1b2c3d-4e5f-6789-abcd-ef0123456789 */
+            videoId: string;
+        };
+        BunnyStreamWebhookPayloadDto: {
+            /** @example evt-123 */
+            EventId?: string;
+            /** @example false */
+            IsLiveStreamWebhook?: boolean;
+            /** @example 3 */
+            Status: number;
+            /** @example 2026-12-14T10:05:00.000Z */
+            Timestamp?: string;
+            /** @example 0a1b2c3d-4e5f-6789-abcd-ef0123456789 */
+            VideoGuid: string;
+            /** @example 12345 */
+            VideoLibraryId: number | string;
+        };
+        BunnyStreamWebhookResponseDto: {
+            /** @example true */
+            applied: boolean;
+            /** @example true */
+            received: boolean;
+            /**
+             * @example READY
+             * @enum {string|null}
+             */
+            status: "UPLOADING" | "PROCESSING" | "READY" | "FAILED" | null;
+        };
         CatalogDeleteResponseDto: {
             /**
              * @example true
@@ -1108,6 +1296,7 @@ export interface components {
             id: string;
             /** @example false */
             isFree: boolean;
+            items: components["schemas"]["CourseLectureItemDto"][];
             /** @example 2500 */
             pricePiasters: number | null;
             /** Format: uuid */
@@ -1118,6 +1307,26 @@ export interface components {
             title: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        CourseLectureItemDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            lectureId: string;
+            /** @example 1 */
+            sortOrder: number;
+            /** @example الجزء الأول: شدة التيار الكهربي */
+            title: string;
+            /**
+             * @example VIDEO
+             * @enum {string}
+             */
+            type: "VIDEO";
+            /** Format: date-time */
+            updatedAt: string;
+            video: components["schemas"]["LectureVideoDto"] | null;
         };
         CourseLectureMutationResponseDto: {
             lecture: components["schemas"]["CourseLectureDto"];
@@ -1166,6 +1375,21 @@ export interface components {
             slug?: string;
             /** @example 1 */
             sortOrder?: number;
+        };
+        CreateLectureVideoItemDto: {
+            /** @example upload-client-attempt-01 */
+            clientUploadId?: string;
+            /** @example lecture-1.mp4 */
+            fileName?: string;
+            /** @example 15728640 */
+            fileSizeBytes?: number;
+            /**
+             * @example video/mp4
+             * @enum {string}
+             */
+            mimeType?: "video/mp4" | "video/webm" | "video/quicktime" | "video/x-matroska" | "video/x-msvideo" | "video/mpeg" | "video/mp2t";
+            /** @example الجزء الأول: شدة التيار الكهربي */
+            title: string;
         };
         CreateSectionLectureDto: {
             /** @example false */
@@ -1342,6 +1566,46 @@ export interface components {
              */
             timestamp: string;
         };
+        LectureItemMutationResponseDto: {
+            item: components["schemas"]["CourseLectureItemDto"];
+            sections: components["schemas"]["CourseSectionDto"][];
+        };
+        LectureVideoDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /** @example false */
+            drmReady: boolean;
+            /** @example 420 */
+            durationSeconds: number | null;
+            /** @example 0 */
+            encodeProgress: number;
+            /** @example null */
+            failureReason: string | null;
+            /** @example ohm-law.mp4 */
+            fileName: string | null;
+            /** @example 15728640 */
+            fileSizeBytes: number | null;
+            /** Format: uuid */
+            id: string;
+            /** @example video/mp4 */
+            mimeType: string | null;
+            /** Format: date-time */
+            readyAt: string | null;
+            /**
+             * @example UPLOADING
+             * @enum {string}
+             */
+            status: "UPLOADING" | "PROCESSING" | "READY" | "FAILED";
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            uploadedAt: string | null;
+        };
+        LectureVideoUploadResponseDto: {
+            item: components["schemas"]["CourseLectureItemDto"];
+            sections: components["schemas"]["CourseSectionDto"][];
+            upload: components["schemas"]["BunnyDirectUploadAuthorizationDto"];
+        };
         LogoutResponseDto: {
             /** @example true */
             ok: boolean;
@@ -1396,8 +1660,28 @@ export interface components {
         ReorderCourseSectionsDto: {
             sectionIds: string[];
         };
+        ReorderLectureItemsDto: {
+            itemIds: string[];
+        };
         ReorderSectionLecturesDto: {
             lectureIds: string[];
+        };
+        ReportLectureVideoUploadFailureDto: {
+            /** @example انقطع الاتصال أثناء رفع الفيديو إلى خادم البث. */
+            reason?: string;
+        };
+        RetryLectureVideoUploadDto: {
+            /** @example retry-client-attempt-02 */
+            clientUploadId?: string;
+            /** @example lecture-1-retry.mp4 */
+            fileName?: string;
+            /** @example 15728640 */
+            fileSizeBytes?: number;
+            /**
+             * @example video/mp4
+             * @enum {string}
+             */
+            mimeType?: "video/mp4" | "video/webm" | "video/quicktime" | "video/x-matroska" | "video/x-msvideo" | "video/mpeg" | "video/mp2t";
         };
         RevokeTeachingPermissionResponseDto: {
             permissions: components["schemas"]["TeachingPermissionItemDto"][];
@@ -1589,6 +1873,28 @@ export interface components {
              */
             nextRoute: "/teacher/apply";
             user: components["schemas"]["CurrentUserResponseDto"];
+        };
+        TeacherVideoPlaybackResponseDto: {
+            /** @example true */
+            drmEnabled: boolean;
+            /** @example 420 */
+            durationSeconds: number | null;
+            /**
+             * Format: uri
+             * @example https://iframe.mediadelivery.net/embed/12345/0a1b2c3d?token=abc&expires=1797250000
+             */
+            embedUrl: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uuid */
+            itemId: string;
+            /**
+             * @example BUNNY_STREAM
+             * @enum {string}
+             */
+            provider: "BUNNY_STREAM";
+            /** Format: uuid */
+            videoId: string;
         };
         TeachingCatalogResponseDto: {
             grades: components["schemas"]["GradeWithOfferedSubjectsDto"][];
@@ -4566,6 +4872,454 @@ export interface operations {
             };
         };
     };
+    reorderLectureItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderLectureItemsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseOutlineResponseDto"];
+                };
+            };
+            /** @description Invalid IDs or mismatched Lecture Item IDs */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, or Lecture not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createLectureVideoItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLectureVideoItemDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureVideoUploadResponseDto"];
+                };
+            };
+            /** @description Invalid IDs or Video Lecture Item payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, or Lecture not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bunny Stream provider is unavailable or unconfigured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    authorizeTeacherVideoPlayback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherVideoPlaybackResponseDto"];
+                };
+            };
+            /** @description Invalid resource IDs */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, Lecture, or Video Item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Video processing and DRM preparation are not ready yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bunny Stream playback signing is unavailable or unconfigured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    retryLectureVideoUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RetryLectureVideoUploadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureVideoUploadResponseDto"];
+                };
+            };
+            /** @description Invalid resource IDs or retry payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, Lecture, or Video Item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status or Video cannot be retried in current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bunny Stream provider is unavailable or unconfigured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    syncLectureVideoStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureItemMutationResponseDto"];
+                };
+            };
+            /** @description Invalid resource IDs */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, Lecture, or Video Item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bunny Stream provider is unavailable or unconfigured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    completeLectureVideoUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureItemMutationResponseDto"];
+                };
+            };
+            /** @description Invalid resource IDs */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, Lecture, or Video Item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    failLectureVideoUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReportLectureVideoUploadFailureDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureItemMutationResponseDto"];
+                };
+            };
+            /** @description Invalid resource IDs or failure reason */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, Lecture, or Video Item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getTeacherDashboard: {
         parameters: {
             query?: never;
@@ -4592,6 +5346,46 @@ export interface operations {
             };
             /** @description Teacher role and APPROVED Teacher Application status required */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    handleBunnyStreamWebhook: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description HMAC-SHA256 hex signature of the raw request body using the Bunny Stream webhook secret */
+                "X-BunnyStream-Signature": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BunnyStreamWebhookPayloadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BunnyStreamWebhookResponseDto"];
+                };
+            };
+            /** @description Invalid Bunny Stream webhook payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid Bunny Stream webhook signature */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

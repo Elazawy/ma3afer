@@ -18,6 +18,8 @@ import {
   type UpdateSectionLectureInput,
 } from '@ma3afer/shared';
 
+import { CourseLectureItemDto } from './lecture-item.dto';
+
 export class CourseLectureDto implements CourseLecture {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -40,6 +42,9 @@ export class CourseLectureDto implements CourseLecture {
 
   @ApiProperty({ example: 1 })
   sortOrder!: number;
+
+  @ApiProperty({ type: [CourseLectureItemDto] })
+  items!: CourseLectureItemDto[];
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;

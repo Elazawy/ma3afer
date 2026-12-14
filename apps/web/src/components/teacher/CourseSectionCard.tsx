@@ -8,7 +8,7 @@ import {
   type CreateSectionLectureInput,
   type UpdateSectionLectureInput,
 } from '@ma3afer/shared';
-import { ArrowDown, ArrowUp, Pencil, Plus, Save, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Film, Pencil, Plus, Save, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type {
@@ -16,6 +16,7 @@ import type {
   CourseSectionMutationApiResult,
 } from '@/lib/api/teacher-courses';
 import { LectureFormPanel } from './LectureFormPanel';
+import { LectureVideoItemsPanel } from './LectureVideoItemsPanel';
 import {
   formatLecturePriceDisplay,
   mapOutlineMutationError,
@@ -23,6 +24,8 @@ import {
 } from './course-outline-helpers';
 
 interface CourseSectionCardProps {
+  courseId: string;
+  apiBaseUrl?: string;
   section: CourseSection;
   sectionIndex: number;
   totalSections: number;
@@ -33,6 +36,10 @@ interface CourseSectionCardProps {
   isEditingSection: boolean;
   isAddingLecture: boolean;
   editingLectureId: string | null;
+  onOutlineChange: (
+    updater:
+      CourseSection[] | ((prevSections: CourseSection[]) => CourseSection[]),
+  ) => void;
   onStartEditSection: () => void;
   onCancelEditSection: () => void;
   onSaveSectionTitle: (
@@ -65,6 +72,8 @@ interface CourseSectionCardProps {
 }
 
 export function CourseSectionCard({
+  courseId,
+  apiBaseUrl,
   section,
   sectionIndex,
   totalSections,
@@ -75,6 +84,7 @@ export function CourseSectionCard({
   isEditingSection,
   isAddingLecture,
   editingLectureId,
+  onOutlineChange,
   onStartEditSection,
   onCancelEditSection,
   onSaveSectionTitle,
@@ -93,6 +103,28 @@ export function CourseSectionCard({
 }: CourseSectionCardProps): React.JSX.Element {
   const [editSectionTitle, setEditSectionTitle] = useState(section.title);
   const [editSectionError, setEditSectionError] = useState<string | null>(null);
+  const [expandedItemsByLecture, setExpandedItemsByLecture] = useState<
+    Record<string, boolean>
+  >({});
+  const [mountedItemsByLecture, setMountedItemsByLecture] = useState<
+    Record<string, boolean>
+  >({});
+
+  const toggleLectureItemsPanel = (
+    lectureId: string,
+    currentlyExpanded: boolean,
+  ) => {
+    const nextExpanded = !currentlyExpanded;
+    if (nextExpanded) {
+      setMountedItemsByLecture((prev) =>
+        prev[lectureId] ? prev : { ...prev, [lectureId]: true },
+      );
+    }
+    setExpandedItemsByLecture((prev) => ({
+      ...prev,
+      [lectureId]: nextExpanded,
+    }));
+  };
 
   const handleOpenEditSection = () => {
     setEditSectionTitle(section.title);
@@ -260,6 +292,12 @@ export function CourseSectionCard({
         >
           {section.lectures.map((lecture, lectureIndex) => {
             const isEditingThisLecture = editingLectureId === lecture.id;
+            const isItemsExpanded =
+              expandedItemsByLecture[lecture.id] ?? lecture.items.length > 0;
+            const isItemsMounted =
+              isItemsExpanded ||
+              lecture.items.length > 0 ||
+              Boolean(mountedItemsByLecture[lecture.id]);
 
             return (
               <li
@@ -290,58 +328,87 @@ export function CourseSectionCard({
                         </bdi>
                       </Badge>
                     )}
+                    <Badge variant="default">
+                      <Film className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <bdi dir="ltr" className="tabular-nums font-mono">
+                        {lecture.items.length}
+                      </bdi>
+                      <span className="sr-only">
+                        {copy.videos.itemsCountLabel}
+                      </span>
+                    </Badge>
                   </div>
 
-                  {isDraft ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={busy || lectureIndex === 0}
-                        aria-label={`${copy.moveLectureUpLabel}: ${lecture.title}`}
-                        onClick={() =>
-                          onReorderLecture(section, lectureIndex, 'up')
-                        }
-                      >
-                        <ArrowUp
-                          className="h-4 w-4 shrink-0"
-                          aria-hidden="true"
-                        />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={
-                          busy || lectureIndex === section.lectures.length - 1
-                        }
-                        aria-label={`${copy.moveLectureDownLabel}: ${lecture.title}`}
-                        onClick={() =>
-                          onReorderLecture(section, lectureIndex, 'down')
-                        }
-                      >
-                        <ArrowDown
-                          className="h-4 w-4 shrink-0"
-                          aria-hidden="true"
-                        />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={busy}
-                        aria-label={`${copy.editLectureCta}: ${lecture.title}`}
-                        onClick={() => onStartEditLecture(lecture)}
-                      >
-                        <Pencil
-                          className="h-4 w-4 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{copy.editLectureCta}</span>
-                      </Button>
-                    </div>
-                  ) : null}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={isItemsExpanded ? 'default' : 'outline'}
+                      aria-expanded={isItemsExpanded}
+                      aria-label={`${copy.videos.toggleItemsCta}: ${lecture.title}`}
+                      onClick={() =>
+                        toggleLectureItemsPanel(lecture.id, isItemsExpanded)
+                      }
+                    >
+                      <Film className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {isItemsExpanded
+                          ? copy.videos.closeItemsCta
+                          : copy.videos.toggleItemsCta}
+                      </span>
+                    </Button>
+
+                    {isDraft ? (
+                      <>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={busy || lectureIndex === 0}
+                          aria-label={`${copy.moveLectureUpLabel}: ${lecture.title}`}
+                          onClick={() =>
+                            onReorderLecture(section, lectureIndex, 'up')
+                          }
+                        >
+                          <ArrowUp
+                            className="h-4 w-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={
+                            busy || lectureIndex === section.lectures.length - 1
+                          }
+                          aria-label={`${copy.moveLectureDownLabel}: ${lecture.title}`}
+                          onClick={() =>
+                            onReorderLecture(section, lectureIndex, 'down')
+                          }
+                        >
+                          <ArrowDown
+                            className="h-4 w-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          aria-label={`${copy.editLectureCta}: ${lecture.title}`}
+                          onClick={() => onStartEditLecture(lecture)}
+                        >
+                          <Pencil
+                            className="h-4 w-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{copy.editLectureCta}</span>
+                        </Button>
+                      </>
+                    ) : null}
+                  </div>
                 </div>
 
                 {isDraft && isEditingThisLecture ? (
@@ -365,6 +432,21 @@ export function CourseSectionCard({
                     onMinPriceUpdated={onMinPriceUpdated}
                     onCancel={onCancelEditLecture}
                   />
+                ) : null}
+
+                {isItemsMounted ? (
+                  <div className={isItemsExpanded ? undefined : 'hidden'}>
+                    <LectureVideoItemsPanel
+                      courseId={courseId}
+                      sectionId={section.id}
+                      lecture={lecture}
+                      isDraft={isDraft}
+                      busy={busy}
+                      copy={copy.videos}
+                      apiBaseUrl={apiBaseUrl}
+                      onOutlineChange={onOutlineChange}
+                    />
+                  </div>
                 ) : null}
               </li>
             );

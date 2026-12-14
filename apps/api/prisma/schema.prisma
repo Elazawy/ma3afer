@@ -45,6 +45,17 @@ enum CourseStatus {
   UNPUBLISHED
 }
 
+enum LectureItemType {
+  VIDEO
+}
+
+enum VideoStatus {
+  UPLOADING
+  PROCESSING
+  READY
+  FAILED
+}
+
 model User {
   id                        String           @id @default(uuid()) @db.Uuid
   email                     String?          @unique
@@ -332,16 +343,58 @@ model Section {
 }
 
 model Lecture {
-  id            String   @id @default(uuid()) @db.Uuid
-  sectionId     String   @map("section_id") @db.Uuid
+  id            String        @id @default(uuid()) @db.Uuid
+  sectionId     String        @map("section_id") @db.Uuid
   title         String
-  isFree        Boolean  @default(false) @map("is_free")
-  pricePiasters Int?     @map("price_piasters")
-  sortOrder     Int      @map("sort_order")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
-  section       Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  isFree        Boolean       @default(false) @map("is_free")
+  pricePiasters Int?          @map("price_piasters")
+  sortOrder     Int           @map("sort_order")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+  section       Section       @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  items         LectureItem[]
 
   @@unique([sectionId, sortOrder])
   @@map("lectures")
+}
+
+model LectureItem {
+  id             String          @id @default(uuid()) @db.Uuid
+  lectureId      String          @map("lecture_id") @db.Uuid
+  type           LectureItemType
+  title          String
+  sortOrder      Int             @map("sort_order")
+  idempotencyKey String?         @map("idempotency_key")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  lecture        Lecture         @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  video          Video?
+
+  @@unique([lectureId, sortOrder])
+  @@unique([lectureId, idempotencyKey])
+  @@map("lecture_items")
+}
+
+model Video {
+  id                  String      @id @default(uuid()) @db.Uuid
+  lectureItemId       String      @unique @map("lecture_item_id") @db.Uuid
+  bunnyLibraryId      String      @map("bunny_library_id")
+  bunnyVideoId        String      @unique @map("bunny_video_id")
+  status              VideoStatus @default(UPLOADING)
+  drmReady            Boolean     @default(false) @map("drm_ready")
+  encodeProgress      Int         @default(0) @map("encode_progress")
+  durationSeconds     Int?        @map("duration_seconds")
+  fileName            String?     @map("file_name")
+  mimeType            String?     @map("mime_type")
+  fileSizeBytes       BigInt?     @map("file_size_bytes")
+  failureReason       String?     @map("failure_reason")
+  retryIdempotencyKey String?     @map("retry_idempotency_key")
+  uploadedAt          DateTime?   @map("uploaded_at")
+  readyAt             DateTime?   @map("ready_at")
+  createdAt           DateTime    @default(now()) @map("created_at")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
+  lectureItem         LectureItem @relation(fields: [lectureItemId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@map("videos")
 }

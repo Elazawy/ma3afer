@@ -7,6 +7,8 @@ import {
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
+  BunnyDirectUploadAuthorization,
+  CourseLectureItem,
   CourseSection,
   CurrentUser,
   PermittedSubjectOfferingItem,
@@ -18,9 +20,16 @@ import type {
   CourseLectureMutationApiResult,
   CourseOutlineMutationApiResult,
   CourseSectionMutationApiResult,
+  LectureItemMutationApiResult,
+  LectureVideoUploadApiResult,
   TeacherCourseDetailFetchResult,
   TeacherCourseMutationApiResult,
+  TeacherVideoPlaybackApiResult,
 } from '@/lib/api/teacher-courses';
+import type {
+  BunnyTusUploadResult,
+  UploadVideoToBunnyTusParams,
+} from '@/lib/media/bunny-tus-upload';
 import { TeacherCourseEditorView } from './TeacherCourseEditorView';
 
 const mockReplace = vi.fn();
@@ -81,6 +90,75 @@ const mockReorderSectionLectures =
       payload: unknown,
     ) => Promise<CourseOutlineMutationApiResult>
   >();
+const mockCreateLectureVideoItem =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      payload: unknown,
+    ) => Promise<LectureVideoUploadApiResult>
+  >();
+const mockCompleteLectureVideoUpload =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      itemId: string,
+    ) => Promise<LectureItemMutationApiResult>
+  >();
+const mockFailLectureVideoUpload =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      itemId: string,
+      payload: unknown,
+    ) => Promise<LectureItemMutationApiResult>
+  >();
+const mockRetryLectureVideoUpload =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      itemId: string,
+      payload: unknown,
+    ) => Promise<LectureVideoUploadApiResult>
+  >();
+const mockSyncLectureVideoStatus =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      itemId: string,
+    ) => Promise<LectureItemMutationApiResult>
+  >();
+const mockAuthorizeTeacherVideoPlayback =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      itemId: string,
+    ) => Promise<TeacherVideoPlaybackApiResult>
+  >();
+const mockReorderLectureItems =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      payload: unknown,
+    ) => Promise<CourseOutlineMutationApiResult>
+  >();
+const mockUploadVideoToBunnyTus =
+  vi.fn<
+    (params: UploadVideoToBunnyTusParams) => Promise<BunnyTusUploadResult>
+  >();
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: mockReplace }),
@@ -120,6 +198,64 @@ vi.mock('@/lib/api/teacher-courses', () => ({
     sectionId: string,
     payload: unknown,
   ) => mockReorderSectionLectures(courseId, sectionId, payload),
+  createLectureVideoItem: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    payload: unknown,
+  ) => mockCreateLectureVideoItem(courseId, sectionId, lectureId, payload),
+  completeLectureVideoUpload: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    itemId: string,
+  ) => mockCompleteLectureVideoUpload(courseId, sectionId, lectureId, itemId),
+  failLectureVideoUpload: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    itemId: string,
+    payload: unknown,
+  ) =>
+    mockFailLectureVideoUpload(courseId, sectionId, lectureId, itemId, payload),
+  retryLectureVideoUpload: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    itemId: string,
+    payload: unknown,
+  ) =>
+    mockRetryLectureVideoUpload(
+      courseId,
+      sectionId,
+      lectureId,
+      itemId,
+      payload,
+    ),
+  syncLectureVideoStatus: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    itemId: string,
+  ) => mockSyncLectureVideoStatus(courseId, sectionId, lectureId, itemId),
+  authorizeTeacherVideoPlayback: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    itemId: string,
+  ) =>
+    mockAuthorizeTeacherVideoPlayback(courseId, sectionId, lectureId, itemId),
+  reorderLectureItems: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    payload: unknown,
+  ) => mockReorderLectureItems(courseId, sectionId, lectureId, payload),
+}));
+
+vi.mock('@/lib/media/bunny-tus-upload', () => ({
+  uploadVideoToBunnyTus: (params: UploadVideoToBunnyTusParams) =>
+    mockUploadVideoToBunnyTus(params),
 }));
 
 const APPROVED_TEACHER: CurrentUser = {
@@ -187,6 +323,7 @@ const SAMPLE_FREE_LECTURE = {
   isFree: true,
   pricePiasters: null,
   sortOrder: 1,
+  items: [] as CourseLectureItem[],
   createdAt: '2026-12-14T10:00:00.000Z',
   updatedAt: '2026-12-14T10:00:00.000Z',
 };
@@ -198,6 +335,7 @@ const SAMPLE_PAID_LECTURE = {
   isFree: false,
   pricePiasters: 2500,
   sortOrder: 2,
+  items: [] as CourseLectureItem[],
   createdAt: '2026-12-14T10:05:00.000Z',
   updatedAt: '2026-12-14T10:05:00.000Z',
 };
@@ -635,6 +773,7 @@ describe('TeacherCourseEditorView', () => {
       isFree: true,
       pricePiasters: null,
       sortOrder: 1,
+      items: [] as CourseLectureItem[],
       createdAt: '2026-12-14T10:30:00.000Z',
       updatedAt: '2026-12-14T10:30:00.000Z',
     };
@@ -898,5 +1037,682 @@ describe('TeacherCourseEditorView', () => {
     expect(
       await within(outlineSection).findByText('قانون أوم — نسخة منقحة'),
     ).toBeInTheDocument();
+  });
+
+  it('uploads a Video directly to Bunny Stream via TUS from the Lecture editor and transitions UPLOADING -> PROCESSING', async () => {
+    const uploadAuth: BunnyDirectUploadAuthorization = {
+      provider: 'BUNNY_STREAM',
+      protocol: 'TUS',
+      endpoint: 'https://video.bunnycdn.com/tusupload',
+      libraryId: '12345',
+      videoId: 'bunny-guid-upload-1',
+      authorizationSignature: 'sig-upload-1',
+      authorizationExpire: 1797250000,
+      expiresAt: '2026-12-14T11:00:00.000Z',
+    };
+    const itemUploading: CourseLectureItem = {
+      id: 'a0000000-0000-4000-8000-000000000010',
+      lectureId: LECTURE_1_ID,
+      type: 'VIDEO',
+      title: 'الجزء الأول — شرح التيار',
+      sortOrder: 1,
+      video: {
+        id: 'b0000000-0000-4000-8000-000000000010',
+        status: 'UPLOADING',
+        drmReady: false,
+        encodeProgress: 0,
+        durationSeconds: null,
+        fileName: 'part-1.mp4',
+        mimeType: 'video/mp4',
+        fileSizeBytes: 1024,
+        failureReason: null,
+        uploadedAt: null,
+        readyAt: null,
+        createdAt: '2026-12-14T10:00:00.000Z',
+        updatedAt: '2026-12-14T10:00:00.000Z',
+      },
+      createdAt: '2026-12-14T10:00:00.000Z',
+      updatedAt: '2026-12-14T10:00:00.000Z',
+    };
+    const itemProcessing: CourseLectureItem = {
+      ...itemUploading,
+      video: {
+        ...itemUploading.video!,
+        status: 'PROCESSING',
+        encodeProgress: 15,
+        uploadedAt: '2026-12-14T10:01:00.000Z',
+      },
+    };
+
+    const makeSections = (items: CourseLectureItem[]): CourseSection[] => [
+      {
+        ...SAMPLE_SECTIONS[0]!,
+        lectures: [{ ...SAMPLE_FREE_LECTURE, items }],
+      },
+    ];
+
+    mockFetchTeacherCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        course: SAMPLE_COURSE,
+        permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+        sections: makeSections([]),
+        minLecturePricePiasters: 1000,
+      },
+    });
+    mockCreateLectureVideoItem.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: itemUploading,
+        upload: uploadAuth,
+        sections: makeSections([itemUploading]),
+      },
+    });
+    mockUploadVideoToBunnyTus.mockImplementationOnce(async (params) => {
+      params.onProgress?.(60);
+      params.onProgress?.(100);
+      return { ok: true };
+    });
+    mockCompleteLectureVideoUpload.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: itemProcessing,
+        sections: makeSections([itemProcessing]),
+      },
+    });
+
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+
+    const outlineSection = await screen.findByRole('region', {
+      name: copy.outline.heading,
+    });
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: `${copy.outline.videos.toggleItemsCta}: ${SAMPLE_FREE_LECTURE.title}`,
+      }),
+    );
+
+    const videoFile = new File([new Uint8Array(1024)], 'part-1.mp4', {
+      type: 'video/mp4',
+    });
+    fireEvent.change(
+      within(outlineSection).getByLabelText(copy.outline.videos.titleLabel),
+      { target: { value: 'الجزء الأول — شرح التيار' } },
+    );
+    fireEvent.change(
+      within(outlineSection).getByLabelText(copy.outline.videos.fileLabel),
+      { target: { files: [videoFile] } },
+    );
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: copy.outline.videos.uploadCta,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockCreateLectureVideoItem).toHaveBeenCalledWith(
+        COURSE_ID,
+        SECTION_1_ID,
+        LECTURE_1_ID,
+        expect.objectContaining({
+          title: 'الجزء الأول — شرح التيار',
+          fileName: 'part-1.mp4',
+          mimeType: 'video/mp4',
+          fileSizeBytes: 1024,
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(mockUploadVideoToBunnyTus).toHaveBeenCalledWith(
+        expect.objectContaining({
+          file: videoFile,
+          title: 'الجزء الأول — شرح التيار',
+          authorization: uploadAuth,
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(mockCompleteLectureVideoUpload).toHaveBeenCalledWith(
+        COURSE_ID,
+        SECTION_1_ID,
+        LECTURE_1_ID,
+        itemUploading.id,
+      );
+    });
+
+    expect(
+      await within(outlineSection).findByText(
+        copy.outline.videos.notices.uploadedToProcessing,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(outlineSection).getByText(copy.outline.videos.statuses.PROCESSING),
+    ).toBeInTheDocument();
+  });
+
+  it('reflects UPLOADING, PROCESSING, READY, and FAILED, recovers failed uploads without duplicates, reorders Video items, and opens ready DRM playback', async () => {
+    const uploadingItem: CourseLectureItem = {
+      id: 'a0000000-0000-4000-8000-000000000021',
+      lectureId: LECTURE_1_ID,
+      type: 'VIDEO',
+      title: 'فيديو قيد الرفع',
+      sortOrder: 1,
+      video: {
+        id: 'b0000000-0000-4000-8000-000000000021',
+        status: 'UPLOADING',
+        drmReady: false,
+        encodeProgress: 0,
+        durationSeconds: null,
+        fileName: 'u.mp4',
+        mimeType: 'video/mp4',
+        fileSizeBytes: 512,
+        failureReason: null,
+        uploadedAt: null,
+        readyAt: null,
+        createdAt: '2026-12-14T10:00:00.000Z',
+        updatedAt: '2026-12-14T10:00:00.000Z',
+      },
+      createdAt: '2026-12-14T10:00:00.000Z',
+      updatedAt: '2026-12-14T10:00:00.000Z',
+    };
+    const processingItem: CourseLectureItem = {
+      id: 'a0000000-0000-4000-8000-000000000022',
+      lectureId: LECTURE_1_ID,
+      type: 'VIDEO',
+      title: 'فيديو قيد المعالجة',
+      sortOrder: 2,
+      video: {
+        id: 'b0000000-0000-4000-8000-000000000022',
+        status: 'PROCESSING',
+        drmReady: false,
+        encodeProgress: 70,
+        durationSeconds: null,
+        fileName: 'p.mp4',
+        mimeType: 'video/mp4',
+        fileSizeBytes: 512,
+        failureReason: null,
+        uploadedAt: '2026-12-14T10:01:00.000Z',
+        readyAt: null,
+        createdAt: '2026-12-14T10:00:00.000Z',
+        updatedAt: '2026-12-14T10:01:00.000Z',
+      },
+      createdAt: '2026-12-14T10:00:00.000Z',
+      updatedAt: '2026-12-14T10:01:00.000Z',
+    };
+    const readyItem: CourseLectureItem = {
+      id: 'a0000000-0000-4000-8000-000000000023',
+      lectureId: LECTURE_1_ID,
+      type: 'VIDEO',
+      title: 'فيديو جاهز للتشغيل',
+      sortOrder: 3,
+      video: {
+        id: 'b0000000-0000-4000-8000-000000000023',
+        status: 'READY',
+        drmReady: true,
+        encodeProgress: 100,
+        durationSeconds: 325,
+        fileName: 'ready.mp4',
+        mimeType: 'video/mp4',
+        fileSizeBytes: 2048,
+        failureReason: null,
+        uploadedAt: '2026-12-14T10:01:00.000Z',
+        readyAt: '2026-12-14T10:03:00.000Z',
+        createdAt: '2026-12-14T10:00:00.000Z',
+        updatedAt: '2026-12-14T10:03:00.000Z',
+      },
+      createdAt: '2026-12-14T10:00:00.000Z',
+      updatedAt: '2026-12-14T10:03:00.000Z',
+    };
+    const failedItem: CourseLectureItem = {
+      id: 'a0000000-0000-4000-8000-000000000024',
+      lectureId: LECTURE_1_ID,
+      type: 'VIDEO',
+      title: 'فيديو فشل رفعه',
+      sortOrder: 4,
+      video: {
+        id: 'b0000000-0000-4000-8000-000000000024',
+        status: 'FAILED',
+        drmReady: false,
+        encodeProgress: 0,
+        durationSeconds: null,
+        fileName: 'failed.mp4',
+        mimeType: 'video/mp4',
+        fileSizeBytes: 512,
+        failureReason: 'انقطع الاتصال أثناء الرفع',
+        uploadedAt: null,
+        readyAt: null,
+        createdAt: '2026-12-14T10:00:00.000Z',
+        updatedAt: '2026-12-14T10:02:00.000Z',
+      },
+      createdAt: '2026-12-14T10:00:00.000Z',
+      updatedAt: '2026-12-14T10:02:00.000Z',
+    };
+
+    const initialItems = [uploadingItem, processingItem, readyItem, failedItem];
+    const makeSections = (items: CourseLectureItem[]): CourseSection[] => [
+      {
+        ...SAMPLE_SECTIONS[0]!,
+        lectures: [{ ...SAMPLE_FREE_LECTURE, items }],
+      },
+    ];
+
+    const retriedUploadingItem: CourseLectureItem = {
+      ...failedItem,
+      video: {
+        ...failedItem.video!,
+        status: 'UPLOADING',
+        failureReason: null,
+        fileName: 'recovered.mp4',
+      },
+    };
+    const recoveredProcessingItem: CourseLectureItem = {
+      ...retriedUploadingItem,
+      video: {
+        ...retriedUploadingItem.video!,
+        status: 'PROCESSING',
+        uploadedAt: '2026-12-14T10:06:00.000Z',
+      },
+    };
+    const afterRetryItems = [
+      uploadingItem,
+      processingItem,
+      readyItem,
+      recoveredProcessingItem,
+    ];
+    const reorderedItems = [
+      processingItem,
+      uploadingItem,
+      readyItem,
+      recoveredProcessingItem,
+    ];
+
+    mockFetchTeacherCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        course: SAMPLE_COURSE,
+        permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+        sections: makeSections(initialItems),
+        minLecturePricePiasters: 1000,
+      },
+    });
+    mockAuthorizeTeacherVideoPlayback.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        itemId: readyItem.id,
+        videoId: readyItem.video!.id,
+        provider: 'BUNNY_STREAM',
+        embedUrl:
+          'https://iframe.mediadelivery.net/embed/12345/bunny-ready?token=tok&expires=1797250000',
+        expiresAt: '2026-12-14T10:10:00.000Z',
+        drmEnabled: true,
+        durationSeconds: 325,
+      },
+    });
+    mockRetryLectureVideoUpload.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: retriedUploadingItem,
+        upload: {
+          provider: 'BUNNY_STREAM',
+          protocol: 'TUS',
+          endpoint: 'https://video.bunnycdn.com/tusupload',
+          libraryId: '12345',
+          videoId: 'bunny-retry-1',
+          authorizationSignature: 'sig-retry-1',
+          authorizationExpire: 1797250000,
+          expiresAt: '2026-12-14T11:00:00.000Z',
+        },
+        sections: makeSections([
+          uploadingItem,
+          processingItem,
+          readyItem,
+          retriedUploadingItem,
+        ]),
+      },
+    });
+    mockUploadVideoToBunnyTus.mockResolvedValueOnce({ ok: true });
+    mockCompleteLectureVideoUpload.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: recoveredProcessingItem,
+        sections: makeSections(afterRetryItems),
+      },
+    });
+    mockReorderLectureItems.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        sections: makeSections(reorderedItems),
+      },
+    });
+
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+
+    const outlineSection = await screen.findByRole('region', {
+      name: copy.outline.heading,
+    });
+
+    // All 4 statuses rendered immediately when lecture has items
+    expect(
+      within(outlineSection).getByText(copy.outline.videos.statuses.UPLOADING),
+    ).toBeInTheDocument();
+    expect(
+      within(outlineSection).getByText(copy.outline.videos.statuses.PROCESSING),
+    ).toBeInTheDocument();
+    expect(
+      within(outlineSection).getByText(copy.outline.videos.statuses.READY),
+    ).toBeInTheDocument();
+    expect(
+      within(outlineSection).getByText(copy.outline.videos.statuses.FAILED),
+    ).toBeInTheDocument();
+    expect(
+      within(outlineSection).getByText('انقطع الاتصال أثناء الرفع'),
+    ).toBeInTheDocument();
+
+    // Preview disabled for unready items, enabled for READY + DRM
+    expect(
+      within(outlineSection).getByRole('button', {
+        name: `${copy.outline.videos.previewCta}: ${uploadingItem.title}`,
+      }),
+    ).toBeDisabled();
+    expect(
+      within(outlineSection).getByRole('button', {
+        name: `${copy.outline.videos.previewCta}: ${processingItem.title}`,
+      }),
+    ).toBeDisabled();
+    const readyPreviewBtn = within(outlineSection).getByRole('button', {
+      name: `${copy.outline.videos.previewCta}: ${readyItem.title}`,
+    });
+    expect(readyPreviewBtn).toBeEnabled();
+
+    fireEvent.click(readyPreviewBtn);
+    await waitFor(() => {
+      expect(mockAuthorizeTeacherVideoPlayback).toHaveBeenCalledWith(
+        COURSE_ID,
+        SECTION_1_ID,
+        LECTURE_1_ID,
+        readyItem.id,
+      );
+    });
+    const iframe = await within(outlineSection).findByTitle(readyItem.title);
+    expect(iframe).toHaveAttribute(
+      'src',
+      'https://iframe.mediadelivery.net/embed/12345/bunny-ready?token=tok&expires=1797250000',
+    );
+
+    // Recover failed upload on the same item without duplicates
+    const retryFile = new File([new Uint8Array(768)], 'recovered.mp4', {
+      type: 'video/mp4',
+    });
+    fireEvent.change(
+      within(outlineSection).getByLabelText(
+        `${copy.outline.videos.retryUploadCta}: ${failedItem.title}`,
+      ),
+      { target: { files: [retryFile] } },
+    );
+
+    await waitFor(() => {
+      expect(mockRetryLectureVideoUpload).toHaveBeenCalledWith(
+        COURSE_ID,
+        SECTION_1_ID,
+        LECTURE_1_ID,
+        failedItem.id,
+        expect.objectContaining({
+          fileName: 'recovered.mp4',
+          mimeType: 'video/mp4',
+          fileSizeBytes: 768,
+        }),
+      );
+    });
+    await waitFor(() => {
+      expect(mockCompleteLectureVideoUpload).toHaveBeenCalledWith(
+        COURSE_ID,
+        SECTION_1_ID,
+        LECTURE_1_ID,
+        failedItem.id,
+      );
+    });
+    expect(
+      outlineSection.querySelectorAll('[data-lecture-item-id]'),
+    ).toHaveLength(4);
+
+    // Reorder Video items (move second item up)
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: `${copy.outline.videos.moveItemUpLabel}: ${processingItem.title}`,
+      }),
+    );
+    await waitFor(() => {
+      expect(mockReorderLectureItems).toHaveBeenCalledWith(
+        COURSE_ID,
+        SECTION_1_ID,
+        LECTURE_1_ID,
+        {
+          itemIds: [
+            processingItem.id,
+            uploadingItem.id,
+            readyItem.id,
+            failedItem.id,
+          ],
+        },
+      );
+    });
+
+    // Manual sync on processingItem transitions it to READY
+    const syncedReadyItem: CourseLectureItem = {
+      ...processingItem,
+      video: {
+        ...processingItem.video!,
+        status: 'READY',
+        drmReady: true,
+        encodeProgress: 100,
+        durationSeconds: 180,
+      },
+    };
+    mockSyncLectureVideoStatus.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: syncedReadyItem,
+        sections: makeSections([
+          syncedReadyItem,
+          uploadingItem,
+          readyItem,
+          recoveredProcessingItem,
+        ]),
+      },
+    });
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: `${copy.outline.videos.refreshStatusCta}: ${processingItem.title}`,
+      }),
+    );
+    await waitFor(() => {
+      expect(mockSyncLectureVideoStatus).toHaveBeenCalledWith(
+        COURSE_ID,
+        SECTION_1_ID,
+        LECTURE_1_ID,
+        processingItem.id,
+      );
+    });
+    expect(
+      await within(outlineSection).findByText(
+        copy.outline.videos.notices.statusSynced,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('infers MIME type for extension-only MKV files, preserves clientUploadId across transient create retries, and keeps active uploads running if the Lecture panel is collapsed', async () => {
+    const uploadAuth: BunnyDirectUploadAuthorization = {
+      provider: 'BUNNY_STREAM',
+      protocol: 'TUS',
+      endpoint: 'https://video.bunnycdn.com/tusupload',
+      libraryId: '12345',
+      videoId: 'bunny-mkv-1',
+      authorizationSignature: 'sig-mkv-1',
+      authorizationExpire: 1797250000,
+      expiresAt: '2026-12-14T11:00:00.000Z',
+    };
+    const itemUploading: CourseLectureItem = {
+      id: 'a0000000-0000-4000-8000-000000000099',
+      lectureId: LECTURE_1_ID,
+      type: 'VIDEO',
+      title: 'شرح بصيغة MKV',
+      sortOrder: 1,
+      video: {
+        id: 'b0000000-0000-4000-8000-000000000099',
+        status: 'UPLOADING',
+        drmReady: false,
+        encodeProgress: 0,
+        durationSeconds: null,
+        fileName: 'lecture-video.mkv',
+        mimeType: 'video/x-matroska',
+        fileSizeBytes: 512,
+        failureReason: null,
+        uploadedAt: null,
+        readyAt: null,
+        createdAt: '2026-12-14T10:00:00.000Z',
+        updatedAt: '2026-12-14T10:00:00.000Z',
+      },
+      createdAt: '2026-12-14T10:00:00.000Z',
+      updatedAt: '2026-12-14T10:00:00.000Z',
+    };
+    const itemProcessing: CourseLectureItem = {
+      ...itemUploading,
+      video: {
+        ...itemUploading.video!,
+        status: 'PROCESSING',
+        encodeProgress: 10,
+      },
+    };
+    const makeSections = (items: CourseLectureItem[]): CourseSection[] => [
+      {
+        ...SAMPLE_SECTIONS[0]!,
+        lectures: [{ ...SAMPLE_FREE_LECTURE, items }],
+      },
+    ];
+
+    let resolveTusUpload!: (result: BunnyTusUploadResult) => void;
+    const deferredTusUpload = new Promise<BunnyTusUploadResult>((resolve) => {
+      resolveTusUpload = resolve;
+    });
+
+    mockFetchTeacherCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        course: SAMPLE_COURSE,
+        permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+        sections: makeSections([]),
+        minLecturePricePiasters: 1000,
+      },
+    });
+    mockCreateLectureVideoItem
+      .mockResolvedValueOnce({ ok: false, status: 0 })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          item: itemUploading,
+          upload: uploadAuth,
+          sections: makeSections([itemUploading]),
+        },
+      });
+    mockUploadVideoToBunnyTus.mockImplementationOnce((params) => {
+      expect(params.signal?.aborted).toBe(false);
+      return deferredTusUpload;
+    });
+    mockCompleteLectureVideoUpload.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: itemProcessing,
+        sections: makeSections([itemProcessing]),
+      },
+    });
+
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+
+    const outlineSection = await screen.findByRole('region', {
+      name: copy.outline.heading,
+    });
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: `${copy.outline.videos.toggleItemsCta}: ${SAMPLE_FREE_LECTURE.title}`,
+      }),
+    );
+
+    const mkvFile = new File([new Uint8Array(512)], 'lecture-video.mkv', {
+      type: '',
+    });
+    fireEvent.change(
+      within(outlineSection).getByLabelText(copy.outline.videos.titleLabel),
+      { target: { value: 'شرح بصيغة MKV' } },
+    );
+    fireEvent.change(
+      within(outlineSection).getByLabelText(copy.outline.videos.fileLabel),
+      { target: { files: [mkvFile] } },
+    );
+
+    // First create attempt fails with network error; second reuses exact same clientUploadId
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: copy.outline.videos.uploadCta,
+      }),
+    );
+    expect(await within(outlineSection).findByRole('alert')).toHaveTextContent(
+      copy.outline.videos.errors.networkError,
+    );
+
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: copy.outline.videos.uploadCta,
+      }),
+    );
+    await waitFor(() => {
+      expect(mockCreateLectureVideoItem).toHaveBeenCalledTimes(2);
+    });
+    const firstId = (
+      mockCreateLectureVideoItem.mock.calls[0]?.[3] as {
+        clientUploadId?: string;
+      }
+    )?.clientUploadId;
+    const secondId = (
+      mockCreateLectureVideoItem.mock.calls[1]?.[3] as {
+        clientUploadId?: string;
+      }
+    )?.clientUploadId;
+    expect(firstId).toBeTruthy();
+    expect(secondId).toBe(firstId);
+    expect(mockCreateLectureVideoItem.mock.calls[1]?.[3]).toMatchObject({
+      mimeType: 'video/x-matroska',
+    });
+
+    await waitFor(() => {
+      expect(mockUploadVideoToBunnyTus).toHaveBeenCalledTimes(1);
+    });
+
+    // Collapse the Lecture items toggle while TUS upload is in flight -> signal must remain un-aborted
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: `${copy.outline.videos.toggleItemsCta}: ${SAMPLE_FREE_LECTURE.title}`,
+      }),
+    );
+    const tusSignal = mockUploadVideoToBunnyTus.mock.calls[0]?.[0].signal;
+    expect(tusSignal?.aborted).toBe(false);
+
+    // Complete upload while collapsed and confirm completion fires cleanly
+    resolveTusUpload({ ok: true });
+    await waitFor(() => {
+      expect(mockCompleteLectureVideoUpload).toHaveBeenCalledWith(
+        COURSE_ID,
+        SECTION_1_ID,
+        LECTURE_1_ID,
+        itemUploading.id,
+      );
+    });
   });
 });

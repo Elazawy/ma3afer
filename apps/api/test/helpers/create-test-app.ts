@@ -13,6 +13,10 @@ import {
   GOOGLE_OAUTH_CLIENT,
   type GoogleOAuthClient,
 } from '../../src/auth/google-oauth.client';
+import {
+  BUNNY_STREAM_CLIENT,
+  type BunnyStreamClient,
+} from '../../src/bunny-stream/bunny-stream.client';
 import { configureApp } from '../../src/configure-app';
 import {
   DB_POOL_CONFIG,
@@ -31,6 +35,7 @@ export interface CreateTestAppOptions {
   googleOAuthClient?: GoogleOAuthClient;
   clock?: AuthClock;
   privateEvidenceStorage?: PrivateEvidenceStorage;
+  bunnyStreamClient?: BunnyStreamClient;
 }
 
 /**
@@ -81,9 +86,17 @@ export async function createTestApp(
       .useValue(options.privateEvidenceStorage);
   }
 
+  if (options.bunnyStreamClient) {
+    builder = builder
+      .overrideProvider(BUNNY_STREAM_CLIENT)
+      .useValue(options.bunnyStreamClient);
+  }
+
   const moduleFixture = await builder.compile();
 
-  const app = moduleFixture.createNestApplication<INestApplication<App>>();
+  const app = moduleFixture.createNestApplication<INestApplication<App>>({
+    rawBody: true,
+  });
   configureApp(app, { env: options.env });
   await app.init();
   return app;

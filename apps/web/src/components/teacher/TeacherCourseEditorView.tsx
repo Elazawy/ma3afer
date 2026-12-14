@@ -601,12 +601,19 @@ export function TeacherCourseEditorView({
             minLecturePricePiasters={state.minLecturePricePiasters}
             copy={copy.outline}
             apiBaseUrl={apiBaseUrl}
-            onOutlineChange={(nextSections) =>
-              setState((prev) =>
-                prev.kind === 'ready'
-                  ? { ...prev, sections: nextSections }
-                  : prev,
-              )
+            onOutlineChange={(updater) =>
+              setState((prev) => {
+                if (prev.kind !== 'ready') {
+                  return prev;
+                }
+                const nextSections =
+                  typeof updater === 'function'
+                    ? updater(prev.sections)
+                    : updater;
+                return nextSections === prev.sections
+                  ? prev
+                  : { ...prev, sections: nextSections };
+              })
             }
             onMinPriceUpdated={(nextMinPrice) =>
               setState((prev) =>

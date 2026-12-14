@@ -4,20 +4,30 @@ import {
   courseLectureMutationResponseSchema,
   courseOutlineResponseSchema,
   courseSectionMutationResponseSchema,
+  lectureItemMutationResponseSchema,
+  lectureVideoUploadResponseSchema,
   teacherCourseDetailResponseSchema,
   teacherCourseMutationResponseSchema,
   teacherCoursesResponseSchema,
+  teacherVideoPlaybackResponseSchema,
   type CourseLectureMutationResponse,
   type CourseOutlineResponse,
   type CourseSectionMutationResponse,
   type CreateCourseDraftInput,
   type CreateCourseSectionInput,
+  type CreateLectureVideoItemInput,
   type CreateSectionLectureInput,
+  type LectureItemMutationResponse,
+  type LectureVideoUploadResponse,
   type ReorderCourseSectionsInput,
+  type ReorderLectureItemsInput,
   type ReorderSectionLecturesInput,
+  type ReportLectureVideoUploadFailureInput,
+  type RetryLectureVideoUploadInput,
   type TeacherCourseDetailResponse,
   type TeacherCourseMutationResponse,
   type TeacherCoursesResponse,
+  type TeacherVideoPlaybackResponse,
   type UpdateCourseDraftInput,
   type UpdateCourseSectionInput,
   type UpdateSectionLectureInput,
@@ -65,6 +75,25 @@ export type OpenApiCourseLectureMutationResponseDto =
   components['schemas']['CourseLectureMutationResponseDto'];
 export type OpenApiCourseOutlineResponseDto =
   components['schemas']['CourseOutlineResponseDto'];
+export type OpenApiLectureVideoDto = components['schemas']['LectureVideoDto'];
+export type OpenApiCourseLectureItemDto =
+  components['schemas']['CourseLectureItemDto'];
+export type OpenApiBunnyDirectUploadAuthorizationDto =
+  components['schemas']['BunnyDirectUploadAuthorizationDto'];
+export type OpenApiCreateLectureVideoItemDto =
+  components['schemas']['CreateLectureVideoItemDto'];
+export type OpenApiReportLectureVideoUploadFailureDto =
+  components['schemas']['ReportLectureVideoUploadFailureDto'];
+export type OpenApiRetryLectureVideoUploadDto =
+  components['schemas']['RetryLectureVideoUploadDto'];
+export type OpenApiReorderLectureItemsDto =
+  components['schemas']['ReorderLectureItemsDto'];
+export type OpenApiLectureVideoUploadResponseDto =
+  components['schemas']['LectureVideoUploadResponseDto'];
+export type OpenApiLectureItemMutationResponseDto =
+  components['schemas']['LectureItemMutationResponseDto'];
+export type OpenApiTeacherVideoPlaybackResponseDto =
+  components['schemas']['TeacherVideoPlaybackResponseDto'];
 
 export type TeacherCoursesFetchResult =
   | { state: 'ok'; data: TeacherCoursesResponse }
@@ -98,6 +127,12 @@ export type CourseLectureMutationApiResult = StructuredApiResult<
 >;
 export type CourseOutlineMutationApiResult =
   StructuredApiResult<CourseOutlineResponse>;
+export type LectureVideoUploadApiResult =
+  StructuredApiResult<LectureVideoUploadResponse>;
+export type LectureItemMutationApiResult =
+  StructuredApiResult<LectureItemMutationResponse>;
+export type TeacherVideoPlaybackApiResult =
+  StructuredApiResult<TeacherVideoPlaybackResponse>;
 
 function parseLectureErrorExtra(
   raw: unknown,
@@ -359,6 +394,180 @@ export function reorderSectionLectures(
         '/teacher/courses/{courseId}/sections/{sectionId}/lectures/reorder',
         {
           params: { path: { courseId, sectionId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    courseOutlineResponseSchema,
+  );
+}
+
+/**
+ * Creates a Video Lecture Item and requests scoped Bunny Stream direct upload credentials.
+ */
+export function createLectureVideoItem(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  payload: CreateLectureVideoItemInput,
+  options: AuthRequestOptions = {},
+): Promise<LectureVideoUploadApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/videos',
+        {
+          params: { path: { courseId, sectionId, lectureId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    lectureVideoUploadResponseSchema,
+  );
+}
+
+/**
+ * Marks an `UPLOADING` Video Lecture Item as `PROCESSING` after direct Bunny upload succeeds.
+ */
+export function completeLectureVideoUpload(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  itemId: string,
+  options: AuthRequestOptions = {},
+): Promise<LectureItemMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/upload-complete',
+        {
+          params: { path: { courseId, sectionId, lectureId, itemId } },
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    lectureItemMutationResponseSchema,
+  );
+}
+
+/**
+ * Marks an `UPLOADING` Video Lecture Item as `FAILED` after a direct browser upload failure.
+ */
+export function failLectureVideoUpload(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  itemId: string,
+  payload: ReportLectureVideoUploadFailureInput = {},
+  options: AuthRequestOptions = {},
+): Promise<LectureItemMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/upload-failed',
+        {
+          params: { path: { courseId, sectionId, lectureId, itemId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    lectureItemMutationResponseSchema,
+  );
+}
+
+/**
+ * Reissues scoped Bunny Stream upload credentials on an existing failed or interrupted Video Lecture Item.
+ */
+export function retryLectureVideoUpload(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  itemId: string,
+  payload: RetryLectureVideoUploadInput = {},
+  options: AuthRequestOptions = {},
+): Promise<LectureVideoUploadApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/retry',
+        {
+          params: { path: { courseId, sectionId, lectureId, itemId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    lectureVideoUploadResponseSchema,
+  );
+}
+
+/**
+ * Synchronizes a Video Lecture Item's processing and DRM state from Bunny Stream.
+ */
+export function syncLectureVideoStatus(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  itemId: string,
+  options: AuthRequestOptions = {},
+): Promise<LectureItemMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/sync',
+        {
+          params: { path: { courseId, sectionId, lectureId, itemId } },
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    lectureItemMutationResponseSchema,
+  );
+}
+
+/**
+ * Authorizes signed Bunny Stream embed preview playback for a `READY` Video owned by the Teacher.
+ */
+export function authorizeTeacherVideoPlayback(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  itemId: string,
+  options: AuthRequestOptions = {},
+): Promise<TeacherVideoPlaybackApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/playback',
+        {
+          params: { path: { courseId, sectionId, lectureId, itemId } },
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    teacherVideoPlaybackResponseSchema,
+  );
+}
+
+/**
+ * Reorders all Lecture Items within a Lecture (`PUT /teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/reorder`).
+ */
+export function reorderLectureItems(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  payload: ReorderLectureItemsInput,
+  options: AuthRequestOptions = {},
+): Promise<CourseOutlineMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.PUT(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/reorder',
+        {
+          params: { path: { courseId, sectionId, lectureId } },
           body: payload,
           ...buildJsonRequestInit(options),
         },

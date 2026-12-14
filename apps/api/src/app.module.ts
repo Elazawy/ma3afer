@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module';
+import { BunnyStreamModule } from './bunny-stream/bunny-stream.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { CoursesModule } from './courses/courses.module';
 import { DevicesModule } from './devices/devices.module';
@@ -13,6 +14,7 @@ import { TeacherApplicationModule } from './teacher-applications/teacher-applica
   imports: [
     PrismaModule,
     StorageModule,
+    BunnyStreamModule,
     AuthModule,
     CatalogModule,
     CoursesModule,

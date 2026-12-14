@@ -480,6 +480,64 @@ export interface AppMessages {
       readonly saveLectureChangesCta: string;
       readonly moveLectureUpLabel: string;
       readonly moveLectureDownLabel: string;
+      readonly videos: {
+        readonly toggleItemsCta: string;
+        readonly closeItemsCta: string;
+        readonly itemsCountLabel: string;
+        readonly heading: string;
+        readonly emptyItems: string;
+        readonly addVideoHeading: string;
+        readonly titleLabel: string;
+        readonly titlePlaceholder: string;
+        readonly fileLabel: string;
+        readonly acceptedTypesHint: string;
+        readonly uploadCta: string;
+        readonly uploadingCta: string;
+        readonly uploadProgressLabel: string;
+        readonly processingProgressLabel: string;
+        readonly drmWaitingHint: string;
+        readonly drmReadyBadge: string;
+        readonly durationLabel: string;
+        readonly fileNameLabel: string;
+        readonly previewCta: string;
+        readonly openingPreviewLabel: string;
+        readonly closePreviewCta: string;
+        readonly previewHeading: string;
+        readonly previewDrmNotice: string;
+        readonly refreshStatusCta: string;
+        readonly refreshingStatusLabel: string;
+        readonly retryUploadCta: string;
+        readonly retryingUploadLabel: string;
+        readonly moveItemUpLabel: string;
+        readonly moveItemDownLabel: string;
+        readonly statuses: {
+          readonly UPLOADING: string;
+          readonly PROCESSING: string;
+          readonly READY: string;
+          readonly FAILED: string;
+        };
+        readonly notices: {
+          readonly uploadedToProcessing: string;
+          readonly statusSynced: string;
+          readonly itemsReordered: string;
+        };
+        readonly errors: {
+          readonly titleRequired: string;
+          readonly fileRequired: string;
+          readonly emptyFile: string;
+          readonly unsupportedMimeType: string;
+          readonly fileTooLarge: string;
+          readonly directUploadFailed: string;
+          readonly uploadAborted: string;
+          readonly videoNotReady: string;
+          readonly retryNotAllowed: string;
+          readonly providerUnavailable: string;
+          readonly notEditable: string;
+          readonly notFound: string;
+          readonly actionFailed: string;
+          readonly networkError: string;
+        };
+      };
       readonly notices: {
         readonly sectionAdded: string;
         readonly sectionUpdated: string;

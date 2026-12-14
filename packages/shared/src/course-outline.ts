@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import { catalogEntityIdSchema } from './catalog.js';
+import {
+  bunnyDirectUploadAuthorizationSchema,
+  courseLectureItemSchema,
+} from './lecture-videos.js';
 import { PIASTERS_PER_EGP } from './money.js';
+import {
+  createNormalizedTitleSchema,
+  hasUniqueIds,
+} from './validation-helpers.js';
 
 export const PLATFORM_SETTING_DEFAULT_ID = 'default';
 export const DEFAULT_MIN_LECTURE_PRICE_PIASTERS = 1000;
@@ -56,23 +64,6 @@ function normalizeNumericInput(input: string): string {
     })
     .replace(/\u066B/g, '.')
     .trim();
-}
-
-function createNormalizedTitleSchema(
-  minLength: number,
-  maxLength: number,
-  errorMessage: string,
-) {
-  return z
-    .string({ error: errorMessage })
-    .transform((value) => value.trim().replace(/\s+/g, ' '))
-    .refine((value) => value.length >= minLength && value.length <= maxLength, {
-      message: errorMessage,
-    });
-}
-
-function hasUniqueIds(ids: readonly string[]): boolean {
-  return new Set(ids).size === ids.length;
 }
 
 function createReorderIdsSchema(idSchema: typeof catalogEntityIdSchema) {
@@ -221,6 +212,7 @@ export const courseLectureSchema = z
     isFree: z.boolean(),
     pricePiasters: lecturePricePiastersSchema.nullable(),
     sortOrder: z.int().min(1),
+    items: z.array(courseLectureItemSchema),
     createdAt: z.string(),
     updatedAt: z.string(),
   })
@@ -333,3 +325,20 @@ export const courseOutlineResponseSchema = z.object({
   sections: z.array(courseSectionSchema),
 });
 export type CourseOutlineResponse = z.infer<typeof courseOutlineResponseSchema>;
+
+export const lectureVideoUploadResponseSchema = z.object({
+  item: courseLectureItemSchema,
+  upload: bunnyDirectUploadAuthorizationSchema,
+  sections: z.array(courseSectionSchema),
+});
+export type LectureVideoUploadResponse = z.infer<
+  typeof lectureVideoUploadResponseSchema
+>;
+
+export const lectureItemMutationResponseSchema = z.object({
+  item: courseLectureItemSchema,
+  sections: z.array(courseSectionSchema),
+});
+export type LectureItemMutationResponse = z.infer<
+  typeof lectureItemMutationResponseSchema
+>;

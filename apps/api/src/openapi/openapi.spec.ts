@@ -454,6 +454,83 @@ describe('OpenAPI 3 document generation', () => {
     expect(doc.components?.schemas?.CourseOutlineResponseDto).toBeDefined();
   });
 
+  it('documents Teacher Lecture Video upload, recovery, reorder, playback, and Bunny webhook routes and DTOs', () => {
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/videos'
+      ]?.post?.operationId,
+    ).toBe('createLectureVideoItem');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/reorder'
+      ]?.put?.operationId,
+    ).toBe('reorderLectureItems');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/upload-complete'
+      ]?.post?.operationId,
+    ).toBe('completeLectureVideoUpload');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/upload-failed'
+      ]?.post?.operationId,
+    ).toBe('failLectureVideoUpload');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/retry'
+      ]?.post?.operationId,
+    ).toBe('retryLectureVideoUpload');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/sync'
+      ]?.post?.operationId,
+    ).toBe('syncLectureVideoStatus');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/video/playback'
+      ]?.post?.operationId,
+    ).toBe('authorizeTeacherVideoPlayback');
+    expect(doc.paths['/webhooks/bunny/stream']?.post?.operationId).toBe(
+      'handleBunnyStreamWebhook',
+    );
+
+    expect(doc.components?.schemas?.LectureVideoDto).toBeDefined();
+    expect(doc.components?.schemas?.CourseLectureItemDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.BunnyDirectUploadAuthorizationDto,
+    ).toBeDefined();
+    expect(doc.components?.schemas?.CreateLectureVideoItemDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.ReportLectureVideoUploadFailureDto,
+    ).toBeDefined();
+    expect(doc.components?.schemas?.RetryLectureVideoUploadDto).toBeDefined();
+    expect(doc.components?.schemas?.ReorderLectureItemsDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.LectureVideoUploadResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.LectureItemMutationResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.TeacherVideoPlaybackResponseDto,
+    ).toBeDefined();
+    expect(doc.components?.schemas?.BunnyStreamWebhookPayloadDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.BunnyStreamWebhookResponseDto,
+    ).toBeDefined();
+
+    const lectureSchema = doc.components?.schemas?.CourseLectureDto;
+    expect(lectureSchema).toBeDefined();
+    expect(
+      lectureSchema && 'properties' in lectureSchema
+        ? lectureSchema.properties?.items
+        : undefined,
+    ).toEqual({
+      type: 'array',
+      items: { $ref: '#/components/schemas/CourseLectureItemDto' },
+    });
+  });
+
   it('serializes deterministically with sorted keys and a trailing newline', async () => {
     const first = serializeOpenApiDocument(doc);
     const second = serializeOpenApiDocument(await generateOpenApiDocument());

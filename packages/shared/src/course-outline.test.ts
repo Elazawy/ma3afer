@@ -39,6 +39,7 @@ const SAMPLE_FREE_LECTURE = {
   isFree: true,
   pricePiasters: null,
   sortOrder: 1,
+  items: [],
   createdAt: '2026-12-14T10:00:00.000Z',
   updatedAt: '2026-12-14T10:00:00.000Z',
 };
@@ -50,6 +51,7 @@ const SAMPLE_PAID_LECTURE = {
   isFree: false,
   pricePiasters: 2500,
   sortOrder: 2,
+  items: [],
   createdAt: '2026-12-14T10:05:00.000Z',
   updatedAt: '2026-12-14T10:05:00.000Z',
 };

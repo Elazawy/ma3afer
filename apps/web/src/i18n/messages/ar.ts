@@ -581,6 +581,76 @@ export const arMessages: AppMessages = {
       saveLectureChangesCta: 'حفظ تعديل المحاضرة',
       moveLectureUpLabel: 'تحريك المحاضرة لأعلى',
       moveLectureDownLabel: 'تحريك المحاضرة لأسفل',
+      videos: {
+        toggleItemsCta: 'محتوى المحاضرة',
+        closeItemsCta: 'إخفاء المحتوى',
+        itemsCountLabel: 'عناصر',
+        heading: 'عناصر المحاضرة (الفيديوهات)',
+        emptyItems: 'لا توجد فيديوهات مضافة داخل هذه المحاضرة بعد.',
+        addVideoHeading: 'رفع فيديو جديد مباشرة إلى Bunny Stream',
+        titleLabel: 'عنوان الفيديو',
+        titlePlaceholder: 'مثال: الجزء الأول — شرح شدة التيار الكهربي',
+        fileLabel: 'اختر ملف الفيديو',
+        acceptedTypesHint:
+          'يُرفع الفيديو مباشرة من متصفحك إلى Bunny Stream (MP4، WEBM، MOV، MKV، AVI، MPEG بحد أقصى 5 جيجابايت).',
+        uploadCta: 'رفع الفيديو',
+        uploadingCta: 'جارٍ رفع الفيديو...',
+        uploadProgressLabel: 'تقدم الرفع المباشر',
+        processingProgressLabel: 'تقدم المعالجة والتشفير',
+        drmWaitingHint:
+          'جارٍ إتمام المعالجة وتجهيز حماية MediaCage DRM؛ يتاح التشغيل فور الجاهزية.',
+        drmReadyBadge: 'حماية DRM جاهزة',
+        durationLabel: 'المدة',
+        fileNameLabel: 'الملف',
+        previewCta: 'معاينة الفيديو',
+        openingPreviewLabel: 'جارٍ تجهيز المعاينة...',
+        closePreviewCta: 'إغلاق المعاينة',
+        previewHeading: 'معاينة الفيديو المحمي',
+        previewDrmNotice:
+          'بث محمي عبر Bunny Stream (MediaCage DRM + رابط موقّع قصير الأجل).',
+        refreshStatusCta: 'تحديث الحالة',
+        refreshingStatusLabel: 'جارٍ التحديث...',
+        retryUploadCta: 'إعادة الرفع',
+        retryingUploadLabel: 'جارٍ إعادة الرفع...',
+        moveItemUpLabel: 'تحريك عنصر المحاضرة لأعلى',
+        moveItemDownLabel: 'تحريك عنصر المحاضرة لأسفل',
+        statuses: {
+          UPLOADING: 'جارٍ الرفع',
+          PROCESSING: 'قيد المعالجة',
+          READY: 'جاهز للتشغيل',
+          FAILED: 'فشل الرفع أو المعالجة',
+        },
+        notices: {
+          uploadedToProcessing:
+            'اكتمل رفع الفيديو مباشرة إلى Bunny Stream وبدأت المعالجة وتجهيز الحماية.',
+          statusSynced: 'تم تحديث حالة الفيديو من مزوّد البث.',
+          itemsReordered: 'تم حفظ الترتيب الجديد لعناصر المحاضرة.',
+        },
+        errors: {
+          titleRequired:
+            'يرجى إدخال عنوان للفيديو لا يقل عن حرفين ولا يتجاوز 160 حرفاً.',
+          fileRequired: 'يرجى اختيار ملف فيديو قبل بدء الرفع.',
+          emptyFile: 'ملف الفيديو المحدد فارغ ولا يمكن رفعه.',
+          unsupportedMimeType:
+            'صيغة ملف الفيديو غير مدعومة. الصيغ المدعومة: MP4، WEBM، MOV، MKV، AVI، MPEG.',
+          fileTooLarge:
+            'حجم ملف الفيديو يتجاوز الحد الأقصى المسموح به (5 جيجابايت).',
+          directUploadFailed:
+            'تعذر إتمام رفع الفيديو مباشرة إلى Bunny Stream. يمكنك إعادة الرفع على نفس العنصر دون تكرار.',
+          uploadAborted: 'تم إيقاف رفع الفيديو قبل اكتماله.',
+          videoNotReady:
+            'الفيديو غير جاهز للمعاينة بعد؛ انتظر اكتمال المعالجة وتجهيز حماية DRM.',
+          retryNotAllowed:
+            'لا يمكن إعادة رفع الفيديو أثناء المعالجة أو بعد جاهزيته للتشغيل.',
+          providerUnavailable:
+            'خدمة Bunny Stream غير متاحة أو غير مهيأة حالياً. حاول مرة أخرى لاحقاً.',
+          notEditable:
+            'لا يمكن تعديل عناصر المحاضرة بعد خروج الكورس من حالة المسودة.',
+          notFound: 'المحاضرة أو عنصر الفيديو المطلوب غير موجود.',
+          actionFailed: 'تعذر تنفيذ العملية على عنصر الفيديو. حاول مرة أخرى.',
+          networkError: 'تعذر الاتصال بالخادم حالياً. حاول مرة أخرى.',
+        },
+      },
       notices: {
         sectionAdded: 'تمت إضافة الوحدة إلى هيكل الكورس بالترتيب المحفوظ.',
         sectionUpdated: 'تم تحديث بيانات الوحدة بنجاح.',

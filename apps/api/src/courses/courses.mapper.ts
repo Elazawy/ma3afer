@@ -1,6 +1,8 @@
 import type {
   CourseLecture,
+  CourseLectureItem,
   CourseSection,
+  LectureVideo,
   PermittedSubjectOfferingItem,
   TeacherCourse,
 } from '@ma3afer/shared';
@@ -27,9 +29,21 @@ export const COURSE_INCLUDE = {
   },
 } satisfies Prisma.CourseInclude;
 
+export const COURSE_LECTURE_ITEM_INCLUDE = {
+  video: true,
+} satisfies Prisma.LectureItemInclude;
+
+export const COURSE_LECTURE_INCLUDE = {
+  items: {
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    include: COURSE_LECTURE_ITEM_INCLUDE,
+  },
+} satisfies Prisma.LectureInclude;
+
 export const COURSE_SECTION_INCLUDE = {
   lectures: {
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    include: COURSE_LECTURE_INCLUDE,
   },
 } satisfies Prisma.SectionInclude;
 
@@ -49,9 +63,15 @@ export type CourseRecord = Prisma.CourseGetPayload<{
   include: typeof COURSE_INCLUDE;
 }>;
 
-export type CourseLectureRecord = Prisma.LectureGetPayload<
-  Record<string, never>
->;
+export type LectureVideoRecord = Prisma.VideoGetPayload<Record<string, never>>;
+
+export type CourseLectureItemRecord = Prisma.LectureItemGetPayload<{
+  include: typeof COURSE_LECTURE_ITEM_INCLUDE;
+}>;
+
+export type CourseLectureRecord = Prisma.LectureGetPayload<{
+  include: typeof COURSE_LECTURE_INCLUDE;
+}>;
 
 export type CourseSectionRecord = Prisma.SectionGetPayload<{
   include: typeof COURSE_SECTION_INCLUDE;
@@ -105,6 +125,40 @@ export function toTeacherCourse(record: CourseRecord): TeacherCourse {
   };
 }
 
+export function toLectureVideo(record: LectureVideoRecord): LectureVideo {
+  return {
+    id: record.id,
+    status: record.status,
+    drmReady: record.drmReady,
+    encodeProgress: record.encodeProgress,
+    durationSeconds: record.durationSeconds,
+    fileName: record.fileName,
+    mimeType: record.mimeType,
+    fileSizeBytes:
+      record.fileSizeBytes === null ? null : Number(record.fileSizeBytes),
+    failureReason: record.failureReason,
+    uploadedAt: record.uploadedAt ? record.uploadedAt.toISOString() : null,
+    readyAt: record.readyAt ? record.readyAt.toISOString() : null,
+    createdAt: record.createdAt.toISOString(),
+    updatedAt: record.updatedAt.toISOString(),
+  };
+}
+
+export function toCourseLectureItem(
+  record: CourseLectureItemRecord,
+): CourseLectureItem {
+  return {
+    id: record.id,
+    lectureId: record.lectureId,
+    type: record.type,
+    title: record.title,
+    sortOrder: record.sortOrder,
+    video: record.video ? toLectureVideo(record.video) : null,
+    createdAt: record.createdAt.toISOString(),
+    updatedAt: record.updatedAt.toISOString(),
+  };
+}
+
 export function toCourseLecture(record: CourseLectureRecord): CourseLecture {
   return {
     id: record.id,
@@ -113,6 +167,7 @@ export function toCourseLecture(record: CourseLectureRecord): CourseLecture {
     isFree: record.isFree,
     pricePiasters: record.pricePiasters,
     sortOrder: record.sortOrder,
+    items: record.items.map(toCourseLectureItem),
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };

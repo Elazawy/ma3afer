@@ -1,0 +1,275 @@
+import {
+  Body,
+  Controller,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Req,
+  Res,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBody,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import {
+  courseIdSchema,
+  lectureIdSchema,
+  sectionIdSchema,
+  type CurrentUser as SharedCurrentUser,
+} from '@ma3afer/shared';
+import type { Request, Response } from 'express';
+import { AUTH_CONFIG, type AuthConfig } from '../auth/auth.config';
+import { CurrentUser, RequireApprovedTeacher, Roles } from '../auth/decorators';
+import { assertAllowedOrigin } from '../auth/origin-check';
+import { parseWithZod } from '../common/zod-validation';
+import { UserRole } from '../generated/prisma/client';
+import {
+  CourseLectureMutationResponseDto,
+  CourseOutlineResponseDto,
+  CourseSectionMutationResponseDto,
+  CreateCourseSectionDto,
+  CreateSectionLectureDto,
+  ReorderCourseSectionsDto,
+  ReorderSectionLecturesDto,
+  UpdateCourseSectionDto,
+  UpdateSectionLectureDto,
+} from './course-outline.dto';
+import { TeacherCourseOutlineService } from './teacher-course-outline.service';
+
+@ApiTags('teacher-courses')
+@Roles(UserRole.TEACHER)
+@RequireApprovedTeacher()
+@Controller('teacher/courses')
+export class TeacherCourseOutlineController {
+  constructor(
+    private readonly outlineService: TeacherCourseOutlineService,
+    @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
+  ) {}
+
+  @Post(':courseId/sections')
+  @ApiOperation({
+    operationId: 'createCourseSection',
+    summary: 'Add an ordered Section to an owned DRAFT Course',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiBody({ type: CreateCourseSectionDto })
+  @ApiCreatedResponse({ type: CourseSectionMutationResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid courseId or Section payload' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Approved Teacher role required or untrusted origin',
+  })
+  @ApiNotFoundResponse({ description: 'Owned Course not found' })
+  @ApiConflictResponse({ description: 'Course is no longer in DRAFT status' })
+  createCourseSection(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<CourseSectionMutationResponseDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
+    const courseId = parseWithZod(courseIdSchema, rawCourseId);
+    return this.outlineService.createSection(user.id, courseId, body);
+  }
+
+  @Put(':courseId/sections/reorder')
+  @ApiOperation({
+    operationId: 'reorderCourseSections',
+    summary: 'Reorder all Sections inside an owned DRAFT Course',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiBody({ type: ReorderCourseSectionsDto })
+  @ApiOkResponse({ type: CourseOutlineResponseDto })
+  @ApiBadRequestResponse({
+    description: 'Invalid courseId or mismatched Section IDs',
+  })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Approved Teacher role required or untrusted origin',
+  })
+  @ApiNotFoundResponse({ description: 'Owned Course not found' })
+  @ApiConflictResponse({ description: 'Course is no longer in DRAFT status' })
+  reorderCourseSections(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<CourseOutlineResponseDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
+    const courseId = parseWithZod(courseIdSchema, rawCourseId);
+    return this.outlineService.reorderSections(user.id, courseId, body);
+  }
+
+  @Patch(':courseId/sections/:sectionId')
+  @ApiOperation({
+    operationId: 'updateCourseSection',
+    summary: 'Edit a Section within an owned DRAFT Course',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'sectionId', type: String, format: 'uuid' })
+  @ApiBody({ type: UpdateCourseSectionDto })
+  @ApiOkResponse({ type: CourseSectionMutationResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid IDs or Section payload' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Approved Teacher role required or untrusted origin',
+  })
+  @ApiNotFoundResponse({ description: 'Owned Course or Section not found' })
+  @ApiConflictResponse({ description: 'Course is no longer in DRAFT status' })
+  updateCourseSection(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Param('sectionId') rawSectionId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<CourseSectionMutationResponseDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
+    const courseId = parseWithZod(courseIdSchema, rawCourseId);
+    const sectionId = parseWithZod(sectionIdSchema, rawSectionId);
+    return this.outlineService.updateSection(
+      user.id,
+      courseId,
+      sectionId,
+      body,
+    );
+  }
+
+  @Post(':courseId/sections/:sectionId/lectures')
+  @ApiOperation({
+    operationId: 'createSectionLecture',
+    summary:
+      'Add an ordered Lecture (Free Preview or paid in piasters) to a Section',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'sectionId', type: String, format: 'uuid' })
+  @ApiBody({ type: CreateSectionLectureDto })
+  @ApiCreatedResponse({ type: CourseLectureMutationResponseDto })
+  @ApiBadRequestResponse({
+    description: 'Invalid IDs, Lecture payload, or price below minimum',
+  })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Approved Teacher role required or untrusted origin',
+  })
+  @ApiNotFoundResponse({ description: 'Owned Course or Section not found' })
+  @ApiConflictResponse({ description: 'Course is no longer in DRAFT status' })
+  createSectionLecture(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Param('sectionId') rawSectionId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<CourseLectureMutationResponseDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
+    const courseId = parseWithZod(courseIdSchema, rawCourseId);
+    const sectionId = parseWithZod(sectionIdSchema, rawSectionId);
+    return this.outlineService.createLecture(
+      user.id,
+      courseId,
+      sectionId,
+      body,
+    );
+  }
+
+  @Put(':courseId/sections/:sectionId/lectures/reorder')
+  @ApiOperation({
+    operationId: 'reorderSectionLectures',
+    summary: 'Reorder all Lectures inside a Section of an owned DRAFT Course',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'sectionId', type: String, format: 'uuid' })
+  @ApiBody({ type: ReorderSectionLecturesDto })
+  @ApiOkResponse({ type: CourseOutlineResponseDto })
+  @ApiBadRequestResponse({
+    description: 'Invalid IDs or mismatched Lecture IDs',
+  })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Approved Teacher role required or untrusted origin',
+  })
+  @ApiNotFoundResponse({ description: 'Owned Course or Section not found' })
+  @ApiConflictResponse({ description: 'Course is no longer in DRAFT status' })
+  reorderSectionLectures(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Param('sectionId') rawSectionId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<CourseOutlineResponseDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
+    const courseId = parseWithZod(courseIdSchema, rawCourseId);
+    const sectionId = parseWithZod(sectionIdSchema, rawSectionId);
+    return this.outlineService.reorderLectures(
+      user.id,
+      courseId,
+      sectionId,
+      body,
+    );
+  }
+
+  @Patch(':courseId/sections/:sectionId/lectures/:lectureId')
+  @ApiOperation({
+    operationId: 'updateSectionLecture',
+    summary:
+      'Edit a Lecture title, Free Preview flag, or paid piaster price within an owned DRAFT Course',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'sectionId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'lectureId', type: String, format: 'uuid' })
+  @ApiBody({ type: UpdateSectionLectureDto })
+  @ApiOkResponse({ type: CourseLectureMutationResponseDto })
+  @ApiBadRequestResponse({
+    description: 'Invalid IDs, Lecture payload, or price below minimum',
+  })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Approved Teacher role required or untrusted origin',
+  })
+  @ApiNotFoundResponse({
+    description: 'Owned Course, Section, or Lecture not found',
+  })
+  @ApiConflictResponse({ description: 'Course is no longer in DRAFT status' })
+  updateSectionLecture(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Param('sectionId') rawSectionId: string,
+    @Param('lectureId') rawLectureId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<CourseLectureMutationResponseDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
+    const courseId = parseWithZod(courseIdSchema, rawCourseId);
+    const sectionId = parseWithZod(sectionIdSchema, rawSectionId);
+    const lectureId = parseWithZod(lectureIdSchema, rawLectureId);
+    return this.outlineService.updateLecture(
+      user.id,
+      courseId,
+      sectionId,
+      lectureId,
+      body,
+    );
+  }
+}

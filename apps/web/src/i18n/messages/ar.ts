@@ -456,7 +456,7 @@ export const arMessages: AppMessages = {
     emptyPermissions: 'لا توجد صلاحيات تدريس نشطة مسجلة لهذا الحساب حالياً.',
     nextStepsHeading: 'إنشاء الكورسات والمحاضرات',
     nextStepsBody:
-      'يمكنك الآن إنشاء مسودات الكورسات للمواد والصفوف المعتمدة وتعديل بياناتها، وستُضاف أدوات تنظيم الوحدات والمحاضرات في الخطوة التالية.',
+      'يمكنك الآن إنشاء مسودات الكورسات وتنظيم وحداتها ومحاضراتها وتحديد المعاينات المجانية وأسعار المحاضرات المدفوعة من محرر الكورس، وستُضاف عناصر الفيديو والملفات والاختبارات لاحقاً.',
   },
   teacherCourses: {
     sectionHeading: 'الكورسات ومسودات التدريس',
@@ -524,9 +524,93 @@ export const arMessages: AppMessages = {
       trackLabel: 'الشعبة أو المسار',
       systemLabel: 'النظام التعليمي',
       statusLabel: 'الحالة',
+      sectionsCountLabel: 'الوحدات المحفوظة',
+      lecturesCountLabel: 'المحاضرات المحفوظة',
+      minLecturePriceLabel: 'الحد الأدنى لسعر المحاضرة',
       nextStepsHeading: 'بناء هيكل الكورس',
       nextStepsBody:
-        'بعد حفظ بيانات الكورس الأساسية، ستتمكن في الخطوة التالية من إضافة الوحدات والمحاضرات وتحديد المعاينات المجانية.',
+        'نظّم الوحدات والمحاضرات وحدّد المعاينات المجانية وأسعار المحاضرات المدفوعة أدناه؛ وسيُتاح رفع الفيديوهات والملفات وبناء الاختبارات داخل كل محاضرة في الخطوة التالية.',
+    },
+    outline: {
+      heading: 'هيكل الكورس (الوحدات والمحاضرات)',
+      subtitle:
+        'أضف وحدات الكورس ورتّب المحاضرات داخل كل وحدة، وحدّد المعاينات المجانية وأسعار المحاضرات المدفوعة.',
+      sectionsCountLabel: 'عدد الوحدات',
+      lecturesCountLabel: 'إجمالي المحاضرات',
+      minPriceBadgeLabel: 'الحد الأدنى للمحاضرة المدفوعة',
+      readOnlyNotice: 'هيكل الكورس للعرض فقط بعد خروج الكورس من حالة المسودة.',
+      emptyOutline:
+        'لم تُضف أي وحدات بعد. أضف أول وحدة دراسية لبدء تنظيم محاضرات الكورس.',
+      currencyUnit: 'ج.م',
+      piasterUnit: 'قرش',
+      addSectionHeading: 'إضافة وحدة جديدة',
+      sectionTitleLabel: 'عنوان الوحدة',
+      sectionTitlePlaceholder:
+        'مثال: الوحدة الأولى — التيار الكهربي وقانون أوم',
+      addSectionCta: 'إضافة الوحدة',
+      addingSectionLabel: 'جارٍ إضافة الوحدة...',
+      sectionOrderLabel: 'وحدة',
+      sectionLecturesCountLabel: 'محاضرات',
+      editSectionCta: 'تعديل الوحدة',
+      editSectionTitleLabel: 'تعديل عنوان الوحدة',
+      saveSectionCta: 'حفظ الوحدة',
+      savingSectionLabel: 'جارٍ الحفظ...',
+      cancelCta: 'إلغاء',
+      moveSectionUpLabel: 'تحريك الوحدة لأعلى',
+      moveSectionDownLabel: 'تحريك الوحدة لأسفل',
+      emptySectionLectures: 'لا توجد محاضرات داخل هذه الوحدة بعد.',
+      addLectureCta: 'إضافة محاضرة',
+      closeAddLectureCta: 'إغلاق النموذج',
+      addLectureHeading: 'محاضرة جديدة داخل الوحدة',
+      editLectureCta: 'تعديل المحاضرة',
+      editLectureHeading: 'تعديل بيانات المحاضرة',
+      lectureTitleLabel: 'عنوان المحاضرة',
+      lectureTitlePlaceholder: 'مثال: شرح قانون أوم وحل مسائل كتاب المدرسة',
+      pricingModeLabel: 'نوع المحاضرة والتسعير',
+      paidLectureOption: 'محاضرة مدفوعة',
+      freePreviewOption: 'معاينة مجانية',
+      freePreviewBadge: 'معاينة مجانية',
+      freePreviewHint:
+        'تُفتح المعاينة المجانية لأي زائر للمنصة دون شراء أو توثيق رقم الهاتف، ولا يُسجّل لها سعر.',
+      priceEgpLabel: 'سعر المحاضرة (بالجنيه المصري)',
+      priceEgpPlaceholder: 'مثال: 25 أو 25.50',
+      priceMinimumHintPrefix: 'الحد الأدنى للمحاضرة المدفوعة حالياً:',
+      pricePiastersPreviewLabel: 'القيمة المحفوظة بالقروش:',
+      saveNewLectureCta: 'حفظ المحاضرة',
+      savingLectureLabel: 'جارٍ حفظ المحاضرة...',
+      saveLectureChangesCta: 'حفظ تعديل المحاضرة',
+      moveLectureUpLabel: 'تحريك المحاضرة لأعلى',
+      moveLectureDownLabel: 'تحريك المحاضرة لأسفل',
+      notices: {
+        sectionAdded: 'تمت إضافة الوحدة إلى هيكل الكورس بالترتيب المحفوظ.',
+        sectionUpdated: 'تم تحديث بيانات الوحدة بنجاح.',
+        sectionsReordered: 'تم حفظ الترتيب الجديد للوحدات.',
+        lectureAdded: 'تمت إضافة المحاضرة إلى الوحدة وحفظ ترتيبها بنجاح.',
+        lectureUpdated: 'تم حفظ تعديلات المحاضرة بنجاح.',
+        lecturesReordered: 'تم حفظ الترتيب الجديد للمحاضرات داخل الوحدة.',
+      },
+      errors: {
+        invalidSectionTitle:
+          'يرجى إدخال عنوان للوحدة لا يقل عن حرفين ولا يتجاوز 160 حرفاً.',
+        invalidLectureTitle:
+          'يرجى إدخال عنوان للمحاضرة لا يقل عن حرفين ولا يتجاوز 160 حرفاً.',
+        priceRequired:
+          'يرجى إدخال سعر المحاضرة المدفوعة، أو اختيار المعاينة المجانية.',
+        invalidPriceFormat:
+          'يرجى إدخال سعر صالح بالجنيه المصري (مثل 25 أو 25.50).',
+        priceMustBePositive: 'سعر المحاضرة المدفوعة يجب أن يكون أكبر من صفر.',
+        priceSubPiaster:
+          'السعر يجب أن يكون بحد أقصى خانتين عشريتين (قروش صحيحة دون كسور).',
+        priceOverflow: 'السعر المدخل يتجاوز الحد الأقصى المسموح به.',
+        priceBelowMinimumPrefix: 'السعر أقل من الحد الأدنى المسموح به للمنصة:',
+        freePreviewNoPrice:
+          'المعاينة المجانية لا تقبل سعراً؛ أزل السعر أو اختر محاضرة مدفوعة.',
+        actionFailed:
+          'تعذر تنفيذ التعديل على هيكل الكورس. تحقق من البيانات وحاول مجدداً.',
+        notEditable: 'لا يمكن تعديل هيكل الكورس بعد خروجه من حالة المسودة.',
+        notFound: 'الكورس أو العنصر المطلوب غير موجود.',
+        networkError: 'تعذر الاتصال بالخادم حالياً. حاول مرة أخرى.',
+      },
     },
     notices: {
       createdSuccess:

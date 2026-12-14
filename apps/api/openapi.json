@@ -787,6 +787,148 @@
         ],
         "type": "object"
       },
+      "CourseLectureDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isFree": {
+            "example": false,
+            "type": "boolean"
+          },
+          "pricePiasters": {
+            "example": 2500,
+            "nullable": true,
+            "type": "number"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 1,
+            "type": "number"
+          },
+          "title": {
+            "example": "مقدمة التيار الكهربي",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sectionId",
+          "title",
+          "isFree",
+          "pricePiasters",
+          "sortOrder",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "CourseLectureMutationResponseDto": {
+        "properties": {
+          "lecture": {
+            "$ref": "#/components/schemas/CourseLectureDto"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/CourseSectionDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "lecture",
+          "sections"
+        ],
+        "type": "object"
+      },
+      "CourseOutlineResponseDto": {
+        "properties": {
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/CourseSectionDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sections"
+        ],
+        "type": "object"
+      },
+      "CourseSectionDto": {
+        "properties": {
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lectures": {
+            "items": {
+              "$ref": "#/components/schemas/CourseLectureDto"
+            },
+            "type": "array"
+          },
+          "sortOrder": {
+            "example": 1,
+            "type": "number"
+          },
+          "title": {
+            "example": "الوحدة الأولى: الكهربية التيارية",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "courseId",
+          "title",
+          "sortOrder",
+          "lectures",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "CourseSectionMutationResponseDto": {
+        "properties": {
+          "section": {
+            "$ref": "#/components/schemas/CourseSectionDto"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/CourseSectionDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "section",
+          "sections"
+        ],
+        "type": "object"
+      },
       "CreateCourseDraftDto": {
         "properties": {
           "academicYear": {
@@ -817,6 +959,20 @@
         ],
         "type": "object"
       },
+      "CreateCourseSectionDto": {
+        "properties": {
+          "title": {
+            "example": "الوحدة الأولى: الكهربية التيارية",
+            "maxLength": 160,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
       "CreateGradeDto": {
         "properties": {
           "nameAr": {
@@ -834,6 +990,32 @@
         },
         "required": [
           "nameAr"
+        ],
+        "type": "object"
+      },
+      "CreateSectionLectureDto": {
+        "properties": {
+          "isFree": {
+            "example": false,
+            "type": "boolean"
+          },
+          "pricePiasters": {
+            "example": 2500,
+            "maximum": 2147483647,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          },
+          "title": {
+            "example": "مقدمة التيار الكهربي",
+            "maxLength": 160,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "isFree"
         ],
         "type": "object"
       },
@@ -1427,6 +1609,36 @@
         ],
         "type": "object"
       },
+      "ReorderCourseSectionsDto": {
+        "properties": {
+          "sectionIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sectionIds"
+        ],
+        "type": "object"
+      },
+      "ReorderSectionLecturesDto": {
+        "properties": {
+          "lectureIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "lectureIds"
+        ],
+        "type": "object"
+      },
       "RevokeTeachingPermissionResponseDto": {
         "properties": {
           "permissions": {
@@ -1823,16 +2035,28 @@
           "course": {
             "$ref": "#/components/schemas/TeacherCourseDto"
           },
+          "minLecturePricePiasters": {
+            "example": 1000,
+            "type": "number"
+          },
           "permittedOfferings": {
             "items": {
               "$ref": "#/components/schemas/PermittedSubjectOfferingItemDto"
+            },
+            "type": "array"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/CourseSectionDto"
             },
             "type": "array"
           }
         },
         "required": [
           "course",
-          "permittedOfferings"
+          "permittedOfferings",
+          "sections",
+          "minLecturePricePiasters"
         ],
         "type": "object"
       },
@@ -2125,6 +2349,17 @@
         },
         "type": "object"
       },
+      "UpdateCourseSectionDto": {
+        "properties": {
+          "title": {
+            "example": "الوحدة الأولى: الكهربية التيارية وقانون أوم",
+            "maxLength": 160,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpdateGradeDto": {
         "properties": {
           "nameAr": {
@@ -2138,6 +2373,28 @@
           "sortOrder": {
             "example": 1,
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateSectionLectureDto": {
+        "properties": {
+          "isFree": {
+            "example": false,
+            "type": "boolean"
+          },
+          "pricePiasters": {
+            "example": 3000,
+            "maximum": 2147483647,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          },
+          "title": {
+            "example": "قانون أوم للدائرة المغلقة — نسخة محدثة",
+            "maxLength": 160,
+            "minLength": 2,
+            "type": "string"
           }
         },
         "type": "object"
@@ -4578,6 +4835,393 @@
           }
         },
         "summary": "Update an owned DRAFT Course metadata, Academic Year, or Offering",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections": {
+      "post": {
+        "operationId": "createCourseSection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCourseSectionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseSectionMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId or Section payload"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status"
+          }
+        },
+        "summary": "Add an ordered Section to an owned DRAFT Course",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/reorder": {
+      "put": {
+        "operationId": "reorderCourseSections",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderCourseSectionsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseOutlineResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId or mismatched Section IDs"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status"
+          }
+        },
+        "summary": "Reorder all Sections inside an owned DRAFT Course",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/{sectionId}": {
+      "patch": {
+        "operationId": "updateCourseSection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCourseSectionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseSectionMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid IDs or Section payload"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course or Section not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status"
+          }
+        },
+        "summary": "Edit a Section within an owned DRAFT Course",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures": {
+      "post": {
+        "operationId": "createSectionLecture",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSectionLectureDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseLectureMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid IDs, Lecture payload, or price below minimum"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course or Section not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status"
+          }
+        },
+        "summary": "Add an ordered Lecture (Free Preview or paid in piasters) to a Section",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/reorder": {
+      "put": {
+        "operationId": "reorderSectionLectures",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderSectionLecturesDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseOutlineResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid IDs or mismatched Lecture IDs"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course or Section not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status"
+          }
+        },
+        "summary": "Reorder all Lectures inside a Section of an owned DRAFT Course",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}": {
+      "patch": {
+        "operationId": "updateSectionLecture",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSectionLectureDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseLectureMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid IDs, Lecture payload, or price below minimum"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course, Section, or Lecture not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status"
+          }
+        },
+        "summary": "Edit a Lecture title, Free Preview flag, or paid piaster price within an owned DRAFT Course",
         "tags": [
           "teacher-courses"
         ]

@@ -393,6 +393,65 @@ describe('OpenAPI 3 document generation', () => {
     expect(
       doc.components?.schemas?.TeacherCourseMutationResponseDto,
     ).toBeDefined();
+
+    const detailSchema =
+      doc.components?.schemas?.TeacherCourseDetailResponseDto;
+    expect(
+      detailSchema && 'properties' in detailSchema
+        ? Object.keys(detailSchema.properties ?? {})
+        : [],
+    ).toEqual(
+      expect.arrayContaining([
+        'course',
+        'permittedOfferings',
+        'sections',
+        'minLecturePricePiasters',
+      ]),
+    );
+  });
+
+  it('documents Teacher Course outline (Section & Lecture) routes and DTOs', () => {
+    expect(
+      doc.paths['/teacher/courses/{courseId}/sections']?.post?.operationId,
+    ).toBe('createCourseSection');
+    expect(
+      doc.paths['/teacher/courses/{courseId}/sections/reorder']?.put
+        ?.operationId,
+    ).toBe('reorderCourseSections');
+    expect(
+      doc.paths['/teacher/courses/{courseId}/sections/{sectionId}']?.patch
+        ?.operationId,
+    ).toBe('updateCourseSection');
+    expect(
+      doc.paths['/teacher/courses/{courseId}/sections/{sectionId}/lectures']
+        ?.post?.operationId,
+    ).toBe('createSectionLecture');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/reorder'
+      ]?.put?.operationId,
+    ).toBe('reorderSectionLectures');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}'
+      ]?.patch?.operationId,
+    ).toBe('updateSectionLecture');
+
+    expect(doc.components?.schemas?.CourseLectureDto).toBeDefined();
+    expect(doc.components?.schemas?.CourseSectionDto).toBeDefined();
+    expect(doc.components?.schemas?.CreateCourseSectionDto).toBeDefined();
+    expect(doc.components?.schemas?.UpdateCourseSectionDto).toBeDefined();
+    expect(doc.components?.schemas?.ReorderCourseSectionsDto).toBeDefined();
+    expect(doc.components?.schemas?.CreateSectionLectureDto).toBeDefined();
+    expect(doc.components?.schemas?.UpdateSectionLectureDto).toBeDefined();
+    expect(doc.components?.schemas?.ReorderSectionLecturesDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.CourseSectionMutationResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.CourseLectureMutationResponseDto,
+    ).toBeDefined();
+    expect(doc.components?.schemas?.CourseOutlineResponseDto).toBeDefined();
   });
 
   it('serializes deterministically with sorted keys and a trailing newline', async () => {

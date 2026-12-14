@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   updateCourseDraftInputSchema,
+  type CourseSection,
   type CurrentUser,
   type PermittedSubjectOfferingItem,
   type TeacherCourse,
@@ -30,6 +31,8 @@ import {
   updateTeacherCourseDraft,
 } from '@/lib/api/teacher-courses';
 import { CourseDraftFormFields } from './CourseDraftFormFields';
+import { TeacherCourseOutlineSection } from './TeacherCourseOutlineSection';
+import { formatLecturePriceDisplay } from './course-outline-helpers';
 import {
   COURSE_STATUS_BADGE_VARIANT,
   buildAcademicYearOptions,
@@ -58,6 +61,8 @@ type EditorState =
       user: CurrentUser;
       course: TeacherCourse;
       permittedOfferings: PermittedSubjectOfferingItem[];
+      sections: CourseSection[];
+      minLecturePricePiasters: number;
     };
 
 const EMPTY_FORM_VALUES: CourseDraftFormValues = {
@@ -129,6 +134,8 @@ export function TeacherCourseEditorView({
       user: session.user,
       course: courseResult.data.course,
       permittedOfferings: courseResult.data.permittedOfferings,
+      sections: courseResult.data.sections,
+      minLecturePricePiasters: courseResult.data.minLecturePricePiasters,
     };
   }, [apiBaseUrl, courseId]);
 
@@ -483,6 +490,54 @@ export function TeacherCourseEditorView({
                     </dd>
                   </div>
 
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                    <dt className="text-sm font-semibold text-muted">
+                      {copy.editor.sectionsCountLabel}
+                    </dt>
+                    <dd>
+                      <bdi
+                        dir="ltr"
+                        className="tabular-nums font-mono text-sm font-bold text-ink"
+                      >
+                        {state.sections.length}
+                      </bdi>
+                    </dd>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                    <dt className="text-sm font-semibold text-muted">
+                      {copy.editor.lecturesCountLabel}
+                    </dt>
+                    <dd>
+                      <bdi
+                        dir="ltr"
+                        className="tabular-nums font-mono text-sm font-bold text-ink"
+                      >
+                        {state.sections.reduce(
+                          (sum, section) => sum + section.lectures.length,
+                          0,
+                        )}
+                      </bdi>
+                    </dd>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                    <dt className="text-sm font-semibold text-muted">
+                      {copy.editor.minLecturePriceLabel}
+                    </dt>
+                    <dd>
+                      <bdi
+                        dir="ltr"
+                        className="tabular-nums font-mono text-sm font-bold text-ink"
+                      >
+                        {formatLecturePriceDisplay(
+                          state.minLecturePricePiasters,
+                          copy.outline.currencyUnit,
+                        )}
+                      </bdi>
+                    </dd>
+                  </div>
+
                   {(() => {
                     const createdAt = formatLocalizedTimestamp(
                       state.course.createdAt,
@@ -538,6 +593,29 @@ export function TeacherCourseEditorView({
               </section>
             </aside>
           </div>
+
+          <TeacherCourseOutlineSection
+            courseId={state.course.id}
+            isDraft={state.course.status === 'DRAFT'}
+            sections={state.sections}
+            minLecturePricePiasters={state.minLecturePricePiasters}
+            copy={copy.outline}
+            apiBaseUrl={apiBaseUrl}
+            onOutlineChange={(nextSections) =>
+              setState((prev) =>
+                prev.kind === 'ready'
+                  ? { ...prev, sections: nextSections }
+                  : prev,
+              )
+            }
+            onMinPriceUpdated={(nextMinPrice) =>
+              setState((prev) =>
+                prev.kind === 'ready'
+                  ? { ...prev, minLecturePricePiasters: nextMinPrice }
+                  : prev,
+              )
+            }
+          />
         </div>
       ) : null}
     </WorkspaceFrame>

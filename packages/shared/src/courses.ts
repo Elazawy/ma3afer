@@ -5,6 +5,7 @@ import {
   subjectItemSchema,
   trackItemSchema,
 } from './catalog.js';
+import { courseSectionSchema } from './course-outline.js';
 
 export const COURSE_STATUSES = [
   'DRAFT',
@@ -197,6 +198,8 @@ export type TeacherCoursesResponse = z.infer<
 export const teacherCourseDetailResponseSchema = z.object({
   course: teacherCourseSchema,
   permittedOfferings: z.array(permittedSubjectOfferingItemSchema),
+  sections: z.array(courseSectionSchema),
+  minLecturePricePiasters: z.int().min(1),
 });
 export type TeacherCourseDetailResponse = z.infer<
   typeof teacherCourseDetailResponseSchema

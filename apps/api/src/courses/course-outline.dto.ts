@@ -1,0 +1,169 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  MAX_LECTURE_PRICE_PIASTERS,
+  MAX_LECTURE_TITLE_LENGTH,
+  MAX_SECTION_TITLE_LENGTH,
+  MIN_LECTURE_TITLE_LENGTH,
+  MIN_SECTION_TITLE_LENGTH,
+  type CourseLecture,
+  type CourseLectureMutationResponse,
+  type CourseOutlineResponse,
+  type CourseSection,
+  type CourseSectionMutationResponse,
+  type CreateCourseSectionInput,
+  type CreateSectionLectureInput,
+  type ReorderCourseSectionsInput,
+  type ReorderSectionLecturesInput,
+  type UpdateCourseSectionInput,
+  type UpdateSectionLectureInput,
+} from '@ma3afer/shared';
+
+export class CourseLectureDto implements CourseLecture {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  sectionId!: string;
+
+  @ApiProperty({ example: 'مقدمة التيار الكهربي' })
+  title!: string;
+
+  @ApiProperty({ example: false })
+  isFree!: boolean;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 2500,
+  })
+  pricePiasters!: number | null;
+
+  @ApiProperty({ example: 1 })
+  sortOrder!: number;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updatedAt!: string;
+}
+
+export class CourseSectionDto implements CourseSection {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  courseId!: string;
+
+  @ApiProperty({ example: 'الوحدة الأولى: الكهربية التيارية' })
+  title!: string;
+
+  @ApiProperty({ example: 1 })
+  sortOrder!: number;
+
+  @ApiProperty({ type: [CourseLectureDto] })
+  lectures!: CourseLectureDto[];
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updatedAt!: string;
+}
+
+export class CreateCourseSectionDto implements CreateCourseSectionInput {
+  @ApiProperty({
+    minLength: MIN_SECTION_TITLE_LENGTH,
+    maxLength: MAX_SECTION_TITLE_LENGTH,
+    example: 'الوحدة الأولى: الكهربية التيارية',
+  })
+  title!: string;
+}
+
+export class UpdateCourseSectionDto implements UpdateCourseSectionInput {
+  @ApiPropertyOptional({
+    minLength: MIN_SECTION_TITLE_LENGTH,
+    maxLength: MAX_SECTION_TITLE_LENGTH,
+    example: 'الوحدة الأولى: الكهربية التيارية وقانون أوم',
+  })
+  title?: string;
+}
+
+export class ReorderCourseSectionsDto implements ReorderCourseSectionsInput {
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+  })
+  sectionIds!: string[];
+}
+
+export class CreateSectionLectureDto implements CreateSectionLectureInput {
+  @ApiProperty({
+    minLength: MIN_LECTURE_TITLE_LENGTH,
+    maxLength: MAX_LECTURE_TITLE_LENGTH,
+    example: 'مقدمة التيار الكهربي',
+  })
+  title!: string;
+
+  @ApiProperty({ example: false })
+  isFree!: boolean;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    minimum: 1,
+    maximum: MAX_LECTURE_PRICE_PIASTERS,
+    example: 2500,
+  })
+  pricePiasters?: number | null;
+}
+
+export class UpdateSectionLectureDto implements UpdateSectionLectureInput {
+  @ApiPropertyOptional({
+    minLength: MIN_LECTURE_TITLE_LENGTH,
+    maxLength: MAX_LECTURE_TITLE_LENGTH,
+    example: 'قانون أوم للدائرة المغلقة — نسخة محدثة',
+  })
+  title?: string;
+
+  @ApiPropertyOptional({ example: false })
+  isFree?: boolean;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    minimum: 1,
+    maximum: MAX_LECTURE_PRICE_PIASTERS,
+    example: 3000,
+  })
+  pricePiasters?: number | null;
+}
+
+export class ReorderSectionLecturesDto implements ReorderSectionLecturesInput {
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+  })
+  lectureIds!: string[];
+}
+
+export class CourseSectionMutationResponseDto implements CourseSectionMutationResponse {
+  @ApiProperty({ type: CourseSectionDto })
+  section!: CourseSectionDto;
+
+  @ApiProperty({ type: [CourseSectionDto] })
+  sections!: CourseSectionDto[];
+}
+
+export class CourseLectureMutationResponseDto implements CourseLectureMutationResponse {
+  @ApiProperty({ type: CourseLectureDto })
+  lecture!: CourseLectureDto;
+
+  @ApiProperty({ type: [CourseSectionDto] })
+  sections!: CourseSectionDto[];
+}
+
+export class CourseOutlineResponseDto implements CourseOutlineResponse {
+  @ApiProperty({ type: [CourseSectionDto] })
+  sections!: CourseSectionDto[];
+}

@@ -732,6 +732,108 @@ export interface paths {
         patch: operations["updateTeacherCourse"];
         trace?: never;
     };
+    "/teacher/courses/{courseId}/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an ordered Section to an owned DRAFT Course */
+        post: operations["createCourseSection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder all Sections inside an owned DRAFT Course */
+        put: operations["reorderCourseSections"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a Section within an owned DRAFT Course */
+        patch: operations["updateCourseSection"];
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an ordered Lecture (Free Preview or paid in piasters) to a Section */
+        post: operations["createSectionLecture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder all Lectures inside a Section of an owned DRAFT Course */
+        put: operations["reorderSectionLectures"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a Lecture title, Free Preview flag, or paid piaster price within an owned DRAFT Course */
+        patch: operations["updateSectionLecture"];
+        trace?: never;
+    };
     "/teacher/dashboard": {
         parameters: {
             query?: never;
@@ -999,6 +1101,50 @@ export interface components {
             /** Format: uuid */
             trackId: string;
         };
+        CourseLectureDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @example false */
+            isFree: boolean;
+            /** @example 2500 */
+            pricePiasters: number | null;
+            /** Format: uuid */
+            sectionId: string;
+            /** @example 1 */
+            sortOrder: number;
+            /** @example مقدمة التيار الكهربي */
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CourseLectureMutationResponseDto: {
+            lecture: components["schemas"]["CourseLectureDto"];
+            sections: components["schemas"]["CourseSectionDto"][];
+        };
+        CourseOutlineResponseDto: {
+            sections: components["schemas"]["CourseSectionDto"][];
+        };
+        CourseSectionDto: {
+            /** Format: uuid */
+            courseId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            lectures: components["schemas"]["CourseLectureDto"][];
+            /** @example 1 */
+            sortOrder: number;
+            /** @example الوحدة الأولى: الكهربية التيارية */
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CourseSectionMutationResponseDto: {
+            section: components["schemas"]["CourseSectionDto"];
+            sections: components["schemas"]["CourseSectionDto"][];
+        };
         CreateCourseDraftDto: {
             /** @example 2026/2027 */
             academicYear: string;
@@ -1009,6 +1155,10 @@ export interface components {
             /** @example الفيزياء الحديثة — المراجعة الشاملة */
             title: string;
         };
+        CreateCourseSectionDto: {
+            /** @example الوحدة الأولى: الكهربية التيارية */
+            title: string;
+        };
         CreateGradeDto: {
             /** @example الصف الأول الثانوي */
             nameAr: string;
@@ -1016,6 +1166,14 @@ export interface components {
             slug?: string;
             /** @example 1 */
             sortOrder?: number;
+        };
+        CreateSectionLectureDto: {
+            /** @example false */
+            isFree: boolean;
+            /** @example 2500 */
+            pricePiasters?: number | null;
+            /** @example مقدمة التيار الكهربي */
+            title: string;
         };
         CreateSubjectDto: {
             /** @example الفيزياء */
@@ -1235,6 +1393,12 @@ export interface components {
             /** @example يرجى إعادة رفع صورة أوضح للبطاقة الشخصية. */
             reason: string;
         };
+        ReorderCourseSectionsDto: {
+            sectionIds: string[];
+        };
+        ReorderSectionLecturesDto: {
+            lectureIds: string[];
+        };
         RevokeTeachingPermissionResponseDto: {
             permissions: components["schemas"]["TeachingPermissionItemDto"][];
             /** Format: uuid */
@@ -1362,7 +1526,10 @@ export interface components {
         };
         TeacherCourseDetailResponseDto: {
             course: components["schemas"]["TeacherCourseDto"];
+            /** @example 1000 */
+            minLecturePricePiasters: number;
             permittedOfferings: components["schemas"]["PermittedSubjectOfferingItemDto"][];
+            sections: components["schemas"]["CourseSectionDto"][];
         };
         TeacherCourseDto: {
             /** @example 2026/2027 */
@@ -1463,6 +1630,10 @@ export interface components {
             /** @example الفيزياء الحديثة — نسخة محدّثة */
             title?: string;
         };
+        UpdateCourseSectionDto: {
+            /** @example الوحدة الأولى: الكهربية التيارية وقانون أوم */
+            title?: string;
+        };
         UpdateGradeDto: {
             /** @example الصف الأول الثانوي (محدّث) */
             nameAr?: string;
@@ -1470,6 +1641,14 @@ export interface components {
             slug?: string;
             /** @example 1 */
             sortOrder?: number;
+        };
+        UpdateSectionLectureDto: {
+            /** @example false */
+            isFree?: boolean;
+            /** @example 3000 */
+            pricePiasters?: number | null;
+            /** @example قانون أوم للدائرة المغلقة — نسخة محدثة */
+            title?: string;
         };
         UpdateSubjectDto: {
             /** @example الفيزياء الحديثة */
@@ -4007,6 +4186,371 @@ export interface operations {
                 content?: never;
             };
             /** @description Owned Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createCourseSection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCourseSectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseSectionMutationResponseDto"];
+                };
+            };
+            /** @description Invalid courseId or Section payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reorderCourseSections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderCourseSectionsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseOutlineResponseDto"];
+                };
+            };
+            /** @description Invalid courseId or mismatched Section IDs */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateCourseSection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCourseSectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseSectionMutationResponseDto"];
+                };
+            };
+            /** @description Invalid IDs or Section payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course or Section not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createSectionLecture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSectionLectureDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseLectureMutationResponseDto"];
+                };
+            };
+            /** @description Invalid IDs, Lecture payload, or price below minimum */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course or Section not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reorderSectionLectures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderSectionLecturesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseOutlineResponseDto"];
+                };
+            };
+            /** @description Invalid IDs or mismatched Lecture IDs */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course or Section not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateSectionLecture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSectionLectureDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseLectureMutationResponseDto"];
+                };
+            };
+            /** @description Invalid IDs, Lecture payload, or price below minimum */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, or Lecture not found */
             404: {
                 headers: {
                     [name: string]: unknown;

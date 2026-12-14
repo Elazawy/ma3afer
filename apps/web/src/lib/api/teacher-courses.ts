@@ -1,14 +1,26 @@
 import {
   ONBOARDING_ERROR_CODES,
   TEACHER_APPLICATION_ERROR_CODES,
+  courseLectureMutationResponseSchema,
+  courseOutlineResponseSchema,
+  courseSectionMutationResponseSchema,
   teacherCourseDetailResponseSchema,
   teacherCourseMutationResponseSchema,
   teacherCoursesResponseSchema,
+  type CourseLectureMutationResponse,
+  type CourseOutlineResponse,
+  type CourseSectionMutationResponse,
   type CreateCourseDraftInput,
+  type CreateCourseSectionInput,
+  type CreateSectionLectureInput,
+  type ReorderCourseSectionsInput,
+  type ReorderSectionLecturesInput,
   type TeacherCourseDetailResponse,
   type TeacherCourseMutationResponse,
   type TeacherCoursesResponse,
   type UpdateCourseDraftInput,
+  type UpdateCourseSectionInput,
+  type UpdateSectionLectureInput,
 } from '@ma3afer/shared';
 import type { AuthRequestOptions } from './auth';
 import type { components } from './generated/schema';
@@ -33,6 +45,26 @@ export type OpenApiCreateCourseDraftDto =
   components['schemas']['CreateCourseDraftDto'];
 export type OpenApiUpdateCourseDraftDto =
   components['schemas']['UpdateCourseDraftDto'];
+export type OpenApiCourseLectureDto = components['schemas']['CourseLectureDto'];
+export type OpenApiCourseSectionDto = components['schemas']['CourseSectionDto'];
+export type OpenApiCreateCourseSectionDto =
+  components['schemas']['CreateCourseSectionDto'];
+export type OpenApiUpdateCourseSectionDto =
+  components['schemas']['UpdateCourseSectionDto'];
+export type OpenApiReorderCourseSectionsDto =
+  components['schemas']['ReorderCourseSectionsDto'];
+export type OpenApiCreateSectionLectureDto =
+  components['schemas']['CreateSectionLectureDto'];
+export type OpenApiUpdateSectionLectureDto =
+  components['schemas']['UpdateSectionLectureDto'];
+export type OpenApiReorderSectionLecturesDto =
+  components['schemas']['ReorderSectionLecturesDto'];
+export type OpenApiCourseSectionMutationResponseDto =
+  components['schemas']['CourseSectionMutationResponseDto'];
+export type OpenApiCourseLectureMutationResponseDto =
+  components['schemas']['CourseLectureMutationResponseDto'];
+export type OpenApiCourseOutlineResponseDto =
+  components['schemas']['CourseOutlineResponseDto'];
 
 export type TeacherCoursesFetchResult =
   | { state: 'ok'; data: TeacherCoursesResponse }
@@ -53,6 +85,34 @@ export type TeacherCourseDetailFetchResult =
 
 export type TeacherCourseMutationApiResult =
   StructuredApiResult<TeacherCourseMutationResponse>;
+
+export interface CourseLectureMinPriceErrorExtra {
+  minPricePiasters?: number;
+}
+
+export type CourseSectionMutationApiResult =
+  StructuredApiResult<CourseSectionMutationResponse>;
+export type CourseLectureMutationApiResult = StructuredApiResult<
+  CourseLectureMutationResponse,
+  CourseLectureMinPriceErrorExtra
+>;
+export type CourseOutlineMutationApiResult =
+  StructuredApiResult<CourseOutlineResponse>;
+
+function parseLectureErrorExtra(
+  raw: unknown,
+): Partial<CourseLectureMinPriceErrorExtra> {
+  if (!raw || typeof raw !== 'object') {
+    return {};
+  }
+  const minPricePiasters = (raw as { minPricePiasters?: unknown })
+    .minPricePiasters;
+  return typeof minPricePiasters === 'number' &&
+    Number.isInteger(minPricePiasters) &&
+    minPricePiasters > 0
+    ? { minPricePiasters }
+    : {};
+}
 
 function mapTeacherReadError(
   status: number,
@@ -171,5 +231,138 @@ export function updateTeacherCourseDraft(
         ...buildJsonRequestInit(options),
       }),
     teacherCourseMutationResponseSchema,
+  );
+}
+
+/**
+ * Adds a new ordered Section to an owned `DRAFT` Course (`POST /teacher/courses/{courseId}/sections`).
+ */
+export function createCourseSection(
+  courseId: string,
+  payload: CreateCourseSectionInput,
+  options: AuthRequestOptions = {},
+): Promise<CourseSectionMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST('/teacher/courses/{courseId}/sections', {
+        params: { path: { courseId } },
+        body: payload,
+        ...buildJsonRequestInit(options),
+      }),
+    courseSectionMutationResponseSchema,
+  );
+}
+
+/**
+ * Edits a Section within an owned `DRAFT` Course (`PATCH /teacher/courses/{courseId}/sections/{sectionId}`).
+ */
+export function updateCourseSection(
+  courseId: string,
+  sectionId: string,
+  payload: UpdateCourseSectionInput,
+  options: AuthRequestOptions = {},
+): Promise<CourseSectionMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.PATCH('/teacher/courses/{courseId}/sections/{sectionId}', {
+        params: { path: { courseId, sectionId } },
+        body: payload,
+        ...buildJsonRequestInit(options),
+      }),
+    courseSectionMutationResponseSchema,
+  );
+}
+
+/**
+ * Reorders Sections within an owned `DRAFT` Course (`PUT /teacher/courses/{courseId}/sections/reorder`).
+ */
+export function reorderCourseSections(
+  courseId: string,
+  payload: ReorderCourseSectionsInput,
+  options: AuthRequestOptions = {},
+): Promise<CourseOutlineMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.PUT('/teacher/courses/{courseId}/sections/reorder', {
+        params: { path: { courseId } },
+        body: payload,
+        ...buildJsonRequestInit(options),
+      }),
+    courseOutlineResponseSchema,
+  );
+}
+
+/**
+ * Adds a Free Preview or paid Lecture to a Section (`POST /teacher/courses/{courseId}/sections/{sectionId}/lectures`).
+ */
+export function createSectionLecture(
+  courseId: string,
+  sectionId: string,
+  payload: CreateSectionLectureInput,
+  options: AuthRequestOptions = {},
+): Promise<CourseLectureMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST('/teacher/courses/{courseId}/sections/{sectionId}/lectures', {
+        params: { path: { courseId, sectionId } },
+        body: payload,
+        ...buildJsonRequestInit(options),
+      }),
+    courseLectureMutationResponseSchema,
+    parseLectureErrorExtra,
+  );
+}
+
+/**
+ * Edits a Lecture title, Free Preview flag, or paid piaster price (`PATCH /teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}`).
+ */
+export function updateSectionLecture(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  payload: UpdateSectionLectureInput,
+  options: AuthRequestOptions = {},
+): Promise<CourseLectureMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.PATCH(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}',
+        {
+          params: { path: { courseId, sectionId, lectureId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    courseLectureMutationResponseSchema,
+    parseLectureErrorExtra,
+  );
+}
+
+/**
+ * Reorders Lectures within a Section (`PUT /teacher/courses/{courseId}/sections/{sectionId}/lectures/reorder`).
+ */
+export function reorderSectionLectures(
+  courseId: string,
+  sectionId: string,
+  payload: ReorderSectionLecturesInput,
+  options: AuthRequestOptions = {},
+): Promise<CourseOutlineMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.PUT(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/reorder',
+        {
+          params: { path: { courseId, sectionId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    courseOutlineResponseSchema,
   );
 }

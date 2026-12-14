@@ -584,6 +584,8 @@ describe('Teacher Course Draft Creation & Ownership (e2e)', () => {
     const detail = teacherCourseDetailResponseSchema.parse(detailRes.body);
     expect(detail.course).toEqual(created.course);
     expect(detail.permittedOfferings).toHaveLength(2);
+    expect(detail.sections).toEqual([]);
+    expect(detail.minLecturePricePiasters).toBe(1000);
 
     // Revoking all permissions gracefully returns empty permittedOfferings
     await request(app.getHttpServer())

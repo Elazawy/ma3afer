@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { config as loadDotenv } from 'dotenv';
 import type { PrismaService } from '../../src/prisma/prisma.service';
 import { seedAcademicCatalog } from '../../src/catalog/academic-catalog.seed';
+import { seedPlatformSettings } from '../../src/courses/platform-settings';
 
 export const apiRoot = resolve(__dirname, '..', '..');
 
@@ -166,4 +167,5 @@ export async function resetTestDatabase(prisma: PrismaService): Promise<void> {
     await prisma.$executeRawUnsafe(sql);
   }
   await seedAcademicCatalog(prisma);
+  await seedPlatformSettings(prisma);
 }

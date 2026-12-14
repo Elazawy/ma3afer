@@ -18,6 +18,7 @@ import {
   SubjectItemDto,
   TrackItemDto,
 } from '../catalog/catalog.dto';
+import { CourseSectionDto } from './course-outline.dto';
 
 export class PermittedSubjectOfferingItemDto implements PermittedSubjectOfferingItem {
   @ApiProperty({ format: 'uuid' })
@@ -138,6 +139,12 @@ export class TeacherCourseDetailResponseDto implements TeacherCourseDetailRespon
 
   @ApiProperty({ type: [PermittedSubjectOfferingItemDto] })
   permittedOfferings!: PermittedSubjectOfferingItemDto[];
+
+  @ApiProperty({ type: [CourseSectionDto] })
+  sections!: CourseSectionDto[];
+
+  @ApiProperty({ example: 1000 })
+  minLecturePricePiasters!: number;
 }
 
 export class TeacherCourseMutationResponseDto implements TeacherCourseMutationResponse {

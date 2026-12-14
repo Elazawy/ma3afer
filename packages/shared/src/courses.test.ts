@@ -207,10 +207,14 @@ describe('Course domain contracts & Academic Year helpers', () => {
       teacherCourseDetailResponseSchema.parse({
         course: sampleCourse,
         permittedOfferings: [sampleOffering],
+        sections: [],
+        minLecturePricePiasters: 1000,
       }),
     ).toEqual({
       course: sampleCourse,
       permittedOfferings: [sampleOffering],
+      sections: [],
+      minLecturePricePiasters: 1000,
     });
 
     expect(

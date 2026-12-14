@@ -8,7 +8,6 @@ import {
 } from '@nestjs/common';
 import {
   COURSE_ERROR_CODES,
-  TEACHER_APPLICATION_ERROR_CODES,
   createCourseDraftInputSchema,
   updateCourseDraftInputSchema,
   type PermittedSubjectOfferingItem,
@@ -18,20 +17,23 @@ import {
 } from '@ma3afer/shared';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import { parseWithZod } from '../common/zod-validation';
-import {
-  CourseStatus,
-  TeacherApplicationStatus,
-} from '../generated/prisma/client';
+import { CourseStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  assertApprovedTeacherInDb,
+  lockTeacherUserForUpdate,
+  type CoursesDbClient,
+} from './courses-db.helpers';
+import {
+  COURSE_DETAIL_INCLUDE,
   COURSE_INCLUDE,
   PERMITTED_SUBJECT_OFFERING_INCLUDE,
   PERMITTED_SUBJECT_OFFERING_ORDER_BY,
-  lockTeacherUserForUpdate,
+  toCourseSection,
   toPermittedSubjectOfferingItem,
   toTeacherCourse,
-  type CoursesDbClient,
 } from './courses.mapper';
+import { getMinLecturePricePiasters } from './platform-settings';
 
 @Injectable()
 export class TeacherCoursesService {
@@ -39,29 +41,6 @@ export class TeacherCoursesService {
     private readonly prisma: PrismaService,
     @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
   ) {}
-
-  private async assertApprovedTeacherInDb(
-    db: CoursesDbClient,
-    teacherId: string,
-  ): Promise<void> {
-    const application = await db.teacherApplication.findUnique({
-      where: { userId: teacherId },
-      select: { status: true },
-    });
-
-    if (
-      !application ||
-      application.status !== TeacherApplicationStatus.APPROVED
-    ) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: TEACHER_APPLICATION_ERROR_CODES.TEACHER_APPROVAL_REQUIRED,
-        message:
-          'يتطلب إنشاء الكورسات وإدارتها موافقة الإدارة على طلب انضمام المعلم أولاً.',
-      });
-    }
-  }
 
   private async findPermittedOfferings(
     db: CoursesDbClient,
@@ -135,7 +114,7 @@ export class TeacherCoursesService {
    */
   async listCourses(teacherId: string): Promise<TeacherCoursesResponse> {
     const [, courses, permittedOfferings] = await Promise.all([
-      this.assertApprovedTeacherInDb(this.prisma, teacherId),
+      assertApprovedTeacherInDb(this.prisma, teacherId),
       this.prisma.course.findMany({
         where: { teacherId },
         include: COURSE_INCLUDE,
@@ -151,20 +130,23 @@ export class TeacherCoursesService {
   }
 
   /**
-   * Loads a single owned Course alongside the Teacher's currently permitted Subject Offerings.
+   * Loads a single owned Course alongside its ordered outline, minimum Lecture price setting,
+   * and the Teacher's currently permitted Subject Offerings.
    */
   async getCourse(
     teacherId: string,
     courseId: string,
   ): Promise<TeacherCourseDetailResponse> {
-    const [, course, permittedOfferings] = await Promise.all([
-      this.assertApprovedTeacherInDb(this.prisma, teacherId),
-      this.prisma.course.findFirst({
-        where: { id: courseId, teacherId },
-        include: COURSE_INCLUDE,
-      }),
-      this.findPermittedOfferings(this.prisma, teacherId),
-    ]);
+    const [, course, permittedOfferings, minLecturePricePiasters] =
+      await Promise.all([
+        assertApprovedTeacherInDb(this.prisma, teacherId),
+        this.prisma.course.findFirst({
+          where: { id: courseId, teacherId },
+          include: COURSE_DETAIL_INCLUDE,
+        }),
+        this.findPermittedOfferings(this.prisma, teacherId),
+        getMinLecturePricePiasters(this.prisma),
+      ]);
 
     if (!course) {
       throw new NotFoundException({
@@ -178,6 +160,8 @@ export class TeacherCoursesService {
     return {
       course: toTeacherCourse(course),
       permittedOfferings,
+      sections: course.sections.map(toCourseSection),
+      minLecturePricePiasters,
     };
   }
 
@@ -193,7 +177,7 @@ export class TeacherCoursesService {
 
     return this.prisma.$transaction(async (tx) => {
       await lockTeacherUserForUpdate(tx, teacherId);
-      await this.assertApprovedTeacherInDb(tx, teacherId);
+      await assertApprovedTeacherInDb(tx, teacherId);
       await this.assertPermittedOffering(
         tx,
         teacherId,
@@ -233,7 +217,7 @@ export class TeacherCoursesService {
 
     return this.prisma.$transaction(async (tx) => {
       await lockTeacherUserForUpdate(tx, teacherId);
-      await this.assertApprovedTeacherInDb(tx, teacherId);
+      await assertApprovedTeacherInDb(tx, teacherId);
 
       const existing = await tx.course.findFirst({
         where: { id: courseId, teacherId },

@@ -300,9 +300,48 @@ model Course {
   updatedAt         DateTime        @updatedAt @map("updated_at")
   teacher           User            @relation("TeacherCourses", fields: [teacherId], references: [id], onDelete: Cascade)
   subjectOffering   SubjectOffering @relation(fields: [subjectOfferingId], references: [id], onDelete: Restrict)
+  sections          Section[]
 
   @@index([teacherId, updatedAt])
   @@index([subjectOfferingId])
   @@index([status])
   @@map("courses")
+}
+
+model PlatformSetting {
+  id               String   @id @default("default")
+  minPricePiasters Int      @default(1000) @map("min_price_piasters")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("platform_settings")
+}
+
+model Section {
+  id        String    @id @default(uuid()) @db.Uuid
+  courseId  String    @map("course_id") @db.Uuid
+  title     String
+  sortOrder Int       @map("sort_order")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  course    Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lectures  Lecture[]
+
+  @@unique([courseId, sortOrder])
+  @@map("sections")
+}
+
+model Lecture {
+  id            String   @id @default(uuid()) @db.Uuid
+  sectionId     String   @map("section_id") @db.Uuid
+  title         String
+  isFree        Boolean  @default(false) @map("is_free")
+  pricePiasters Int?     @map("price_piasters")
+  sortOrder     Int      @map("sort_order")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  section       Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@unique([sectionId, sortOrder])
+  @@map("lectures")
 }

@@ -2,6 +2,7 @@ import type {
   CourseLecture,
   CourseLectureItem,
   CourseSection,
+  LectureAttachment,
   LectureVideo,
   PermittedSubjectOfferingItem,
   TeacherCourse,
@@ -31,6 +32,7 @@ export const COURSE_INCLUDE = {
 
 export const COURSE_LECTURE_ITEM_INCLUDE = {
   video: true,
+  attachment: true,
 } satisfies Prisma.LectureItemInclude;
 
 export const COURSE_LECTURE_INCLUDE = {
@@ -64,6 +66,10 @@ export type CourseRecord = Prisma.CourseGetPayload<{
 }>;
 
 export type LectureVideoRecord = Prisma.VideoGetPayload<Record<string, never>>;
+
+export type LectureAttachmentRecord = Prisma.AttachmentGetPayload<
+  Record<string, never>
+>;
 
 export type CourseLectureItemRecord = Prisma.LectureItemGetPayload<{
   include: typeof COURSE_LECTURE_ITEM_INCLUDE;
@@ -144,6 +150,29 @@ export function toLectureVideo(record: LectureVideoRecord): LectureVideo {
   };
 }
 
+export function toLectureAttachment(
+  record: LectureAttachmentRecord,
+): LectureAttachment {
+  return {
+    id: record.id,
+    status: record.status,
+    fileName: record.fileName,
+    mimeType: record.mimeType as LectureAttachment['mimeType'],
+    fileSizeBytes: record.fileSizeBytes,
+    // Old rows may contain localized or caller-provided text. Never expose it as UI copy.
+    failureCode:
+      record.status !== 'FAILED'
+        ? null
+        : record.failureReason === 'ATTACHMENT_FILE_TOO_LARGE' ||
+            record.failureReason === 'ATTACHMENT_INVALID_UPLOADED_FILE'
+          ? record.failureReason
+          : 'ATTACHMENT_UPLOAD_FAILED',
+    uploadedAt: record.uploadedAt ? record.uploadedAt.toISOString() : null,
+    createdAt: record.createdAt.toISOString(),
+    updatedAt: record.updatedAt.toISOString(),
+  };
+}
+
 export function toCourseLectureItem(
   record: CourseLectureItemRecord,
 ): CourseLectureItem {
@@ -154,6 +183,9 @@ export function toCourseLectureItem(
     title: record.title,
     sortOrder: record.sortOrder,
     video: record.video ? toLectureVideo(record.video) : null,
+    attachment: record.attachment
+      ? toLectureAttachment(record.attachment)
+      : null,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };

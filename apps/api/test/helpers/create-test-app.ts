@@ -14,6 +14,10 @@ import {
   type GoogleOAuthClient,
 } from '../../src/auth/google-oauth.client';
 import {
+  BUNNY_STORAGE_CLIENT,
+  type BunnyStorageClient,
+} from '../../src/bunny-storage/bunny-storage.client';
+import {
   BUNNY_STREAM_CLIENT,
   type BunnyStreamClient,
 } from '../../src/bunny-stream/bunny-stream.client';
@@ -35,6 +39,7 @@ export interface CreateTestAppOptions {
   googleOAuthClient?: GoogleOAuthClient;
   clock?: AuthClock;
   privateEvidenceStorage?: PrivateEvidenceStorage;
+  bunnyStorageClient?: BunnyStorageClient;
   bunnyStreamClient?: BunnyStreamClient;
 }
 
@@ -84,6 +89,12 @@ export async function createTestApp(
     builder = builder
       .overrideProvider(PRIVATE_EVIDENCE_STORAGE)
       .useValue(options.privateEvidenceStorage);
+  }
+
+  if (options.bunnyStorageClient) {
+    builder = builder
+      .overrideProvider(BUNNY_STORAGE_CLIENT)
+      .useValue(options.bunnyStorageClient);
   }
 
   if (options.bunnyStreamClient) {

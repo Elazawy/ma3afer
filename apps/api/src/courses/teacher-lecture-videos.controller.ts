@@ -24,10 +24,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
-  courseIdSchema,
-  lectureIdSchema,
   lectureItemIdSchema,
-  sectionIdSchema,
   type CurrentUser as SharedCurrentUser,
 } from '@ma3afer/shared';
 import type { Request, Response } from 'express';
@@ -37,6 +34,7 @@ import { assertAllowedOrigin } from '../auth/origin-check';
 import { parseWithZod } from '../common/zod-validation';
 import { UserRole } from '../generated/prisma/client';
 import { CourseOutlineResponseDto } from './course-outline.dto';
+import { parseLecturePathParams } from './lecture-item-controller.helpers';
 import {
   CreateLectureVideoItemDto,
   LectureItemMutationResponseDto,
@@ -57,18 +55,6 @@ export class TeacherLectureVideosController {
     private readonly lectureVideosService: TeacherLectureVideosService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
-
-  private parseLecturePathParams(
-    rawCourseId: string,
-    rawSectionId: string,
-    rawLectureId: string,
-  ): { courseId: string; sectionId: string; lectureId: string } {
-    return {
-      courseId: parseWithZod(courseIdSchema, rawCourseId),
-      sectionId: parseWithZod(sectionIdSchema, rawSectionId),
-      lectureId: parseWithZod(lectureIdSchema, rawLectureId),
-    };
-  }
 
   @Post(':courseId/sections/:sectionId/lectures/:lectureId/items/videos')
   @ApiOperation({
@@ -106,7 +92,7 @@ export class TeacherLectureVideosController {
   ): Promise<LectureVideoUploadResponseDto> {
     res.setHeader('Cache-Control', 'private, no-store');
     assertAllowedOrigin(req, this.config);
-    const { courseId, sectionId, lectureId } = this.parseLecturePathParams(
+    const { courseId, sectionId, lectureId } = parseLecturePathParams(
       rawCourseId,
       rawSectionId,
       rawLectureId,
@@ -153,7 +139,7 @@ export class TeacherLectureVideosController {
   ): Promise<CourseOutlineResponseDto> {
     res.setHeader('Cache-Control', 'private, no-store');
     assertAllowedOrigin(req, this.config);
-    const { courseId, sectionId, lectureId } = this.parseLecturePathParams(
+    const { courseId, sectionId, lectureId } = parseLecturePathParams(
       rawCourseId,
       rawSectionId,
       rawLectureId,
@@ -201,7 +187,7 @@ export class TeacherLectureVideosController {
   ): Promise<LectureItemMutationResponseDto> {
     res.setHeader('Cache-Control', 'private, no-store');
     assertAllowedOrigin(req, this.config);
-    const { courseId, sectionId, lectureId } = this.parseLecturePathParams(
+    const { courseId, sectionId, lectureId } = parseLecturePathParams(
       rawCourseId,
       rawSectionId,
       rawLectureId,
@@ -254,7 +240,7 @@ export class TeacherLectureVideosController {
   ): Promise<LectureItemMutationResponseDto> {
     res.setHeader('Cache-Control', 'private, no-store');
     assertAllowedOrigin(req, this.config);
-    const { courseId, sectionId, lectureId } = this.parseLecturePathParams(
+    const { courseId, sectionId, lectureId } = parseLecturePathParams(
       rawCourseId,
       rawSectionId,
       rawLectureId,
@@ -314,7 +300,7 @@ export class TeacherLectureVideosController {
   ): Promise<LectureVideoUploadResponseDto> {
     res.setHeader('Cache-Control', 'private, no-store');
     assertAllowedOrigin(req, this.config);
-    const { courseId, sectionId, lectureId } = this.parseLecturePathParams(
+    const { courseId, sectionId, lectureId } = parseLecturePathParams(
       rawCourseId,
       rawSectionId,
       rawLectureId,
@@ -366,7 +352,7 @@ export class TeacherLectureVideosController {
   ): Promise<LectureItemMutationResponseDto> {
     res.setHeader('Cache-Control', 'private, no-store');
     assertAllowedOrigin(req, this.config);
-    const { courseId, sectionId, lectureId } = this.parseLecturePathParams(
+    const { courseId, sectionId, lectureId } = parseLecturePathParams(
       rawCourseId,
       rawSectionId,
       rawLectureId,
@@ -420,7 +406,7 @@ export class TeacherLectureVideosController {
   ): Promise<TeacherVideoPlaybackResponseDto> {
     res.setHeader('Cache-Control', 'private, no-store');
     assertAllowedOrigin(req, this.config);
-    const { courseId, sectionId, lectureId } = this.parseLecturePathParams(
+    const { courseId, sectionId, lectureId } = parseLecturePathParams(
       rawCourseId,
       rawSectionId,
       rawLectureId,

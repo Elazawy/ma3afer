@@ -538,6 +538,55 @@ export interface AppMessages {
           readonly networkError: string;
         };
       };
+      readonly attachments: {
+        readonly typeBadge: string;
+        readonly addAttachmentHeading: string;
+        readonly titleLabel: string;
+        readonly titlePlaceholder: string;
+        readonly fileLabel: string;
+        readonly acceptedTypesHint: string;
+        readonly uploadCta: string;
+        readonly uploadingCta: string;
+        readonly uploadProgressLabel: string;
+        readonly fileNameLabel: string;
+        readonly fileSizeLabel: string;
+        readonly kilobyteUnit: string;
+        readonly megabyteUnit: string;
+        readonly openCta: string;
+        readonly openingLabel: string;
+        readonly closeAccessLinkCta: string;
+        readonly signedAccessNotice: string;
+        readonly openSignedLinkFallbackCta: string;
+        readonly retryUploadCta: string;
+        readonly retryingUploadLabel: string;
+        readonly statuses: {
+          readonly UPLOADING: string;
+          readonly READY: string;
+          readonly FAILED: string;
+        };
+        readonly notices: {
+          readonly uploadedReady: string;
+        };
+        readonly errors: {
+          readonly titleRequired: string;
+          readonly fileRequired: string;
+          readonly emptyFile: string;
+          readonly unsupportedMimeType: string;
+          readonly fileTooLarge: string;
+          readonly directUploadFailed: string;
+          readonly uploadAborted: string;
+          readonly attachmentNotReady: string;
+          readonly uploadIncomplete: string;
+          readonly fileReadFailed: string;
+          readonly invalidUploadedFile: string;
+          readonly retryNotAllowed: string;
+          readonly storageUnavailable: string;
+          readonly notEditable: string;
+          readonly notFound: string;
+          readonly actionFailed: string;
+          readonly networkError: string;
+        };
+      };
       readonly notices: {
         readonly sectionAdded: string;
         readonly sectionUpdated: string;

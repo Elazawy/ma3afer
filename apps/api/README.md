@@ -31,3 +31,9 @@ Copy [`.env.example`](./.env.example) to `.env` (and `.env.test.local` for integ
 | `DB_POOL_CONNECTION_TIMEOUT_MS` | Connection acquisition timeout in milliseconds (default `5000`). |
 | `ENABLE_OPENAPI_DOCS` | Set to `true` to expose `/docs` and `/openapi.json` when `NODE_ENV=production` (exposed by default in non-production environments only). |
 | `PORT` | HTTP listen port (default `3000`). |
+
+## Lecture PDF Attachments
+
+Use a separate S3-compatible Bunny Storage zone for PDFs. Set the `BUNNY_ATTACHMENTS_*` variables in the API environment example. Match the regional S3 endpoint to the zone. Browser uploads need HTTPS and cross-origin PUT support for `Content-Type` and `x-amz-checksum-sha256`. Each PDF is limited to 50 MiB. The browser sends only metadata and the Base64 SHA-256 checksum to the API.
+
+Connect the storage zone to a Bunny CDN Pull Zone with Advanced Token Authentication enabled and IP validation disabled. Use the matching token key and CDN base URL, without a query or fragment. If the URL includes a path prefix, configure the CDN to map that prefix to the storage root. Verify that unsigned URLs are denied and no public Pull Zone exposes the same objects.

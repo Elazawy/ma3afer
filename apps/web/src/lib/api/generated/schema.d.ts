@@ -834,6 +834,23 @@ export interface paths {
         patch: operations["updateSectionLecture"];
         trace?: never;
     };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a PDF Attachment Lecture Item and issue scoped Bunny Storage direct upload authorization */
+        post: operations["createLectureAttachmentItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/reorder": {
         parameters: {
             query?: never;
@@ -862,6 +879,74 @@ export interface paths {
         put?: never;
         /** Create a Video Lecture Item and issue scoped Bunny Stream direct TUS upload credentials */
         post: operations["createLectureVideoItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/attachment/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authorize a short-lived signed Bunny CDN access URL for a READY PDF Attachment owned by the Teacher */
+        post: operations["authorizeTeacherAttachmentAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/attachment/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue fresh Bunny Storage direct upload credentials on the same Attachment Lecture Item after failure */
+        post: operations["retryLectureAttachmentUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/attachment/upload-complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a direct Bunny Storage PDF upload via HEAD and transition the Attachment to READY */
+        post: operations["completeLectureAttachmentUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/attachment/upload-failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark an UPLOADING PDF Attachment Item as FAILED when browser direct upload fails */
+        post: operations["failLectureAttachmentUpload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1211,6 +1296,10 @@ export interface components {
             /** Format: uuid */
             trackId: string;
         };
+        AttachmentUploadAttemptDto: {
+            /** Format: uuid */
+            attemptId: string;
+        };
         BunnyDirectUploadAuthorizationDto: {
             /** @example 1797250000 */
             authorizationExpire: number;
@@ -1237,6 +1326,35 @@ export interface components {
             provider: "BUNNY_STREAM";
             /** @example 0a1b2c3d-4e5f-6789-abcd-ef0123456789 */
             videoId: string;
+        };
+        BunnyStorageDirectUploadAuthorizationDto: {
+            /** Format: date-time */
+            expiresAt: string;
+            /**
+             * @example {
+             *       "Content-Type": "application/pdf"
+             *     }
+             */
+            headers: {
+                [key: string]: string;
+            };
+            /** @example 52428800 */
+            maxSizeBytes: number;
+            /**
+             * @example PUT
+             * @enum {string}
+             */
+            method: "PUT";
+            /**
+             * @example BUNNY_STORAGE
+             * @enum {string}
+             */
+            provider: "BUNNY_STORAGE";
+            /**
+             * Format: uri
+             * @example https://de-s3.storage.bunnycdn.com/ma3afer-zone/courses/1/lectures/2/attachments/file.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256
+             */
+            uploadUrl: string;
         };
         BunnyStreamWebhookPayloadDto: {
             /** @example evt-123 */
@@ -1309,6 +1427,7 @@ export interface components {
             updatedAt: string;
         };
         CourseLectureItemDto: {
+            attachment: components["schemas"]["LectureAttachmentDto"] | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: uuid */
@@ -1323,7 +1442,7 @@ export interface components {
              * @example VIDEO
              * @enum {string}
              */
-            type: "VIDEO";
+            type: "VIDEO" | "ATTACHMENT";
             /** Format: date-time */
             updatedAt: string;
             video: components["schemas"]["LectureVideoDto"] | null;
@@ -1375,6 +1494,23 @@ export interface components {
             slug?: string;
             /** @example 1 */
             sortOrder?: number;
+        };
+        CreateLectureAttachmentItemDto: {
+            /** @description Base64-encoded SHA-256 digest of the selected PDF */
+            checksumSha256: string;
+            /** @example pdf-upload-client-attempt-01 */
+            clientUploadId?: string;
+            /** @example ohm-law-summary.pdf */
+            fileName: string;
+            /** @example 1048576 */
+            fileSizeBytes: number;
+            /**
+             * @example application/pdf
+             * @enum {string}
+             */
+            mimeType: "application/pdf";
+            /** @example ملخص قانون أوم ومسائل الفصل الأول */
+            title: string;
         };
         CreateLectureVideoItemDto: {
             /** @example upload-client-attempt-01 */
@@ -1566,6 +1702,42 @@ export interface components {
              */
             timestamp: string;
         };
+        LectureAttachmentDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * @example null
+             * @enum {string|null}
+             */
+            failureCode: "ATTACHMENT_UPLOAD_FAILED" | "ATTACHMENT_FILE_TOO_LARGE" | "ATTACHMENT_INVALID_UPLOADED_FILE" | null;
+            /** @example ohm-law-summary.pdf */
+            fileName: string;
+            /** @example 1048576 */
+            fileSizeBytes: number;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @example application/pdf
+             * @enum {string}
+             */
+            mimeType: "application/pdf";
+            /**
+             * @example UPLOADING
+             * @enum {string}
+             */
+            status: "UPLOADING" | "READY" | "FAILED";
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            uploadedAt: string | null;
+        };
+        LectureAttachmentUploadResponseDto: {
+            /** Format: uuid */
+            attemptId: string;
+            item: components["schemas"]["CourseLectureItemDto"];
+            sections: components["schemas"]["CourseSectionDto"][];
+            upload: components["schemas"]["BunnyStorageDirectUploadAuthorizationDto"];
+        };
         LectureItemMutationResponseDto: {
             item: components["schemas"]["CourseLectureItemDto"];
             sections: components["schemas"]["CourseSectionDto"][];
@@ -1669,6 +1841,21 @@ export interface components {
         ReportLectureVideoUploadFailureDto: {
             /** @example انقطع الاتصال أثناء رفع الفيديو إلى خادم البث. */
             reason?: string;
+        };
+        RetryLectureAttachmentUploadDto: {
+            /** @description Base64-encoded SHA-256 digest of the selected PDF */
+            checksumSha256: string;
+            /** @example pdf-upload-client-attempt-01 */
+            clientUploadId?: string;
+            /** @example ohm-law-summary.pdf */
+            fileName: string;
+            /** @example 1048576 */
+            fileSizeBytes: number;
+            /**
+             * @example application/pdf
+             * @enum {string}
+             */
+            mimeType: "application/pdf";
         };
         RetryLectureVideoUploadDto: {
             /** @example retry-client-attempt-02 */
@@ -1807,6 +1994,33 @@ export interface components {
             subject: components["schemas"]["SubjectItemDto"];
             /** Format: uuid */
             subjectId: string;
+        };
+        TeacherAttachmentAccessResponseDto: {
+            /** Format: uuid */
+            attachmentId: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** @example ohm-law-summary.pdf */
+            fileName: string;
+            /** @example 1048576 */
+            fileSizeBytes: number;
+            /** Format: uuid */
+            itemId: string;
+            /**
+             * @example application/pdf
+             * @enum {string}
+             */
+            mimeType: "application/pdf";
+            /**
+             * @example BUNNY_STORAGE
+             * @enum {string}
+             */
+            provider: "BUNNY_STORAGE";
+            /**
+             * Format: uri
+             * @example https://cdn.mo3afer.com/courses/1/lectures/2/attachments/file.pdf?token=HS256-abc&expires=1797250000
+             */
+            url: string;
         };
         TeacherCourseDetailResponseDto: {
             course: components["schemas"]["TeacherCourseDto"];
@@ -4872,6 +5086,75 @@ export interface operations {
             };
         };
     };
+    createLectureAttachmentItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLectureAttachmentItemDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureAttachmentUploadResponseDto"];
+                };
+            };
+            /** @description Invalid IDs or PDF Attachment Lecture Item payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, or Lecture not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bunny Storage provider is unavailable or unconfigured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     reorderLectureItems: {
         parameters: {
             query?: never;
@@ -4996,6 +5279,275 @@ export interface operations {
             };
             /** @description Bunny Stream provider is unavailable or unconfigured */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    authorizeTeacherAttachmentAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherAttachmentAccessResponseDto"];
+                };
+            };
+            /** @description Invalid resource IDs */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, Lecture, or Attachment Item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Attachment upload is not complete yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bunny CDN signing is unavailable or unconfigured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    retryLectureAttachmentUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetryLectureAttachmentUploadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureAttachmentUploadResponseDto"];
+                };
+            };
+            /** @description Invalid resource IDs or retry payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, Lecture, or Attachment Item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status or Attachment cannot be retried in current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bunny Storage provider is unavailable or unconfigured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    completeLectureAttachmentUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachmentUploadAttemptDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureItemMutationResponseDto"];
+                };
+            };
+            /** @description Invalid IDs or uploaded object failed PDF validation */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, Lecture, or Attachment Item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not DRAFT, upload is incomplete in storage, or state forbids completion */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bunny Storage provider is unavailable or unconfigured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    failLectureAttachmentUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachmentUploadAttemptDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureItemMutationResponseDto"];
+                };
+            };
+            /** @description Invalid resource IDs or upload attempt ID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, Lecture, or Attachment Item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

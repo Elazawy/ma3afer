@@ -1,4 +1,8 @@
 import type { BunnyDirectUploadAuthorization } from '@ma3afer/shared';
+import {
+  isUploadAbortError,
+  type DirectMediaUploadResult,
+} from './media-upload-types';
 
 export const DEFAULT_TUS_CHUNK_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -14,13 +18,7 @@ export interface UploadVideoToBunnyTusParams {
   fetchImpl?: typeof fetch;
 }
 
-export type BunnyTusUploadResult =
-  | { ok: true }
-  | {
-      ok: false;
-      status: number;
-      reason: 'network_error' | 'aborted' | 'http_error' | 'invalid_response';
-    };
+export type BunnyTusUploadResult = DirectMediaUploadResult;
 
 function encodeUtf8Base64(value: string): string {
   const bytes = new TextEncoder().encode(value);
@@ -56,18 +54,6 @@ function buildUploadMetadata(params: {
     entries.push(`filename ${encodeUtf8Base64(params.fileName.trim())}`);
   }
   return entries.join(',');
-}
-
-function isAbortError(error: unknown, signal?: AbortSignal): boolean {
-  if (signal?.aborted) {
-    return true;
-  }
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'name' in error &&
-    (error as { name?: unknown }).name === 'AbortError'
-  );
 }
 
 function parseUploadOffset(headerValue: string | null): number | null {
@@ -124,7 +110,9 @@ export async function uploadVideoToBunnyTus(
     return {
       ok: false,
       status: 0,
-      reason: isAbortError(error, params.signal) ? 'aborted' : 'network_error',
+      reason: isUploadAbortError(error, params.signal)
+        ? 'aborted'
+        : 'network_error',
     };
   }
 
@@ -180,7 +168,7 @@ export async function uploadVideoToBunnyTus(
       return {
         ok: false,
         status: 0,
-        reason: isAbortError(error, params.signal)
+        reason: isUploadAbortError(error, params.signal)
           ? 'aborted'
           : 'network_error',
       };

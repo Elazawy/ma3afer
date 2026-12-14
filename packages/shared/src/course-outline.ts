@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { catalogEntityIdSchema } from './catalog.js';
+import { bunnyStorageDirectUploadAuthorizationSchema } from './lecture-attachments.js';
 import {
   bunnyDirectUploadAuthorizationSchema,
   courseLectureItemSchema,
@@ -333,6 +334,16 @@ export const lectureVideoUploadResponseSchema = z.object({
 });
 export type LectureVideoUploadResponse = z.infer<
   typeof lectureVideoUploadResponseSchema
+>;
+
+export const lectureAttachmentUploadResponseSchema = z.object({
+  attemptId: z.uuid(),
+  item: courseLectureItemSchema,
+  upload: bunnyStorageDirectUploadAuthorizationSchema,
+  sections: z.array(courseSectionSchema),
+});
+export type LectureAttachmentUploadResponse = z.infer<
+  typeof lectureAttachmentUploadResponseSchema
 >;
 
 export const lectureItemMutationResponseSchema = z.object({

@@ -1,10 +1,19 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  ATTACHMENT_ALLOWED_MIME_TYPES,
+  ATTACHMENT_STATUSES,
+  ATTACHMENT_FAILURE_CODES,
+  type AttachmentFailureCode,
   LECTURE_ITEM_TYPES,
+  MAX_ATTACHMENT_FILE_SIZE_BYTES,
   MAX_VIDEO_FILE_SIZE_BYTES,
   VIDEO_STATUSES,
+  type AttachmentAllowedMimeType,
+  type AttachmentStatus,
   type BunnyDirectUploadAuthorization,
+  type BunnyStorageDirectUploadAuthorization,
   type CourseLectureItem,
+  type LectureAttachment,
   type LectureItemType,
   type LectureVideo,
   type VideoStatus,
@@ -57,6 +66,47 @@ export class LectureVideoDto implements LectureVideo {
   updatedAt!: string;
 }
 
+export class LectureAttachmentDto implements LectureAttachment {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ enum: [...ATTACHMENT_STATUSES], example: 'UPLOADING' })
+  status!: AttachmentStatus;
+
+  @ApiProperty({ example: 'ohm-law-summary.pdf' })
+  fileName!: string;
+
+  @ApiProperty({
+    enum: [...ATTACHMENT_ALLOWED_MIME_TYPES],
+    example: 'application/pdf',
+  })
+  mimeType!: AttachmentAllowedMimeType;
+
+  @ApiProperty({
+    type: Number,
+    minimum: 1,
+    maximum: MAX_ATTACHMENT_FILE_SIZE_BYTES,
+    example: 1_048_576,
+  })
+  fileSizeBytes!: number;
+
+  @ApiProperty({
+    enum: [...ATTACHMENT_FAILURE_CODES],
+    nullable: true,
+    example: null,
+  })
+  failureCode!: AttachmentFailureCode | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  uploadedAt!: string | null;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updatedAt!: string;
+}
+
 export class CourseLectureItemDto implements CourseLectureItem {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -75,6 +125,9 @@ export class CourseLectureItemDto implements CourseLectureItem {
 
   @ApiProperty({ type: LectureVideoDto, nullable: true })
   video!: LectureVideoDto | null;
+
+  @ApiProperty({ type: LectureAttachmentDto, nullable: true })
+  attachment!: LectureAttachmentDto | null;
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
@@ -107,6 +160,38 @@ export class BunnyDirectUploadAuthorizationDto implements BunnyDirectUploadAutho
 
   @ApiProperty({ example: 1797250000 })
   authorizationExpire!: number;
+
+  @ApiProperty({ format: 'date-time' })
+  expiresAt!: string;
+}
+
+export class BunnyStorageDirectUploadAuthorizationDto implements BunnyStorageDirectUploadAuthorization {
+  @ApiProperty({ enum: ['BUNNY_STORAGE'], example: 'BUNNY_STORAGE' })
+  provider!: 'BUNNY_STORAGE';
+
+  @ApiProperty({ enum: ['PUT'], example: 'PUT' })
+  method!: 'PUT';
+
+  @ApiProperty({
+    format: 'uri',
+    example:
+      'https://de-s3.storage.bunnycdn.com/ma3afer-zone/courses/1/lectures/2/attachments/file.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256',
+  })
+  uploadUrl!: string;
+
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+    example: { 'Content-Type': 'application/pdf' },
+  })
+  headers!: Record<string, string>;
+
+  @ApiProperty({
+    type: Number,
+    minimum: 1,
+    example: MAX_ATTACHMENT_FILE_SIZE_BYTES,
+  })
+  maxSizeBytes!: number;
 
   @ApiProperty({ format: 'date-time' })
   expiresAt!: string;

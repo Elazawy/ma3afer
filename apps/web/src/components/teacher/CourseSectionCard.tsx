@@ -16,7 +16,7 @@ import type {
   CourseSectionMutationApiResult,
 } from '@/lib/api/teacher-courses';
 import { LectureFormPanel } from './LectureFormPanel';
-import { LectureVideoItemsPanel } from './LectureVideoItemsPanel';
+import { LectureItemsPanel } from './LectureItemsPanel';
 import {
   formatLecturePriceDisplay,
   mapOutlineMutationError,
@@ -436,13 +436,14 @@ export function CourseSectionCard({
 
                 {isItemsMounted ? (
                   <div className={isItemsExpanded ? undefined : 'hidden'}>
-                    <LectureVideoItemsPanel
+                    <LectureItemsPanel
                       courseId={courseId}
                       sectionId={section.id}
                       lecture={lecture}
                       isDraft={isDraft}
                       busy={busy}
                       copy={copy.videos}
+                      attachmentsCopy={copy.attachments}
                       apiBaseUrl={apiBaseUrl}
                       onOutlineChange={onOutlineChange}
                     />

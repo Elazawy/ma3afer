@@ -4,8 +4,10 @@ import {
   courseLectureMutationResponseSchema,
   courseOutlineResponseSchema,
   courseSectionMutationResponseSchema,
+  lectureAttachmentUploadResponseSchema,
   lectureItemMutationResponseSchema,
   lectureVideoUploadResponseSchema,
+  teacherAttachmentAccessResponseSchema,
   teacherCourseDetailResponseSchema,
   teacherCourseMutationResponseSchema,
   teacherCoursesResponseSchema,
@@ -15,15 +17,20 @@ import {
   type CourseSectionMutationResponse,
   type CreateCourseDraftInput,
   type CreateCourseSectionInput,
+  type CreateLectureAttachmentItemInput,
   type CreateLectureVideoItemInput,
   type CreateSectionLectureInput,
+  type LectureAttachmentUploadResponse,
   type LectureItemMutationResponse,
   type LectureVideoUploadResponse,
   type ReorderCourseSectionsInput,
   type ReorderLectureItemsInput,
   type ReorderSectionLecturesInput,
+  type AttachmentUploadAttemptInput,
   type ReportLectureVideoUploadFailureInput,
+  type RetryLectureAttachmentUploadInput,
   type RetryLectureVideoUploadInput,
+  type TeacherAttachmentAccessResponse,
   type TeacherCourseDetailResponse,
   type TeacherCourseMutationResponse,
   type TeacherCoursesResponse,
@@ -94,6 +101,20 @@ export type OpenApiLectureItemMutationResponseDto =
   components['schemas']['LectureItemMutationResponseDto'];
 export type OpenApiTeacherVideoPlaybackResponseDto =
   components['schemas']['TeacherVideoPlaybackResponseDto'];
+export type OpenApiLectureAttachmentDto =
+  components['schemas']['LectureAttachmentDto'];
+export type OpenApiBunnyStorageDirectUploadAuthorizationDto =
+  components['schemas']['BunnyStorageDirectUploadAuthorizationDto'];
+export type OpenApiCreateLectureAttachmentItemDto =
+  components['schemas']['CreateLectureAttachmentItemDto'];
+export type OpenApiAttachmentUploadAttemptDto =
+  components['schemas']['AttachmentUploadAttemptDto'];
+export type OpenApiRetryLectureAttachmentUploadDto =
+  components['schemas']['RetryLectureAttachmentUploadDto'];
+export type OpenApiLectureAttachmentUploadResponseDto =
+  components['schemas']['LectureAttachmentUploadResponseDto'];
+export type OpenApiTeacherAttachmentAccessResponseDto =
+  components['schemas']['TeacherAttachmentAccessResponseDto'];
 
 export type TeacherCoursesFetchResult =
   | { state: 'ok'; data: TeacherCoursesResponse }
@@ -133,6 +154,10 @@ export type LectureItemMutationApiResult =
   StructuredApiResult<LectureItemMutationResponse>;
 export type TeacherVideoPlaybackApiResult =
   StructuredApiResult<TeacherVideoPlaybackResponse>;
+export type LectureAttachmentUploadApiResult =
+  StructuredApiResult<LectureAttachmentUploadResponse>;
+export type TeacherAttachmentAccessApiResult =
+  StructuredApiResult<TeacherAttachmentAccessResponse>;
 
 function parseLectureErrorExtra(
   raw: unknown,
@@ -573,5 +598,132 @@ export function reorderLectureItems(
         },
       ),
     courseOutlineResponseSchema,
+  );
+}
+
+/**
+ * Creates a PDF Attachment Lecture Item and requests scoped Bunny Storage direct upload authorization.
+ */
+export function createLectureAttachmentItem(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  payload: CreateLectureAttachmentItemInput,
+  options: AuthRequestOptions = {},
+): Promise<LectureAttachmentUploadApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/attachments',
+        {
+          params: { path: { courseId, sectionId, lectureId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    lectureAttachmentUploadResponseSchema,
+  );
+}
+
+/**
+ * Verifies a direct Bunny Storage PDF upload via HEAD and marks the Attachment Item as `READY`.
+ */
+export function completeLectureAttachmentUpload(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  itemId: string,
+  payload: AttachmentUploadAttemptInput,
+  options: AuthRequestOptions = {},
+): Promise<LectureItemMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/attachment/upload-complete',
+        {
+          params: { path: { courseId, sectionId, lectureId, itemId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    lectureItemMutationResponseSchema,
+  );
+}
+
+/**
+ * Marks an `UPLOADING` PDF Attachment Item as `FAILED` after an unsuccessful direct upload.
+ */
+export function failLectureAttachmentUpload(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  itemId: string,
+  payload: AttachmentUploadAttemptInput,
+  options: AuthRequestOptions = {},
+): Promise<LectureItemMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/attachment/upload-failed',
+        {
+          params: { path: { courseId, sectionId, lectureId, itemId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    lectureItemMutationResponseSchema,
+  );
+}
+
+/**
+ * Reissues scoped Bunny Storage direct upload authorization on the same PDF Attachment Lecture Item.
+ */
+export function retryLectureAttachmentUpload(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  itemId: string,
+  payload: RetryLectureAttachmentUploadInput,
+  options: AuthRequestOptions = {},
+): Promise<LectureAttachmentUploadApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/attachment/retry',
+        {
+          params: { path: { courseId, sectionId, lectureId, itemId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    lectureAttachmentUploadResponseSchema,
+  );
+}
+
+/**
+ * Authorizes a short-lived signed Bunny CDN URL to open a `READY` PDF Attachment owned by the Teacher.
+ */
+export function authorizeTeacherAttachmentAccess(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  itemId: string,
+  options: AuthRequestOptions = {},
+): Promise<TeacherAttachmentAccessApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/attachment/access',
+        {
+          params: { path: { courseId, sectionId, lectureId, itemId } },
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    teacherAttachmentAccessResponseSchema,
   );
 }

@@ -5,9 +5,12 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { File as TestFile } from 'node:buffer';
+import { createHash, webcrypto } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   BunnyDirectUploadAuthorization,
+  BunnyStorageDirectUploadAuthorization,
   CourseLectureItem,
   CourseSection,
   CurrentUser,
@@ -20,12 +23,18 @@ import type {
   CourseLectureMutationApiResult,
   CourseOutlineMutationApiResult,
   CourseSectionMutationApiResult,
+  LectureAttachmentUploadApiResult,
   LectureItemMutationApiResult,
   LectureVideoUploadApiResult,
+  TeacherAttachmentAccessApiResult,
   TeacherCourseDetailFetchResult,
   TeacherCourseMutationApiResult,
   TeacherVideoPlaybackApiResult,
 } from '@/lib/api/teacher-courses';
+import type {
+  BunnyStorageUploadResult,
+  UploadPdfToBunnyStorageParams,
+} from '@/lib/media/bunny-storage-upload';
 import type {
   BunnyTusUploadResult,
   UploadVideoToBunnyTusParams,
@@ -159,6 +168,58 @@ const mockUploadVideoToBunnyTus =
   vi.fn<
     (params: UploadVideoToBunnyTusParams) => Promise<BunnyTusUploadResult>
   >();
+const mockCreateLectureAttachmentItem =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      payload: unknown,
+    ) => Promise<LectureAttachmentUploadApiResult>
+  >();
+const mockCompleteLectureAttachmentUpload =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      itemId: string,
+      payload: unknown,
+    ) => Promise<LectureItemMutationApiResult>
+  >();
+const mockFailLectureAttachmentUpload =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      itemId: string,
+      payload: unknown,
+    ) => Promise<LectureItemMutationApiResult>
+  >();
+const mockRetryLectureAttachmentUpload =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      itemId: string,
+      payload: unknown,
+    ) => Promise<LectureAttachmentUploadApiResult>
+  >();
+const mockAuthorizeTeacherAttachmentAccess =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      itemId: string,
+    ) => Promise<TeacherAttachmentAccessApiResult>
+  >();
+const mockUploadPdfToBunnyStorage =
+  vi.fn<
+    (params: UploadPdfToBunnyStorageParams) => Promise<BunnyStorageUploadResult>
+  >();
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: mockReplace }),
@@ -251,11 +312,76 @@ vi.mock('@/lib/api/teacher-courses', () => ({
     lectureId: string,
     payload: unknown,
   ) => mockReorderLectureItems(courseId, sectionId, lectureId, payload),
+  createLectureAttachmentItem: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    payload: unknown,
+  ) => mockCreateLectureAttachmentItem(courseId, sectionId, lectureId, payload),
+  completeLectureAttachmentUpload: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    itemId: string,
+    payload: unknown,
+  ) =>
+    mockCompleteLectureAttachmentUpload(
+      courseId,
+      sectionId,
+      lectureId,
+      itemId,
+      payload,
+    ),
+  failLectureAttachmentUpload: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    itemId: string,
+    payload: unknown,
+  ) =>
+    mockFailLectureAttachmentUpload(
+      courseId,
+      sectionId,
+      lectureId,
+      itemId,
+      payload,
+    ),
+  retryLectureAttachmentUpload: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    itemId: string,
+    payload: unknown,
+  ) =>
+    mockRetryLectureAttachmentUpload(
+      courseId,
+      sectionId,
+      lectureId,
+      itemId,
+      payload,
+    ),
+  authorizeTeacherAttachmentAccess: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    itemId: string,
+  ) =>
+    mockAuthorizeTeacherAttachmentAccess(
+      courseId,
+      sectionId,
+      lectureId,
+      itemId,
+    ),
 }));
 
 vi.mock('@/lib/media/bunny-tus-upload', () => ({
   uploadVideoToBunnyTus: (params: UploadVideoToBunnyTusParams) =>
     mockUploadVideoToBunnyTus(params),
+}));
+
+vi.mock('@/lib/media/bunny-storage-upload', () => ({
+  uploadPdfToBunnyStorage: (params: UploadPdfToBunnyStorageParams) =>
+    mockUploadPdfToBunnyStorage(params),
 }));
 
 const APPROVED_TEACHER: CurrentUser = {
@@ -1071,6 +1197,7 @@ describe('TeacherCourseEditorView', () => {
         createdAt: '2026-12-14T10:00:00.000Z',
         updatedAt: '2026-12-14T10:00:00.000Z',
       },
+      attachment: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:00:00.000Z',
     };
@@ -1216,6 +1343,7 @@ describe('TeacherCourseEditorView', () => {
         createdAt: '2026-12-14T10:00:00.000Z',
         updatedAt: '2026-12-14T10:00:00.000Z',
       },
+      attachment: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:00:00.000Z',
     };
@@ -1240,6 +1368,7 @@ describe('TeacherCourseEditorView', () => {
         createdAt: '2026-12-14T10:00:00.000Z',
         updatedAt: '2026-12-14T10:01:00.000Z',
       },
+      attachment: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:01:00.000Z',
     };
@@ -1264,6 +1393,7 @@ describe('TeacherCourseEditorView', () => {
         createdAt: '2026-12-14T10:00:00.000Z',
         updatedAt: '2026-12-14T10:03:00.000Z',
       },
+      attachment: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:03:00.000Z',
     };
@@ -1288,6 +1418,7 @@ describe('TeacherCourseEditorView', () => {
         createdAt: '2026-12-14T10:00:00.000Z',
         updatedAt: '2026-12-14T10:02:00.000Z',
       },
+      attachment: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:02:00.000Z',
     };
@@ -1578,6 +1709,7 @@ describe('TeacherCourseEditorView', () => {
         createdAt: '2026-12-14T10:00:00.000Z',
         updatedAt: '2026-12-14T10:00:00.000Z',
       },
+      attachment: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:00:00.000Z',
     };
@@ -1714,5 +1846,666 @@ describe('TeacherCourseEditorView', () => {
         itemUploading.id,
       );
     });
+  });
+
+  // jsdom lacks Blob.arrayBuffer and SubtleCrypto. Exercise the real digest with Node's Web APIs.
+  const attemptId = '10000000-0000-4000-8000-000000000001';
+  const retryAttemptId = '10000000-0000-4000-8000-000000000002';
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('validates PDF selection client-side, uploads a PDF Attachment directly to Bunny Storage, and opens it via signed access link', async () => {
+    const uploadAuth: BunnyStorageDirectUploadAuthorization = {
+      provider: 'BUNNY_STORAGE',
+      method: 'PUT',
+      uploadUrl:
+        'https://de-s3.storage.bunnycdn.com/ma3afer-zone/courses/1/lectures/2/attachments/ohm.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256',
+      headers: {
+        'Content-Type': 'application/pdf',
+      },
+      maxSizeBytes: 52_428_800,
+      expiresAt: '2026-12-14T10:15:00.000Z',
+    };
+    const itemUploading: CourseLectureItem = {
+      id: 'a0000000-0000-4000-8000-000000000110',
+      lectureId: LECTURE_1_ID,
+      type: 'ATTACHMENT',
+      title: 'ملزمة قانون أوم',
+      sortOrder: 1,
+      video: null,
+      attachment: {
+        id: 'c0000000-0000-4000-8000-000000000110',
+        status: 'UPLOADING',
+        fileName: 'ohm-law.pdf',
+        mimeType: 'application/pdf',
+        fileSizeBytes: 2048,
+        failureCode: null,
+        uploadedAt: null,
+        createdAt: '2026-12-14T10:00:00.000Z',
+        updatedAt: '2026-12-14T10:00:00.000Z',
+      },
+      createdAt: '2026-12-14T10:00:00.000Z',
+      updatedAt: '2026-12-14T10:00:00.000Z',
+    };
+    const itemReady: CourseLectureItem = {
+      ...itemUploading,
+      attachment: {
+        ...itemUploading.attachment!,
+        status: 'READY',
+        uploadedAt: '2026-12-14T10:01:00.000Z',
+      },
+    };
+    const makeSections = (items: CourseLectureItem[]): CourseSection[] => [
+      {
+        ...SAMPLE_SECTIONS[0]!,
+        lectures: [{ ...SAMPLE_FREE_LECTURE, items }],
+      },
+    ];
+
+    mockFetchTeacherCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        course: SAMPLE_COURSE,
+        permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+        sections: makeSections([]),
+        minLecturePricePiasters: 1000,
+      },
+    });
+    vi.stubGlobal('crypto', webcrypto);
+    vi.stubGlobal('File', TestFile);
+    mockCreateLectureAttachmentItem.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: itemUploading,
+        attemptId,
+        upload: uploadAuth,
+        sections: makeSections([itemUploading]),
+      },
+    });
+    mockUploadPdfToBunnyStorage.mockImplementationOnce(async (params) => {
+      params.onProgress?.(0);
+      params.onProgress?.(100);
+      return { ok: true };
+    });
+    mockCompleteLectureAttachmentUpload.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: itemReady,
+        sections: makeSections([itemReady]),
+      },
+    });
+    mockAuthorizeTeacherAttachmentAccess.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        itemId: itemReady.id,
+        attachmentId: itemReady.attachment!.id,
+        provider: 'BUNNY_STORAGE',
+        url: 'https://cdn.mo3afer.com/courses/1/lectures/2/attachments/ohm.pdf?token=HS256-xyz&expires=1797250000',
+        expiresAt: '2026-12-14T10:05:00.000Z',
+        fileName: 'ohm-law.pdf',
+        mimeType: 'application/pdf',
+        fileSizeBytes: 2048,
+      },
+    });
+
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    try {
+      render(
+        <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+      );
+
+      const outlineSection = await screen.findByRole('region', {
+        name: copy.outline.heading,
+      });
+      fireEvent.click(
+        within(outlineSection).getByRole('button', {
+          name: `${copy.outline.videos.toggleItemsCta}: ${SAMPLE_FREE_LECTURE.title}`,
+        }),
+      );
+
+      const titleInput = within(outlineSection).getByLabelText(
+        copy.outline.attachments.titleLabel,
+      );
+      const fileInput = within(outlineSection).getByLabelText(
+        copy.outline.attachments.fileLabel,
+      );
+      const uploadButton = within(outlineSection).getByRole('button', {
+        name: copy.outline.attachments.uploadCta,
+      });
+
+      const pngFile = new File([new Uint8Array(64)], 'image.png', {
+        type: 'image/png',
+      });
+      fireEvent.change(titleInput, { target: { value: 'ملزمة قانون أوم' } });
+      fireEvent.change(fileInput, { target: { files: [pngFile] } });
+      fireEvent.click(uploadButton);
+      expect(
+        await within(outlineSection).findByRole('alert'),
+      ).toHaveTextContent(copy.outline.attachments.errors.unsupportedMimeType);
+      expect(fileInput).toHaveAttribute('aria-invalid', 'true');
+      expect(fileInput).toHaveAccessibleDescription(
+        copy.outline.attachments.errors.unsupportedMimeType,
+      );
+      expect(mockCreateLectureAttachmentItem).not.toHaveBeenCalled();
+
+      const unreadable = new File(['missing'], 'missing.pdf', {
+        type: 'application/pdf',
+      });
+      vi.spyOn(unreadable, 'arrayBuffer').mockRejectedValueOnce(
+        new Error('Read failed'),
+      );
+      fireEvent.change(fileInput, { target: { files: [unreadable] } });
+      fireEvent.click(uploadButton);
+      expect(
+        await within(outlineSection).findByText(
+          copy.outline.attachments.errors.fileReadFailed,
+        ),
+      ).toBeInTheDocument();
+      expect(mockCreateLectureAttachmentItem).not.toHaveBeenCalled();
+
+      const pdfFile = new File([new Uint8Array(2048)], 'ohm-law.pdf', {
+        type: 'application/pdf',
+      });
+      fireEvent.change(fileInput, { target: { files: [pdfFile] } });
+      fireEvent.click(uploadButton);
+
+      await waitFor(() => {
+        expect(mockCreateLectureAttachmentItem).toHaveBeenCalledWith(
+          COURSE_ID,
+          SECTION_1_ID,
+          LECTURE_1_ID,
+          expect.objectContaining({
+            title: 'ملزمة قانون أوم',
+            fileName: 'ohm-law.pdf',
+            mimeType: 'application/pdf',
+            fileSizeBytes: 2048,
+            checksumSha256: createHash('sha256')
+              .update(Buffer.alloc(2048))
+              .digest('base64'),
+          }),
+        );
+      });
+      await waitFor(() => {
+        expect(mockUploadPdfToBunnyStorage).toHaveBeenCalledWith(
+          expect.objectContaining({
+            file: pdfFile,
+            authorization: uploadAuth,
+          }),
+        );
+      });
+      await waitFor(() => {
+        expect(mockCompleteLectureAttachmentUpload).toHaveBeenCalledWith(
+          COURSE_ID,
+          SECTION_1_ID,
+          LECTURE_1_ID,
+          itemUploading.id,
+          { attemptId },
+        );
+      });
+
+      expect(
+        await within(outlineSection).findByText(
+          copy.outline.attachments.notices.uploadedReady,
+        ),
+      ).toBeInTheDocument();
+
+      const openButton = within(outlineSection).getByRole('button', {
+        name: `${copy.outline.attachments.openCta}: ${itemReady.title}`,
+      });
+      expect(openButton).toBeEnabled();
+      fireEvent.click(openButton);
+
+      await waitFor(() => {
+        expect(mockAuthorizeTeacherAttachmentAccess).toHaveBeenCalledWith(
+          COURSE_ID,
+          SECTION_1_ID,
+          LECTURE_1_ID,
+          itemReady.id,
+        );
+      });
+
+      expect(openSpy).toHaveBeenCalledWith(
+        'https://cdn.mo3afer.com/courses/1/lectures/2/attachments/ohm.pdf?token=HS256-xyz&expires=1797250000',
+        '_blank',
+        'noopener,noreferrer',
+      );
+      const signedLink = await within(outlineSection).findByRole('link', {
+        name: `${copy.outline.attachments.openSignedLinkFallbackCta}: ohm-law.pdf`,
+      });
+      expect(signedLink).toHaveAttribute(
+        'href',
+        'https://cdn.mo3afer.com/courses/1/lectures/2/attachments/ohm.pdf?token=HS256-xyz&expires=1797250000',
+      );
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
+
+  it('reports failed direct PDF upload, recovers on the same Lecture Item without duplicates, and reorders PDF alongside Video', async () => {
+    const videoItem: CourseLectureItem = {
+      id: 'a0000000-0000-4000-8000-000000000201',
+      lectureId: LECTURE_1_ID,
+      type: 'VIDEO',
+      title: 'شرح الفيديو',
+      sortOrder: 1,
+      video: {
+        id: 'b0000000-0000-4000-8000-000000000201',
+        status: 'READY',
+        drmReady: true,
+        encodeProgress: 100,
+        durationSeconds: 300,
+        fileName: 'lesson.mp4',
+        mimeType: 'video/mp4',
+        fileSizeBytes: 2048,
+        failureReason: null,
+        uploadedAt: '2026-12-14T10:00:00.000Z',
+        readyAt: '2026-12-14T10:02:00.000Z',
+        createdAt: '2026-12-14T10:00:00.000Z',
+        updatedAt: '2026-12-14T10:02:00.000Z',
+      },
+      attachment: null,
+      createdAt: '2026-12-14T10:00:00.000Z',
+      updatedAt: '2026-12-14T10:02:00.000Z',
+    };
+    const uploadingPdfItem: CourseLectureItem = {
+      id: 'a0000000-0000-4000-8000-000000000202',
+      lectureId: LECTURE_1_ID,
+      type: 'ATTACHMENT',
+      title: 'مذكرة الشرح',
+      sortOrder: 2,
+      video: null,
+      attachment: {
+        id: 'c0000000-0000-4000-8000-000000000202',
+        status: 'UPLOADING',
+        fileName: 'initial.pdf',
+        mimeType: 'application/pdf',
+        fileSizeBytes: 1024,
+        failureCode: null,
+        uploadedAt: null,
+        createdAt: '2026-12-14T10:00:00.000Z',
+        updatedAt: '2026-12-14T10:00:00.000Z',
+      },
+      createdAt: '2026-12-14T10:00:00.000Z',
+      updatedAt: '2026-12-14T10:00:00.000Z',
+    };
+    const failedPdfItem: CourseLectureItem = {
+      ...uploadingPdfItem,
+      attachment: {
+        ...uploadingPdfItem.attachment!,
+        status: 'FAILED',
+        failureCode: 'ATTACHMENT_UPLOAD_FAILED',
+      },
+    };
+    const retriedUploadingPdfItem: CourseLectureItem = {
+      ...failedPdfItem,
+      attachment: {
+        ...failedPdfItem.attachment!,
+        status: 'UPLOADING',
+        fileName: 'recovered.pdf',
+        fileSizeBytes: 1536,
+        failureCode: null,
+      },
+    };
+    const readyPdfItem: CourseLectureItem = {
+      ...retriedUploadingPdfItem,
+      attachment: {
+        ...retriedUploadingPdfItem.attachment!,
+        status: 'READY',
+        uploadedAt: '2026-12-14T10:05:00.000Z',
+      },
+    };
+    const reorderedItems: CourseLectureItem[] = [
+      { ...readyPdfItem, sortOrder: 1 },
+      { ...videoItem, sortOrder: 2 },
+    ];
+    const makeSections = (items: CourseLectureItem[]): CourseSection[] => [
+      {
+        ...SAMPLE_SECTIONS[0]!,
+        lectures: [{ ...SAMPLE_FREE_LECTURE, items }],
+      },
+    ];
+
+    mockFetchTeacherCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        course: SAMPLE_COURSE,
+        permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+        sections: makeSections([videoItem]),
+        minLecturePricePiasters: 1000,
+      },
+    });
+    vi.stubGlobal('crypto', webcrypto);
+    vi.stubGlobal('File', TestFile);
+    mockCreateLectureAttachmentItem.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: uploadingPdfItem,
+        attemptId,
+        upload: {
+          provider: 'BUNNY_STORAGE',
+          method: 'PUT',
+          uploadUrl: 'https://de-s3.storage.bunnycdn.com/zone/fail.pdf',
+          headers: { 'Content-Type': 'application/pdf' },
+          maxSizeBytes: 52_428_800,
+          expiresAt: '2026-12-14T10:15:00.000Z',
+        },
+        sections: makeSections([videoItem, uploadingPdfItem]),
+      },
+    });
+    mockUploadPdfToBunnyStorage
+      .mockResolvedValueOnce({ ok: false, status: 500, reason: 'http_error' })
+      .mockResolvedValueOnce({ ok: true });
+    mockFailLectureAttachmentUpload.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: failedPdfItem,
+        sections: makeSections([videoItem, failedPdfItem]),
+      },
+    });
+    mockRetryLectureAttachmentUpload.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: retriedUploadingPdfItem,
+        attemptId: retryAttemptId,
+        upload: {
+          provider: 'BUNNY_STORAGE',
+          method: 'PUT',
+          uploadUrl: 'https://de-s3.storage.bunnycdn.com/zone/retry.pdf',
+          headers: { 'Content-Type': 'application/pdf' },
+          maxSizeBytes: 52_428_800,
+          expiresAt: '2026-12-14T10:20:00.000Z',
+        },
+        sections: makeSections([videoItem, retriedUploadingPdfItem]),
+      },
+    });
+    mockCompleteLectureAttachmentUpload.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: readyPdfItem,
+        sections: makeSections([videoItem, readyPdfItem]),
+      },
+    });
+    mockReorderLectureItems.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        sections: makeSections(reorderedItems),
+      },
+    });
+
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+
+    const outlineSection = await screen.findByRole('region', {
+      name: copy.outline.heading,
+    });
+
+    const initialPdf = new File([new Uint8Array(1024)], 'initial.pdf', {
+      type: 'application/pdf',
+    });
+    fireEvent.change(
+      within(outlineSection).getByLabelText(
+        copy.outline.attachments.titleLabel,
+      ),
+      { target: { value: 'مذكرة الشرح' } },
+    );
+    fireEvent.change(
+      within(outlineSection).getByLabelText(copy.outline.attachments.fileLabel),
+      { target: { files: [initialPdf] } },
+    );
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: copy.outline.attachments.uploadCta,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockFailLectureAttachmentUpload).toHaveBeenCalledWith(
+        COURSE_ID,
+        SECTION_1_ID,
+        LECTURE_1_ID,
+        uploadingPdfItem.id,
+        { attemptId },
+      );
+    });
+    expect(
+      await within(outlineSection).findByText(
+        copy.outline.attachments.statuses.FAILED,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(outlineSection).getByRole('button', {
+        name: `${copy.outline.attachments.openCta}: ${failedPdfItem.title}`,
+      }),
+    ).toBeDisabled();
+
+    const retryInput = within(outlineSection).getByLabelText(
+      `${copy.outline.attachments.retryUploadCta}: ${failedPdfItem.title}`,
+    );
+    const row = retryInput.closest('li')!;
+    expect(within(row).getByRole('alert')).toHaveTextContent(
+      copy.outline.attachments.errors.directUploadFailed,
+    );
+    fireEvent.change(retryInput, {
+      target: {
+        files: [new File(['bad'], 'image.png', { type: 'image/png' })],
+      },
+    });
+    expect(within(row).getByRole('alert')).toHaveTextContent(
+      copy.outline.attachments.errors.unsupportedMimeType,
+    );
+    expect(mockRetryLectureAttachmentUpload).not.toHaveBeenCalled();
+
+    const retryPdfFile = new File([new Uint8Array(1536)], 'recovered.pdf', {
+      type: 'application/pdf',
+    });
+    fireEvent.change(
+      within(outlineSection).getByLabelText(
+        `${copy.outline.attachments.retryUploadCta}: ${failedPdfItem.title}`,
+      ),
+      { target: { files: [retryPdfFile] } },
+    );
+
+    await waitFor(() => {
+      expect(mockRetryLectureAttachmentUpload).toHaveBeenCalledWith(
+        COURSE_ID,
+        SECTION_1_ID,
+        LECTURE_1_ID,
+        failedPdfItem.id,
+        expect.objectContaining({
+          fileName: 'recovered.pdf',
+          mimeType: 'application/pdf',
+          fileSizeBytes: 1536,
+          checksumSha256: createHash('sha256')
+            .update(Buffer.alloc(1536))
+            .digest('base64'),
+        }),
+      );
+    });
+    await waitFor(() => {
+      expect(mockCompleteLectureAttachmentUpload).toHaveBeenCalledWith(
+        COURSE_ID,
+        SECTION_1_ID,
+        LECTURE_1_ID,
+        failedPdfItem.id,
+        { attemptId: retryAttemptId },
+      );
+    });
+    expect(
+      outlineSection.querySelectorAll('[data-lecture-item-id]'),
+    ).toHaveLength(2);
+    expect(
+      within(outlineSection).getByRole('button', {
+        name: `${copy.outline.attachments.openCta}: ${readyPdfItem.title}`,
+      }),
+    ).toBeEnabled();
+
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: `${copy.outline.videos.moveItemUpLabel}: ${readyPdfItem.title}`,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockReorderLectureItems).toHaveBeenCalledWith(
+        COURSE_ID,
+        SECTION_1_ID,
+        LECTURE_1_ID,
+        {
+          itemIds: [readyPdfItem.id, videoItem.id],
+        },
+      );
+    });
+
+    const renderedOrder = Array.from(
+      outlineSection.querySelectorAll('[data-lecture-item-id]'),
+    ).map((el) => el.getAttribute('data-lecture-item-id'));
+    expect(renderedOrder).toEqual([readyPdfItem.id, videoItem.id]);
+  });
+
+  it('refreshes the Course outline and transitions the Attachment row to FAILED when upload-complete rejects an invalid upload', async () => {
+    const messages = getMessages('ar');
+    const copy = messages.teacherCourses;
+
+    const uploadingPdfItem: CourseLectureItem = {
+      id: 'a0000000-0000-4000-8000-000000000030',
+      lectureId: LECTURE_1_ID,
+      type: 'ATTACHMENT',
+      title: 'ملف غير صالح بعد التحقق',
+      sortOrder: 1,
+      video: null,
+      attachment: {
+        id: 'c0000000-0000-4000-8000-000000000030',
+        status: 'UPLOADING',
+        fileName: 'corrupt.pdf',
+        mimeType: 'application/pdf',
+        fileSizeBytes: 1024,
+        failureCode: null,
+        uploadedAt: null,
+        createdAt: '2026-12-14T10:00:00.000Z',
+        updatedAt: '2026-12-14T10:00:00.000Z',
+      },
+      createdAt: '2026-12-14T10:00:00.000Z',
+      updatedAt: '2026-12-14T10:00:00.000Z',
+    };
+    const failedPdfItem: CourseLectureItem = {
+      ...uploadingPdfItem,
+      attachment: {
+        ...uploadingPdfItem.attachment!,
+        status: 'FAILED',
+        failureCode: 'ATTACHMENT_INVALID_UPLOADED_FILE',
+      },
+    };
+    const makeSections = (items: CourseLectureItem[]): CourseSection[] => [
+      {
+        ...SAMPLE_SECTIONS[0]!,
+        lectures: [{ ...SAMPLE_FREE_LECTURE, items }],
+      },
+    ];
+
+    mockFetchTeacherCourse
+      .mockResolvedValueOnce({
+        state: 'ok',
+        data: {
+          course: SAMPLE_COURSE,
+          permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+          sections: makeSections([]),
+          minLecturePricePiasters: 1000,
+        },
+      })
+      .mockResolvedValueOnce({
+        state: 'ok',
+        data: {
+          course: SAMPLE_COURSE,
+          permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+          sections: makeSections([failedPdfItem]),
+          minLecturePricePiasters: 1000,
+        },
+      });
+
+    vi.stubGlobal('crypto', webcrypto);
+    vi.stubGlobal('File', TestFile);
+    mockCreateLectureAttachmentItem.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: uploadingPdfItem,
+        attemptId,
+        upload: {
+          provider: 'BUNNY_STORAGE',
+          method: 'PUT',
+          uploadUrl: 'https://de-s3.storage.bunnycdn.com/zone/corrupt.pdf',
+          headers: { 'Content-Type': 'application/pdf' },
+          maxSizeBytes: 52_428_800,
+          expiresAt: '2026-12-14T10:15:00.000Z',
+        },
+        sections: makeSections([uploadingPdfItem]),
+      },
+    });
+    mockUploadPdfToBunnyStorage.mockResolvedValueOnce({ ok: true });
+    mockCompleteLectureAttachmentUpload.mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      code: 'ATTACHMENT_INVALID_UPLOADED_FILE',
+      message: 'الملف المرفوع إلى وحدة التخزين ليس ملف PDF صالحاً.',
+    });
+
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+
+    const outlineSection = await screen.findByRole('region', {
+      name: copy.outline.heading,
+    });
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: `${copy.outline.videos.toggleItemsCta}: ${SAMPLE_FREE_LECTURE.title}`,
+      }),
+    );
+
+    const file = new File([new Uint8Array(1024)], 'corrupt.pdf', {
+      type: 'application/pdf',
+    });
+    fireEvent.change(
+      within(outlineSection).getByLabelText(
+        copy.outline.attachments.titleLabel,
+      ),
+      { target: { value: 'ملف غير صالح بعد التحقق' } },
+    );
+    fireEvent.change(
+      within(outlineSection).getByLabelText(copy.outline.attachments.fileLabel),
+      { target: { files: [file] } },
+    );
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: copy.outline.attachments.uploadCta,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockCompleteLectureAttachmentUpload).toHaveBeenCalledTimes(1);
+    });
+    await waitFor(() => {
+      expect(mockFetchTeacherCourse).toHaveBeenCalledTimes(2);
+    });
+    const itemRow = outlineSection.querySelector(
+      `[data-lecture-item-id="${failedPdfItem.id}"]`,
+    ) as HTMLElement | null;
+    if (!itemRow) {
+      throw new Error('Expected failed PDF Attachment row to be rendered');
+    }
+    expect(
+      await within(itemRow).findByText(
+        copy.outline.attachments.statuses.FAILED,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(itemRow).getByText(
+        copy.outline.attachments.errors.invalidUploadedFile,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(itemRow).getByLabelText(
+        `${copy.outline.attachments.retryUploadCta}: ${failedPdfItem.title}`,
+      ),
+    ).toBeEnabled();
   });
 });

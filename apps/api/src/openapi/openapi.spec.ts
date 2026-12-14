@@ -531,6 +531,64 @@ describe('OpenAPI 3 document generation', () => {
     });
   });
 
+  it('documents Teacher Lecture PDF Attachment upload, completion, failure, retry, and signed access routes and DTOs', () => {
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/attachments'
+      ]?.post?.operationId,
+    ).toBe('createLectureAttachmentItem');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/attachment/upload-complete'
+      ]?.post?.operationId,
+    ).toBe('completeLectureAttachmentUpload');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/attachment/upload-failed'
+      ]?.post?.operationId,
+    ).toBe('failLectureAttachmentUpload');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/attachment/retry'
+      ]?.post?.operationId,
+    ).toBe('retryLectureAttachmentUpload');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/attachment/access'
+      ]?.post?.operationId,
+    ).toBe('authorizeTeacherAttachmentAccess');
+
+    expect(doc.components?.schemas?.LectureAttachmentDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.BunnyStorageDirectUploadAuthorizationDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.CreateLectureAttachmentItemDto,
+    ).toBeDefined();
+    expect(doc.components?.schemas?.AttachmentUploadAttemptDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.RetryLectureAttachmentUploadDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.LectureAttachmentUploadResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.TeacherAttachmentAccessResponseDto,
+    ).toBeDefined();
+
+    const itemSchema = doc.components?.schemas?.CourseLectureItemDto;
+    expect(itemSchema).toBeDefined();
+    expect(
+      itemSchema && 'properties' in itemSchema
+        ? itemSchema.properties?.attachment
+        : undefined,
+    ).toEqual({
+      type: 'object',
+      allOf: [{ $ref: '#/components/schemas/LectureAttachmentDto' }],
+      nullable: true,
+    });
+  });
+
   it('serializes deterministically with sorted keys and a trailing newline', async () => {
     const first = serializeOpenApiDocument(doc);
     const second = serializeOpenApiDocument(await generateOpenApiDocument());

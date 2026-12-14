@@ -47,6 +47,13 @@ enum CourseStatus {
 
 enum LectureItemType {
   VIDEO
+  ATTACHMENT
+}
+
+enum AttachmentStatus {
+  UPLOADING
+  READY
+  FAILED
 }
 
 enum VideoStatus {
@@ -369,6 +376,7 @@ model LectureItem {
   updatedAt      DateTime        @updatedAt @map("updated_at")
   lecture        Lecture         @relation(fields: [lectureId], references: [id], onDelete: Cascade)
   video          Video?
+  attachment     Attachment?
 
   @@unique([lectureId, sortOrder])
   @@unique([lectureId, idempotencyKey])
@@ -397,4 +405,26 @@ model Video {
 
   @@index([status])
   @@map("videos")
+}
+
+model Attachment {
+  uploadAttemptId     String           @default(dbgenerated("gen_random_uuid()")) @map("upload_attempt_id") @db.Uuid
+  checksumSha256      String?          @map("checksum_sha256")
+  id                  String           @id @default(uuid()) @db.Uuid
+  lectureItemId       String           @unique @map("lecture_item_id") @db.Uuid
+  storageKey          String           @map("storage_key")
+  status              AttachmentStatus @default(UPLOADING)
+  fileName            String           @map("file_name")
+  mimeType            String           @map("mime_type")
+  fileSizeBytes       Int              @map("file_size_bytes")
+  failureReason       String?          @map("failure_reason")
+  retryIdempotencyKey String?          @map("retry_idempotency_key")
+  uploadedAt          DateTime?        @map("uploaded_at")
+  createdAt           DateTime         @default(now()) @map("created_at")
+  updatedAt           DateTime         @updatedAt @map("updated_at")
+  lectureItem         LectureItem      @relation(fields: [lectureItemId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([storageKey])
+  @@map("attachments")
 }

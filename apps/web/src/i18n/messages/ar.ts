@@ -585,8 +585,8 @@ export const arMessages: AppMessages = {
         toggleItemsCta: 'محتوى المحاضرة',
         closeItemsCta: 'إخفاء المحتوى',
         itemsCountLabel: 'عناصر',
-        heading: 'عناصر المحاضرة (الفيديوهات)',
-        emptyItems: 'لا توجد فيديوهات مضافة داخل هذه المحاضرة بعد.',
+        heading: 'عناصر المحاضرة (الفيديوهات والملفات)',
+        emptyItems: 'لا توجد فيديوهات أو ملفات مرفقة داخل هذه المحاضرة بعد.',
         addVideoHeading: 'رفع فيديو جديد مباشرة إلى Bunny Stream',
         titleLabel: 'عنوان الفيديو',
         titlePlaceholder: 'مثال: الجزء الأول — شرح شدة التيار الكهربي',
@@ -648,6 +648,67 @@ export const arMessages: AppMessages = {
             'لا يمكن تعديل عناصر المحاضرة بعد خروج الكورس من حالة المسودة.',
           notFound: 'المحاضرة أو عنصر الفيديو المطلوب غير موجود.',
           actionFailed: 'تعذر تنفيذ العملية على عنصر الفيديو. حاول مرة أخرى.',
+          networkError: 'تعذر الاتصال بالخادم حالياً. حاول مرة أخرى.',
+        },
+      },
+      attachments: {
+        typeBadge: 'ملف PDF',
+        addAttachmentHeading: 'إرفاق ملف PDF مباشرة إلى Bunny Storage',
+        titleLabel: 'عنوان الملف المرفق',
+        titlePlaceholder: 'مثال: ملزمة شرح قانون أوم وأسئلة المحاضرة',
+        fileLabel: 'اختر ملف PDF',
+        acceptedTypesHint:
+          'يُرفع الملف مباشرة من متصفحك إلى Bunny Storage بصيغة PDF فقط وبحد أقصى 50 ميجابايت.',
+        uploadCta: 'رفع ملف PDF',
+        uploadingCta: 'جارٍ رفع الملف...',
+        uploadProgressLabel: 'تقدم رفع الملف',
+        fileNameLabel: 'الملف',
+        fileSizeLabel: 'الحجم',
+        kilobyteUnit: 'ك.ب',
+        megabyteUnit: 'م.ب',
+        openCta: 'فتح ملف PDF',
+        openingLabel: 'جارٍ تجهيز الرابط...',
+        closeAccessLinkCta: 'إغلاق الرابط',
+        signedAccessNotice:
+          'رابط موقّع قصير الأجل عبر Bunny CDN؛ لا يعمل الوصول العام المباشر للملف بدون توثيق.',
+        openSignedLinkFallbackCta: 'فتح الملف في نافذة جديدة',
+        retryUploadCta: 'إعادة رفع الملف',
+        retryingUploadLabel: 'جارٍ إعادة الرفع...',
+        statuses: {
+          UPLOADING: 'جارٍ الرفع',
+          READY: 'جاهز للفتح',
+          FAILED: 'فشل الرفع',
+        },
+        notices: {
+          uploadedReady: 'تم رفع ملف PDF وحفظه بنجاح داخل المحاضرة.',
+        },
+        errors: {
+          titleRequired:
+            'يرجى إدخال عنوان للملف المرفق لا يقل عن حرفين ولا يتجاوز 160 حرفاً.',
+          fileRequired: 'يرجى اختيار ملف PDF قبل بدء الرفع.',
+          emptyFile: 'ملف PDF المحدد فارغ ولا يمكن رفعه.',
+          unsupportedMimeType:
+            'يُسمح فقط بإرفاق ملفات PDF صالحة (application/pdf).',
+          fileTooLarge:
+            'حجم ملف PDF يتجاوز الحد الأقصى المسموح به (50 ميجابايت).',
+          directUploadFailed:
+            'تعذر إتمام رفع ملف PDF مباشرة إلى Bunny Storage. يمكنك إعادة المحاولة على نفس العنصر.',
+          uploadAborted: 'تم إيقاف رفع ملف PDF قبل اكتماله.',
+          attachmentNotReady:
+            'ملف PDF غير جاهز للفتح بعد؛ تأكد من اكتمال الرفع أولاً.',
+          uploadIncomplete:
+            'لم يصل ملف PDF إلى وحدة التخزين بشكل كامل بعد. يرجى إعادة المحاولة.',
+          fileReadFailed: 'تعذّرت قراءة ملف PDF. أعد اختياره وحاول مرة أخرى.',
+          invalidUploadedFile:
+            'الملف المرفوع إلى وحدة التخزين ليس ملف PDF صالحاً.',
+          retryNotAllowed:
+            'انتهت محاولة الرفع أو بدأت محاولة أخرى. حدّث المحاضرة لعرض الحالة الحالية.',
+          storageUnavailable:
+            'خدمة Bunny Storage غير متاحة أو غير مهيأة حالياً. حاول مرة أخرى لاحقاً.',
+          notEditable:
+            'لا يمكن تعديل عناصر المحاضرة بعد خروج الكورس من حالة المسودة.',
+          notFound: 'المحاضرة أو عنصر المرفق المطلوب غير موجود.',
+          actionFailed: 'تعذر تنفيذ العملية على ملف PDF. حاول مرة أخرى.',
           networkError: 'تعذر الاتصال بالخادم حالياً. حاول مرة أخرى.',
         },
       },

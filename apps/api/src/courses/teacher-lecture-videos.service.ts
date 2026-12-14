@@ -5,8 +5,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
-  COURSE_ERROR_CODES,
-  COURSE_OUTLINE_ERROR_CODES,
   DEFAULT_VIDEO_FAILURE_REASON_AR,
   LECTURE_VIDEO_ERROR_CODES,
   createLectureVideoItemInputSchema,
@@ -33,15 +31,16 @@ import {
 } from '../bunny-stream/bunny-stream.config';
 import { parseWithZod } from '../common/zod-validation';
 import {
-  CourseStatus,
   LectureItemType,
   Prisma,
   VideoStatus,
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  assertApprovedTeacherInDb,
+  assertOwnedLectureHierarchy,
+  isPrismaUniqueViolation,
   lockOwnedCourseForUpdate,
+  lockOwnedDraftLectureHierarchy,
   type CoursesDbClient,
 } from './courses-db.helpers';
 import {
@@ -58,13 +57,6 @@ import {
   mergeWebhookAndSnapshot,
   reconcileVideoState,
 } from './video-state-reconciliation';
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2002'
-  );
-}
 
 @Injectable()
 export class TeacherLectureVideosService {
@@ -94,87 +86,6 @@ export class TeacherLectureVideosService {
       libraryId,
       videoId,
       expiresAt: this.buildUploadExpiry(now),
-    });
-  }
-
-  private async assertOwnedCourseHierarchy(
-    db: CoursesDbClient,
-    params: {
-      teacherId: string;
-      courseId: string;
-      sectionId: string;
-      lectureId: string;
-      requireDraft: boolean;
-      notEditableMessage?: string;
-    },
-  ): Promise<void> {
-    await assertApprovedTeacherInDb(db, params.teacherId);
-
-    const course = await db.course.findFirst({
-      where: { id: params.courseId, teacherId: params.teacherId },
-      select: { id: true, status: true },
-    });
-    if (!course) {
-      throw new NotFoundException({
-        statusCode: 404,
-        error: 'Not Found',
-        code: COURSE_ERROR_CODES.COURSE_NOT_FOUND,
-        message: 'الكورس المطلوب غير موجود.',
-      });
-    }
-
-    if (params.requireDraft && course.status !== CourseStatus.DRAFT) {
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: COURSE_ERROR_CODES.COURSE_NOT_EDITABLE,
-        message:
-          params.notEditableMessage ??
-          'لا يمكن تعديل عناصر المحاضرة بعد خروج الكورس من حالة المسودة.',
-      });
-    }
-
-    const section = await db.section.findFirst({
-      where: { id: params.sectionId, courseId: params.courseId },
-      select: { id: true },
-    });
-    if (!section) {
-      throw new NotFoundException({
-        statusCode: 404,
-        error: 'Not Found',
-        code: COURSE_OUTLINE_ERROR_CODES.SECTION_NOT_FOUND,
-        message: 'الوحدة الدراسية المطلوبة غير موجودة في هذا الكورس.',
-      });
-    }
-
-    const lecture = await db.lecture.findFirst({
-      where: { id: params.lectureId, sectionId: params.sectionId },
-      select: { id: true },
-    });
-    if (!lecture) {
-      throw new NotFoundException({
-        statusCode: 404,
-        error: 'Not Found',
-        code: COURSE_OUTLINE_ERROR_CODES.LECTURE_NOT_FOUND,
-        message: 'المحاضرة المطلوبة غير موجودة في هذه الوحدة.',
-      });
-    }
-  }
-
-  private async lockOwnedDraftLectureHierarchy(
-    tx: Prisma.TransactionClient,
-    teacherId: string,
-    courseId: string,
-    sectionId: string,
-    lectureId: string,
-  ): Promise<void> {
-    await lockOwnedCourseForUpdate(tx, courseId, teacherId);
-    await this.assertOwnedCourseHierarchy(tx, {
-      teacherId,
-      courseId,
-      sectionId,
-      lectureId,
-      requireDraft: true,
     });
   }
 
@@ -275,7 +186,7 @@ export class TeacherLectureVideosService {
     const input = parseWithZod(createLectureVideoItemInputSchema, rawBody);
     const now = this.clock.now();
 
-    await this.assertOwnedCourseHierarchy(this.prisma, {
+    await assertOwnedLectureHierarchy(this.prisma, {
       teacherId,
       courseId,
       sectionId,
@@ -319,7 +230,7 @@ export class TeacherLectureVideosService {
 
     try {
       const txResult = await this.prisma.$transaction(async (tx) => {
-        await this.lockOwnedDraftLectureHierarchy(
+        await lockOwnedDraftLectureHierarchy(
           tx,
           teacherId,
           courseId,
@@ -415,7 +326,7 @@ export class TeacherLectureVideosService {
       duplicatedByRace = txResult.reusedExisting;
     } catch (error) {
       await this.bunnyStream.deleteVideo(remoteVideo);
-      if (input.clientUploadId && isUniqueViolation(error)) {
+      if (input.clientUploadId && isPrismaUniqueViolation(error)) {
         const winner = await this.prisma.lectureItem.findUnique({
           where: {
             lectureId_idempotencyKey: {
@@ -468,7 +379,7 @@ export class TeacherLectureVideosService {
   ): Promise<LectureItemMutationResponse> {
     const now = this.clock.now();
 
-    await this.assertOwnedCourseHierarchy(this.prisma, {
+    await assertOwnedLectureHierarchy(this.prisma, {
       teacherId,
       courseId,
       sectionId,
@@ -496,7 +407,7 @@ export class TeacherLectureVideosService {
     });
 
     return this.prisma.$transaction(async (tx) => {
-      await this.lockOwnedDraftLectureHierarchy(
+      await lockOwnedDraftLectureHierarchy(
         tx,
         teacherId,
         courseId,
@@ -558,7 +469,7 @@ export class TeacherLectureVideosService {
     const now = this.clock.now();
 
     return this.prisma.$transaction(async (tx) => {
-      await this.lockOwnedDraftLectureHierarchy(
+      await lockOwnedDraftLectureHierarchy(
         tx,
         teacherId,
         courseId,
@@ -616,7 +527,7 @@ export class TeacherLectureVideosService {
     );
     const now = this.clock.now();
 
-    await this.assertOwnedCourseHierarchy(this.prisma, {
+    await assertOwnedLectureHierarchy(this.prisma, {
       teacherId,
       courseId,
       sectionId,
@@ -654,7 +565,7 @@ export class TeacherLectureVideosService {
 
     try {
       const txResult = await this.prisma.$transaction(async (tx) => {
-        await this.lockOwnedDraftLectureHierarchy(
+        await lockOwnedDraftLectureHierarchy(
           tx,
           teacherId,
           courseId,
@@ -765,7 +676,7 @@ export class TeacherLectureVideosService {
   ): Promise<LectureItemMutationResponse> {
     const now = this.clock.now();
 
-    await this.assertOwnedCourseHierarchy(this.prisma, {
+    await assertOwnedLectureHierarchy(this.prisma, {
       teacherId,
       courseId,
       sectionId,
@@ -805,7 +716,7 @@ export class TeacherLectureVideosService {
 
     return this.prisma.$transaction(async (tx) => {
       await lockOwnedCourseForUpdate(tx, courseId, teacherId);
-      await this.assertOwnedCourseHierarchy(tx, {
+      await assertOwnedLectureHierarchy(tx, {
         teacherId,
         courseId,
         sectionId,
@@ -865,7 +776,7 @@ export class TeacherLectureVideosService {
   ): Promise<TeacherVideoPlaybackResponse> {
     const now = this.clock.now();
 
-    await this.assertOwnedCourseHierarchy(this.prisma, {
+    await assertOwnedLectureHierarchy(this.prisma, {
       teacherId,
       courseId,
       sectionId,
@@ -915,7 +826,7 @@ export class TeacherLectureVideosService {
     const now = this.clock.now();
 
     return this.prisma.$transaction(async (tx) => {
-      await this.lockOwnedDraftLectureHierarchy(
+      await lockOwnedDraftLectureHierarchy(
         tx,
         teacherId,
         courseId,

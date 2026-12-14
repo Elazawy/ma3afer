@@ -1,13 +1,35 @@
 import { z } from 'zod';
-import { catalogEntityIdSchema } from './catalog.js';
+import { lectureAttachmentSchema } from './lecture-attachments.js';
 import {
-  createNormalizedTitleSchema,
-  hasUniqueIds,
-} from './validation-helpers.js';
+  CLIENT_UPLOAD_ID_ERROR_AR,
+  LECTURE_ITEM_ERROR_CODES,
+  LECTURE_ITEM_TITLE_ERROR_AR,
+  LECTURE_ITEM_TYPES,
+  MAX_LECTURE_ITEM_TITLE_LENGTH,
+  MIN_LECTURE_ITEM_TITLE_LENGTH,
+  clientUploadIdSchema,
+  lectureItemIdSchema,
+  lectureItemTitleSchema,
+  lectureItemTypeSchema,
+  type LectureItemErrorCode,
+  type LectureItemType,
+} from './lecture-item-common.js';
+import { hasUniqueIds } from './validation-helpers.js';
 
-export const LECTURE_ITEM_TYPES = ['VIDEO'] as const;
-export const lectureItemTypeSchema = z.enum(LECTURE_ITEM_TYPES);
-export type LectureItemType = z.infer<typeof lectureItemTypeSchema>;
+export {
+  CLIENT_UPLOAD_ID_ERROR_AR,
+  LECTURE_ITEM_ERROR_CODES,
+  LECTURE_ITEM_TITLE_ERROR_AR,
+  LECTURE_ITEM_TYPES,
+  MAX_LECTURE_ITEM_TITLE_LENGTH,
+  MIN_LECTURE_ITEM_TITLE_LENGTH,
+  clientUploadIdSchema,
+  lectureItemIdSchema,
+  lectureItemTitleSchema,
+  lectureItemTypeSchema,
+  type LectureItemErrorCode,
+  type LectureItemType,
+};
 
 export const VIDEO_STATUSES = [
   'UPLOADING',
@@ -18,8 +40,6 @@ export const VIDEO_STATUSES = [
 export const videoStatusSchema = z.enum(VIDEO_STATUSES);
 export type VideoStatus = z.infer<typeof videoStatusSchema>;
 
-export const MIN_LECTURE_ITEM_TITLE_LENGTH = 2;
-export const MAX_LECTURE_ITEM_TITLE_LENGTH = 160;
 export const MAX_VIDEO_FILE_NAME_LENGTH = 255;
 export const MAX_VIDEO_FILE_SIZE_BYTES = 5 * 1024 * 1024 * 1024;
 export const MAX_VIDEO_FAILURE_REASON_LENGTH = 500;
@@ -36,7 +56,7 @@ export const VIDEO_ALLOWED_MIME_TYPES = [
 export type VideoAllowedMimeType = (typeof VIDEO_ALLOWED_MIME_TYPES)[number];
 
 export const LECTURE_VIDEO_ERROR_CODES = {
-  LECTURE_ITEM_NOT_FOUND: 'LECTURE_ITEM_NOT_FOUND',
+  LECTURE_ITEM_NOT_FOUND: LECTURE_ITEM_ERROR_CODES.LECTURE_ITEM_NOT_FOUND,
   VIDEO_NOT_READY: 'VIDEO_NOT_READY',
   VIDEO_RETRY_NOT_ALLOWED: 'VIDEO_RETRY_NOT_ALLOWED',
   VIDEO_PROVIDER_UNAVAILABLE: 'VIDEO_PROVIDER_UNAVAILABLE',
@@ -48,7 +68,6 @@ export const LECTURE_VIDEO_ERROR_CODES = {
 export type LectureVideoErrorCode =
   (typeof LECTURE_VIDEO_ERROR_CODES)[keyof typeof LECTURE_VIDEO_ERROR_CODES];
 
-export const LECTURE_ITEM_TITLE_ERROR_AR = `يرجى إدخال عنوان عنصر المحاضرة (من ${MIN_LECTURE_ITEM_TITLE_LENGTH} إلى ${MAX_LECTURE_ITEM_TITLE_LENGTH} حرفاً).`;
 export const VIDEO_MIME_TYPE_ERROR_AR =
   'نوع ملف الفيديو غير مدعوم. الأنواع المدعومة: MP4، WEBM، MOV، MKV، AVI، MPEG.';
 export const VIDEO_FILE_SIZE_ERROR_AR =
@@ -57,29 +76,12 @@ export const VIDEO_FILE_NAME_ERROR_AR =
   'يرجى إرسال اسم ملف فيديو صالح لا يتجاوز 255 حرفاً.';
 export const VIDEO_FAILURE_REASON_ERROR_AR =
   'سبب فشل الرفع يجب أن يكون نصاً لا يتجاوز 500 حرف.';
-export const CLIENT_UPLOAD_ID_ERROR_AR =
-  'معرّف محاولة الرفع غير صالح (يجب أن يكون من 8 إلى 128 حرفاً من الأحرف الإنجليزية أو الأرقام أو الشرطات).';
 export const DEFAULT_VIDEO_FAILURE_REASON_AR =
   'فشل رفع الفيديو إلى مزوّد البث. يمكنك إعادة الرفع للمحاولة مجدداً.';
 const VIDEO_REORDER_IDS_NON_EMPTY_ERROR_AR =
   'يجب إرسال قائمة مرتبة صالحة لعناصر المحاضرة.';
 const VIDEO_REORDER_IDS_UNIQUE_ERROR_AR =
   'قائمة ترتيب عناصر المحاضرة يجب ألا تحتوي على تكرار.';
-
-export const lectureItemIdSchema = catalogEntityIdSchema;
-
-export const lectureItemTitleSchema = createNormalizedTitleSchema(
-  MIN_LECTURE_ITEM_TITLE_LENGTH,
-  MAX_LECTURE_ITEM_TITLE_LENGTH,
-  LECTURE_ITEM_TITLE_ERROR_AR,
-);
-
-export const clientUploadIdSchema = z
-  .string({ error: CLIENT_UPLOAD_ID_ERROR_AR })
-  .trim()
-  .min(8, { error: CLIENT_UPLOAD_ID_ERROR_AR })
-  .max(128, { error: CLIENT_UPLOAD_ID_ERROR_AR })
-  .regex(/^[a-zA-Z0-9_-]+$/, { error: CLIENT_UPLOAD_ID_ERROR_AR });
 
 export const videoFileNameSchema = z
   .string({ error: VIDEO_FILE_NAME_ERROR_AR })
@@ -123,16 +125,42 @@ export const lectureVideoSchema = z
   });
 export type LectureVideo = z.infer<typeof lectureVideoSchema>;
 
-export const courseLectureItemSchema = z.object({
-  id: z.uuid(),
-  lectureId: z.uuid(),
-  type: lectureItemTypeSchema,
-  title: z.string(),
-  sortOrder: z.int().min(1),
-  video: lectureVideoSchema.nullable(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-});
+export const courseLectureItemSchema = z
+  .object({
+    id: z.uuid(),
+    lectureId: z.uuid(),
+    type: lectureItemTypeSchema,
+    title: z.string(),
+    sortOrder: z.int().min(1),
+    video: lectureVideoSchema.nullable(),
+    attachment: lectureAttachmentSchema.nullable(),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .superRefine((value, ctx) => {
+    if (
+      value.type === 'VIDEO' &&
+      (value.video === null || value.attachment !== null)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['video'],
+        message:
+          'VIDEO Lecture Item must contain video payload and no attachment payload.',
+      });
+    }
+    if (
+      value.type === 'ATTACHMENT' &&
+      (value.attachment === null || value.video !== null)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['attachment'],
+        message:
+          'ATTACHMENT Lecture Item must contain attachment payload and no video payload.',
+      });
+    }
+  });
 export type CourseLectureItem = z.infer<typeof courseLectureItemSchema>;
 
 const optionalVideoUploadMetadataShape = {

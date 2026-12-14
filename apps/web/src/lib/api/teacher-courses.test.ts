@@ -1,5 +1,6 @@
 import type {
   BunnyDirectUploadAuthorization,
+  BunnyStorageDirectUploadAuthorization,
   CourseLecture,
   CourseLectureItem,
   CourseLectureMutationResponse,
@@ -8,8 +9,11 @@ import type {
   CourseSectionMutationResponse,
   CreateCourseDraftInput,
   CreateCourseSectionInput,
+  CreateLectureAttachmentItemInput,
   CreateLectureVideoItemInput,
   CreateSectionLectureInput,
+  LectureAttachment,
+  LectureAttachmentUploadResponse,
   LectureItemMutationResponse,
   LectureVideo,
   LectureVideoUploadResponse,
@@ -17,8 +21,11 @@ import type {
   ReorderCourseSectionsInput,
   ReorderLectureItemsInput,
   ReorderSectionLecturesInput,
+  AttachmentUploadAttemptInput,
   ReportLectureVideoUploadFailureInput,
+  RetryLectureAttachmentUploadInput,
   RetryLectureVideoUploadInput,
+  TeacherAttachmentAccessResponse,
   TeacherCourse,
   TeacherCourseDetailResponse,
   TeacherCourseMutationResponse,
@@ -30,24 +37,30 @@ import type {
 } from '@ma3afer/shared';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
+  authorizeTeacherAttachmentAccess,
   authorizeTeacherVideoPlayback,
+  completeLectureAttachmentUpload,
   completeLectureVideoUpload,
   createCourseSection,
+  createLectureAttachmentItem,
   createLectureVideoItem,
   createSectionLecture,
   createTeacherCourseDraft,
+  failLectureAttachmentUpload,
   failLectureVideoUpload,
   fetchTeacherCourse,
   fetchTeacherCourses,
   reorderCourseSections,
   reorderLectureItems,
   reorderSectionLectures,
+  retryLectureAttachmentUpload,
   retryLectureVideoUpload,
   syncLectureVideoStatus,
   updateCourseSection,
   updateSectionLecture,
   updateTeacherCourseDraft,
   type OpenApiBunnyDirectUploadAuthorizationDto,
+  type OpenApiBunnyStorageDirectUploadAuthorizationDto,
   type OpenApiCourseLectureDto,
   type OpenApiCourseLectureItemDto,
   type OpenApiCourseLectureMutationResponseDto,
@@ -56,8 +69,11 @@ import {
   type OpenApiCourseSectionMutationResponseDto,
   type OpenApiCreateCourseDraftDto,
   type OpenApiCreateCourseSectionDto,
+  type OpenApiCreateLectureAttachmentItemDto,
   type OpenApiCreateLectureVideoItemDto,
   type OpenApiCreateSectionLectureDto,
+  type OpenApiLectureAttachmentDto,
+  type OpenApiLectureAttachmentUploadResponseDto,
   type OpenApiLectureItemMutationResponseDto,
   type OpenApiLectureVideoDto,
   type OpenApiLectureVideoUploadResponseDto,
@@ -65,8 +81,11 @@ import {
   type OpenApiReorderCourseSectionsDto,
   type OpenApiReorderLectureItemsDto,
   type OpenApiReorderSectionLecturesDto,
+  type OpenApiAttachmentUploadAttemptDto,
   type OpenApiReportLectureVideoUploadFailureDto,
+  type OpenApiRetryLectureAttachmentUploadDto,
   type OpenApiRetryLectureVideoUploadDto,
+  type OpenApiTeacherAttachmentAccessResponseDto,
   type OpenApiTeacherCourseDetailResponseDto,
   type OpenApiTeacherCourseDto,
   type OpenApiTeacherCourseMutationResponseDto,
@@ -171,8 +190,31 @@ const sampleVideoItem: CourseLectureItem = {
     createdAt: '2026-12-14T10:00:00.000Z',
     updatedAt: '2026-12-14T10:04:00.000Z',
   },
+  attachment: null,
   createdAt: '2026-12-14T10:00:00.000Z',
   updatedAt: '2026-12-14T10:04:00.000Z',
+};
+
+const sampleAttachmentItem: CourseLectureItem = {
+  id: 'a0000000-0000-4000-8000-000000000002',
+  lectureId: LECTURE_ID_1,
+  type: 'ATTACHMENT',
+  title: 'ملزمة الفصل الأول',
+  sortOrder: 2,
+  video: null,
+  attachment: {
+    id: 'c0000000-0000-4000-8000-000000000001',
+    status: 'READY',
+    fileName: 'chapter-1.pdf',
+    mimeType: 'application/pdf',
+    fileSizeBytes: 1_048_576,
+    failureCode: null,
+    uploadedAt: '2026-12-14T10:02:00.000Z',
+    createdAt: '2026-12-14T10:00:00.000Z',
+    updatedAt: '2026-12-14T10:02:00.000Z',
+  },
+  createdAt: '2026-12-14T10:00:00.000Z',
+  updatedAt: '2026-12-14T10:02:00.000Z',
 };
 
 const sampleSection: CourseSection = {
@@ -215,6 +257,13 @@ describe('OpenAPI teacher courses contract alignment', () => {
     expectTypeOf<OpenApiLectureVideoUploadResponseDto>().toEqualTypeOf<LectureVideoUploadResponse>();
     expectTypeOf<OpenApiLectureItemMutationResponseDto>().toEqualTypeOf<LectureItemMutationResponse>();
     expectTypeOf<OpenApiTeacherVideoPlaybackResponseDto>().toEqualTypeOf<TeacherVideoPlaybackResponse>();
+    expectTypeOf<OpenApiLectureAttachmentDto>().toEqualTypeOf<LectureAttachment>();
+    expectTypeOf<OpenApiBunnyStorageDirectUploadAuthorizationDto>().toEqualTypeOf<BunnyStorageDirectUploadAuthorization>();
+    expectTypeOf<OpenApiCreateLectureAttachmentItemDto>().toEqualTypeOf<CreateLectureAttachmentItemInput>();
+    expectTypeOf<OpenApiAttachmentUploadAttemptDto>().toEqualTypeOf<AttachmentUploadAttemptInput>();
+    expectTypeOf<OpenApiRetryLectureAttachmentUploadDto>().toEqualTypeOf<RetryLectureAttachmentUploadInput>();
+    expectTypeOf<OpenApiLectureAttachmentUploadResponseDto>().toEqualTypeOf<LectureAttachmentUploadResponse>();
+    expectTypeOf<OpenApiTeacherAttachmentAccessResponseDto>().toEqualTypeOf<TeacherAttachmentAccessResponse>();
   });
 
   it('maps GET /teacher/courses and GET /teacher/courses/:courseId across ok, not_found, auth/gate statuses, and errors', async () => {
@@ -712,5 +761,140 @@ describe('OpenAPI teacher courses contract alignment', () => {
         },
       ),
     ).toEqual({ ok: true, data: outlineResponse });
+  });
+
+  it('calls PDF Attachment upload, complete, fail, retry, and signed access endpoints', async () => {
+    const attemptId = 'ae000000-0000-4000-8000-000000000001';
+    const checksumSha256 = '47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=';
+    const uploadAuth: BunnyStorageDirectUploadAuthorization = {
+      provider: 'BUNNY_STORAGE',
+      method: 'PUT',
+      uploadUrl:
+        'https://de-s3.storage.bunnycdn.com/ma3afer-zone/courses/1/lectures/2/attachments/doc.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256',
+      headers: {
+        'Content-Type': 'application/pdf',
+      },
+      maxSizeBytes: 52_428_800,
+      expiresAt: '2026-12-14T10:15:00.000Z',
+    };
+    const uploadResponse: LectureAttachmentUploadResponse = {
+      item: sampleAttachmentItem,
+      attemptId,
+      upload: uploadAuth,
+      sections: [sampleSection],
+    };
+    const itemMutation: LectureItemMutationResponse = {
+      item: sampleAttachmentItem,
+      sections: [sampleSection],
+    };
+    const accessResponse: TeacherAttachmentAccessResponse = {
+      itemId: sampleAttachmentItem.id,
+      attachmentId: sampleAttachmentItem.attachment!.id,
+      provider: 'BUNNY_STORAGE',
+      url: 'https://cdn.mo3afer.com/courses/1/lectures/2/attachments/doc.pdf?token=HS256-abc&expires=1797250000',
+      expiresAt: '2026-12-14T10:05:00.000Z',
+      fileName: 'chapter-1.pdf',
+      mimeType: 'application/pdf',
+      fileSizeBytes: 1_048_576,
+    };
+
+    expect(
+      await createLectureAttachmentItem(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        {
+          checksumSha256,
+          title: 'ملزمة الفصل الأول',
+          fileName: 'chapter-1.pdf',
+          mimeType: 'application/pdf',
+          fileSizeBytes: 1_048_576,
+        },
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async () =>
+            new Response(JSON.stringify(uploadResponse), {
+              status: 201,
+              headers: { 'content-type': 'application/json' },
+            }),
+        },
+      ),
+    ).toEqual({ ok: true, data: uploadResponse });
+
+    expect(
+      await completeLectureAttachmentUpload(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        sampleAttachmentItem.id,
+        { attemptId },
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async () =>
+            new Response(JSON.stringify(itemMutation), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        },
+      ),
+    ).toEqual({ ok: true, data: itemMutation });
+
+    expect(
+      await failLectureAttachmentUpload(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        sampleAttachmentItem.id,
+        { attemptId },
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async () =>
+            new Response(JSON.stringify(itemMutation), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        },
+      ),
+    ).toEqual({ ok: true, data: itemMutation });
+
+    expect(
+      await retryLectureAttachmentUpload(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        sampleAttachmentItem.id,
+        {
+          fileName: 'chapter-1-v2.pdf',
+          checksumSha256,
+          mimeType: 'application/pdf',
+          fileSizeBytes: 1048576,
+        },
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async () =>
+            new Response(JSON.stringify(uploadResponse), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        },
+      ),
+    ).toEqual({ ok: true, data: uploadResponse });
+
+    expect(
+      await authorizeTeacherAttachmentAccess(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        sampleAttachmentItem.id,
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async () =>
+            new Response(JSON.stringify(accessResponse), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        },
+      ),
+    ).toEqual({ ok: true, data: accessResponse });
   });
 });

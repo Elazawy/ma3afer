@@ -119,6 +119,7 @@ Because browser-based DRM is weaker than native in-app hardware DRM, piracy is d
 
 - **Hierarchy**: `Teacher` → `Course` (1 Subject + 1 Grade/Track + Academic Year) → `Section` (ordered) → `Lecture` (ordered, purchasable unit) → `LectureItem` (ordered: `Video`, `Attachment` [PDF], or `Quiz`).
 - **Direct media uploads**: Teachers upload Videos directly from the browser to Bunny Stream and PDFs/images directly to Bunny Storage using API-issued upload credentials; media bytes never pass through `apps/api`.
+- **PDF Attachments** are limited to 50 MiB (52,428,800 bytes) per file. The browser computes a SHA-256 checksum before requesting a signed upload. Each retry gets its own storage key and attempt ID. Only callbacks for the current attempt can change its status.
 - **Free Previews**: Teachers mark specific Lectures as free via an explicit `isFree` boolean (never by setting price to `0`). Free Previews are publicly watchable without payment, phone verification, or watermark.
 - **Quizzes**:
   - Question types (MVP): single-choice MCQ and True/False.

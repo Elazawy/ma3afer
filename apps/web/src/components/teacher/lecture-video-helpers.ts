@@ -120,9 +120,9 @@ export function formatVideoDuration(seconds: number): string {
 }
 
 /**
- * Derives a clean default Video title from a selected file's name.
+ * Derives a clean default Lecture Item title from a selected file's name.
  */
-export function deriveTitleFromVideoFileName(fileName: string): string {
+export function deriveTitleFromFileName(fileName: string): string {
   const withoutExtension = fileName.replace(/\.[^.]+$/, '');
   return withoutExtension.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
 }

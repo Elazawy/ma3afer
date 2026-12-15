@@ -684,6 +684,67 @@ describe('OpenAPI 3 document generation', () => {
     });
   });
 
+  it('documents Teacher Course moderation, Admin Course moderation, and Public Course routes and DTOs', () => {
+    expect(
+      doc.paths['/teacher/courses/{courseId}/submit']?.post?.operationId,
+    ).toBe('submitTeacherCourse');
+    expect(
+      doc.paths['/teacher/courses/{courseId}/return-to-draft']?.post
+        ?.operationId,
+    ).toBe('returnTeacherCourseToDraft');
+    expect(
+      doc.paths['/teacher/courses/{courseId}/unpublish']?.post?.operationId,
+    ).toBe('unpublishTeacherCourse');
+    expect(
+      doc.paths['/teacher/courses/{courseId}/republish']?.post?.operationId,
+    ).toBe('republishTeacherCourse');
+
+    expect(doc.paths['/admin/courses']?.get?.operationId).toBe(
+      'listAdminCourses',
+    );
+    expect(doc.paths['/admin/courses/{courseId}']?.get?.operationId).toBe(
+      'getAdminCourse',
+    );
+    expect(
+      doc.paths['/admin/courses/{courseId}/approve']?.post?.operationId,
+    ).toBe('approveAdminCourse');
+    expect(
+      doc.paths['/admin/courses/{courseId}/reject']?.post?.operationId,
+    ).toBe('rejectAdminCourse');
+    expect(
+      doc.paths['/admin/courses/{courseId}/unpublish']?.post?.operationId,
+    ).toBe('unpublishAdminCourse');
+    expect(
+      doc.paths['/admin/courses/{courseId}/republish']?.post?.operationId,
+    ).toBe('republishAdminCourse');
+    expect(
+      doc.paths['/admin/courses/{courseId}/lectures/{lectureId}/unpublish']
+        ?.post?.operationId,
+    ).toBe('unpublishAdminCourseLecture');
+    expect(
+      doc.paths['/admin/courses/{courseId}/lectures/{lectureId}/republish']
+        ?.post?.operationId,
+    ).toBe('republishAdminCourseLecture');
+
+    expect(doc.paths['/courses/{courseId}']?.get?.operationId).toBe(
+      'getPublicCourse',
+    );
+    expect(
+      doc.paths['/courses/{courseId}/lectures/{lectureId}']?.get?.operationId,
+    ).toBe('getPublicCourseLecture');
+
+    expect(doc.components?.schemas?.RejectCourseDto).toBeDefined();
+    expect(doc.components?.schemas?.AdminUnpublishReasonDto).toBeDefined();
+    expect(doc.components?.schemas?.AdminCourseListResponseDto).toBeDefined();
+    expect(doc.components?.schemas?.AdminCourseDetailResponseDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.PublicCourseDetailResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.PublicCourseLectureDetailResponseDto,
+    ).toBeDefined();
+  });
+
   it('serializes deterministically with sorted keys and a trailing newline', async () => {
     const first = serializeOpenApiDocument(doc);
     const second = serializeOpenApiDocument(await generateOpenApiDocument());

@@ -43,6 +43,15 @@ export class CourseLectureDto implements CourseLecture {
   @ApiProperty({ example: 1 })
   sortOrder!: number;
 
+  @ApiProperty({ example: true })
+  isPublished!: boolean;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  unpublishedAt!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  unpublishReason!: string | null;
+
   @ApiProperty({ type: [CourseLectureItemDto] })
   items!: CourseLectureItemDto[];
 

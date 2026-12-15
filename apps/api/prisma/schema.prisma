@@ -93,6 +93,10 @@ model User {
   teachingPermissions         TeachingPermission[] @relation("TeacherTeachingPermissions")
   grantedTeachingPermissions  TeachingPermission[] @relation("GrantedTeachingPermissions")
   courses                     Course[]             @relation("TeacherCourses")
+  reviewedCourses             Course[]             @relation("ReviewedCourses")
+  adminApprovedCourses        Course[]             @relation("AdminApprovedCourses")
+  unpublishedCourses          Course[]             @relation("UnpublishedCourses")
+  unpublishedLectures         Lecture[]            @relation("UnpublishedLectures")
   devices                     Device[]
 
   @@map("users")
@@ -326,15 +330,34 @@ model Course {
   title             String
   description       String?
   status            CourseStatus    @default(DRAFT)
+  submittedAt       DateTime?       @map("submitted_at")
+  reviewedAt        DateTime?       @map("reviewed_at")
+  reviewedById      String?         @map("reviewed_by_id") @db.Uuid
+  rejectionReason   String?         @map("rejection_reason")
+  adminApprovedAt   DateTime?       @map("admin_approved_at")
+  adminApprovedById String?         @map("admin_approved_by_id") @db.Uuid
+  publishedAt       DateTime?       @map("published_at")
+  unpublishedAt     DateTime?       @map("unpublished_at")
+  unpublishedById   String?         @map("unpublished_by_id") @db.Uuid
+  unpublishedByRole UserRole?       @map("unpublished_by_role")
+  unpublishReason   String?         @map("unpublish_reason")
   createdAt         DateTime        @default(now()) @map("created_at")
   updatedAt         DateTime        @updatedAt @map("updated_at")
   teacher           User            @relation("TeacherCourses", fields: [teacherId], references: [id], onDelete: Cascade)
+  reviewedBy        User?           @relation("ReviewedCourses", fields: [reviewedById], references: [id], onDelete: SetNull)
+  adminApprovedBy   User?           @relation("AdminApprovedCourses", fields: [adminApprovedById], references: [id], onDelete: SetNull)
+  unpublishedBy     User?           @relation("UnpublishedCourses", fields: [unpublishedById], references: [id], onDelete: SetNull)
   subjectOffering   SubjectOffering @relation(fields: [subjectOfferingId], references: [id], onDelete: Restrict)
   sections          Section[]
 
   @@index([teacherId, updatedAt])
+  @@index([teacherId, adminApprovedAt])
   @@index([subjectOfferingId])
   @@index([status])
+  @@index([status, submittedAt])
+  @@index([reviewedById])
+  @@index([adminApprovedById])
+  @@index([unpublishedById])
   @@map("courses")
 }
 
@@ -362,19 +385,26 @@ model Section {
 }
 
 model Lecture {
-  id            String        @id @default(uuid()) @db.Uuid
-  sectionId     String        @map("section_id") @db.Uuid
-  title         String
-  isFree        Boolean       @default(false) @map("is_free")
-  pricePiasters Int?          @map("price_piasters")
-  sortOrder     Int           @map("sort_order")
-  createdAt     DateTime      @default(now()) @map("created_at")
-  updatedAt     DateTime      @updatedAt @map("updated_at")
-  section       Section       @relation(fields: [sectionId], references: [id], onDelete: Cascade)
-  items         LectureItem[]
-  quizImages    QuizImage[]
+  id              String        @id @default(uuid()) @db.Uuid
+  sectionId       String        @map("section_id") @db.Uuid
+  title           String
+  isFree          Boolean       @default(false) @map("is_free")
+  pricePiasters   Int?          @map("price_piasters")
+  sortOrder       Int           @map("sort_order")
+  isPublished     Boolean       @default(true) @map("is_published")
+  unpublishedAt   DateTime?     @map("unpublished_at")
+  unpublishedById String?       @map("unpublished_by_id") @db.Uuid
+  unpublishReason String?       @map("unpublish_reason")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  section         Section       @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  unpublishedBy   User?         @relation("UnpublishedLectures", fields: [unpublishedById], references: [id], onDelete: SetNull)
+  items           LectureItem[]
+  quizImages      QuizImage[]
 
   @@unique([sectionId, sortOrder])
+  @@index([sectionId, isPublished, sortOrder])
+  @@index([unpublishedById])
   @@map("lectures")
 }
 

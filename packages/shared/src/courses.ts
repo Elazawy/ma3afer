@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { userRoleSchema } from './auth.js';
 import {
   catalogEntityIdSchema,
   gradeSummarySchema,
@@ -23,6 +24,10 @@ export const COURSE_ERROR_CODES = {
   INVALID_SUBJECT_OFFERING: 'INVALID_SUBJECT_OFFERING',
   TEACHING_PERMISSION_REQUIRED: 'TEACHING_PERMISSION_REQUIRED',
   COURSE_NOT_EDITABLE: 'COURSE_NOT_EDITABLE',
+  COURSE_INVALID_STATUS_TRANSITION: 'COURSE_INVALID_STATUS_TRANSITION',
+  COURSE_REPUBLISH_FORBIDDEN: 'COURSE_REPUBLISH_FORBIDDEN',
+  LECTURE_ALREADY_UNPUBLISHED: 'LECTURE_ALREADY_UNPUBLISHED',
+  LECTURE_ALREADY_PUBLISHED: 'LECTURE_ALREADY_PUBLISHED',
 } as const;
 
 export type CourseErrorCode =
@@ -157,6 +162,14 @@ export const teacherCourseSchema = z.object({
   status: courseStatusSchema,
   subjectOfferingId: z.uuid(),
   subjectOffering: permittedSubjectOfferingItemSchema,
+  submittedAt: z.string().nullable(),
+  reviewedAt: z.string().nullable(),
+  rejectionReason: z.string().nullable(),
+  adminApprovedAt: z.string().nullable(),
+  publishedAt: z.string().nullable(),
+  unpublishedAt: z.string().nullable(),
+  unpublishedByRole: userRoleSchema.nullable(),
+  unpublishReason: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -190,6 +203,7 @@ export type UpdateCourseDraftInput = z.infer<
 export const teacherCoursesResponseSchema = z.object({
   courses: z.array(teacherCourseSchema),
   permittedOfferings: z.array(permittedSubjectOfferingItemSchema),
+  approvedCoursesCount: z.int().min(0),
 });
 export type TeacherCoursesResponse = z.infer<
   typeof teacherCoursesResponseSchema
@@ -200,6 +214,7 @@ export const teacherCourseDetailResponseSchema = z.object({
   permittedOfferings: z.array(permittedSubjectOfferingItemSchema),
   sections: z.array(courseSectionSchema),
   minLecturePricePiasters: z.int().min(1),
+  approvedCoursesCount: z.int().min(0),
 });
 export type TeacherCourseDetailResponse = z.infer<
   typeof teacherCourseDetailResponseSchema

@@ -182,6 +182,142 @@ export interface paths {
         patch: operations["updateTrack"];
         trace?: never;
     };
+    "/admin/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List non-draft Courses (IN_REVIEW, PUBLISHED, REJECTED, UNPUBLISHED) with moderation counts (Admin) */
+        get: operations["listAdminCourses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{courseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve full moderation details and ordered outline for a non-draft Course (Admin) */
+        get: operations["getAdminCourse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{courseId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve an IN_REVIEW Course and transition it to PUBLISHED (Admin) */
+        post: operations["approveAdminCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{courseId}/lectures/{lectureId}/republish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore publication of an Admin-unpublished individual Lecture inside a non-draft Course (Admin) */
+        post: operations["republishAdminCourseLecture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{courseId}/lectures/{lectureId}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unpublish an individual Lecture inside a non-draft Course (Admin) */
+        post: operations["unpublishAdminCourseLecture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{courseId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject an IN_REVIEW Course with feedback for Teacher editing and resubmission (Admin) */
+        post: operations["rejectAdminCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{courseId}/republish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Republish an UNPUBLISHED Course (Admin) */
+        post: operations["republishAdminCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{courseId}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unpublish any PUBLISHED Course as an Admin override */
+        post: operations["unpublishAdminCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/teacher-applications": {
         parameters: {
             query?: never;
@@ -489,6 +625,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/courses/{courseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve a PUBLISHED Course and its ordered public outline of published Lectures */
+        get: operations["getPublicCourse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/courses/{courseId}/lectures/{lectureId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve a single published Lecture inside a PUBLISHED Course for direct public reads */
+        get: operations["getPublicCourseLecture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devices": {
         parameters: {
             query?: never;
@@ -732,6 +902,40 @@ export interface paths {
         patch: operations["updateTeacherCourse"];
         trace?: never;
     };
+    "/teacher/courses/{courseId}/republish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Republish an owned UNPUBLISHED Course if it was unpublished by its owning Teacher */
+        post: operations["republishTeacherCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/return-to-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return an owned REJECTED Course back to DRAFT for editing and resubmission */
+        post: operations["returnTeacherCourseToDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/courses/{courseId}/sections": {
         parameters: {
             query?: never;
@@ -741,7 +945,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add an ordered Section to an owned DRAFT Course */
+        /** Add an ordered Section to an owned DRAFT or PUBLISHED Course */
         post: operations["createCourseSection"];
         delete?: never;
         options?: never;
@@ -792,7 +996,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add an ordered Lecture (Free Preview or paid in piasters) to a Section */
+        /** Add an ordered Lecture (Free Preview or paid in piasters) to a Section of an owned DRAFT or PUBLISHED Course */
         post: operations["createSectionLecture"];
         delete?: never;
         options?: never;
@@ -1124,6 +1328,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/courses/{courseId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit an owned DRAFT Course for Admin review or immediate publication after 3 distinct approvals */
+        post: operations["submitTeacherCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unpublish an owned PUBLISHED Course */
+        post: operations["unpublishTeacherCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/dashboard": {
         parameters: {
             query?: never;
@@ -1179,6 +1417,136 @@ export interface components {
             /** @example 2 */
             permissionsCount: number;
             phone: string | null;
+        };
+        AdminCourseActorDto: {
+            displayName: string | null;
+            /** Format: email */
+            email: string | null;
+            /** Format: uuid */
+            id: string;
+        };
+        AdminCourseCountsDto: {
+            /** @example 2 */
+            inReview: number;
+            /** @example 4 */
+            published: number;
+            /** @example 1 */
+            rejected: number;
+            /** @example 0 */
+            unpublished: number;
+        };
+        AdminCourseDetailDto: {
+            /** @example 2026/2027 */
+            academicYear: string;
+            /** Format: date-time */
+            adminApprovedAt: string | null;
+            adminApprovedBy: components["schemas"]["AdminCourseActorDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            description: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @example 12 */
+            lecturesCount: number;
+            /** Format: date-time */
+            publishedAt: string | null;
+            rejectionReason: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reviewedBy: components["schemas"]["AdminCourseActorDto"] | null;
+            sections: components["schemas"]["CourseSectionDto"][];
+            /** @example 3 */
+            sectionsCount: number;
+            /**
+             * @example IN_REVIEW
+             * @enum {string}
+             */
+            status: "IN_REVIEW" | "PUBLISHED" | "REJECTED" | "UNPUBLISHED";
+            subjectOffering: components["schemas"]["PermittedSubjectOfferingItemDto"];
+            /** Format: uuid */
+            subjectOfferingId: string;
+            /** Format: date-time */
+            submittedAt: string | null;
+            teacher: components["schemas"]["AdminCourseTeacherDto"];
+            /** @example 1 */
+            teacherApprovedCoursesCount: number;
+            /** @example الفيزياء الحديثة — المراجعة الشاملة */
+            title: string;
+            unpublishReason: string | null;
+            /** Format: date-time */
+            unpublishedAt: string | null;
+            unpublishedBy: components["schemas"]["AdminCourseActorDto"] | null;
+            /**
+             * @example null
+             * @enum {string|null}
+             */
+            unpublishedByRole: "STUDENT" | "TEACHER" | "ADMIN" | null;
+            /** @example 0 */
+            unpublishedLecturesCount: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminCourseDetailResponseDto: {
+            course: components["schemas"]["AdminCourseDetailDto"];
+        };
+        AdminCourseListResponseDto: {
+            counts: components["schemas"]["AdminCourseCountsDto"];
+            courses: components["schemas"]["AdminCourseSummaryDto"][];
+        };
+        AdminCourseSummaryDto: {
+            /** @example 2026/2027 */
+            academicYear: string;
+            /** Format: date-time */
+            adminApprovedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            description: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @example 12 */
+            lecturesCount: number;
+            /** Format: date-time */
+            publishedAt: string | null;
+            rejectionReason: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            /** @example 3 */
+            sectionsCount: number;
+            /**
+             * @example IN_REVIEW
+             * @enum {string}
+             */
+            status: "IN_REVIEW" | "PUBLISHED" | "REJECTED" | "UNPUBLISHED";
+            subjectOffering: components["schemas"]["PermittedSubjectOfferingItemDto"];
+            /** Format: uuid */
+            subjectOfferingId: string;
+            /** Format: date-time */
+            submittedAt: string | null;
+            teacher: components["schemas"]["AdminCourseTeacherDto"];
+            /** @example 1 */
+            teacherApprovedCoursesCount: number;
+            /** @example الفيزياء الحديثة — المراجعة الشاملة */
+            title: string;
+            unpublishReason: string | null;
+            /** Format: date-time */
+            unpublishedAt: string | null;
+            /**
+             * @example null
+             * @enum {string|null}
+             */
+            unpublishedByRole: "STUDENT" | "TEACHER" | "ADMIN" | null;
+            /** @example 0 */
+            unpublishedLecturesCount: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminCourseTeacherDto: {
+            avatarUrl: string | null;
+            displayName: string | null;
+            /** Format: email */
+            email: string | null;
+            /** Format: uuid */
+            id: string;
         };
         AdminGradeItemDto: {
             /** Format: uuid */
@@ -1368,6 +1736,10 @@ export interface components {
         AdminTracksResponseDto: {
             tracks: components["schemas"]["AdminTrackItemDto"][];
         };
+        AdminUnpublishReasonDto: {
+            /** @example إيقاف مؤقت لمراجعة حقوق المحتوى. */
+            reason?: string | null;
+        };
         ApproveTeacherApplicationDto: {
             permissions: components["schemas"]["TeacherApplicationSelectionInputDto"][];
             /**
@@ -1500,6 +1872,8 @@ export interface components {
             id: string;
             /** @example false */
             isFree: boolean;
+            /** @example true */
+            isPublished: boolean;
             items: components["schemas"]["CourseLectureItemDto"][];
             /** @example 2500 */
             pricePiasters: number | null;
@@ -1509,6 +1883,9 @@ export interface components {
             sortOrder: number;
             /** @example مقدمة التيار الكهربي */
             title: string;
+            unpublishReason: string | null;
+            /** Format: date-time */
+            unpublishedAt: string | null;
             /** Format: date-time */
             updatedAt: string;
         };
@@ -1962,6 +2339,101 @@ export interface components {
             /** Format: uuid */
             trackId: string;
         };
+        PublicCourseDetailResponseDto: {
+            course: components["schemas"]["PublicCourseDto"];
+            sections: components["schemas"]["PublicCourseSectionDto"][];
+        };
+        PublicCourseDto: {
+            /** @example 2026/2027 */
+            academicYear: string;
+            description: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            publishedAt: string | null;
+            subjectOffering: components["schemas"]["PermittedSubjectOfferingItemDto"];
+            teacher: components["schemas"]["PublicCourseTeacherDto"];
+            /** @example الفيزياء الحديثة — المراجعة الشاملة */
+            title: string;
+        };
+        PublicCourseLectureAttachmentSummaryDto: {
+            /** @example true */
+            isReady: boolean;
+        };
+        PublicCourseLectureDetailResponseDto: {
+            /** Format: uuid */
+            courseId: string;
+            lecture: components["schemas"]["PublicCourseLectureDto"];
+            section: components["schemas"]["PublicCourseSectionSummaryDto"];
+        };
+        PublicCourseLectureDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example true */
+            isFree: boolean;
+            items: components["schemas"]["PublicCourseLectureItemDto"][];
+            /** @example null */
+            pricePiasters: number | null;
+            /** Format: uuid */
+            sectionId: string;
+            /** @example 1 */
+            sortOrder: number;
+            /** @example مقدمة التيار الكهربي */
+            title: string;
+        };
+        PublicCourseLectureItemDto: {
+            attachment: components["schemas"]["PublicCourseLectureAttachmentSummaryDto"] | null;
+            /** Format: uuid */
+            id: string;
+            quiz: components["schemas"]["PublicCourseLectureQuizSummaryDto"] | null;
+            /** @example 1 */
+            sortOrder: number;
+            /** @example شرح قانون أوم */
+            title: string;
+            /**
+             * @example VIDEO
+             * @enum {string}
+             */
+            type: "VIDEO" | "ATTACHMENT" | "QUIZ";
+            video: components["schemas"]["PublicCourseLectureVideoSummaryDto"] | null;
+        };
+        PublicCourseLectureQuizSummaryDto: {
+            /** @example 10 */
+            questionCount: number;
+            /** @example 15 */
+            timeLimitMinutes: number | null;
+        };
+        PublicCourseLectureVideoSummaryDto: {
+            /** @example 420 */
+            durationSeconds: number | null;
+            /** @example true */
+            isReady: boolean;
+        };
+        PublicCourseSectionDto: {
+            /** Format: uuid */
+            id: string;
+            lectures: components["schemas"]["PublicCourseLectureDto"][];
+            /** @example 1 */
+            sortOrder: number;
+            /** @example الوحدة الأولى: الكهربية التيارية */
+            title: string;
+        };
+        PublicCourseSectionSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example 1 */
+            sortOrder: number;
+            /** @example الوحدة الأولى: الكهربية التيارية */
+            title: string;
+        };
+        PublicCourseTeacherDto: {
+            /** @example null */
+            avatarUrl: string | null;
+            /** @example أستاذ عمر */
+            displayName: string | null;
+            /** Format: uuid */
+            id: string;
+        };
         QuizImageAssetDto: {
             /** @example circuit-diagram.png */
             fileName: string;
@@ -2059,6 +2531,10 @@ export interface components {
             lastActiveAt: string;
             /** @example Mozilla/5.0 */
             userAgent: string | null;
+        };
+        RejectCourseDto: {
+            /** @example يرجى إضافة وصف أوضح للمحاضرات وإرفاق المعاينة المجانية. */
+            reason: string;
         };
         RejectTeacherApplicationDto: {
             /** @example يرجى إعادة رفع صورة أوضح للبطاقة الشخصية. */
@@ -2291,6 +2767,8 @@ export interface components {
             url: string;
         };
         TeacherCourseDetailResponseDto: {
+            /** @example 1 */
+            approvedCoursesCount: number;
             course: components["schemas"]["TeacherCourseDto"];
             /** @example 1000 */
             minLecturePricePiasters: number;
@@ -2301,11 +2779,18 @@ export interface components {
             /** @example 2026/2027 */
             academicYear: string;
             /** Format: date-time */
+            adminApprovedAt: string | null;
+            /** Format: date-time */
             createdAt: string;
             /** @example شرح شامل لوحدة الفيزياء الحديثة مع تدريبات. */
             description: string | null;
             /** Format: uuid */
             id: string;
+            /** Format: date-time */
+            publishedAt: string | null;
+            rejectionReason: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
             /**
              * @example DRAFT
              * @enum {string}
@@ -2314,8 +2799,18 @@ export interface components {
             subjectOffering: components["schemas"]["PermittedSubjectOfferingItemDto"];
             /** Format: uuid */
             subjectOfferingId: string;
+            /** Format: date-time */
+            submittedAt: string | null;
             /** @example الفيزياء الحديثة — المراجعة الشاملة */
             title: string;
+            unpublishReason: string | null;
+            /** Format: date-time */
+            unpublishedAt: string | null;
+            /**
+             * @example null
+             * @enum {string|null}
+             */
+            unpublishedByRole: "STUDENT" | "TEACHER" | "ADMIN" | null;
             /** Format: date-time */
             updatedAt: string;
         };
@@ -2323,6 +2818,8 @@ export interface components {
             course: components["schemas"]["TeacherCourseDto"];
         };
         TeacherCoursesResponseDto: {
+            /** @example 1 */
+            approvedCoursesCount: number;
             courses: components["schemas"]["TeacherCourseDto"][];
             permittedOfferings: components["schemas"]["PermittedSubjectOfferingItemDto"][];
         };
@@ -3415,6 +3912,447 @@ export interface operations {
             };
         };
     };
+    listAdminCourses: {
+        parameters: {
+            query?: {
+                status?: "IN_REVIEW" | "PUBLISHED" | "REJECTED" | "UNPUBLISHED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourseListResponseDto"];
+                };
+            };
+            /** @description Invalid status filter parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAdminCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourseDetailResponseDto"];
+                };
+            };
+            /** @description Invalid courseId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Non-draft Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approveAdminCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourseDetailResponseDto"];
+                };
+            };
+            /** @description Invalid courseId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Non-draft Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not in IN_REVIEW status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    republishAdminCourseLecture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                lectureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourseDetailResponseDto"];
+                };
+            };
+            /** @description Invalid courseId or lectureId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Non-draft Course or Lecture not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lecture is already published */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unpublishAdminCourseLecture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                lectureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AdminUnpublishReasonDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourseDetailResponseDto"];
+                };
+            };
+            /** @description Invalid courseId, lectureId, or reason payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Non-draft Course or Lecture not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lecture is already unpublished */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rejectAdminCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectCourseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourseDetailResponseDto"];
+                };
+            };
+            /** @description Invalid courseId or missing rejection reason */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Non-draft Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not in IN_REVIEW status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    republishAdminCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourseDetailResponseDto"];
+                };
+            };
+            /** @description Invalid courseId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Non-draft Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not in UNPUBLISHED status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unpublishAdminCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AdminUnpublishReasonDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourseDetailResponseDto"];
+                };
+            };
+            /** @description Invalid courseId or reason payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Non-draft Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not in PUBLISHED status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listAdminTeacherApplications: {
         parameters: {
             query?: {
@@ -4150,6 +5088,77 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TeachingCatalogResponseDto"];
                 };
+            };
+        };
+    };
+    getPublicCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCourseDetailResponseDto"];
+                };
+            };
+            /** @description Invalid courseId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Published Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPublicCourseLecture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                lectureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCourseLectureDetailResponseDto"];
+                };
+            };
+            /** @description Invalid courseId or lectureId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Published Course or published Lecture not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -4998,6 +6007,118 @@ export interface operations {
             };
         };
     };
+    republishTeacherCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherCourseMutationResponseDto"];
+                };
+            };
+            /** @description Invalid courseId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required, untrusted origin, or Course was unpublished by Admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not in UNPUBLISHED status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    returnTeacherCourseToDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherCourseMutationResponseDto"];
+                };
+            };
+            /** @description Invalid courseId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not in REJECTED status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     createCourseSection: {
         parameters: {
             query?: never;
@@ -5049,7 +6170,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Course is no longer in DRAFT status */
+            /** @description Course is not in DRAFT or PUBLISHED status */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5231,7 +6352,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Course is no longer in DRAFT status */
+            /** @description Course is not in DRAFT or PUBLISHED status */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6520,6 +7641,118 @@ export interface operations {
                 content?: never;
             };
             /** @description Course is not DRAFT or upload attempt does not match */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    submitTeacherCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherCourseMutationResponseDto"];
+                };
+            };
+            /** @description Invalid courseId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unpublishTeacherCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherCourseMutationResponseDto"];
+                };
+            };
+            /** @description Invalid courseId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not in PUBLISHED status */
             409: {
                 headers: {
                     [name: string]: unknown;

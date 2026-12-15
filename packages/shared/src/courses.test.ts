@@ -55,6 +55,14 @@ const sampleCourse = {
   status: 'DRAFT' as const,
   subjectOfferingId: OFFERING_ID,
   subjectOffering: sampleOffering,
+  submittedAt: null,
+  reviewedAt: null,
+  rejectionReason: null,
+  adminApprovedAt: null,
+  publishedAt: null,
+  unpublishedAt: null,
+  unpublishedByRole: null,
+  unpublishReason: null,
   createdAt: '2026-12-13T18:00:00.000Z',
   updatedAt: '2026-12-13T18:00:00.000Z',
 };
@@ -73,6 +81,10 @@ describe('Course domain contracts & Academic Year helpers', () => {
       INVALID_SUBJECT_OFFERING: 'INVALID_SUBJECT_OFFERING',
       TEACHING_PERMISSION_REQUIRED: 'TEACHING_PERMISSION_REQUIRED',
       COURSE_NOT_EDITABLE: 'COURSE_NOT_EDITABLE',
+      COURSE_INVALID_STATUS_TRANSITION: 'COURSE_INVALID_STATUS_TRANSITION',
+      COURSE_REPUBLISH_FORBIDDEN: 'COURSE_REPUBLISH_FORBIDDEN',
+      LECTURE_ALREADY_UNPUBLISHED: 'LECTURE_ALREADY_UNPUBLISHED',
+      LECTURE_ALREADY_PUBLISHED: 'LECTURE_ALREADY_PUBLISHED',
     });
   });
 
@@ -197,10 +209,12 @@ describe('Course domain contracts & Academic Year helpers', () => {
       teacherCoursesResponseSchema.parse({
         courses: [sampleCourse],
         permittedOfferings: [sampleOffering],
+        approvedCoursesCount: 0,
       }),
     ).toEqual({
       courses: [sampleCourse],
       permittedOfferings: [sampleOffering],
+      approvedCoursesCount: 0,
     });
 
     expect(
@@ -209,12 +223,14 @@ describe('Course domain contracts & Academic Year helpers', () => {
         permittedOfferings: [sampleOffering],
         sections: [],
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 2,
       }),
     ).toEqual({
       course: sampleCourse,
       permittedOfferings: [sampleOffering],
       sections: [],
       minLecturePricePiasters: 1000,
+      approvedCoursesCount: 2,
     });
 
     expect(

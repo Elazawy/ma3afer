@@ -59,7 +59,7 @@ function createReorderIdsSchema(idSchema: typeof catalogEntityIdSchema) {
     .refine(hasUniqueIds, { message: REORDER_IDS_UNIQUE_ERROR_AR });
 }
 
-function validateLecturePricingConsistency(
+export function validateLecturePricingConsistency(
   value: { isFree?: boolean; pricePiasters?: number | null },
   ctx: z.RefinementCtx,
   requirePriceWhenPaid: boolean,
@@ -198,6 +198,9 @@ export const courseLectureSchema = z
     isFree: z.boolean(),
     pricePiasters: lecturePricePiastersSchema.nullable(),
     sortOrder: z.int().min(1),
+    isPublished: z.boolean(),
+    unpublishedAt: z.string().nullable(),
+    unpublishReason: z.string().nullable(),
     items: z.array(courseLectureItemSchema),
     createdAt: z.string(),
     updatedAt: z.string(),

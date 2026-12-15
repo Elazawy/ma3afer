@@ -49,10 +49,12 @@ export class TeacherCourseOutlineService {
     @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
   ) {}
 
-  private async lockAndAssertEditableDraftCourse(
+  private async lockAndAssertCourseStatus(
     tx: Prisma.TransactionClient,
     teacherId: string,
     courseId: string,
+    allowedStatuses: readonly CourseStatus[] = [CourseStatus.DRAFT],
+    notEditableMessage = 'لا يمكن تعديل هيكل الكورس بعد خروجه من حالة المسودة.',
   ): Promise<void> {
     await assertApprovedTeacherInDb(tx, teacherId);
     await lockOwnedCourseForUpdate(tx, courseId, teacherId);
@@ -71,12 +73,12 @@ export class TeacherCourseOutlineService {
       });
     }
 
-    if (course.status !== CourseStatus.DRAFT) {
+    if (!allowedStatuses.includes(course.status)) {
       throw new ConflictException({
         statusCode: 409,
         error: 'Conflict',
         code: COURSE_ERROR_CODES.COURSE_NOT_EDITABLE,
-        message: 'لا يمكن تعديل هيكل الكورس بعد خروجه من حالة المسودة.',
+        message: notEditableMessage,
       });
     }
   }
@@ -153,7 +155,7 @@ export class TeacherCourseOutlineService {
   }
 
   /**
-   * Appends a new ordered Section to an owned `DRAFT` Course.
+   * Appends a new ordered Section to an owned `DRAFT` or `PUBLISHED` Course.
    */
   async createSection(
     teacherId: string,
@@ -164,7 +166,13 @@ export class TeacherCourseOutlineService {
     const now = this.clock.now();
 
     return this.prisma.$transaction(async (tx) => {
-      await this.lockAndAssertEditableDraftCourse(tx, teacherId, courseId);
+      await this.lockAndAssertCourseStatus(
+        tx,
+        teacherId,
+        courseId,
+        [CourseStatus.DRAFT, CourseStatus.PUBLISHED],
+        'يمكن إضافة وحدات جديدة فقط للكورس في حالة المسودة أو المنشور.',
+      );
 
       const lastSection = await tx.section.findFirst({
         where: { courseId },
@@ -210,7 +218,7 @@ export class TeacherCourseOutlineService {
     const now = this.clock.now();
 
     return this.prisma.$transaction(async (tx) => {
-      await this.lockAndAssertEditableDraftCourse(tx, teacherId, courseId);
+      await this.lockAndAssertCourseStatus(tx, teacherId, courseId);
       await this.assertOwnedCourseSection(tx, courseId, sectionId);
 
       const updated = await tx.section.update({
@@ -247,7 +255,7 @@ export class TeacherCourseOutlineService {
     const now = this.clock.now();
 
     return this.prisma.$transaction(async (tx) => {
-      await this.lockAndAssertEditableDraftCourse(tx, teacherId, courseId);
+      await this.lockAndAssertCourseStatus(tx, teacherId, courseId);
 
       const existing = await tx.section.findMany({
         where: { courseId },
@@ -285,7 +293,8 @@ export class TeacherCourseOutlineService {
   }
 
   /**
-   * Appends a new ordered Lecture (Free Preview or paid) to a Section of an owned `DRAFT` Course.
+   * Appends a new ordered Lecture (Free Preview or paid) to a Section of an owned `DRAFT` or `PUBLISHED` Course.
+   * New Lectures added to an already-published Course publish immediately (`isPublished: true`).
    */
   async createLecture(
     teacherId: string,
@@ -297,7 +306,13 @@ export class TeacherCourseOutlineService {
     const now = this.clock.now();
 
     return this.prisma.$transaction(async (tx) => {
-      await this.lockAndAssertEditableDraftCourse(tx, teacherId, courseId);
+      await this.lockAndAssertCourseStatus(
+        tx,
+        teacherId,
+        courseId,
+        [CourseStatus.DRAFT, CourseStatus.PUBLISHED],
+        'يمكن إضافة محاضرات جديدة فقط للكورس في حالة المسودة أو المنشور.',
+      );
       await this.assertOwnedCourseSection(tx, courseId, sectionId);
 
       const resolvedPricing = await this.resolveAndValidateLecturePricing(
@@ -323,6 +338,7 @@ export class TeacherCourseOutlineService {
           isFree: resolvedPricing.isFree,
           pricePiasters: resolvedPricing.pricePiasters,
           sortOrder: nextSortOrder,
+          isPublished: true,
           createdAt: now,
           updatedAt: now,
         },
@@ -356,7 +372,7 @@ export class TeacherCourseOutlineService {
     const now = this.clock.now();
 
     return this.prisma.$transaction(async (tx) => {
-      await this.lockAndAssertEditableDraftCourse(tx, teacherId, courseId);
+      await this.lockAndAssertCourseStatus(tx, teacherId, courseId);
       await this.assertOwnedCourseSection(tx, courseId, sectionId);
 
       const existing = await tx.lecture.findFirst({
@@ -435,7 +451,7 @@ export class TeacherCourseOutlineService {
     const now = this.clock.now();
 
     return this.prisma.$transaction(async (tx) => {
-      await this.lockAndAssertEditableDraftCourse(tx, teacherId, courseId);
+      await this.lockAndAssertCourseStatus(tx, teacherId, courseId);
       await this.assertOwnedCourseSection(tx, courseId, sectionId);
 
       const existing = await tx.lecture.findMany({

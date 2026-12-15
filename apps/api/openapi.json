@@ -72,6 +72,426 @@
         ],
         "type": "object"
       },
+      "AdminCourseActorDto": {
+        "properties": {
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName"
+        ],
+        "type": "object"
+      },
+      "AdminCourseCountsDto": {
+        "properties": {
+          "inReview": {
+            "example": 2,
+            "minimum": 0,
+            "type": "number"
+          },
+          "published": {
+            "example": 4,
+            "minimum": 0,
+            "type": "number"
+          },
+          "rejected": {
+            "example": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "unpublished": {
+            "example": 0,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "inReview",
+          "published",
+          "rejected",
+          "unpublished"
+        ],
+        "type": "object"
+      },
+      "AdminCourseDetailDto": {
+        "properties": {
+          "academicYear": {
+            "example": "2026/2027",
+            "type": "string"
+          },
+          "adminApprovedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "adminApprovedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminCourseActorDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lecturesCount": {
+            "example": 12,
+            "minimum": 0,
+            "type": "number"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "rejectionReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminCourseActorDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/CourseSectionDto"
+            },
+            "type": "array"
+          },
+          "sectionsCount": {
+            "example": 3,
+            "minimum": 0,
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "IN_REVIEW",
+              "PUBLISHED",
+              "REJECTED",
+              "UNPUBLISHED"
+            ],
+            "example": "IN_REVIEW",
+            "type": "string"
+          },
+          "subjectOffering": {
+            "$ref": "#/components/schemas/PermittedSubjectOfferingItemDto"
+          },
+          "subjectOfferingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "teacher": {
+            "$ref": "#/components/schemas/AdminCourseTeacherDto"
+          },
+          "teacherApprovedCoursesCount": {
+            "example": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "title": {
+            "example": "الفيزياء الحديثة — المراجعة الشاملة",
+            "type": "string"
+          },
+          "unpublishReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "unpublishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "unpublishedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminCourseActorDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "unpublishedByRole": {
+            "enum": [
+              "STUDENT",
+              "TEACHER",
+              "ADMIN"
+            ],
+            "example": null,
+            "nullable": true,
+            "type": "string"
+          },
+          "unpublishedLecturesCount": {
+            "example": 0,
+            "minimum": 0,
+            "type": "number"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "academicYear",
+          "status",
+          "subjectOfferingId",
+          "subjectOffering",
+          "teacher",
+          "teacherApprovedCoursesCount",
+          "sectionsCount",
+          "lecturesCount",
+          "unpublishedLecturesCount",
+          "submittedAt",
+          "reviewedAt",
+          "rejectionReason",
+          "adminApprovedAt",
+          "publishedAt",
+          "unpublishedAt",
+          "unpublishedByRole",
+          "unpublishReason",
+          "createdAt",
+          "updatedAt",
+          "reviewedBy",
+          "adminApprovedBy",
+          "unpublishedBy",
+          "sections"
+        ],
+        "type": "object"
+      },
+      "AdminCourseDetailResponseDto": {
+        "properties": {
+          "course": {
+            "$ref": "#/components/schemas/AdminCourseDetailDto"
+          }
+        },
+        "required": [
+          "course"
+        ],
+        "type": "object"
+      },
+      "AdminCourseListResponseDto": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/AdminCourseCountsDto"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/AdminCourseSummaryDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "courses",
+          "counts"
+        ],
+        "type": "object"
+      },
+      "AdminCourseSummaryDto": {
+        "properties": {
+          "academicYear": {
+            "example": "2026/2027",
+            "type": "string"
+          },
+          "adminApprovedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lecturesCount": {
+            "example": 12,
+            "minimum": 0,
+            "type": "number"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "rejectionReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "sectionsCount": {
+            "example": 3,
+            "minimum": 0,
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "IN_REVIEW",
+              "PUBLISHED",
+              "REJECTED",
+              "UNPUBLISHED"
+            ],
+            "example": "IN_REVIEW",
+            "type": "string"
+          },
+          "subjectOffering": {
+            "$ref": "#/components/schemas/PermittedSubjectOfferingItemDto"
+          },
+          "subjectOfferingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "teacher": {
+            "$ref": "#/components/schemas/AdminCourseTeacherDto"
+          },
+          "teacherApprovedCoursesCount": {
+            "example": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "title": {
+            "example": "الفيزياء الحديثة — المراجعة الشاملة",
+            "type": "string"
+          },
+          "unpublishReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "unpublishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "unpublishedByRole": {
+            "enum": [
+              "STUDENT",
+              "TEACHER",
+              "ADMIN"
+            ],
+            "example": null,
+            "nullable": true,
+            "type": "string"
+          },
+          "unpublishedLecturesCount": {
+            "example": 0,
+            "minimum": 0,
+            "type": "number"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "academicYear",
+          "status",
+          "subjectOfferingId",
+          "subjectOffering",
+          "teacher",
+          "teacherApprovedCoursesCount",
+          "sectionsCount",
+          "lecturesCount",
+          "unpublishedLecturesCount",
+          "submittedAt",
+          "reviewedAt",
+          "rejectionReason",
+          "adminApprovedAt",
+          "publishedAt",
+          "unpublishedAt",
+          "unpublishedByRole",
+          "unpublishReason",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "AdminCourseTeacherDto": {
+        "properties": {
+          "avatarUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "avatarUrl"
+        ],
+        "type": "object"
+      },
       "AdminGradeItemDto": {
         "properties": {
           "id": {
@@ -663,6 +1083,17 @@
         ],
         "type": "object"
       },
+      "AdminUnpublishReasonDto": {
+        "properties": {
+          "reason": {
+            "example": "إيقاف مؤقت لمراجعة حقوق المحتوى.",
+            "maxLength": 1000,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApproveTeacherApplicationDto": {
         "properties": {
           "permissions": {
@@ -987,6 +1418,10 @@
             "example": false,
             "type": "boolean"
           },
+          "isPublished": {
+            "example": true,
+            "type": "boolean"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/CourseLectureItemDto"
@@ -1010,6 +1445,15 @@
             "example": "مقدمة التيار الكهربي",
             "type": "string"
           },
+          "unpublishReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "unpublishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "updatedAt": {
             "format": "date-time",
             "type": "string"
@@ -1022,6 +1466,9 @@
           "isFree",
           "pricePiasters",
           "sortOrder",
+          "isPublished",
+          "unpublishedAt",
+          "unpublishReason",
           "items",
           "createdAt",
           "updatedAt"
@@ -2341,6 +2788,322 @@
         ],
         "type": "object"
       },
+      "PublicCourseDetailResponseDto": {
+        "properties": {
+          "course": {
+            "$ref": "#/components/schemas/PublicCourseDto"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/PublicCourseSectionDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "course",
+          "sections"
+        ],
+        "type": "object"
+      },
+      "PublicCourseDto": {
+        "properties": {
+          "academicYear": {
+            "example": "2026/2027",
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectOffering": {
+            "$ref": "#/components/schemas/PermittedSubjectOfferingItemDto"
+          },
+          "teacher": {
+            "$ref": "#/components/schemas/PublicCourseTeacherDto"
+          },
+          "title": {
+            "example": "الفيزياء الحديثة — المراجعة الشاملة",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "academicYear",
+          "publishedAt",
+          "subjectOffering",
+          "teacher"
+        ],
+        "type": "object"
+      },
+      "PublicCourseLectureAttachmentSummaryDto": {
+        "properties": {
+          "isReady": {
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isReady"
+        ],
+        "type": "object"
+      },
+      "PublicCourseLectureDetailResponseDto": {
+        "properties": {
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lecture": {
+            "$ref": "#/components/schemas/PublicCourseLectureDto"
+          },
+          "section": {
+            "$ref": "#/components/schemas/PublicCourseSectionSummaryDto"
+          }
+        },
+        "required": [
+          "courseId",
+          "section",
+          "lecture"
+        ],
+        "type": "object"
+      },
+      "PublicCourseLectureDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isFree": {
+            "example": true,
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicCourseLectureItemDto"
+            },
+            "type": "array"
+          },
+          "pricePiasters": {
+            "example": null,
+            "nullable": true,
+            "type": "number"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 1,
+            "minimum": 1,
+            "type": "number"
+          },
+          "title": {
+            "example": "مقدمة التيار الكهربي",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sectionId",
+          "title",
+          "isFree",
+          "pricePiasters",
+          "sortOrder",
+          "items"
+        ],
+        "type": "object"
+      },
+      "PublicCourseLectureItemDto": {
+        "properties": {
+          "attachment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicCourseLectureAttachmentSummaryDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quiz": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicCourseLectureQuizSummaryDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "sortOrder": {
+            "example": 1,
+            "minimum": 1,
+            "type": "number"
+          },
+          "title": {
+            "example": "شرح قانون أوم",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "VIDEO",
+              "ATTACHMENT",
+              "QUIZ"
+            ],
+            "example": "VIDEO",
+            "type": "string"
+          },
+          "video": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicCourseLectureVideoSummaryDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "sortOrder",
+          "video",
+          "attachment",
+          "quiz"
+        ],
+        "type": "object"
+      },
+      "PublicCourseLectureQuizSummaryDto": {
+        "properties": {
+          "questionCount": {
+            "example": 10,
+            "minimum": 0,
+            "type": "number"
+          },
+          "timeLimitMinutes": {
+            "example": 15,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "questionCount",
+          "timeLimitMinutes"
+        ],
+        "type": "object"
+      },
+      "PublicCourseLectureVideoSummaryDto": {
+        "properties": {
+          "durationSeconds": {
+            "example": 420,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "isReady": {
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "durationSeconds",
+          "isReady"
+        ],
+        "type": "object"
+      },
+      "PublicCourseSectionDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lectures": {
+            "items": {
+              "$ref": "#/components/schemas/PublicCourseLectureDto"
+            },
+            "type": "array"
+          },
+          "sortOrder": {
+            "example": 1,
+            "minimum": 1,
+            "type": "number"
+          },
+          "title": {
+            "example": "الوحدة الأولى: الكهربية التيارية",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "sortOrder",
+          "lectures"
+        ],
+        "type": "object"
+      },
+      "PublicCourseSectionSummaryDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 1,
+            "minimum": 1,
+            "type": "number"
+          },
+          "title": {
+            "example": "الوحدة الأولى: الكهربية التيارية",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "sortOrder"
+        ],
+        "type": "object"
+      },
+      "PublicCourseTeacherDto": {
+        "properties": {
+          "avatarUrl": {
+            "example": null,
+            "nullable": true,
+            "type": "string"
+          },
+          "displayName": {
+            "example": "أستاذ عمر",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "avatarUrl"
+        ],
+        "type": "object"
+      },
       "QuizImageAssetDto": {
         "properties": {
           "fileName": {
@@ -2605,6 +3368,20 @@
           "lastActiveAt",
           "createdAt",
           "isCurrent"
+        ],
+        "type": "object"
+      },
+      "RejectCourseDto": {
+        "properties": {
+          "reason": {
+            "example": "يرجى إضافة وصف أوضح للمحاضرات وإرفاق المعاينة المجانية.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "type": "object"
       },
@@ -3310,6 +4087,11 @@
       },
       "TeacherCourseDetailResponseDto": {
         "properties": {
+          "approvedCoursesCount": {
+            "example": 1,
+            "minimum": 0,
+            "type": "number"
+          },
           "course": {
             "$ref": "#/components/schemas/TeacherCourseDto"
           },
@@ -3334,7 +4116,8 @@
           "course",
           "permittedOfferings",
           "sections",
-          "minLecturePricePiasters"
+          "minLecturePricePiasters",
+          "approvedCoursesCount"
         ],
         "type": "object"
       },
@@ -3342,6 +4125,11 @@
         "properties": {
           "academicYear": {
             "example": "2026/2027",
+            "type": "string"
+          },
+          "adminApprovedAt": {
+            "format": "date-time",
+            "nullable": true,
             "type": "string"
           },
           "createdAt": {
@@ -3355,6 +4143,20 @@
           },
           "id": {
             "format": "uuid",
+            "type": "string"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "rejectionReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "nullable": true,
             "type": "string"
           },
           "status": {
@@ -3375,8 +4177,32 @@
             "format": "uuid",
             "type": "string"
           },
+          "submittedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "title": {
             "example": "الفيزياء الحديثة — المراجعة الشاملة",
+            "type": "string"
+          },
+          "unpublishReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "unpublishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "unpublishedByRole": {
+            "enum": [
+              "STUDENT",
+              "TEACHER",
+              "ADMIN"
+            ],
+            "example": null,
+            "nullable": true,
             "type": "string"
           },
           "updatedAt": {
@@ -3392,6 +4218,14 @@
           "status",
           "subjectOfferingId",
           "subjectOffering",
+          "submittedAt",
+          "reviewedAt",
+          "rejectionReason",
+          "adminApprovedAt",
+          "publishedAt",
+          "unpublishedAt",
+          "unpublishedByRole",
+          "unpublishReason",
           "createdAt",
           "updatedAt"
         ],
@@ -3410,6 +4244,11 @@
       },
       "TeacherCoursesResponseDto": {
         "properties": {
+          "approvedCoursesCount": {
+            "example": 1,
+            "minimum": 0,
+            "type": "number"
+          },
           "courses": {
             "items": {
               "$ref": "#/components/schemas/TeacherCourseDto"
@@ -3425,7 +4264,8 @@
         },
         "required": [
           "courses",
-          "permittedOfferings"
+          "permittedOfferings",
+          "approvedCoursesCount"
         ],
         "type": "object"
       },
@@ -4667,6 +5507,426 @@
         ]
       }
     },
+    "/admin/courses": {
+      "get": {
+        "operationId": "listAdminCourses",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "IN_REVIEW",
+                "PUBLISHED",
+                "REJECTED",
+                "UNPUBLISHED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCourseListResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid status filter parameter"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "List non-draft Courses (IN_REVIEW, PUBLISHED, REJECTED, UNPUBLISHED) with moderation counts (Admin)",
+        "tags": [
+          "admin-courses"
+        ]
+      }
+    },
+    "/admin/courses/{courseId}": {
+      "get": {
+        "operationId": "getAdminCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCourseDetailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          },
+          "404": {
+            "description": "Non-draft Course not found"
+          }
+        },
+        "summary": "Retrieve full moderation details and ordered outline for a non-draft Course (Admin)",
+        "tags": [
+          "admin-courses"
+        ]
+      }
+    },
+    "/admin/courses/{courseId}/approve": {
+      "post": {
+        "operationId": "approveAdminCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCourseDetailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Non-draft Course not found"
+          },
+          "409": {
+            "description": "Course is not in IN_REVIEW status"
+          }
+        },
+        "summary": "Approve an IN_REVIEW Course and transition it to PUBLISHED (Admin)",
+        "tags": [
+          "admin-courses"
+        ]
+      }
+    },
+    "/admin/courses/{courseId}/lectures/{lectureId}/republish": {
+      "post": {
+        "operationId": "republishAdminCourseLecture",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCourseDetailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId or lectureId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Non-draft Course or Lecture not found"
+          },
+          "409": {
+            "description": "Lecture is already published"
+          }
+        },
+        "summary": "Restore publication of an Admin-unpublished individual Lecture inside a non-draft Course (Admin)",
+        "tags": [
+          "admin-courses"
+        ]
+      }
+    },
+    "/admin/courses/{courseId}/lectures/{lectureId}/unpublish": {
+      "post": {
+        "operationId": "unpublishAdminCourseLecture",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUnpublishReasonDto"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCourseDetailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId, lectureId, or reason payload"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Non-draft Course or Lecture not found"
+          },
+          "409": {
+            "description": "Lecture is already unpublished"
+          }
+        },
+        "summary": "Unpublish an individual Lecture inside a non-draft Course (Admin)",
+        "tags": [
+          "admin-courses"
+        ]
+      }
+    },
+    "/admin/courses/{courseId}/reject": {
+      "post": {
+        "operationId": "rejectAdminCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectCourseDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCourseDetailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId or missing rejection reason"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Non-draft Course not found"
+          },
+          "409": {
+            "description": "Course is not in IN_REVIEW status"
+          }
+        },
+        "summary": "Reject an IN_REVIEW Course with feedback for Teacher editing and resubmission (Admin)",
+        "tags": [
+          "admin-courses"
+        ]
+      }
+    },
+    "/admin/courses/{courseId}/republish": {
+      "post": {
+        "operationId": "republishAdminCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCourseDetailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Non-draft Course not found"
+          },
+          "409": {
+            "description": "Course is not in UNPUBLISHED status"
+          }
+        },
+        "summary": "Republish an UNPUBLISHED Course (Admin)",
+        "tags": [
+          "admin-courses"
+        ]
+      }
+    },
+    "/admin/courses/{courseId}/unpublish": {
+      "post": {
+        "operationId": "unpublishAdminCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUnpublishReasonDto"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCourseDetailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId or reason payload"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required or untrusted origin"
+          },
+          "404": {
+            "description": "Non-draft Course not found"
+          },
+          "409": {
+            "description": "Course is not in PUBLISHED status"
+          }
+        },
+        "summary": "Unpublish any PUBLISHED Course as an Admin override",
+        "tags": [
+          "admin-courses"
+        ]
+      }
+    },
     "/admin/teacher-applications": {
       "get": {
         "operationId": "listAdminTeacherApplications",
@@ -5429,6 +6689,91 @@
         "summary": "List Grades with deduplicated Subjects backed by active Subject Offerings for Teacher Applications",
         "tags": [
           "catalog"
+        ]
+      }
+    },
+    "/courses/{courseId}": {
+      "get": {
+        "operationId": "getPublicCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCourseDetailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId"
+          },
+          "404": {
+            "description": "Published Course not found"
+          }
+        },
+        "summary": "Retrieve a PUBLISHED Course and its ordered public outline of published Lectures",
+        "tags": [
+          "public-courses"
+        ]
+      }
+    },
+    "/courses/{courseId}/lectures/{lectureId}": {
+      "get": {
+        "operationId": "getPublicCourseLecture",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCourseLectureDetailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId or lectureId"
+          },
+          "404": {
+            "description": "Published Course or published Lecture not found"
+          }
+        },
+        "summary": "Retrieve a single published Lecture inside a PUBLISHED Course for direct public reads",
+        "tags": [
+          "public-courses"
         ]
       }
     },
@@ -6203,6 +7548,100 @@
         ]
       }
     },
+    "/teacher/courses/{courseId}/republish": {
+      "post": {
+        "operationId": "republishTeacherCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherCourseMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required, untrusted origin, or Course was unpublished by Admin"
+          },
+          "404": {
+            "description": "Owned Course not found"
+          },
+          "409": {
+            "description": "Course is not in UNPUBLISHED status"
+          }
+        },
+        "summary": "Republish an owned UNPUBLISHED Course if it was unpublished by its owning Teacher",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/return-to-draft": {
+      "post": {
+        "operationId": "returnTeacherCourseToDraft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherCourseMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course not found"
+          },
+          "409": {
+            "description": "Course is not in REJECTED status"
+          }
+        },
+        "summary": "Return an owned REJECTED Course back to DRAFT for editing and resubmission",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
     "/teacher/courses/{courseId}/sections": {
       "post": {
         "operationId": "createCourseSection",
@@ -6251,10 +7690,10 @@
             "description": "Owned Course not found"
           },
           "409": {
-            "description": "Course is no longer in DRAFT status"
+            "description": "Course is not in DRAFT or PUBLISHED status"
           }
         },
-        "summary": "Add an ordered Section to an owned DRAFT Course",
+        "summary": "Add an ordered Section to an owned DRAFT or PUBLISHED Course",
         "tags": [
           "teacher-courses"
         ]
@@ -6440,10 +7879,10 @@
             "description": "Owned Course or Section not found"
           },
           "409": {
-            "description": "Course is no longer in DRAFT status"
+            "description": "Course is not in DRAFT or PUBLISHED status"
           }
         },
-        "summary": "Add an ordered Lecture (Free Preview or paid in piasters) to a Section",
+        "summary": "Add an ordered Lecture (Free Preview or paid in piasters) to a Section of an owned DRAFT or PUBLISHED Course",
         "tags": [
           "teacher-courses"
         ]
@@ -8024,6 +9463,100 @@
           }
         },
         "summary": "Mark an UPLOADING Quiz image as FAILED when browser direct upload fails",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/submit": {
+      "post": {
+        "operationId": "submitTeacherCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherCourseMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course not found"
+          },
+          "409": {
+            "description": "Course is not in DRAFT status"
+          }
+        },
+        "summary": "Submit an owned DRAFT Course for Admin review or immediate publication after 3 distinct approvals",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/unpublish": {
+      "post": {
+        "operationId": "unpublishTeacherCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherCourseMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid courseId"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course not found"
+          },
+          "409": {
+            "description": "Course is not in PUBLISHED status"
+          }
+        },
+        "summary": "Unpublish an owned PUBLISHED Course",
         "tags": [
           "teacher-courses"
         ]

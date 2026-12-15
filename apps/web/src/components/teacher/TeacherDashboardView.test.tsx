@@ -78,6 +78,14 @@ const EXISTING_COURSE: TeacherCourse = {
   status: 'DRAFT',
   subjectOfferingId: PHYSICS_OFFERING.id,
   subjectOffering: PHYSICS_OFFERING,
+  submittedAt: null,
+  reviewedAt: null,
+  rejectionReason: null,
+  adminApprovedAt: null,
+  publishedAt: null,
+  unpublishedAt: null,
+  unpublishedByRole: null,
+  unpublishReason: null,
   createdAt: '2026-12-13T18:00:00.000Z',
   updatedAt: '2026-12-13T18:00:00.000Z',
 };
@@ -133,6 +141,7 @@ describe('TeacherDashboardView', () => {
       data: {
         courses: [],
         permittedOfferings: [PHYSICS_OFFERING],
+        approvedCoursesCount: 0,
       },
     });
   });
@@ -201,7 +210,11 @@ describe('TeacherDashboardView', () => {
       .mockResolvedValueOnce({ state: 'error' })
       .mockResolvedValueOnce({
         state: 'ok',
-        data: { courses: [], permittedOfferings: [PHYSICS_OFFERING] },
+        data: {
+          courses: [],
+          permittedOfferings: [PHYSICS_OFFERING],
+          approvedCoursesCount: 0,
+        },
       });
 
     render(<TeacherDashboardView messages={messages} />);
@@ -274,6 +287,7 @@ describe('TeacherDashboardView', () => {
       data: {
         courses: [],
         permittedOfferings: [],
+        approvedCoursesCount: 0,
       },
     });
     render(<TeacherDashboardView messages={messages} />);
@@ -305,6 +319,7 @@ describe('TeacherDashboardView', () => {
       data: {
         courses: [EXISTING_COURSE],
         permittedOfferings: [PHYSICS_OFFERING],
+        approvedCoursesCount: 0,
       },
     });
     mockCreateTeacherCourseDraft.mockResolvedValueOnce({
@@ -415,6 +430,7 @@ describe('TeacherDashboardView', () => {
       data: {
         courses: [],
         permittedOfferings: [PHYSICS_OFFERING],
+        approvedCoursesCount: 0,
       },
     });
     mockCreateTeacherCourseDraft.mockResolvedValueOnce({
@@ -443,6 +459,46 @@ describe('TeacherDashboardView', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       messages.teacherCourses.errors.permissionRequired,
+    );
+  });
+
+  it('displays approval progress and the public page link for a PUBLISHED course', async () => {
+    const publishedCourse: TeacherCourse = {
+      ...EXISTING_COURSE,
+      status: 'PUBLISHED',
+      submittedAt: '2026-12-13T18:30:00.000Z',
+      reviewedAt: '2026-12-13T19:00:00.000Z',
+      adminApprovedAt: '2026-12-13T19:00:00.000Z',
+      publishedAt: '2026-12-13T19:00:00.000Z',
+    };
+    mockFetchTeacherDashboard.mockResolvedValueOnce({
+      state: 'ok',
+      data: sampleDashboard,
+    });
+    mockFetchTeacherCourses.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        courses: [publishedCourse],
+        permittedOfferings: [PHYSICS_OFFERING],
+        approvedCoursesCount: 0,
+      },
+    });
+
+    render(<TeacherDashboardView messages={messages} />);
+
+    expect(await screen.findByText(publishedCourse.title)).toBeInTheDocument();
+    expect(
+      screen.getByText(messages.teacherCourses.moderation.progressLabel, {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/0\s*\/\s*3/)).toBeInTheDocument();
+    const publicLink = screen.getByRole('link', {
+      name: messages.teacherCourses.moderation.viewPublicPageCta,
+    });
+    expect(publicLink).toHaveAttribute(
+      'href',
+      `/courses/${publishedCourse.id}`,
     );
   });
 });

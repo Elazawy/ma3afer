@@ -31,6 +31,7 @@ import {
   updateTeacherCourseDraft,
 } from '@/lib/api/teacher-courses';
 import { CourseDraftFormFields } from './CourseDraftFormFields';
+import { TeacherCourseModerationPanel } from './TeacherCourseModerationPanel';
 import { TeacherCourseOutlineSection } from './TeacherCourseOutlineSection';
 import { formatLecturePriceDisplay } from './course-outline-helpers';
 import {
@@ -63,6 +64,7 @@ type EditorState =
       permittedOfferings: PermittedSubjectOfferingItem[];
       sections: CourseSection[];
       minLecturePricePiasters: number;
+      approvedCoursesCount: number;
     };
 
 const EMPTY_FORM_VALUES: CourseDraftFormValues = {
@@ -136,6 +138,7 @@ export function TeacherCourseEditorView({
       permittedOfferings: courseResult.data.permittedOfferings,
       sections: courseResult.data.sections,
       minLecturePricePiasters: courseResult.data.minLecturePricePiasters,
+      approvedCoursesCount: courseResult.data.approvedCoursesCount,
     };
   }, [apiBaseUrl, courseId]);
 
@@ -407,6 +410,22 @@ export function TeacherCourseEditorView({
             </section>
 
             <aside className="space-y-6 lg:col-span-5">
+              <TeacherCourseModerationPanel
+                course={state.course}
+                approvedCoursesCount={state.approvedCoursesCount}
+                copy={copy}
+                apiBaseUrl={apiBaseUrl}
+                onCourseUpdated={(updatedCourse) => {
+                  setState((prev) =>
+                    prev.kind === 'ready'
+                      ? { ...prev, course: updatedCourse }
+                      : prev,
+                  );
+                  hydrateFormFromCourse(updatedCourse);
+                  setSaveSuccess(false);
+                }}
+              />
+
               <section
                 aria-labelledby="course-summary-heading"
                 className="rounded-2xl border border-line bg-canvas"
@@ -597,6 +616,10 @@ export function TeacherCourseEditorView({
           <TeacherCourseOutlineSection
             courseId={state.course.id}
             isDraft={state.course.status === 'DRAFT'}
+            canAddOutlineContent={
+              state.course.status === 'DRAFT' ||
+              state.course.status === 'PUBLISHED'
+            }
             sections={state.sections}
             minLecturePricePiasters={state.minLecturePricePiasters}
             copy={copy.outline}

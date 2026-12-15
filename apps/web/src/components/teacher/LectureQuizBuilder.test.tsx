@@ -267,6 +267,14 @@ const DRAFT_COURSE: TeacherCourse = {
   status: 'DRAFT',
   subjectOfferingId: OFFERING.id,
   subjectOffering: OFFERING,
+  submittedAt: null,
+  reviewedAt: null,
+  rejectionReason: null,
+  adminApprovedAt: null,
+  publishedAt: null,
+  unpublishedAt: null,
+  unpublishedByRole: null,
+  unpublishReason: null,
   createdAt: '2026-12-15T09:00:00.000Z',
   updatedAt: '2026-12-15T09:00:00.000Z',
 };
@@ -397,6 +405,9 @@ function makeSections(items: CourseLectureItem[]): CourseSection[] {
     isFree: true,
     pricePiasters: null,
     sortOrder: 1,
+    isPublished: true,
+    unpublishedAt: null,
+    unpublishReason: null,
     items,
     createdAt: '2026-12-15T09:10:00.000Z',
     updatedAt: '2026-12-15T09:10:00.000Z',
@@ -441,6 +452,7 @@ describe('Quiz Lecture Item builder and Arabic RTL preview', () => {
         permittedOfferings: [OFFERING],
         sections: makeSections([]),
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 0,
       },
     });
     mockCreateLectureQuizItem.mockResolvedValueOnce({
@@ -639,6 +651,7 @@ describe('Quiz Lecture Item builder and Arabic RTL preview', () => {
           permittedOfferings: [OFFERING],
           sections: makeSections([attachmentItem, quizItem]),
           minLecturePricePiasters: 1000,
+          approvedCoursesCount: 0,
         },
       })
       .mockResolvedValueOnce({
@@ -648,6 +661,7 @@ describe('Quiz Lecture Item builder and Arabic RTL preview', () => {
           permittedOfferings: [OFFERING],
           sections: makeSections(reorderedItems),
           minLecturePricePiasters: 1000,
+          approvedCoursesCount: 0,
         },
       });
 
@@ -824,6 +838,7 @@ describe('Quiz Lecture Item builder and Arabic RTL preview', () => {
         permittedOfferings: [OFFERING],
         sections: makeSections([quizItem]),
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 1,
       },
     });
     mockGetTeacherLectureQuiz.mockResolvedValueOnce({
@@ -923,6 +938,7 @@ describe('Quiz Lecture Item builder and Arabic RTL preview', () => {
         permittedOfferings: [OFFERING],
         sections: makeSections([quizItem]),
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 0,
       },
     });
     mockGetTeacherLectureQuiz.mockReturnValueOnce(pendingDetail);
@@ -1046,6 +1062,7 @@ describe('Quiz Lecture Item builder and Arabic RTL preview', () => {
         permittedOfferings: [OFFERING],
         sections: makeSections([]),
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 0,
       },
     });
 
@@ -1454,6 +1471,7 @@ describe('Quiz Lecture Item builder and Arabic RTL preview', () => {
         permittedOfferings: [OFFERING],
         sections: makeSections([quizItem]),
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 0,
       },
     });
     mockGetTeacherLectureQuiz.mockResolvedValueOnce({

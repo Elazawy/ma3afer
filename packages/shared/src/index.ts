@@ -9,6 +9,7 @@ export * from './teacher-application.js';
 export * from './teacher-dashboard.js';
 export * from './teaching-permissions.js';
 export * from './courses.js';
+export * from './course-moderation.js';
 export * from './course-outline.js';
 export * from './lecture-item-common.js';
 export * from './lecture-attachments.js';

@@ -4,6 +4,7 @@ import {
   MAX_COURSE_DESCRIPTION_LENGTH,
   MAX_COURSE_TITLE_LENGTH,
   MIN_COURSE_TITLE_LENGTH,
+  USER_ROLES,
   type CourseStatus,
   type CreateCourseDraftInput,
   type PermittedSubjectOfferingItem,
@@ -12,6 +13,7 @@ import {
   type TeacherCourseMutationResponse,
   type TeacherCoursesResponse,
   type UpdateCourseDraftInput,
+  type UserRole,
 } from '@ma3afer/shared';
 import {
   GradeSummaryDto,
@@ -72,6 +74,34 @@ export class TeacherCourseDto implements TeacherCourse {
   @ApiProperty({ type: PermittedSubjectOfferingItemDto })
   subjectOffering!: PermittedSubjectOfferingItemDto;
 
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  submittedAt!: string | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  reviewedAt!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  rejectionReason!: string | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  adminApprovedAt!: string | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  publishedAt!: string | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  unpublishedAt!: string | null;
+
+  @ApiProperty({
+    enum: [...USER_ROLES],
+    nullable: true,
+    example: null,
+  })
+  unpublishedByRole!: UserRole | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  unpublishReason!: string | null;
+
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
 
@@ -131,6 +161,9 @@ export class TeacherCoursesResponseDto implements TeacherCoursesResponse {
 
   @ApiProperty({ type: [PermittedSubjectOfferingItemDto] })
   permittedOfferings!: PermittedSubjectOfferingItemDto[];
+
+  @ApiProperty({ example: 1, minimum: 0 })
+  approvedCoursesCount!: number;
 }
 
 export class TeacherCourseDetailResponseDto implements TeacherCourseDetailResponse {
@@ -145,6 +178,9 @@ export class TeacherCourseDetailResponseDto implements TeacherCourseDetailRespon
 
   @ApiProperty({ example: 1000 })
   minLecturePricePiasters!: number;
+
+  @ApiProperty({ example: 1, minimum: 0 })
+  approvedCoursesCount!: number;
 }
 
 export class TeacherCourseMutationResponseDto implements TeacherCourseMutationResponse {

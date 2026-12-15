@@ -3,11 +3,17 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
+  COURSE_AUTO_PUBLISH_APPROVAL_THRESHOLD,
   createCourseDraftInputSchema,
   type TeacherCourse,
   type TeacherCoursesResponse,
 } from '@ma3afer/shared';
-import { BookPlus, FilePenLine, GraduationCap } from 'lucide-react';
+import {
+  BookPlus,
+  ExternalLink,
+  FilePenLine,
+  GraduationCap,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
@@ -186,6 +192,23 @@ export function TeacherCoursesSection({
               {courses.length}
             </bdi>
           </Badge>
+          {coursesData ? (
+            <Badge
+              variant={
+                coursesData.approvedCoursesCount >=
+                COURSE_AUTO_PUBLISH_APPROVAL_THRESHOLD
+                  ? 'accent'
+                  : 'default'
+              }
+            >
+              {copy.moderation.progressLabel}:{' '}
+              <bdi dir="ltr" className="tabular-nums">
+                {coursesData.approvedCoursesCount}{' '}
+                {copy.moderation.progressDivider}{' '}
+                {COURSE_AUTO_PUBLISH_APPROVAL_THRESHOLD}
+              </bdi>
+            </Badge>
+          ) : null}
           {coursesData && hasPermittedOfferings ? (
             <Button
               type="button"
@@ -367,21 +390,52 @@ export function TeacherCoursesSection({
                         </span>
                       ) : null}
                     </div>
+
+                    {course.status === 'REJECTED' && course.rejectionReason ? (
+                      <p className="rounded-lg bg-tint px-3 py-1.5 text-xs font-bold text-accent">
+                        {copy.moderation.rejectionReasonLabel}:{' '}
+                        {course.rejectionReason}
+                      </p>
+                    ) : null}
+
+                    {course.status === 'UNPUBLISHED' &&
+                    course.unpublishedByRole === 'ADMIN' ? (
+                      <p className="rounded-lg bg-tint px-3 py-1.5 text-xs font-bold text-accent">
+                        {copy.moderation.adminUnpublishedNotice}
+                      </p>
+                    ) : null}
                   </div>
 
-                  <Link
-                    href={`/teacher/courses/${course.id}`}
-                    className={buttonVariants({
-                      variant: 'outline',
-                      size: 'sm',
-                    })}
-                  >
-                    <FilePenLine
-                      className="h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>{copy.openForEditCta}</span>
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {course.status === 'PUBLISHED' ? (
+                      <Link
+                        href={`/courses/${course.id}`}
+                        className={buttonVariants({
+                          variant: 'default',
+                          size: 'sm',
+                        })}
+                      >
+                        <ExternalLink
+                          className="h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{copy.moderation.viewPublicPageCta}</span>
+                      </Link>
+                    ) : null}
+                    <Link
+                      href={`/teacher/courses/${course.id}`}
+                      className={buttonVariants({
+                        variant: 'outline',
+                        size: 'sm',
+                      })}
+                    >
+                      <FilePenLine
+                        className="h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>{copy.openForEditCta}</span>
+                    </Link>
+                  </div>
                 </li>
               );
             })}

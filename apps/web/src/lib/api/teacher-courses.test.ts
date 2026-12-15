@@ -74,9 +74,13 @@ import {
   reorderCourseSections,
   reorderLectureItems,
   reorderSectionLectures,
+  republishTeacherCourse,
   retryLectureAttachmentUpload,
   retryLectureVideoUpload,
+  returnTeacherCourseToDraft,
+  submitTeacherCourse,
   syncLectureVideoStatus,
+  unpublishTeacherCourse,
   updateCourseSection,
   updateLectureQuizItem,
   updateSectionLecture,
@@ -179,6 +183,14 @@ const sampleCourse: TeacherCourse = {
   status: 'DRAFT',
   subjectOfferingId: OFFERING_ID,
   subjectOffering: sampleOffering,
+  submittedAt: null,
+  reviewedAt: null,
+  rejectionReason: null,
+  adminApprovedAt: null,
+  publishedAt: null,
+  unpublishedAt: null,
+  unpublishedByRole: null,
+  unpublishReason: null,
   createdAt: '2026-12-13T18:00:00.000Z',
   updatedAt: '2026-12-13T18:00:00.000Z',
 };
@@ -190,6 +202,9 @@ const sampleFreeLecture: CourseLecture = {
   isFree: true,
   pricePiasters: null,
   sortOrder: 1,
+  isPublished: true,
+  unpublishedAt: null,
+  unpublishReason: null,
   items: [],
   createdAt: '2026-12-14T10:00:00.000Z',
   updatedAt: '2026-12-14T10:00:00.000Z',
@@ -202,6 +217,9 @@ const samplePaidLecture: CourseLecture = {
   isFree: false,
   pricePiasters: 2500,
   sortOrder: 2,
+  isPublished: true,
+  unpublishedAt: null,
+  unpublishReason: null,
   items: [],
   createdAt: '2026-12-14T10:05:00.000Z',
   updatedAt: '2026-12-14T10:05:00.000Z',
@@ -326,6 +344,7 @@ describe('OpenAPI teacher courses contract alignment', () => {
     const listPayload: TeacherCoursesResponse = {
       courses: [sampleCourse],
       permittedOfferings: [sampleOffering],
+      approvedCoursesCount: 0,
     };
 
     expect(
@@ -390,6 +409,7 @@ describe('OpenAPI teacher courses contract alignment', () => {
       permittedOfferings: [sampleOffering],
       sections: [sampleSection],
       minLecturePricePiasters: 1000,
+      approvedCoursesCount: 2,
     };
 
     expect(
@@ -1268,5 +1288,146 @@ describe('OpenAPI teacher courses contract alignment', () => {
         },
       ),
     ).toEqual({ ok: true, data: failResponse });
+  });
+
+  it('calls Teacher Course moderation lifecycle endpoints (submit, return-to-draft, unpublish, republish)', async () => {
+    const inReviewCourse: TeacherCourse = {
+      ...sampleCourse,
+      status: 'IN_REVIEW',
+      submittedAt: '2026-12-15T10:00:00.000Z',
+    };
+    const draftAfterReturn: TeacherCourse = {
+      ...sampleCourse,
+      status: 'DRAFT',
+      reviewedAt: '2026-12-15T11:00:00.000Z',
+      rejectionReason: 'يرجى إضافة معاينة مجانية.',
+    };
+    const teacherUnpublished: TeacherCourse = {
+      ...sampleCourse,
+      status: 'UNPUBLISHED',
+      publishedAt: '2026-12-15T12:00:00.000Z',
+      unpublishedAt: '2026-12-15T13:00:00.000Z',
+      unpublishedByRole: 'TEACHER',
+    };
+    const republished: TeacherCourse = {
+      ...sampleCourse,
+      status: 'PUBLISHED',
+      publishedAt: '2026-12-15T14:00:00.000Z',
+    };
+
+    const cases: Array<{
+      path: string;
+      course: TeacherCourse;
+      run: () => ReturnType<typeof submitTeacherCourse>;
+    }> = [
+      {
+        path: `/teacher/courses/${COURSE_ID}/submit`,
+        course: inReviewCourse,
+        run: () =>
+          submitTeacherCourse(COURSE_ID, {
+            baseUrl: 'http://localhost:3000',
+            fetch: async (input, init) => {
+              const req = input instanceof Request ? input : null;
+              expect(req ? req.url : String(input)).toBe(
+                `http://localhost:3000/teacher/courses/${COURSE_ID}/submit`,
+              );
+              expect(req?.method ?? init?.method).toBe('POST');
+              return new Response(JSON.stringify({ course: inReviewCourse }), {
+                status: 200,
+                headers: { 'content-type': 'application/json' },
+              });
+            },
+          }),
+      },
+      {
+        path: `/teacher/courses/${COURSE_ID}/return-to-draft`,
+        course: draftAfterReturn,
+        run: () =>
+          returnTeacherCourseToDraft(COURSE_ID, {
+            baseUrl: 'http://localhost:3000',
+            fetch: async (input, init) => {
+              const req = input instanceof Request ? input : null;
+              expect(req ? req.url : String(input)).toBe(
+                `http://localhost:3000/teacher/courses/${COURSE_ID}/return-to-draft`,
+              );
+              expect(req?.method ?? init?.method).toBe('POST');
+              return new Response(
+                JSON.stringify({ course: draftAfterReturn }),
+                {
+                  status: 200,
+                  headers: { 'content-type': 'application/json' },
+                },
+              );
+            },
+          }),
+      },
+      {
+        path: `/teacher/courses/${COURSE_ID}/unpublish`,
+        course: teacherUnpublished,
+        run: () =>
+          unpublishTeacherCourse(COURSE_ID, {
+            baseUrl: 'http://localhost:3000',
+            fetch: async (input, init) => {
+              const req = input instanceof Request ? input : null;
+              expect(req ? req.url : String(input)).toBe(
+                `http://localhost:3000/teacher/courses/${COURSE_ID}/unpublish`,
+              );
+              expect(req?.method ?? init?.method).toBe('POST');
+              return new Response(
+                JSON.stringify({ course: teacherUnpublished }),
+                {
+                  status: 200,
+                  headers: { 'content-type': 'application/json' },
+                },
+              );
+            },
+          }),
+      },
+      {
+        path: `/teacher/courses/${COURSE_ID}/republish`,
+        course: republished,
+        run: () =>
+          republishTeacherCourse(COURSE_ID, {
+            baseUrl: 'http://localhost:3000',
+            fetch: async (input, init) => {
+              const req = input instanceof Request ? input : null;
+              expect(req ? req.url : String(input)).toBe(
+                `http://localhost:3000/teacher/courses/${COURSE_ID}/republish`,
+              );
+              expect(req?.method ?? init?.method).toBe('POST');
+              return new Response(JSON.stringify({ course: republished }), {
+                status: 200,
+                headers: { 'content-type': 'application/json' },
+              });
+            },
+          }),
+      },
+    ];
+
+    for (const testCase of cases) {
+      expect(await testCase.run()).toEqual({
+        ok: true,
+        data: { course: testCase.course },
+      });
+    }
+
+    expect(
+      await republishTeacherCourse(COURSE_ID, {
+        baseUrl: 'http://localhost:3000',
+        fetch: async () =>
+          new Response(
+            JSON.stringify({
+              statusCode: 403,
+              code: 'COURSE_REPUBLISH_FORBIDDEN',
+              message: 'تم إيقاف النشر بواسطة الإدارة.',
+            }),
+            { status: 403, headers: { 'content-type': 'application/json' } },
+          ),
+      }),
+    ).toMatchObject({
+      ok: false,
+      status: 403,
+      code: 'COURSE_REPUBLISH_FORBIDDEN',
+    });
   });
 });

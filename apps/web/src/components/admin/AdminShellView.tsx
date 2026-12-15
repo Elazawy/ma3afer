@@ -14,14 +14,16 @@ import type { AppMessages } from '@/i18n';
 import { fetchCurrentSession } from '@/lib/api/auth';
 import { cn } from '@/lib/utils';
 import { AdminCatalogWorkspace } from './AdminCatalogWorkspace';
+import { AdminCoursesWorkspace } from './AdminCoursesWorkspace';
 import { AdminTeacherApplicationsWorkspace } from './AdminTeacherApplicationsWorkspace';
 import { AdminTeachingPermissionsWorkspace } from './AdminTeachingPermissionsWorkspace';
 
 export type AdminSection =
-  'catalog' | 'teacherApplications' | 'teachingPermissions';
+  'catalog' | 'courses' | 'teacherApplications' | 'teachingPermissions';
 
 const TAB_ID_BY_SECTION: Record<AdminSection, string> = {
   catalog: 'admin-section-tab-catalog',
+  courses: 'admin-section-tab-courses',
   teacherApplications: 'admin-section-tab-teacher-applications',
   teachingPermissions: 'admin-section-tab-teaching-permissions',
 };
@@ -191,6 +193,18 @@ export function AdminShellView({
             >
               {copy.tabs.teachingPermissions}
             </button>
+
+            <button
+              type="button"
+              id="admin-section-tab-courses"
+              role="tab"
+              aria-selected={activeSection === 'courses'}
+              aria-controls="admin-section-panel"
+              onClick={() => setActiveSection('courses')}
+              className="studio-tab"
+            >
+              {copy.tabs.courses}
+            </button>
           </div>
 
           <div
@@ -200,6 +214,11 @@ export function AdminShellView({
           >
             {activeSection === 'catalog' ? (
               <AdminCatalogWorkspace
+                messages={messages}
+                apiBaseUrl={apiBaseUrl}
+              />
+            ) : activeSection === 'courses' ? (
+              <AdminCoursesWorkspace
                 messages={messages}
                 apiBaseUrl={apiBaseUrl}
               />

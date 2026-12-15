@@ -55,6 +55,14 @@ const mockUpdateTeacherCourseDraft =
       payload: unknown,
     ) => Promise<TeacherCourseMutationApiResult>
   >();
+const mockSubmitTeacherCourse =
+  vi.fn<(courseId: string) => Promise<TeacherCourseMutationApiResult>>();
+const mockReturnTeacherCourseToDraft =
+  vi.fn<(courseId: string) => Promise<TeacherCourseMutationApiResult>>();
+const mockUnpublishTeacherCourse =
+  vi.fn<(courseId: string) => Promise<TeacherCourseMutationApiResult>>();
+const mockRepublishTeacherCourse =
+  vi.fn<(courseId: string) => Promise<TeacherCourseMutationApiResult>>();
 const mockCreateCourseSection =
   vi.fn<
     (
@@ -271,6 +279,13 @@ vi.mock('@/lib/api/teacher-courses', () => ({
   fetchTeacherCourse: (courseId: string) => mockFetchTeacherCourse(courseId),
   updateTeacherCourseDraft: (courseId: string, payload: unknown) =>
     mockUpdateTeacherCourseDraft(courseId, payload),
+  submitTeacherCourse: (courseId: string) => mockSubmitTeacherCourse(courseId),
+  returnTeacherCourseToDraft: (courseId: string) =>
+    mockReturnTeacherCourseToDraft(courseId),
+  unpublishTeacherCourse: (courseId: string) =>
+    mockUnpublishTeacherCourse(courseId),
+  republishTeacherCourse: (courseId: string) =>
+    mockRepublishTeacherCourse(courseId),
   createCourseSection: (courseId: string, payload: unknown) =>
     mockCreateCourseSection(courseId, payload),
   updateCourseSection: (
@@ -511,6 +526,9 @@ const SAMPLE_FREE_LECTURE = {
   isFree: true,
   pricePiasters: null,
   sortOrder: 1,
+  isPublished: true,
+  unpublishedAt: null,
+  unpublishReason: null,
   items: [] as CourseLectureItem[],
   createdAt: '2026-12-14T10:00:00.000Z',
   updatedAt: '2026-12-14T10:00:00.000Z',
@@ -523,6 +541,9 @@ const SAMPLE_PAID_LECTURE = {
   isFree: false,
   pricePiasters: 2500,
   sortOrder: 2,
+  isPublished: true,
+  unpublishedAt: null,
+  unpublishReason: null,
   items: [] as CourseLectureItem[],
   createdAt: '2026-12-14T10:05:00.000Z',
   updatedAt: '2026-12-14T10:05:00.000Z',
@@ -557,6 +578,14 @@ const SAMPLE_COURSE: TeacherCourse = {
   status: 'DRAFT',
   subjectOfferingId: PHYSICS_SCIENCE_OFFERING.id,
   subjectOffering: PHYSICS_SCIENCE_OFFERING,
+  submittedAt: null,
+  reviewedAt: null,
+  rejectionReason: null,
+  adminApprovedAt: null,
+  publishedAt: null,
+  unpublishedAt: null,
+  unpublishedByRole: null,
+  unpublishReason: null,
   createdAt: '2026-12-13T18:00:00.000Z',
   updatedAt: '2026-12-13T18:00:00.000Z',
 };
@@ -591,6 +620,7 @@ describe('TeacherCourseEditorView', () => {
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING, PHYSICS_MATH_OFFERING],
         sections: [],
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 0,
       },
     });
     mockUpdateTeacherCourseDraft.mockResolvedValueOnce({
@@ -654,6 +684,7 @@ describe('TeacherCourseEditorView', () => {
         permittedOfferings: [],
         sections: [],
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 0,
       },
     });
     mockUpdateTeacherCourseDraft.mockResolvedValueOnce({
@@ -758,6 +789,7 @@ describe('TeacherCourseEditorView', () => {
           permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
           sections: SAMPLE_SECTIONS,
           minLecturePricePiasters: 1000,
+          approvedCoursesCount: 0,
         },
       });
 
@@ -826,6 +858,7 @@ describe('TeacherCourseEditorView', () => {
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: SAMPLE_SECTIONS,
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 0,
       },
     });
     mockCreateCourseSection.mockResolvedValueOnce({
@@ -961,6 +994,9 @@ describe('TeacherCourseEditorView', () => {
       isFree: true,
       pricePiasters: null,
       sortOrder: 1,
+      isPublished: true,
+      unpublishedAt: null,
+      unpublishReason: null,
       items: [] as CourseLectureItem[],
       createdAt: '2026-12-14T10:30:00.000Z',
       updatedAt: '2026-12-14T10:30:00.000Z',
@@ -986,6 +1022,7 @@ describe('TeacherCourseEditorView', () => {
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: SAMPLE_SECTIONS,
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 0,
       },
     });
     mockCreateSectionLecture
@@ -1185,6 +1222,7 @@ describe('TeacherCourseEditorView', () => {
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: initialSections,
         minLecturePricePiasters: 2500,
+        approvedCoursesCount: 0,
       },
     });
     mockUpdateSectionLecture.mockResolvedValueOnce({
@@ -1288,6 +1326,7 @@ describe('TeacherCourseEditorView', () => {
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: makeSections([]),
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 0,
       },
     });
     mockCreateLectureVideoItem.mockResolvedValueOnce({
@@ -1535,6 +1574,7 @@ describe('TeacherCourseEditorView', () => {
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: makeSections(initialItems),
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 0,
       },
     });
     mockAuthorizeTeacherVideoPlayback.mockResolvedValueOnce({
@@ -1808,6 +1848,7 @@ describe('TeacherCourseEditorView', () => {
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: makeSections([]),
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 0,
       },
     });
     mockCreateLectureVideoItem
@@ -1977,6 +2018,7 @@ describe('TeacherCourseEditorView', () => {
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: makeSections([]),
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 0,
       },
     });
     vi.stubGlobal('crypto', webcrypto);
@@ -2242,6 +2284,7 @@ describe('TeacherCourseEditorView', () => {
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: makeSections([videoItem]),
         minLecturePricePiasters: 1000,
+        approvedCoursesCount: 0,
       },
     });
     vi.stubGlobal('crypto', webcrypto);
@@ -2482,6 +2525,7 @@ describe('TeacherCourseEditorView', () => {
           permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
           sections: makeSections([]),
           minLecturePricePiasters: 1000,
+          approvedCoursesCount: 0,
         },
       })
       .mockResolvedValueOnce({
@@ -2491,6 +2535,7 @@ describe('TeacherCourseEditorView', () => {
           permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
           sections: makeSections([failedPdfItem]),
           minLecturePricePiasters: 1000,
+          approvedCoursesCount: 0,
         },
       });
 
@@ -2579,5 +2624,384 @@ describe('TeacherCourseEditorView', () => {
         `${copy.outline.attachments.retryUploadCta}: ${failedPdfItem.title}`,
       ),
     ).toBeEnabled();
+  });
+
+  it('submits a DRAFT Course into IN_REVIEW when Teacher has fewer than 3 distinct approvals, and auto-publishes after 3', async () => {
+    const submittedCourse: TeacherCourse = {
+      ...SAMPLE_COURSE,
+      status: 'IN_REVIEW',
+      submittedAt: '2026-12-15T11:00:00.000Z',
+    };
+
+    mockFetchTeacherCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        course: SAMPLE_COURSE,
+        permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+        sections: SAMPLE_SECTIONS,
+        minLecturePricePiasters: 1000,
+        approvedCoursesCount: 2,
+      },
+    });
+    mockSubmitTeacherCourse.mockResolvedValueOnce({
+      ok: true,
+      data: { course: submittedCourse },
+    });
+
+    const firstRender = render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+
+    expect(await screen.findByText(/2\s*\/\s*3/)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: copy.moderation.submitForReviewCta }),
+    );
+
+    await waitFor(() => {
+      expect(mockSubmitTeacherCourse).toHaveBeenCalledWith(COURSE_ID);
+    });
+    expect(
+      await screen.findByText(copy.notices.submittedForReviewSuccess),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(copy.moderation.inReviewNotice),
+    ).toBeInTheDocument();
+
+    firstRender.unmount();
+
+    const autoPublishedCourse: TeacherCourse = {
+      ...SAMPLE_COURSE,
+      status: 'PUBLISHED',
+      submittedAt: '2026-12-15T12:00:00.000Z',
+      publishedAt: '2026-12-15T12:00:00.000Z',
+    };
+
+    mockFetchTeacherCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        course: SAMPLE_COURSE,
+        permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+        sections: SAMPLE_SECTIONS,
+        minLecturePricePiasters: 1000,
+        approvedCoursesCount: 3,
+      },
+    });
+    mockSubmitTeacherCourse.mockResolvedValueOnce({
+      ok: true,
+      data: { course: autoPublishedCourse },
+    });
+
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+
+    expect(
+      await screen.findByText(copy.moderation.autoPublishUnlockedBadge),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: copy.moderation.publishNowCta }),
+    );
+
+    expect(
+      await screen.findByText(copy.notices.autoPublishedSuccess),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(copy.moderation.publishedNotice),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: copy.moderation.viewPublicPageCta }),
+    ).toHaveAttribute('href', `/courses/${COURSE_ID}`);
+  });
+
+  it('shows Admin rejection feedback on REJECTED Courses and keeps feedback visible after returning to DRAFT', async () => {
+    const feedback = 'يرجى استكمال وصف الكورس وإضافة محاضرة تمهيدية.';
+    const rejectedCourse: TeacherCourse = {
+      ...SAMPLE_COURSE,
+      status: 'REJECTED',
+      submittedAt: '2026-12-15T10:00:00.000Z',
+      reviewedAt: '2026-12-15T11:00:00.000Z',
+      rejectionReason: feedback,
+    };
+    const returnedDraftCourse: TeacherCourse = {
+      ...rejectedCourse,
+      status: 'DRAFT',
+    };
+
+    mockFetchTeacherCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        course: rejectedCourse,
+        permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+        sections: SAMPLE_SECTIONS,
+        minLecturePricePiasters: 1000,
+        approvedCoursesCount: 1,
+      },
+    });
+    mockReturnTeacherCourseToDraft.mockResolvedValueOnce({
+      ok: true,
+      data: { course: returnedDraftCourse },
+    });
+
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+
+    expect(
+      await screen.findByText(copy.moderation.rejectedNotice),
+    ).toBeInTheDocument();
+    expect(screen.getByText(feedback)).toBeInTheDocument();
+    expect(screen.getByLabelText(copy.titleLabel)).toBeDisabled();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: copy.moderation.returnToDraftCta }),
+    );
+
+    await waitFor(() => {
+      expect(mockReturnTeacherCourseToDraft).toHaveBeenCalledWith(COURSE_ID);
+    });
+    expect(
+      await screen.findByText(copy.notices.returnedToDraftSuccess),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(copy.moderation.previousRejectionHeading),
+    ).toBeInTheDocument();
+    expect(screen.getByText(feedback)).toBeInTheDocument();
+    expect(screen.getByLabelText(copy.titleLabel)).toBeEnabled();
+    expect(
+      screen.getByRole('button', { name: copy.moderation.submitForReviewCta }),
+    ).toBeEnabled();
+  });
+
+  it('allows adding new Sections/Lectures on PUBLISHED Courses while keeping edit locked, and supports Teacher unpublish and republish', async () => {
+    const publishedCourse: TeacherCourse = {
+      ...SAMPLE_COURSE,
+      status: 'PUBLISHED',
+      submittedAt: '2026-12-15T09:00:00.000Z',
+      reviewedAt: '2026-12-15T09:30:00.000Z',
+      adminApprovedAt: '2026-12-15T09:30:00.000Z',
+      publishedAt: '2026-12-15T09:30:00.000Z',
+    };
+    const unpublishedCourse: TeacherCourse = {
+      ...publishedCourse,
+      status: 'UNPUBLISHED',
+      unpublishedAt: '2026-12-15T10:00:00.000Z',
+      unpublishedByRole: 'TEACHER',
+      unpublishReason: null,
+    };
+    const republishedCourse: TeacherCourse = {
+      ...publishedCourse,
+      unpublishedAt: null,
+      unpublishedByRole: null,
+      unpublishReason: null,
+    };
+    const addedSection: CourseSection = {
+      id: '80000000-0000-4000-8000-000000000009',
+      courseId: COURSE_ID,
+      title: 'وحدة مضافة بعد النشر',
+      sortOrder: 3,
+      lectures: [],
+      createdAt: '2026-12-15T10:05:00.000Z',
+      updatedAt: '2026-12-15T10:05:00.000Z',
+    };
+    const addedLecture = {
+      id: '90000000-0000-4000-8000-000000000009',
+      sectionId: addedSection.id,
+      title: 'محاضرة مضافة بعد النشر',
+      isFree: true,
+      pricePiasters: null,
+      sortOrder: 1,
+      isPublished: true,
+      unpublishedAt: null,
+      unpublishReason: null,
+      items: [] as CourseLectureItem[],
+      createdAt: '2026-12-15T10:06:00.000Z',
+      updatedAt: '2026-12-15T10:06:00.000Z',
+    };
+    const sectionsWithAddedSection = [...SAMPLE_SECTIONS, addedSection];
+    const sectionsWithAddedLecture = [
+      ...SAMPLE_SECTIONS,
+      { ...addedSection, lectures: [addedLecture] },
+    ];
+
+    mockFetchTeacherCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        course: publishedCourse,
+        permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+        sections: SAMPLE_SECTIONS,
+        minLecturePricePiasters: 1000,
+        approvedCoursesCount: 1,
+      },
+    });
+    mockCreateCourseSection.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        section: addedSection,
+        sections: sectionsWithAddedSection,
+      },
+    });
+    mockCreateSectionLecture.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        lecture: addedLecture,
+        sections: sectionsWithAddedLecture,
+      },
+    });
+    mockUnpublishTeacherCourse.mockResolvedValueOnce({
+      ok: true,
+      data: { course: unpublishedCourse },
+    });
+    mockRepublishTeacherCourse.mockResolvedValueOnce({
+      ok: true,
+      data: { course: republishedCourse },
+    });
+
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+
+    expect(
+      await screen.findByText(copy.outline.publishedAddOnlyNotice),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: copy.moderation.viewPublicPageCta }),
+    ).toHaveAttribute('href', `/courses/${COURSE_ID}`);
+
+    const outlineSection = screen.getByRole('region', {
+      name: copy.outline.heading,
+    });
+    expect(
+      within(outlineSection).getByRole('button', {
+        name: copy.outline.addSectionCta,
+      }),
+    ).toBeEnabled();
+    expect(
+      within(outlineSection).queryByRole('button', {
+        name: `${copy.outline.editSectionCta}: ${SAMPLE_SECTIONS[0]!.title}`,
+      }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(
+      within(outlineSection).getByLabelText(copy.outline.sectionTitleLabel),
+      { target: { value: 'وحدة مضافة بعد النشر' } },
+    );
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: copy.outline.addSectionCta,
+      }),
+    );
+
+    expect(
+      await within(outlineSection).findByText('وحدة مضافة بعد النشر'),
+    ).toBeInTheDocument();
+
+    // Add a new Lecture directly to the newly added Section on a PUBLISHED Course
+    const addedSectionElement = outlineSection.querySelector(
+      `[data-section-id="${addedSection.id}"]`,
+    ) as HTMLElement | null;
+    if (!addedSectionElement) {
+      throw new Error('Expected added Section container to render');
+    }
+    fireEvent.click(
+      within(addedSectionElement).getByRole('button', {
+        name: copy.outline.addLectureCta,
+      }),
+    );
+    fireEvent.change(
+      within(addedSectionElement).getByLabelText(
+        copy.outline.lectureTitleLabel,
+      ),
+      { target: { value: 'محاضرة مضافة بعد النشر' } },
+    );
+    fireEvent.click(
+      within(addedSectionElement).getByRole('radio', {
+        name: copy.outline.freePreviewOption,
+      }),
+    );
+    fireEvent.click(
+      within(addedSectionElement).getByRole('button', {
+        name: copy.outline.saveNewLectureCta,
+      }),
+    );
+
+    expect(
+      await within(addedSectionElement).findByText('محاضرة مضافة بعد النشر'),
+    ).toBeInTheDocument();
+    expect(
+      within(outlineSection).queryByRole('button', {
+        name: `${copy.outline.editLectureCta}: محاضرة مضافة بعد النشر`,
+      }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: copy.moderation.unpublishCta }),
+    );
+    expect(
+      await screen.findByText(copy.notices.unpublishedSuccess),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(copy.moderation.teacherUnpublishedNotice),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: copy.moderation.republishCta }),
+    );
+    expect(
+      await screen.findByText(copy.notices.republishedSuccess),
+    ).toBeInTheDocument();
+  });
+
+  it('hides Teacher republish for Admin-unpublished Courses and surfaces Admin-unpublished Lecture badges', async () => {
+    const adminUnpublishedCourse: TeacherCourse = {
+      ...SAMPLE_COURSE,
+      status: 'UNPUBLISHED',
+      submittedAt: '2026-12-15T09:00:00.000Z',
+      reviewedAt: '2026-12-15T09:30:00.000Z',
+      adminApprovedAt: '2026-12-15T09:30:00.000Z',
+      publishedAt: '2026-12-15T09:30:00.000Z',
+      unpublishedAt: '2026-12-15T11:00:00.000Z',
+      unpublishedByRole: 'ADMIN',
+      unpublishReason: 'مخالفة سياسة المنصة',
+    };
+    const unpublishedLectureSections: CourseSection[] = [
+      {
+        ...SAMPLE_SECTIONS[0]!,
+        lectures: [
+          {
+            ...SAMPLE_FREE_LECTURE,
+            isPublished: false,
+            unpublishedAt: '2026-12-15T10:50:00.000Z',
+            unpublishReason: 'جودة الصوت غير واضحة',
+          },
+        ],
+      },
+    ];
+
+    mockFetchTeacherCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        course: adminUnpublishedCourse,
+        permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+        sections: unpublishedLectureSections,
+        minLecturePricePiasters: 1000,
+        approvedCoursesCount: 1,
+      },
+    });
+
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+
+    expect(
+      await screen.findByText(copy.moderation.adminUnpublishedNotice),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/مخالفة سياسة المنصة/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: copy.moderation.republishCta }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(copy.outline.lectureUnpublishedBadge),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/جودة الصوت غير واضحة/)).toBeInTheDocument();
   });
 });

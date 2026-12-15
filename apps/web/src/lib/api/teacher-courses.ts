@@ -348,6 +348,79 @@ export function updateTeacherCourseDraft(
 }
 
 /**
+ * Submits an owned `DRAFT` Course (`POST /teacher/courses/{courseId}/submit`)
+ * into Admin review or immediate publication after 3 distinct Admin approvals.
+ */
+export function submitTeacherCourse(
+  courseId: string,
+  options: AuthRequestOptions = {},
+): Promise<TeacherCourseMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST('/teacher/courses/{courseId}/submit', {
+        params: { path: { courseId } },
+        ...buildJsonRequestInit(options),
+      }),
+    teacherCourseMutationResponseSchema,
+  );
+}
+
+/**
+ * Returns an owned `REJECTED` Course back to `DRAFT` (`POST /teacher/courses/{courseId}/return-to-draft`).
+ */
+export function returnTeacherCourseToDraft(
+  courseId: string,
+  options: AuthRequestOptions = {},
+): Promise<TeacherCourseMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST('/teacher/courses/{courseId}/return-to-draft', {
+        params: { path: { courseId } },
+        ...buildJsonRequestInit(options),
+      }),
+    teacherCourseMutationResponseSchema,
+  );
+}
+
+/**
+ * Unpublishes an owned `PUBLISHED` Course (`POST /teacher/courses/{courseId}/unpublish`).
+ */
+export function unpublishTeacherCourse(
+  courseId: string,
+  options: AuthRequestOptions = {},
+): Promise<TeacherCourseMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST('/teacher/courses/{courseId}/unpublish', {
+        params: { path: { courseId } },
+        ...buildJsonRequestInit(options),
+      }),
+    teacherCourseMutationResponseSchema,
+  );
+}
+
+/**
+ * Republishes an owned `UNPUBLISHED` Course (`POST /teacher/courses/{courseId}/republish`).
+ */
+export function republishTeacherCourse(
+  courseId: string,
+  options: AuthRequestOptions = {},
+): Promise<TeacherCourseMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST('/teacher/courses/{courseId}/republish', {
+        params: { path: { courseId } },
+        ...buildJsonRequestInit(options),
+      }),
+    teacherCourseMutationResponseSchema,
+  );
+}
+
+/**
  * Adds a new ordered Section to an owned `DRAFT` Course (`POST /teacher/courses/{courseId}/sections`).
  */
 export function createCourseSection(

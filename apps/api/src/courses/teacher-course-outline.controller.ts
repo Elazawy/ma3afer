@@ -60,7 +60,7 @@ export class TeacherCourseOutlineController {
   @Post(':courseId/sections')
   @ApiOperation({
     operationId: 'createCourseSection',
-    summary: 'Add an ordered Section to an owned DRAFT Course',
+    summary: 'Add an ordered Section to an owned DRAFT or PUBLISHED Course',
   })
   @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
   @ApiBody({ type: CreateCourseSectionDto })
@@ -71,7 +71,9 @@ export class TeacherCourseOutlineController {
     description: 'Approved Teacher role required or untrusted origin',
   })
   @ApiNotFoundResponse({ description: 'Owned Course not found' })
-  @ApiConflictResponse({ description: 'Course is no longer in DRAFT status' })
+  @ApiConflictResponse({
+    description: 'Course is not in DRAFT or PUBLISHED status',
+  })
   createCourseSection(
     @CurrentUser() user: SharedCurrentUser,
     @Param('courseId') rawCourseId: string,
@@ -155,7 +157,7 @@ export class TeacherCourseOutlineController {
   @ApiOperation({
     operationId: 'createSectionLecture',
     summary:
-      'Add an ordered Lecture (Free Preview or paid in piasters) to a Section',
+      'Add an ordered Lecture (Free Preview or paid in piasters) to a Section of an owned DRAFT or PUBLISHED Course',
   })
   @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
   @ApiParam({ name: 'sectionId', type: String, format: 'uuid' })
@@ -169,7 +171,9 @@ export class TeacherCourseOutlineController {
     description: 'Approved Teacher role required or untrusted origin',
   })
   @ApiNotFoundResponse({ description: 'Owned Course or Section not found' })
-  @ApiConflictResponse({ description: 'Course is no longer in DRAFT status' })
+  @ApiConflictResponse({
+    description: 'Course is not in DRAFT or PUBLISHED status',
+  })
   createSectionLecture(
     @CurrentUser() user: SharedCurrentUser,
     @Param('courseId') rawCourseId: string,

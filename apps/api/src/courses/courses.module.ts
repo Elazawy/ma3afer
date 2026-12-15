@@ -2,7 +2,11 @@ import { Module } from '@nestjs/common';
 import { AuthCoreModule } from '../auth/auth-core.module';
 import { BunnyStorageModule } from '../bunny-storage/bunny-storage.module';
 import { BunnyStreamModule } from '../bunny-stream/bunny-stream.module';
+import { AdminCoursesController } from './admin-courses.controller';
+import { AdminCoursesService } from './admin-courses.service';
 import { BunnyStreamWebhookController } from './bunny-stream-webhook.controller';
+import { PublicCoursesController } from './public-courses.controller';
+import { PublicCoursesService } from './public-courses.service';
 import { TeacherCourseOutlineController } from './teacher-course-outline.controller';
 import { TeacherCourseOutlineService } from './teacher-course-outline.service';
 import { TeacherCoursesController } from './teacher-courses.controller';
@@ -23,6 +27,8 @@ import { TeacherLectureVideosService } from './teacher-lecture-videos.service';
     TeacherLectureQuizzesController,
     TeacherLectureVideosController,
     BunnyStreamWebhookController,
+    AdminCoursesController,
+    PublicCoursesController,
   ],
   providers: [
     TeacherCoursesService,
@@ -30,6 +36,8 @@ import { TeacherLectureVideosService } from './teacher-lecture-videos.service';
     TeacherLectureAttachmentsService,
     TeacherLectureQuizzesService,
     TeacherLectureVideosService,
+    AdminCoursesService,
+    PublicCoursesService,
   ],
   exports: [
     TeacherCoursesService,
@@ -37,6 +45,8 @@ import { TeacherLectureVideosService } from './teacher-lecture-videos.service';
     TeacherLectureAttachmentsService,
     TeacherLectureQuizzesService,
     TeacherLectureVideosService,
+    AdminCoursesService,
+    PublicCoursesService,
   ],
 })
 export class CoursesModule {}

@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Inject,
   Param,
   Patch,
@@ -153,5 +155,117 @@ export class TeacherCoursesController {
     assertAllowedOrigin(req, this.config);
     const courseId = parseWithZod(courseIdSchema, rawCourseId);
     return this.teacherCoursesService.updateDraft(user.id, courseId, body);
+  }
+
+  @Post(':courseId/submit')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'submitTeacherCourse',
+    summary:
+      'Submit an owned DRAFT Course for Admin review or immediate publication after 3 distinct approvals',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiOkResponse({ type: TeacherCourseMutationResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid courseId' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Approved Teacher role required or untrusted origin',
+  })
+  @ApiNotFoundResponse({ description: 'Owned Course not found' })
+  @ApiConflictResponse({ description: 'Course is not in DRAFT status' })
+  submitTeacherCourse(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TeacherCourseMutationResponseDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
+    const courseId = parseWithZod(courseIdSchema, rawCourseId);
+    return this.teacherCoursesService.submitCourse(user.id, courseId);
+  }
+
+  @Post(':courseId/return-to-draft')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'returnTeacherCourseToDraft',
+    summary:
+      'Return an owned REJECTED Course back to DRAFT for editing and resubmission',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiOkResponse({ type: TeacherCourseMutationResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid courseId' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Approved Teacher role required or untrusted origin',
+  })
+  @ApiNotFoundResponse({ description: 'Owned Course not found' })
+  @ApiConflictResponse({ description: 'Course is not in REJECTED status' })
+  returnTeacherCourseToDraft(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TeacherCourseMutationResponseDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
+    const courseId = parseWithZod(courseIdSchema, rawCourseId);
+    return this.teacherCoursesService.returnToDraft(user.id, courseId);
+  }
+
+  @Post(':courseId/unpublish')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'unpublishTeacherCourse',
+    summary: 'Unpublish an owned PUBLISHED Course',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiOkResponse({ type: TeacherCourseMutationResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid courseId' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Approved Teacher role required or untrusted origin',
+  })
+  @ApiNotFoundResponse({ description: 'Owned Course not found' })
+  @ApiConflictResponse({ description: 'Course is not in PUBLISHED status' })
+  unpublishTeacherCourse(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TeacherCourseMutationResponseDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
+    const courseId = parseWithZod(courseIdSchema, rawCourseId);
+    return this.teacherCoursesService.unpublishCourse(user.id, courseId);
+  }
+
+  @Post(':courseId/republish')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'republishTeacherCourse',
+    summary:
+      'Republish an owned UNPUBLISHED Course if it was unpublished by its owning Teacher',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiOkResponse({ type: TeacherCourseMutationResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid courseId' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description:
+      'Approved Teacher role required, untrusted origin, or Course was unpublished by Admin',
+  })
+  @ApiNotFoundResponse({ description: 'Owned Course not found' })
+  @ApiConflictResponse({ description: 'Course is not in UNPUBLISHED status' })
+  republishTeacherCourse(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TeacherCourseMutationResponseDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
+    const courseId = parseWithZod(courseIdSchema, rawCourseId);
+    return this.teacherCoursesService.republishCourse(user.id, courseId);
   }
 }

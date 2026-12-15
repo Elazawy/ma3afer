@@ -30,6 +30,7 @@ interface CourseSectionCardProps {
   sectionIndex: number;
   totalSections: number;
   isDraft: boolean;
+  canAddOutlineContent?: boolean;
   busy: boolean;
   minLecturePricePiasters: number;
   copy: CourseOutlineCopy;
@@ -78,6 +79,7 @@ export function CourseSectionCard({
   sectionIndex,
   totalSections,
   isDraft,
+  canAddOutlineContent,
   busy,
   minLecturePricePiasters,
   copy,
@@ -101,6 +103,7 @@ export function CourseSectionCard({
   onMinPriceUpdated,
   onInteractionStart,
 }: CourseSectionCardProps): React.JSX.Element {
+  const allowAdd = canAddOutlineContent ?? isDraft;
   const [editSectionTitle, setEditSectionTitle] = useState(section.title);
   const [editSectionError, setEditSectionError] = useState<string | null>(null);
   const [expandedItemsByLecture, setExpandedItemsByLecture] = useState<
@@ -337,6 +340,11 @@ export function CourseSectionCard({
                         {copy.videos.itemsCountLabel}
                       </span>
                     </Badge>
+                    {!lecture.isPublished ? (
+                      <Badge variant="alert">
+                        {copy.lectureUnpublishedBadge}
+                      </Badge>
+                    ) : null}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -411,6 +419,13 @@ export function CourseSectionCard({
                   </div>
                 </div>
 
+                {!lecture.isPublished && lecture.unpublishReason ? (
+                  <p className="mt-2 rounded-lg bg-tint px-3 py-1.5 text-xs font-bold text-accent">
+                    {copy.lectureUnpublishReasonPrefix}{' '}
+                    {lecture.unpublishReason}
+                  </p>
+                ) : null}
+
                 {isDraft && isEditingThisLecture ? (
                   <LectureFormPanel
                     key={`${lecture.id}-${lecture.updatedAt}-${lecture.isFree}-${lecture.pricePiasters ?? 'free'}`}
@@ -456,7 +471,7 @@ export function CourseSectionCard({
         </ol>
       )}
 
-      {isDraft ? (
+      {allowAdd ? (
         <div className="mt-4">
           <Button
             type="button"

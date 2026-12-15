@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  COURSE_AUTO_PUBLISH_APPROVAL_THRESHOLD,
   COURSE_ERROR_CODES,
   createCourseDraftInputSchema,
   updateCourseDraftInputSchema,
@@ -17,10 +18,15 @@ import {
 } from '@ma3afer/shared';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import { parseWithZod } from '../common/zod-validation';
-import { CourseStatus } from '../generated/prisma/client';
+import {
+  CourseStatus,
+  UserRole,
+  type Prisma,
+} from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertApprovedTeacherInDb,
+  countDistinctAdminApprovedCourses,
   lockTeacherUserForUpdate,
   type CoursesDbClient,
 } from './courses-db.helpers';
@@ -109,23 +115,67 @@ export class TeacherCoursesService {
     }
   }
 
+  private async lockOwnedCourseWithStatus(
+    tx: Prisma.TransactionClient,
+    teacherId: string,
+    courseId: string,
+    expectedStatus: CourseStatus,
+    invalidStatusMessage: string,
+  ) {
+    await lockTeacherUserForUpdate(tx, teacherId);
+    await assertApprovedTeacherInDb(tx, teacherId);
+
+    const existing = await tx.course.findFirst({
+      where: { id: courseId, teacherId },
+      select: {
+        id: true,
+        status: true,
+        subjectOfferingId: true,
+        unpublishedByRole: true,
+      },
+    });
+
+    if (!existing) {
+      throw new NotFoundException({
+        statusCode: 404,
+        error: 'Not Found',
+        code: COURSE_ERROR_CODES.COURSE_NOT_FOUND,
+        message: 'الكورس المطلوب غير موجود.',
+      });
+    }
+
+    if (existing.status !== expectedStatus) {
+      throw new ConflictException({
+        statusCode: 409,
+        error: 'Conflict',
+        code: COURSE_ERROR_CODES.COURSE_INVALID_STATUS_TRANSITION,
+        message: invalidStatusMessage,
+      });
+    }
+
+    return existing;
+  }
+
   /**
    * Lists the authenticated approved Teacher's owned Courses and currently permitted Subject Offerings.
    */
   async listCourses(teacherId: string): Promise<TeacherCoursesResponse> {
-    const [, courses, permittedOfferings] = await Promise.all([
-      assertApprovedTeacherInDb(this.prisma, teacherId),
-      this.prisma.course.findMany({
-        where: { teacherId },
-        include: COURSE_INCLUDE,
-        orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }],
-      }),
-      this.findPermittedOfferings(this.prisma, teacherId),
-    ]);
+    const [, courses, permittedOfferings, approvedCoursesCount] =
+      await Promise.all([
+        assertApprovedTeacherInDb(this.prisma, teacherId),
+        this.prisma.course.findMany({
+          where: { teacherId },
+          include: COURSE_INCLUDE,
+          orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }],
+        }),
+        this.findPermittedOfferings(this.prisma, teacherId),
+        countDistinctAdminApprovedCourses(this.prisma, teacherId),
+      ]);
 
     return {
       courses: courses.map(toTeacherCourse),
       permittedOfferings,
+      approvedCoursesCount,
     };
   }
 
@@ -137,16 +187,22 @@ export class TeacherCoursesService {
     teacherId: string,
     courseId: string,
   ): Promise<TeacherCourseDetailResponse> {
-    const [, course, permittedOfferings, minLecturePricePiasters] =
-      await Promise.all([
-        assertApprovedTeacherInDb(this.prisma, teacherId),
-        this.prisma.course.findFirst({
-          where: { id: courseId, teacherId },
-          include: COURSE_DETAIL_INCLUDE,
-        }),
-        this.findPermittedOfferings(this.prisma, teacherId),
-        getMinLecturePricePiasters(this.prisma),
-      ]);
+    const [
+      ,
+      course,
+      permittedOfferings,
+      minLecturePricePiasters,
+      approvedCoursesCount,
+    ] = await Promise.all([
+      assertApprovedTeacherInDb(this.prisma, teacherId),
+      this.prisma.course.findFirst({
+        where: { id: courseId, teacherId },
+        include: COURSE_DETAIL_INCLUDE,
+      }),
+      this.findPermittedOfferings(this.prisma, teacherId),
+      getMinLecturePricePiasters(this.prisma),
+      countDistinctAdminApprovedCourses(this.prisma, teacherId),
+    ]);
 
     if (!course) {
       throw new NotFoundException({
@@ -162,6 +218,7 @@ export class TeacherCoursesService {
       permittedOfferings,
       sections: course.sections.map(toCourseSection),
       minLecturePricePiasters,
+      approvedCoursesCount,
     };
   }
 
@@ -266,6 +323,186 @@ export class TeacherCoursesService {
           ...(input.description !== undefined
             ? { description: input.description }
             : {}),
+          updatedAt: now,
+        },
+        include: COURSE_INCLUDE,
+      });
+
+      return {
+        course: toTeacherCourse(updated),
+      };
+    });
+  }
+
+  /**
+   * Submits an owned `DRAFT` Course: moves it to `IN_REVIEW` while the Teacher has fewer than
+   * 3 distinct Admin-approved Courses, or publishes it immediately once that threshold is met.
+   */
+  async submitCourse(
+    teacherId: string,
+    courseId: string,
+  ): Promise<TeacherCourseMutationResponse> {
+    const now = this.clock.now();
+
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await this.lockOwnedCourseWithStatus(
+        tx,
+        teacherId,
+        courseId,
+        CourseStatus.DRAFT,
+        'يمكن إرسال الكورس للمراجعة أو النشر من حالة المسودة فقط.',
+      );
+
+      const approvedCount = await countDistinctAdminApprovedCourses(
+        tx,
+        teacherId,
+      );
+      const shouldAutoPublish =
+        approvedCount >= COURSE_AUTO_PUBLISH_APPROVAL_THRESHOLD;
+
+      const updated = await tx.course.update({
+        where: { id: existing.id },
+        data: shouldAutoPublish
+          ? {
+              status: CourseStatus.PUBLISHED,
+              submittedAt: now,
+              reviewedAt: null,
+              reviewedById: null,
+              rejectionReason: null,
+              publishedAt: now,
+              unpublishedAt: null,
+              unpublishedById: null,
+              unpublishedByRole: null,
+              unpublishReason: null,
+              updatedAt: now,
+            }
+          : {
+              status: CourseStatus.IN_REVIEW,
+              submittedAt: now,
+              reviewedAt: null,
+              reviewedById: null,
+              rejectionReason: null,
+              updatedAt: now,
+            },
+        include: COURSE_INCLUDE,
+      });
+
+      return {
+        course: toTeacherCourse(updated),
+      };
+    });
+  }
+
+  /**
+   * Returns an owned `REJECTED` Course back to `DRAFT` so the Teacher can edit and resubmit it,
+   * preserving the Admin's rejection feedback for reference.
+   */
+  async returnToDraft(
+    teacherId: string,
+    courseId: string,
+  ): Promise<TeacherCourseMutationResponse> {
+    const now = this.clock.now();
+
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await this.lockOwnedCourseWithStatus(
+        tx,
+        teacherId,
+        courseId,
+        CourseStatus.REJECTED,
+        'يمكن إرجاع الكورس إلى المسودة للتعديل من حالة الرفض فقط.',
+      );
+
+      const updated = await tx.course.update({
+        where: { id: existing.id },
+        data: {
+          status: CourseStatus.DRAFT,
+          submittedAt: null,
+          updatedAt: now,
+        },
+        include: COURSE_INCLUDE,
+      });
+
+      return {
+        course: toTeacherCourse(updated),
+      };
+    });
+  }
+
+  /**
+   * Unpublishes an owned `PUBLISHED` Course on the Teacher's own initiative.
+   */
+  async unpublishCourse(
+    teacherId: string,
+    courseId: string,
+  ): Promise<TeacherCourseMutationResponse> {
+    const now = this.clock.now();
+
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await this.lockOwnedCourseWithStatus(
+        tx,
+        teacherId,
+        courseId,
+        CourseStatus.PUBLISHED,
+        'يمكن إيقاف نشر الكورس المنشور فقط.',
+      );
+
+      const updated = await tx.course.update({
+        where: { id: existing.id },
+        data: {
+          status: CourseStatus.UNPUBLISHED,
+          unpublishedAt: now,
+          unpublishedById: teacherId,
+          unpublishedByRole: UserRole.TEACHER,
+          unpublishReason: null,
+          updatedAt: now,
+        },
+        include: COURSE_INCLUDE,
+      });
+
+      return {
+        course: toTeacherCourse(updated),
+      };
+    });
+  }
+
+  /**
+   * Republishes an owned `UNPUBLISHED` Course when it was unpublished by the Teacher,
+   * blocking republication if an Admin unpublished the Course.
+   */
+  async republishCourse(
+    teacherId: string,
+    courseId: string,
+  ): Promise<TeacherCourseMutationResponse> {
+    const now = this.clock.now();
+
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await this.lockOwnedCourseWithStatus(
+        tx,
+        teacherId,
+        courseId,
+        CourseStatus.UNPUBLISHED,
+        'يمكن إعادة نشر الكورس غير المنشور فقط.',
+      );
+
+      if (existing.unpublishedByRole !== UserRole.TEACHER) {
+        throw new ForbiddenException({
+          statusCode: 403,
+          error: 'Forbidden',
+          code: COURSE_ERROR_CODES.COURSE_REPUBLISH_FORBIDDEN,
+          message:
+            'تم إيقاف نشر هذا الكورس بواسطة الإدارة ولا يمكن للمعلم إعادة نشره.',
+        });
+      }
+
+      const updated = await tx.course.update({
+        where: { id: existing.id },
+        data: {
+          status: CourseStatus.PUBLISHED,
+          publishedAt: now,
+          unpublishedAt: null,
+          unpublishedById: null,
+          unpublishedByRole: null,
+          unpublishReason: null,
           updatedAt: now,
         },
         include: COURSE_INCLUDE,

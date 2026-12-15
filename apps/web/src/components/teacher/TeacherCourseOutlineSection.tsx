@@ -25,6 +25,7 @@ import {
 interface TeacherCourseOutlineSectionProps {
   courseId: string;
   isDraft: boolean;
+  canAddOutlineContent?: boolean;
   sections: readonly CourseSection[];
   minLecturePricePiasters: number;
   copy: CourseOutlineCopy;
@@ -39,6 +40,7 @@ interface TeacherCourseOutlineSectionProps {
 export function TeacherCourseOutlineSection({
   courseId,
   isDraft,
+  canAddOutlineContent,
   sections,
   minLecturePricePiasters,
   copy,
@@ -46,6 +48,7 @@ export function TeacherCourseOutlineSection({
   onOutlineChange,
   onMinPriceUpdated,
 }: TeacherCourseOutlineSectionProps): React.JSX.Element {
+  const allowAdd = canAddOutlineContent ?? isDraft;
   const [busy, setBusy] = useState(false);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
   const [outlineError, setOutlineError] = useState<string | null>(null);
@@ -117,7 +120,7 @@ export function TeacherCourseOutlineSection({
 
   const handleAddSection = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!isDraft || busy) {
+    if (!allowAdd || busy) {
       return;
     }
 
@@ -195,12 +198,19 @@ export function TeacherCourseOutlineSection({
         </div>
       </div>
 
-      {!isDraft ? (
+      {!allowAdd ? (
         <p
           role="status"
           className="mt-4 rounded-xl bg-tint px-4 py-3 text-sm font-bold text-accent"
         >
           {copy.readOnlyNotice}
+        </p>
+      ) : !isDraft ? (
+        <p
+          role="status"
+          className="mt-4 rounded-xl border border-line bg-subtle px-4 py-3 text-sm font-bold text-ink"
+        >
+          {copy.publishedAddOnlyNotice}
         </p>
       ) : null}
 
@@ -222,7 +232,7 @@ export function TeacherCourseOutlineSection({
         </p>
       ) : null}
 
-      {isDraft ? (
+      {allowAdd ? (
         <form
           noValidate
           onSubmit={(e) => void handleAddSection(e)}
@@ -289,6 +299,7 @@ export function TeacherCourseOutlineSection({
               sectionIndex={sectionIndex}
               totalSections={sections.length}
               isDraft={isDraft}
+              canAddOutlineContent={allowAdd}
               busy={busy}
               minLecturePricePiasters={minLecturePricePiasters}
               copy={copy}

@@ -434,6 +434,37 @@ export interface AppMessages {
       readonly nextStepsHeading: string;
       readonly nextStepsBody: string;
     };
+    readonly moderation: {
+      readonly heading: string;
+      readonly progressLabel: string;
+      readonly progressDivider: string;
+      readonly autoPublishUnlockedBadge: string;
+      readonly reviewRequiredHint: string;
+      readonly autoPublishHint: string;
+      readonly submitForReviewCta: string;
+      readonly submittingForReviewLabel: string;
+      readonly publishNowCta: string;
+      readonly publishingNowLabel: string;
+      readonly inReviewNotice: string;
+      readonly rejectedNotice: string;
+      readonly rejectionReasonLabel: string;
+      readonly previousRejectionHeading: string;
+      readonly returnToDraftCta: string;
+      readonly returningToDraftLabel: string;
+      readonly publishedNotice: string;
+      readonly viewPublicPageCta: string;
+      readonly unpublishCta: string;
+      readonly unpublishingLabel: string;
+      readonly teacherUnpublishedNotice: string;
+      readonly adminUnpublishedNotice: string;
+      readonly unpublishReasonLabel: string;
+      readonly republishCta: string;
+      readonly republishingLabel: string;
+      readonly submittedAtLabel: string;
+      readonly publishedAtLabel: string;
+      readonly reviewedAtLabel: string;
+      readonly unpublishedAtLabel: string;
+    };
     readonly outline: {
       readonly heading: string;
       readonly subtitle: string;
@@ -441,7 +472,10 @@ export interface AppMessages {
       readonly lecturesCountLabel: string;
       readonly minPriceBadgeLabel: string;
       readonly readOnlyNotice: string;
+      readonly publishedAddOnlyNotice: string;
       readonly emptyOutline: string;
+      readonly lectureUnpublishedBadge: string;
+      readonly lectureUnpublishReasonPrefix: string;
       readonly currencyUnit: string;
       readonly piasterUnit: string;
       readonly addSectionHeading: string;
@@ -723,6 +757,11 @@ export interface AppMessages {
     readonly notices: {
       readonly createdSuccess: string;
       readonly updatedSuccess: string;
+      readonly submittedForReviewSuccess: string;
+      readonly autoPublishedSuccess: string;
+      readonly returnedToDraftSuccess: string;
+      readonly unpublishedSuccess: string;
+      readonly republishedSuccess: string;
     };
     readonly errors: {
       readonly loadError: string;
@@ -737,8 +776,47 @@ export interface AppMessages {
       readonly permissionRequired: string;
       readonly invalidOffering: string;
       readonly notEditable: string;
+      readonly invalidTransition: string;
+      readonly republishForbidden: string;
+      readonly moderationFailed: string;
       readonly networkError: string;
     };
+  };
+  readonly publicCourse: {
+    readonly metadataFallbackTitle: string;
+    readonly metadataFallbackDescription: string;
+    readonly homeLink: string;
+    readonly teacherLabel: string;
+    readonly unnamedTeacher: string;
+    readonly academicYearLabel: string;
+    readonly systemLabels: {
+      readonly GENERAL_SECONDARY: string;
+      readonly BACCALAUREATE: string;
+    };
+    readonly sectionsCountLabel: string;
+    readonly lecturesCountLabel: string;
+    readonly freePreviewsCountLabel: string;
+    readonly outlineHeading: string;
+    readonly outlineSubtitle: string;
+    readonly emptyOutline: string;
+    readonly sectionOrderLabel: string;
+    readonly emptySectionLectures: string;
+    readonly freePreviewBadge: string;
+    readonly currencyUnit: string;
+    readonly lectureItemsCountLabel: string;
+    readonly itemTypes: {
+      readonly VIDEO: string;
+      readonly ATTACHMENT: string;
+      readonly QUIZ: string;
+    };
+    readonly videoDurationMinutesUnit: string;
+    readonly quizQuestionsUnit: string;
+    readonly itemReadyLabel: string;
+    readonly itemPreparingLabel: string;
+    readonly errorBadge: string;
+    readonly errorTitle: string;
+    readonly errorDescription: string;
+    readonly backHomeCta: string;
   };
   readonly adminShell: {
     readonly pageTitle: string;
@@ -751,6 +829,101 @@ export interface AppMessages {
       readonly catalog: string;
       readonly teacherApplications: string;
       readonly teachingPermissions: string;
+      readonly courses: string;
+    };
+  };
+  readonly adminCourses: {
+    readonly sectionTitle: string;
+    readonly sectionSubtitle: string;
+    readonly loadingMessage: string;
+    readonly loadError: string;
+    readonly detailLoadError: string;
+    readonly emptyQueueMessage: string;
+    readonly selectPromptMessage: string;
+    readonly tabs: {
+      readonly IN_REVIEW: string;
+      readonly PUBLISHED: string;
+      readonly REJECTED: string;
+      readonly UNPUBLISHED: string;
+    };
+    readonly statuses: {
+      readonly IN_REVIEW: string;
+      readonly PUBLISHED: string;
+      readonly REJECTED: string;
+      readonly UNPUBLISHED: string;
+    };
+    readonly queue: {
+      readonly unnamedTeacher: string;
+      readonly approvedCoursesLabel: string;
+      readonly sectionsLabel: string;
+      readonly lecturesLabel: string;
+      readonly unpublishedLecturesLabel: string;
+      readonly submittedAtLabel: string;
+      readonly openDetailCta: string;
+    };
+    readonly detail: {
+      readonly courseHeading: string;
+      readonly teacherLabel: string;
+      readonly emailLabel: string;
+      readonly approvedCountLabel: string;
+      readonly offeringLabel: string;
+      readonly academicYearLabel: string;
+      readonly systemLabel: string;
+      readonly descriptionLabel: string;
+      readonly noDescriptionLabel: string;
+      readonly submittedAtLabel: string;
+      readonly reviewedAtLabel: string;
+      readonly reviewedByLabel: string;
+      readonly adminApprovedAtLabel: string;
+      readonly publishedAtLabel: string;
+      readonly unpublishedAtLabel: string;
+      readonly unpublishedByLabel: string;
+      readonly unpublishReasonLabel: string;
+      readonly rejectionReasonLabel: string;
+      readonly openPublicPageCta: string;
+      readonly outlineHeading: string;
+      readonly emptyOutline: string;
+      readonly emptySectionLectures: string;
+      readonly freePreviewBadge: string;
+      readonly currencyUnit: string;
+      readonly lecturePublishedBadge: string;
+      readonly lectureUnpublishedBadge: string;
+      readonly lectureItemsCountLabel: string;
+      readonly unpublishReasonPlaceholder: string;
+      readonly unpublishLectureCta: string;
+      readonly unpublishingLectureLabel: string;
+      readonly republishLectureCta: string;
+      readonly republishingLectureLabel: string;
+    };
+    readonly actions: {
+      readonly decisionHeading: string;
+      readonly approveCta: string;
+      readonly approvingLabel: string;
+      readonly rejectHeading: string;
+      readonly rejectionReasonLabel: string;
+      readonly rejectionReasonPlaceholder: string;
+      readonly rejectCta: string;
+      readonly rejectingLabel: string;
+      readonly unpublishHeading: string;
+      readonly unpublishReasonLabel: string;
+      readonly unpublishReasonPlaceholder: string;
+      readonly unpublishCta: string;
+      readonly unpublishingLabel: string;
+      readonly republishCta: string;
+      readonly republishingLabel: string;
+    };
+    readonly notices: {
+      readonly approvedSuccess: string;
+      readonly rejectedSuccess: string;
+      readonly unpublishedSuccess: string;
+      readonly republishedSuccess: string;
+      readonly lectureUnpublishedSuccess: string;
+      readonly lectureRepublishedSuccess: string;
+    };
+    readonly errors: {
+      readonly rejectionReasonRequired: string;
+      readonly actionFailed: string;
+      readonly networkError: string;
     };
   };
   readonly adminTeacherApplications: {

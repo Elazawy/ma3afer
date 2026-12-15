@@ -1,0 +1,225 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { PublicCourseDetailResponse } from '@ma3afer/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getMessages } from '@/i18n';
+import type { PublicCourseFetchResult } from '@/lib/api/public-courses';
+
+const COURSE_ID = '70000000-0000-4000-8000-000000000001';
+const SECTION_ID_1 = '80000000-0000-4000-8000-000000000001';
+const LECTURE_ID_1 = '90000000-0000-4000-8000-000000000001';
+const LECTURE_ID_2 = '90000000-0000-4000-8000-000000000002';
+const LECTURE_ID_3 = '90000000-0000-4000-8000-000000000003';
+const ITEM_ID_1 = 'a0000000-0000-4000-8000-000000000001';
+const TEACHER_ID = 'b0000000-0000-4000-8000-000000000001';
+const OFFERING_ID = '40000000-0000-4000-8000-000000000001';
+const SUBJECT_ID = '30000000-0000-4000-8000-000000000001';
+const GRADE_ID = '10000000-0000-4000-8000-000000000003';
+const TRACK_ID = '20000000-0000-4000-8000-000000000003';
+
+const mockFetchPublicCourse =
+  vi.fn<(courseId: string) => Promise<PublicCourseFetchResult>>();
+const mockNotFound = vi.fn(() => {
+  throw new Error('NEXT_NOT_FOUND');
+});
+
+vi.mock('next/navigation', () => ({
+  notFound: () => mockNotFound(),
+}));
+
+vi.mock('@/lib/api/public-courses', async () => {
+  const React = await import('react');
+  return {
+    getCachedPublicCourse: React.cache((courseId: string) =>
+      mockFetchPublicCourse(courseId),
+    ),
+  };
+});
+
+function buildSampleCourseDetail(
+  includeThirdLecture = false,
+): PublicCourseDetailResponse {
+  const lectures = [
+    {
+      id: LECTURE_ID_1,
+      sectionId: SECTION_ID_1,
+      title: 'مقدمة التيار الكهربي',
+      isFree: true,
+      pricePiasters: null,
+      sortOrder: 1,
+      items: [
+        {
+          id: ITEM_ID_1,
+          type: 'VIDEO' as const,
+          title: 'شرح التمهيد',
+          sortOrder: 1,
+          video: { durationSeconds: 420, isReady: true },
+          attachment: null,
+          quiz: null,
+        },
+      ],
+    },
+    {
+      id: LECTURE_ID_2,
+      sectionId: SECTION_ID_1,
+      title: 'قانون أوم للدائرة المغلقة',
+      isFree: false,
+      pricePiasters: 3500,
+      sortOrder: 2,
+      items: [],
+    },
+  ];
+
+  if (includeThirdLecture) {
+    lectures.push({
+      id: LECTURE_ID_3,
+      sectionId: SECTION_ID_1,
+      title: 'محاضرة مضافة مباشرة بعد النشر',
+      isFree: false,
+      pricePiasters: 4000,
+      sortOrder: 3,
+      items: [],
+    });
+  }
+
+  return {
+    course: {
+      id: COURSE_ID,
+      title: 'الفيزياء الحديثة — المراجعة الشاملة',
+      description: 'شرح كامل لوحدة الفيزياء الحديثة للثانوية العامة.',
+      academicYear: '2026/2027',
+      publishedAt: '2026-12-15T11:00:00.000Z',
+      subjectOffering: {
+        id: OFFERING_ID,
+        subjectId: SUBJECT_ID,
+        gradeId: GRADE_ID,
+        trackId: TRACK_ID,
+        subject: {
+          id: SUBJECT_ID,
+          slug: 'physics',
+          nameAr: 'الفيزياء',
+          sortOrder: 1,
+        },
+        grade: {
+          id: GRADE_ID,
+          slug: 'secondary-3',
+          nameAr: 'الصف الثالث الثانوي',
+          sortOrder: 3,
+        },
+        track: {
+          id: TRACK_ID,
+          slug: 'scientific-sciences',
+          nameAr: 'علمي علوم',
+          system: 'GENERAL_SECONDARY',
+          sortOrder: 3,
+        },
+      },
+      teacher: {
+        id: TEACHER_ID,
+        displayName: 'أستاذ نادر',
+        avatarUrl: null,
+      },
+    },
+    sections: [
+      {
+        id: SECTION_ID_1,
+        title: 'الوحدة الأولى: الكهربية التيارية',
+        sortOrder: 1,
+        lectures,
+      },
+    ],
+  };
+}
+
+describe('PublicCoursePage (SSR landing page seam)', () => {
+  const messages = getMessages('ar');
+
+  beforeEach(() => {
+    mockFetchPublicCourse.mockReset();
+    mockNotFound.mockClear();
+  });
+
+  it('includes the ordered public Course outline, Free Preview badge, and EGP prices in initial SSR HTML and reflects newly added Lectures immediately', async () => {
+    const initialDetail = buildSampleCourseDetail(false);
+    mockFetchPublicCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: initialDetail,
+    });
+
+    const { default: PublicCoursePage } = await import('./page');
+    const element = await PublicCoursePage({
+      params: Promise.resolve({ courseId: COURSE_ID }),
+    });
+    const html = renderToStaticMarkup(element);
+
+    expect(html).toContain('الفيزياء الحديثة — المراجعة الشاملة');
+    expect(html).toContain('أستاذ نادر');
+    expect(html).toContain('الفيزياء');
+    expect(html).toContain('الصف الثالث الثانوي');
+    expect(html).toContain('علمي علوم');
+    expect(html).toContain('2026/2027');
+    expect(html).toContain('الوحدة الأولى: الكهربية التيارية');
+    expect(html).toContain('مقدمة التيار الكهربي');
+    expect(html).toContain('قانون أوم للدائرة المغلقة');
+    expect(html).toContain(messages.publicCourse.freePreviewBadge);
+    expect(html).toContain('>35</bdi>');
+    expect(html).toContain(messages.publicCourse.currencyUnit);
+    expect(html).toContain('شرح التمهيد');
+    expect(html.indexOf('مقدمة التيار الكهربي')).toBeLessThan(
+      html.indexOf('قانون أوم للدائرة المغلقة'),
+    );
+
+    // Subsequent render immediately includes a newly added Lecture
+    mockFetchPublicCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: buildSampleCourseDetail(true),
+    });
+    const updatedElement = await PublicCoursePage({
+      params: Promise.resolve({ courseId: COURSE_ID }),
+    });
+    const updatedHtml = renderToStaticMarkup(updatedElement);
+    expect(updatedHtml).toContain('محاضرة مضافة مباشرة بعد النشر');
+    expect(updatedHtml).toContain('>40</bdi>');
+    expect(updatedHtml.indexOf('قانون أوم للدائرة المغلقة')).toBeLessThan(
+      updatedHtml.indexOf('محاضرة مضافة مباشرة بعد النشر'),
+    );
+  });
+
+  it('calls notFound() when Course is unpublished, draft, or missing', async () => {
+    mockFetchPublicCourse.mockResolvedValueOnce({ state: 'not_found' });
+
+    const { default: PublicCoursePage } = await import('./page');
+    await expect(
+      PublicCoursePage({ params: Promise.resolve({ courseId: COURSE_ID }) }),
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(mockNotFound).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders graceful Arabic error view on transient API errors and generates Course SEO metadata', async () => {
+    mockFetchPublicCourse.mockResolvedValueOnce({ state: 'error' });
+
+    const { default: PublicCoursePage, generateMetadata } =
+      await import('./page');
+    const errorHtml = renderToStaticMarkup(
+      await PublicCoursePage({
+        params: Promise.resolve({ courseId: COURSE_ID }),
+      }),
+    );
+    expect(errorHtml).toContain(messages.publicCourse.errorTitle);
+
+    const detail = buildSampleCourseDetail(false);
+    mockFetchPublicCourse.mockResolvedValueOnce({ state: 'ok', data: detail });
+    const meta = await generateMetadata({
+      params: Promise.resolve({ courseId: COURSE_ID }),
+    });
+    expect(meta.title).toBe(`${detail.course.title} — ${messages.brand.name}`);
+    expect(meta.description).toBe(detail.course.description);
+
+    mockFetchPublicCourse.mockResolvedValueOnce({ state: 'not_found' });
+    const fallbackMeta = await generateMetadata({
+      params: Promise.resolve({ courseId: COURSE_ID }),
+    });
+    expect(fallbackMeta.title).toBe(
+      messages.publicCourse.metadataFallbackTitle,
+    );
+  });
+});

@@ -1,4 +1,7 @@
 import type {
+  AdminCourseDetail,
+  AdminCourseFilterStatus,
+  AdminCourseSummary,
   CourseLecture,
   CourseLectureItem,
   CourseSection,
@@ -7,6 +10,11 @@ import type {
   LectureQuizSummary,
   LectureVideo,
   PermittedSubjectOfferingItem,
+  PublicCourseDetailResponse,
+  PublicCourseLecture,
+  PublicCourseLectureDetailResponse,
+  PublicCourseLectureItem,
+  PublicCourseSection,
   QuizImageAllowedMimeType,
   QuizImageAsset,
   QuizImageUploadSummary,
@@ -15,7 +23,11 @@ import type {
   TeacherCourse,
 } from '@ma3afer/shared';
 import type { BunnyStorageAccessAuthorization } from '../bunny-storage/bunny-storage.client';
-import type { Prisma } from '../generated/prisma/client';
+import {
+  AttachmentStatus,
+  VideoStatus,
+  type Prisma,
+} from '../generated/prisma/client';
 import type { CoursesDbClient } from './courses-db.helpers';
 
 export const PERMITTED_SUBJECT_OFFERING_INCLUDE = {
@@ -96,6 +108,100 @@ export const COURSE_DETAIL_INCLUDE = {
   },
 } satisfies Prisma.CourseInclude;
 
+export const ADMIN_COURSE_USER_SELECT = {
+  id: true,
+  email: true,
+  displayName: true,
+} as const satisfies Prisma.UserSelect;
+
+export const ADMIN_COURSE_TEACHER_SELECT = {
+  ...ADMIN_COURSE_USER_SELECT,
+  avatarUrl: true,
+} as const satisfies Prisma.UserSelect;
+
+export const ADMIN_COURSE_LIST_INCLUDE = {
+  ...COURSE_INCLUDE,
+  teacher: { select: ADMIN_COURSE_TEACHER_SELECT },
+  sections: {
+    select: {
+      lectures: {
+        select: { isPublished: true },
+      },
+    },
+  },
+} satisfies Prisma.CourseInclude;
+
+export const ADMIN_COURSE_DETAIL_INCLUDE = {
+  ...COURSE_DETAIL_INCLUDE,
+  teacher: { select: ADMIN_COURSE_TEACHER_SELECT },
+  reviewedBy: { select: ADMIN_COURSE_USER_SELECT },
+  adminApprovedBy: { select: ADMIN_COURSE_USER_SELECT },
+  unpublishedBy: { select: ADMIN_COURSE_USER_SELECT },
+} satisfies Prisma.CourseInclude;
+
+export const PUBLIC_COURSE_TEACHER_SELECT = {
+  id: true,
+  displayName: true,
+  avatarUrl: true,
+} as const satisfies Prisma.UserSelect;
+
+export const PUBLIC_COURSE_LECTURE_INCLUDE = {
+  items: {
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    select: {
+      id: true,
+      type: true,
+      title: true,
+      sortOrder: true,
+      video: {
+        select: {
+          status: true,
+          durationSeconds: true,
+        },
+      },
+      attachment: {
+        select: {
+          status: true,
+        },
+      },
+      quiz: {
+        select: {
+          timeLimitMinutes: true,
+          _count: {
+            select: { questions: true },
+          },
+        },
+      },
+    },
+  },
+} satisfies Prisma.LectureInclude;
+
+export const PUBLIC_COURSE_DETAIL_INCLUDE = {
+  ...COURSE_INCLUDE,
+  teacher: { select: PUBLIC_COURSE_TEACHER_SELECT },
+  sections: {
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    include: {
+      lectures: {
+        where: { isPublished: true },
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        include: PUBLIC_COURSE_LECTURE_INCLUDE,
+      },
+    },
+  },
+} satisfies Prisma.CourseInclude;
+
+export const PUBLIC_COURSE_LECTURE_WITH_SECTION_INCLUDE = {
+  ...PUBLIC_COURSE_LECTURE_INCLUDE,
+  section: {
+    select: {
+      id: true,
+      title: true,
+      sortOrder: true,
+    },
+  },
+} satisfies Prisma.LectureInclude;
+
 export type PermittedSubjectOfferingRecord = Prisma.SubjectOfferingGetPayload<{
   include: typeof PERMITTED_SUBJECT_OFFERING_INCLUDE;
 }>;
@@ -161,6 +267,26 @@ export type CourseDetailRecord = Prisma.CourseGetPayload<{
   include: typeof COURSE_DETAIL_INCLUDE;
 }>;
 
+export type AdminCourseListRecord = Prisma.CourseGetPayload<{
+  include: typeof ADMIN_COURSE_LIST_INCLUDE;
+}>;
+
+export type AdminCourseDetailRecord = Prisma.CourseGetPayload<{
+  include: typeof ADMIN_COURSE_DETAIL_INCLUDE;
+}>;
+
+export type PublicCourseDetailRecord = Prisma.CourseGetPayload<{
+  include: typeof PUBLIC_COURSE_DETAIL_INCLUDE;
+}>;
+
+export type PublicCourseLectureRecord = Prisma.LectureGetPayload<{
+  include: typeof PUBLIC_COURSE_LECTURE_INCLUDE;
+}>;
+
+export type PublicCourseLectureWithSectionRecord = Prisma.LectureGetPayload<{
+  include: typeof PUBLIC_COURSE_LECTURE_WITH_SECTION_INCLUDE;
+}>;
+
 export function toPermittedSubjectOfferingItem(
   record: PermittedSubjectOfferingRecord,
 ): PermittedSubjectOfferingItem {
@@ -191,17 +317,91 @@ export function toPermittedSubjectOfferingItem(
   };
 }
 
-export function toTeacherCourse(record: CourseRecord): TeacherCourse {
+function toCourseModerationMetadata(record: CourseRecord) {
   return {
     id: record.id,
     title: record.title,
     description: record.description,
     academicYear: record.academicYear,
-    status: record.status,
     subjectOfferingId: record.subjectOfferingId,
     subjectOffering: toPermittedSubjectOfferingItem(record.subjectOffering),
+    submittedAt: record.submittedAt ? record.submittedAt.toISOString() : null,
+    reviewedAt: record.reviewedAt ? record.reviewedAt.toISOString() : null,
+    rejectionReason: record.rejectionReason,
+    adminApprovedAt: record.adminApprovedAt
+      ? record.adminApprovedAt.toISOString()
+      : null,
+    publishedAt: record.publishedAt ? record.publishedAt.toISOString() : null,
+    unpublishedAt: record.unpublishedAt
+      ? record.unpublishedAt.toISOString()
+      : null,
+    unpublishedByRole: record.unpublishedByRole,
+    unpublishReason: record.unpublishReason,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
+  };
+}
+
+export function toTeacherCourse(record: CourseRecord): TeacherCourse {
+  return {
+    ...toCourseModerationMetadata(record),
+    status: record.status,
+  };
+}
+
+function summarizeSectionLectures(
+  sections: ReadonlyArray<{
+    lectures: ReadonlyArray<{ isPublished: boolean }>;
+  }>,
+): {
+  sectionsCount: number;
+  lecturesCount: number;
+  unpublishedLecturesCount: number;
+} {
+  let lecturesCount = 0;
+  let unpublishedLecturesCount = 0;
+  for (const section of sections) {
+    for (const lecture of section.lectures) {
+      lecturesCount += 1;
+      if (!lecture.isPublished) {
+        unpublishedLecturesCount += 1;
+      }
+    }
+  }
+  return {
+    sectionsCount: sections.length,
+    lecturesCount,
+    unpublishedLecturesCount,
+  };
+}
+
+export function toAdminCourseSummary(
+  record: AdminCourseListRecord,
+  teacherApprovedCoursesCount: number,
+): AdminCourseSummary {
+  return {
+    ...toCourseModerationMetadata(record),
+    status: record.status as AdminCourseFilterStatus,
+    teacher: record.teacher,
+    teacherApprovedCoursesCount,
+    ...summarizeSectionLectures(record.sections),
+  };
+}
+
+export function toAdminCourseDetail(
+  record: AdminCourseDetailRecord,
+  teacherApprovedCoursesCount: number,
+): AdminCourseDetail {
+  return {
+    ...toCourseModerationMetadata(record),
+    status: record.status as AdminCourseFilterStatus,
+    teacher: record.teacher,
+    teacherApprovedCoursesCount,
+    ...summarizeSectionLectures(record.sections),
+    reviewedBy: record.reviewedBy,
+    adminApprovedBy: record.adminApprovedBy,
+    unpublishedBy: record.unpublishedBy,
+    sections: record.sections.map(toCourseSection),
   };
 }
 
@@ -381,9 +581,95 @@ export function toCourseLecture(record: CourseLectureRecord): CourseLecture {
     isFree: record.isFree,
     pricePiasters: record.pricePiasters,
     sortOrder: record.sortOrder,
+    isPublished: record.isPublished,
+    unpublishedAt: record.unpublishedAt
+      ? record.unpublishedAt.toISOString()
+      : null,
+    unpublishReason: record.unpublishReason,
     items: record.items.map(toCourseLectureItem),
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
+  };
+}
+
+export function toPublicCourseLectureItem(
+  record: PublicCourseLectureRecord['items'][number],
+): PublicCourseLectureItem {
+  return {
+    id: record.id,
+    type: record.type,
+    title: record.title,
+    sortOrder: record.sortOrder,
+    video: record.video
+      ? {
+          durationSeconds: record.video.durationSeconds,
+          isReady: record.video.status === VideoStatus.READY,
+        }
+      : null,
+    attachment: record.attachment
+      ? {
+          isReady: record.attachment.status === AttachmentStatus.READY,
+        }
+      : null,
+    quiz: record.quiz
+      ? {
+          questionCount: record.quiz._count.questions,
+          timeLimitMinutes: record.quiz.timeLimitMinutes,
+        }
+      : null,
+  };
+}
+
+export function toPublicCourseLecture(
+  record: PublicCourseLectureRecord,
+): PublicCourseLecture {
+  return {
+    id: record.id,
+    sectionId: record.sectionId,
+    title: record.title,
+    isFree: record.isFree,
+    pricePiasters: record.pricePiasters,
+    sortOrder: record.sortOrder,
+    items: record.items.map(toPublicCourseLectureItem),
+  };
+}
+
+export function toPublicCourseSection(
+  record: PublicCourseDetailRecord['sections'][number],
+): PublicCourseSection {
+  return {
+    id: record.id,
+    title: record.title,
+    sortOrder: record.sortOrder,
+    lectures: record.lectures.map(toPublicCourseLecture),
+  };
+}
+
+export function toPublicCourseDetail(
+  record: PublicCourseDetailRecord,
+): PublicCourseDetailResponse {
+  return {
+    course: {
+      id: record.id,
+      title: record.title,
+      description: record.description,
+      academicYear: record.academicYear,
+      publishedAt: record.publishedAt ? record.publishedAt.toISOString() : null,
+      subjectOffering: toPermittedSubjectOfferingItem(record.subjectOffering),
+      teacher: record.teacher,
+    },
+    sections: record.sections.map(toPublicCourseSection),
+  };
+}
+
+export function toPublicCourseLectureDetail(
+  courseId: string,
+  record: PublicCourseLectureWithSectionRecord,
+): PublicCourseLectureDetailResponse {
+  return {
+    courseId,
+    section: record.section,
+    lecture: toPublicCourseLecture(record),
   };
 }
 

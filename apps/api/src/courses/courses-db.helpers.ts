@@ -161,3 +161,18 @@ export async function lockOwnedDraftLectureHierarchy(
     requireDraft: true,
   });
 }
+
+/**
+ * Counts how many distinct Courses by a Teacher have been explicitly approved by an Admin.
+ */
+export async function countDistinctAdminApprovedCourses(
+  db: CoursesDbClient,
+  teacherId: string,
+): Promise<number> {
+  return db.course.count({
+    where: {
+      teacherId,
+      adminApprovedAt: { not: null },
+    },
+  });
+}

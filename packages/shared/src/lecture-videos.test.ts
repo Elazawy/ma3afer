@@ -51,7 +51,7 @@ const BASE_VIDEO = {
 
 describe('Lecture Video domain contracts & validation schemas', () => {
   it('exposes canonical constants and error codes', () => {
-    expect(LECTURE_ITEM_TYPES).toEqual(['VIDEO', 'ATTACHMENT']);
+    expect(LECTURE_ITEM_TYPES).toEqual(['VIDEO', 'ATTACHMENT', 'QUIZ']);
     expect(VIDEO_STATUSES).toEqual([
       'UPLOADING',
       'PROCESSING',
@@ -229,6 +229,7 @@ describe('Lecture Video domain contracts & validation schemas', () => {
         sortOrder: 1,
         video: BASE_VIDEO,
         attachment: null,
+        quiz: null,
         createdAt: '2026-12-14T10:00:00.000Z',
         updatedAt: '2026-12-14T10:00:00.000Z',
       }),

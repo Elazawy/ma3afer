@@ -11,6 +11,8 @@ import {
   teacherCourseDetailResponseSchema,
   teacherCourseMutationResponseSchema,
   teacherCoursesResponseSchema,
+  teacherLectureQuizDetailResponseSchema,
+  teacherLectureQuizMutationResponseSchema,
   teacherVideoPlaybackResponseSchema,
   type CourseLectureMutationResponse,
   type CourseOutlineResponse,
@@ -30,10 +32,13 @@ import {
   type ReportLectureVideoUploadFailureInput,
   type RetryLectureAttachmentUploadInput,
   type RetryLectureVideoUploadInput,
+  type SaveLectureQuizItemInput,
   type TeacherAttachmentAccessResponse,
   type TeacherCourseDetailResponse,
   type TeacherCourseMutationResponse,
   type TeacherCoursesResponse,
+  type TeacherLectureQuizDetailResponse,
+  type TeacherLectureQuizMutationResponse,
   type TeacherVideoPlaybackResponse,
   type UpdateCourseDraftInput,
   type UpdateCourseSectionInput,
@@ -115,6 +120,22 @@ export type OpenApiLectureAttachmentUploadResponseDto =
   components['schemas']['LectureAttachmentUploadResponseDto'];
 export type OpenApiTeacherAttachmentAccessResponseDto =
   components['schemas']['TeacherAttachmentAccessResponseDto'];
+export type OpenApiLectureQuizSummaryDto =
+  components['schemas']['LectureQuizSummaryDto'];
+export type OpenApiSaveQuizOptionDto =
+  components['schemas']['SaveQuizOptionDto'];
+export type OpenApiSaveQuizQuestionDto =
+  components['schemas']['SaveQuizQuestionDto'];
+export type OpenApiSaveLectureQuizItemDto =
+  components['schemas']['SaveLectureQuizItemDto'];
+export type OpenApiQuizOptionDto = components['schemas']['QuizOptionDto'];
+export type OpenApiQuizQuestionDto = components['schemas']['QuizQuestionDto'];
+export type OpenApiLectureQuizDetailDto =
+  components['schemas']['LectureQuizDetailDto'];
+export type OpenApiTeacherLectureQuizDetailResponseDto =
+  components['schemas']['TeacherLectureQuizDetailResponseDto'];
+export type OpenApiTeacherLectureQuizMutationResponseDto =
+  components['schemas']['TeacherLectureQuizMutationResponseDto'];
 
 export type TeacherCoursesFetchResult =
   | { state: 'ok'; data: TeacherCoursesResponse }
@@ -158,6 +179,10 @@ export type LectureAttachmentUploadApiResult =
   StructuredApiResult<LectureAttachmentUploadResponse>;
 export type TeacherAttachmentAccessApiResult =
   StructuredApiResult<TeacherAttachmentAccessResponse>;
+export type TeacherLectureQuizDetailApiResult =
+  StructuredApiResult<TeacherLectureQuizDetailResponse>;
+export type TeacherLectureQuizMutationApiResult =
+  StructuredApiResult<TeacherLectureQuizMutationResponse>;
 
 function parseLectureErrorExtra(
   raw: unknown,
@@ -725,5 +750,80 @@ export function authorizeTeacherAttachmentAccess(
         },
       ),
     teacherAttachmentAccessResponseSchema,
+  );
+}
+
+/**
+ * Creates a Quiz Lecture Item with settings, questions, and answer keys inside a Lecture (`POST .../items/quizzes`).
+ */
+export function createLectureQuizItem(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  payload: SaveLectureQuizItemInput,
+  options: AuthRequestOptions = {},
+): Promise<TeacherLectureQuizMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/quizzes',
+        {
+          params: { path: { courseId, sectionId, lectureId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    teacherLectureQuizMutationResponseSchema,
+  );
+}
+
+/**
+ * Retrieves an owned Quiz Lecture Item with full settings, ordered questions, options, and answer keys (`GET .../quiz`).
+ */
+export function getTeacherLectureQuiz(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  itemId: string,
+  options: AuthRequestOptions = {},
+): Promise<TeacherLectureQuizDetailApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.GET(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/quiz',
+        {
+          params: { path: { courseId, sectionId, lectureId, itemId } },
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    teacherLectureQuizDetailResponseSchema,
+  );
+}
+
+/**
+ * Atomically updates a Quiz Lecture Item's title, settings, questions, and answer keys (`PUT .../quiz`).
+ */
+export function updateLectureQuizItem(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  itemId: string,
+  payload: SaveLectureQuizItemInput,
+  options: AuthRequestOptions = {},
+): Promise<TeacherLectureQuizMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.PUT(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/quiz',
+        {
+          params: { path: { courseId, sectionId, lectureId, itemId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    teacherLectureQuizMutationResponseSchema,
   );
 }

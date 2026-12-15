@@ -1051,6 +1051,15 @@
             "format": "uuid",
             "type": "string"
           },
+          "quiz": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LectureQuizSummaryDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
           "sortOrder": {
             "example": 1,
             "type": "number"
@@ -1062,7 +1071,8 @@
           "type": {
             "enum": [
               "VIDEO",
-              "ATTACHMENT"
+              "ATTACHMENT",
+              "QUIZ"
             ],
             "example": "VIDEO",
             "type": "string"
@@ -1089,6 +1099,7 @@
           "sortOrder",
           "video",
           "attachment",
+          "quiz",
           "createdAt",
           "updatedAt"
         ],
@@ -1920,6 +1931,119 @@
         ],
         "type": "object"
       },
+      "LectureQuizDetailDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "passingScorePercent": {
+            "example": 60,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "number"
+          },
+          "questionCount": {
+            "example": 5,
+            "minimum": 1,
+            "type": "number"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuizQuestionDto"
+            },
+            "type": "array"
+          },
+          "shuffleOptions": {
+            "example": false,
+            "type": "boolean"
+          },
+          "shuffleQuestions": {
+            "example": true,
+            "type": "boolean"
+          },
+          "timeLimitMinutes": {
+            "example": 15,
+            "maximum": 300,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "passingScorePercent",
+          "timeLimitMinutes",
+          "shuffleQuestions",
+          "shuffleOptions",
+          "questionCount",
+          "createdAt",
+          "updatedAt",
+          "questions"
+        ],
+        "type": "object"
+      },
+      "LectureQuizSummaryDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "passingScorePercent": {
+            "example": 60,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "number"
+          },
+          "questionCount": {
+            "example": 5,
+            "minimum": 1,
+            "type": "number"
+          },
+          "shuffleOptions": {
+            "example": false,
+            "type": "boolean"
+          },
+          "shuffleQuestions": {
+            "example": true,
+            "type": "boolean"
+          },
+          "timeLimitMinutes": {
+            "example": 15,
+            "maximum": 300,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "passingScorePercent",
+          "timeLimitMinutes",
+          "shuffleQuestions",
+          "shuffleOptions",
+          "questionCount",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
       "LectureVideoDto": {
         "properties": {
           "createdAt": {
@@ -2133,6 +2257,93 @@
         ],
         "type": "object"
       },
+      "QuizOptionDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isCorrect": {
+            "example": true,
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "example": 1,
+            "minimum": 1,
+            "type": "number"
+          },
+          "text": {
+            "example": "الأمبير",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "isCorrect",
+          "sortOrder",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "QuizQuestionDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/QuizOptionDto"
+            },
+            "type": "array"
+          },
+          "prompt": {
+            "example": "ما وحدة قياس شدة التيار الكهربي؟",
+            "type": "string"
+          },
+          "sortOrder": {
+            "example": 1,
+            "minimum": 1,
+            "type": "number"
+          },
+          "type": {
+            "enum": [
+              "MCQ",
+              "TRUE_FALSE"
+            ],
+            "example": "MCQ",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "prompt",
+          "sortOrder",
+          "options",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
       "RegisteredDeviceDto": {
         "properties": {
           "createdAt": {
@@ -2331,6 +2542,105 @@
         "required": [
           "revokedPermissionId",
           "permissions"
+        ],
+        "type": "object"
+      },
+      "SaveLectureQuizItemDto": {
+        "properties": {
+          "passingScorePercent": {
+            "example": 60,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "number"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/SaveQuizQuestionDto"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          },
+          "shuffleOptions": {
+            "example": false,
+            "type": "boolean"
+          },
+          "shuffleQuestions": {
+            "example": true,
+            "type": "boolean"
+          },
+          "timeLimitMinutes": {
+            "example": 15,
+            "maximum": 300,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          },
+          "title": {
+            "example": "اختبار المحاضرة الأولى على قانون أوم",
+            "maxLength": 160,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "passingScorePercent",
+          "timeLimitMinutes",
+          "shuffleQuestions",
+          "shuffleOptions",
+          "questions"
+        ],
+        "type": "object"
+      },
+      "SaveQuizOptionDto": {
+        "properties": {
+          "isCorrect": {
+            "example": true,
+            "type": "boolean"
+          },
+          "text": {
+            "example": "الأمبير",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "isCorrect"
+        ],
+        "type": "object"
+      },
+      "SaveQuizQuestionDto": {
+        "properties": {
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/SaveQuizOptionDto"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "type": "array"
+          },
+          "prompt": {
+            "example": "ما وحدة قياس شدة التيار الكهربي؟",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "MCQ",
+              "TRUE_FALSE"
+            ],
+            "example": "MCQ",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "prompt",
+          "options"
         ],
         "type": "object"
       },
@@ -2949,6 +3259,43 @@
           "user",
           "application",
           "permissions"
+        ],
+        "type": "object"
+      },
+      "TeacherLectureQuizDetailResponseDto": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/CourseLectureItemDto"
+          },
+          "quiz": {
+            "$ref": "#/components/schemas/LectureQuizDetailDto"
+          }
+        },
+        "required": [
+          "item",
+          "quiz"
+        ],
+        "type": "object"
+      },
+      "TeacherLectureQuizMutationResponseDto": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/CourseLectureItemDto"
+          },
+          "quiz": {
+            "$ref": "#/components/schemas/LectureQuizDetailDto"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/CourseSectionDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "item",
+          "quiz",
+          "sections"
         ],
         "type": "object"
       },
@@ -6085,6 +6432,81 @@
         ]
       }
     },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/quizzes": {
+      "post": {
+        "operationId": "createLectureQuizItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveLectureQuizItemDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherLectureQuizMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid IDs, Quiz settings, questions, or answer keys"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course, Section, or Lecture not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status"
+          }
+        },
+        "summary": "Create a Quiz Lecture Item with settings, MCQ/True-False questions, and answer keys inside an owned DRAFT Course",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
     "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/reorder": {
       "put": {
         "operationId": "reorderLectureItems",
@@ -6568,6 +6990,159 @@
           }
         },
         "summary": "Mark an UPLOADING PDF Attachment Item as FAILED when browser direct upload fails",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/quiz": {
+      "get": {
+        "operationId": "getTeacherLectureQuiz",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherLectureQuizDetailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid resource IDs"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required"
+          },
+          "404": {
+            "description": "Owned Course, Section, Lecture, or Quiz Item not found"
+          }
+        },
+        "summary": "Retrieve a Quiz Lecture Item with its settings, ordered questions, options, and answer keys for preview or editing",
+        "tags": [
+          "teacher-courses"
+        ]
+      },
+      "put": {
+        "operationId": "updateLectureQuizItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveLectureQuizItemDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherLectureQuizMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid IDs, Quiz settings, questions, or answer keys"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course, Section, Lecture, or Quiz Item not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status"
+          }
+        },
+        "summary": "Replace a Quiz Lecture Item title, settings, questions, options, and answer keys inside an owned DRAFT Course",
         "tags": [
           "teacher-courses"
         ]

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { catalogEntityIdSchema } from './catalog.js';
 import { bunnyStorageDirectUploadAuthorizationSchema } from './lecture-attachments.js';
+import { lectureQuizDetailSchema } from './lecture-quizzes.js';
 import {
   bunnyDirectUploadAuthorizationSchema,
   courseLectureItemSchema,
@@ -9,6 +10,7 @@ import { PIASTERS_PER_EGP } from './money.js';
 import {
   createNormalizedTitleSchema,
   hasUniqueIds,
+  normalizeNumericInput,
 } from './validation-helpers.js';
 
 export const PLATFORM_SETTING_DEFAULT_ID = 'default';
@@ -49,23 +51,6 @@ export const FREE_PREVIEW_PRICE_FORBIDDEN_ERROR_AR =
 const EMPTY_OUTLINE_UPDATE_ERROR_AR = 'يجب تحديد حقل واحد على الأقل للتحديث.';
 const REORDER_IDS_NON_EMPTY_ERROR_AR = 'يجب إرسال قائمة مرتبة صالحة.';
 const REORDER_IDS_UNIQUE_ERROR_AR = 'قائمة الترتيب يجب ألا تحتوي على تكرار.';
-
-const ARABIC_INDIC_ZERO = 0x0660;
-const EXTENDED_ARABIC_INDIC_ZERO = 0x06f0;
-
-function normalizeNumericInput(input: string): string {
-  return input
-    .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (char) => {
-      const code = char.charCodeAt(0);
-      const offset =
-        code >= EXTENDED_ARABIC_INDIC_ZERO
-          ? EXTENDED_ARABIC_INDIC_ZERO
-          : ARABIC_INDIC_ZERO;
-      return String(code - offset);
-    })
-    .replace(/\u066B/g, '.')
-    .trim();
-}
 
 function createReorderIdsSchema(idSchema: typeof catalogEntityIdSchema) {
   return z
@@ -352,4 +337,21 @@ export const lectureItemMutationResponseSchema = z.object({
 });
 export type LectureItemMutationResponse = z.infer<
   typeof lectureItemMutationResponseSchema
+>;
+
+export const teacherLectureQuizDetailResponseSchema = z.object({
+  item: courseLectureItemSchema,
+  quiz: lectureQuizDetailSchema,
+});
+export type TeacherLectureQuizDetailResponse = z.infer<
+  typeof teacherLectureQuizDetailResponseSchema
+>;
+
+export const teacherLectureQuizMutationResponseSchema = z.object({
+  item: courseLectureItemSchema,
+  quiz: lectureQuizDetailSchema,
+  sections: z.array(courseSectionSchema),
+});
+export type TeacherLectureQuizMutationResponse = z.infer<
+  typeof teacherLectureQuizMutationResponseSchema
 >;

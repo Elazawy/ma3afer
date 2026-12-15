@@ -3,8 +3,12 @@ import type {
   CourseLectureItem,
   CourseSection,
   LectureAttachment,
+  LectureQuizDetail,
+  LectureQuizSummary,
   LectureVideo,
   PermittedSubjectOfferingItem,
+  QuizOption,
+  QuizQuestion,
   TeacherCourse,
 } from '@ma3afer/shared';
 import type { Prisma } from '../generated/prisma/client';
@@ -33,6 +37,33 @@ export const COURSE_INCLUDE = {
 export const COURSE_LECTURE_ITEM_INCLUDE = {
   video: true,
   attachment: true,
+  quiz: {
+    include: {
+      _count: {
+        select: { questions: true },
+      },
+    },
+  },
+} satisfies Prisma.LectureItemInclude;
+
+export const COURSE_LECTURE_QUIZ_DETAIL_INCLUDE = {
+  video: true,
+  attachment: true,
+  quiz: {
+    include: {
+      _count: {
+        select: { questions: true },
+      },
+      questions: {
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        include: {
+          options: {
+            orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+          },
+        },
+      },
+    },
+  },
 } satisfies Prisma.LectureItemInclude;
 
 export const COURSE_LECTURE_INCLUDE = {
@@ -71,8 +102,36 @@ export type LectureAttachmentRecord = Prisma.AttachmentGetPayload<
   Record<string, never>
 >;
 
+export type LectureQuizSummaryRecord = Prisma.QuizGetPayload<{
+  include: {
+    _count: {
+      select: { questions: true };
+    };
+  };
+}>;
+
+export type LectureQuizDetailRecord = Prisma.QuizGetPayload<{
+  include: {
+    _count: {
+      select: { questions: true };
+    };
+    questions: {
+      include: {
+        options: true;
+      };
+    };
+  };
+}>;
+
+export type QuizQuestionRecord = LectureQuizDetailRecord['questions'][number];
+export type QuizOptionRecord = QuizQuestionRecord['options'][number];
+
 export type CourseLectureItemRecord = Prisma.LectureItemGetPayload<{
   include: typeof COURSE_LECTURE_ITEM_INCLUDE;
+}>;
+
+export type CourseLectureQuizDetailItemRecord = Prisma.LectureItemGetPayload<{
+  include: typeof COURSE_LECTURE_QUIZ_DETAIL_INCLUDE;
 }>;
 
 export type CourseLectureRecord = Prisma.LectureGetPayload<{
@@ -173,6 +232,53 @@ export function toLectureAttachment(
   };
 }
 
+export function toLectureQuizSummary(
+  record: LectureQuizSummaryRecord,
+): LectureQuizSummary {
+  return {
+    id: record.id,
+    passingScorePercent: record.passingScorePercent,
+    timeLimitMinutes: record.timeLimitMinutes,
+    shuffleQuestions: record.shuffleQuestions,
+    shuffleOptions: record.shuffleOptions,
+    questionCount: record._count.questions,
+    createdAt: record.createdAt.toISOString(),
+    updatedAt: record.updatedAt.toISOString(),
+  };
+}
+
+export function toQuizOption(record: QuizOptionRecord): QuizOption {
+  return {
+    id: record.id,
+    text: record.text,
+    isCorrect: record.isCorrect,
+    sortOrder: record.sortOrder,
+    createdAt: record.createdAt.toISOString(),
+    updatedAt: record.updatedAt.toISOString(),
+  };
+}
+
+export function toQuizQuestion(record: QuizQuestionRecord): QuizQuestion {
+  return {
+    id: record.id,
+    type: record.type,
+    prompt: record.prompt,
+    sortOrder: record.sortOrder,
+    options: record.options.map(toQuizOption),
+    createdAt: record.createdAt.toISOString(),
+    updatedAt: record.updatedAt.toISOString(),
+  };
+}
+
+export function toLectureQuizDetail(
+  record: LectureQuizDetailRecord,
+): LectureQuizDetail {
+  return {
+    ...toLectureQuizSummary(record),
+    questions: record.questions.map(toQuizQuestion),
+  };
+}
+
 export function toCourseLectureItem(
   record: CourseLectureItemRecord,
 ): CourseLectureItem {
@@ -186,6 +292,7 @@ export function toCourseLectureItem(
     attachment: record.attachment
       ? toLectureAttachment(record.attachment)
       : null,
+    quiz: record.quiz ? toLectureQuizSummary(record.quiz) : null,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };

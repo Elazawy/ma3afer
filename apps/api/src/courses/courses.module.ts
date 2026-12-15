@@ -9,6 +9,8 @@ import { TeacherCoursesController } from './teacher-courses.controller';
 import { TeacherCoursesService } from './teacher-courses.service';
 import { TeacherLectureAttachmentsController } from './teacher-lecture-attachments.controller';
 import { TeacherLectureAttachmentsService } from './teacher-lecture-attachments.service';
+import { TeacherLectureQuizzesController } from './teacher-lecture-quizzes.controller';
+import { TeacherLectureQuizzesService } from './teacher-lecture-quizzes.service';
 import { TeacherLectureVideosController } from './teacher-lecture-videos.controller';
 import { TeacherLectureVideosService } from './teacher-lecture-videos.service';
 
@@ -18,6 +20,7 @@ import { TeacherLectureVideosService } from './teacher-lecture-videos.service';
     TeacherCoursesController,
     TeacherCourseOutlineController,
     TeacherLectureAttachmentsController,
+    TeacherLectureQuizzesController,
     TeacherLectureVideosController,
     BunnyStreamWebhookController,
   ],
@@ -25,12 +28,14 @@ import { TeacherLectureVideosService } from './teacher-lecture-videos.service';
     TeacherCoursesService,
     TeacherCourseOutlineService,
     TeacherLectureAttachmentsService,
+    TeacherLectureQuizzesService,
     TeacherLectureVideosService,
   ],
   exports: [
     TeacherCoursesService,
     TeacherCourseOutlineService,
     TeacherLectureAttachmentsService,
+    TeacherLectureQuizzesService,
     TeacherLectureVideosService,
   ],
 })

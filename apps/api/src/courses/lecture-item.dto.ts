@@ -6,7 +6,12 @@ import {
   type AttachmentFailureCode,
   LECTURE_ITEM_TYPES,
   MAX_ATTACHMENT_FILE_SIZE_BYTES,
+  MAX_QUIZ_PASSING_SCORE_PERCENT,
+  MAX_QUIZ_TIME_LIMIT_MINUTES,
   MAX_VIDEO_FILE_SIZE_BYTES,
+  MIN_QUIZ_PASSING_SCORE_PERCENT,
+  MIN_QUIZ_QUESTIONS,
+  MIN_QUIZ_TIME_LIMIT_MINUTES,
   VIDEO_STATUSES,
   type AttachmentAllowedMimeType,
   type AttachmentStatus,
@@ -15,6 +20,7 @@ import {
   type CourseLectureItem,
   type LectureAttachment,
   type LectureItemType,
+  type LectureQuizSummary,
   type LectureVideo,
   type VideoStatus,
 } from '@ma3afer/shared';
@@ -107,6 +113,42 @@ export class LectureAttachmentDto implements LectureAttachment {
   updatedAt!: string;
 }
 
+export class LectureQuizSummaryDto implements LectureQuizSummary {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({
+    minimum: MIN_QUIZ_PASSING_SCORE_PERCENT,
+    maximum: MAX_QUIZ_PASSING_SCORE_PERCENT,
+    example: 60,
+  })
+  passingScorePercent!: number;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    minimum: MIN_QUIZ_TIME_LIMIT_MINUTES,
+    maximum: MAX_QUIZ_TIME_LIMIT_MINUTES,
+    example: 15,
+  })
+  timeLimitMinutes!: number | null;
+
+  @ApiProperty({ example: true })
+  shuffleQuestions!: boolean;
+
+  @ApiProperty({ example: false })
+  shuffleOptions!: boolean;
+
+  @ApiProperty({ minimum: MIN_QUIZ_QUESTIONS, example: 5 })
+  questionCount!: number;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  updatedAt!: string;
+}
+
 export class CourseLectureItemDto implements CourseLectureItem {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -128,6 +170,9 @@ export class CourseLectureItemDto implements CourseLectureItem {
 
   @ApiProperty({ type: LectureAttachmentDto, nullable: true })
   attachment!: LectureAttachmentDto | null;
+
+  @ApiProperty({ type: LectureQuizSummaryDto, nullable: true })
+  quiz!: LectureQuizSummaryDto | null;
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;

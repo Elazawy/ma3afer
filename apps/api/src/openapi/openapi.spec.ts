@@ -589,6 +589,49 @@ describe('OpenAPI 3 document generation', () => {
     });
   });
 
+  it('documents Teacher Lecture Quiz creation, retrieval, and update routes and DTOs', () => {
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/quizzes'
+      ]?.post?.operationId,
+    ).toBe('createLectureQuizItem');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/quiz'
+      ]?.get?.operationId,
+    ).toBe('getTeacherLectureQuiz');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/quiz'
+      ]?.put?.operationId,
+    ).toBe('updateLectureQuizItem');
+
+    expect(doc.components?.schemas?.LectureQuizSummaryDto).toBeDefined();
+    expect(doc.components?.schemas?.SaveQuizOptionDto).toBeDefined();
+    expect(doc.components?.schemas?.SaveQuizQuestionDto).toBeDefined();
+    expect(doc.components?.schemas?.SaveLectureQuizItemDto).toBeDefined();
+    expect(doc.components?.schemas?.QuizOptionDto).toBeDefined();
+    expect(doc.components?.schemas?.QuizQuestionDto).toBeDefined();
+    expect(doc.components?.schemas?.LectureQuizDetailDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.TeacherLectureQuizDetailResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.TeacherLectureQuizMutationResponseDto,
+    ).toBeDefined();
+
+    const itemSchema = doc.components?.schemas?.CourseLectureItemDto;
+    expect(
+      itemSchema && 'properties' in itemSchema
+        ? itemSchema.properties?.quiz
+        : undefined,
+    ).toEqual({
+      type: 'object',
+      allOf: [{ $ref: '#/components/schemas/LectureQuizSummaryDto' }],
+      nullable: true,
+    });
+  });
+
   it('serializes deterministically with sorted keys and a trailing newline', async () => {
     const first = serializeOpenApiDocument(doc);
     const second = serializeOpenApiDocument(await generateOpenApiDocument());

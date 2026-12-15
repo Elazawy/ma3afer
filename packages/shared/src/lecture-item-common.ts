@@ -5,7 +5,7 @@ import { createNormalizedTitleSchema } from './validation-helpers.js';
 export const MIN_LECTURE_ITEM_TITLE_LENGTH = 2;
 export const MAX_LECTURE_ITEM_TITLE_LENGTH = 160;
 
-export const LECTURE_ITEM_TYPES = ['VIDEO', 'ATTACHMENT'] as const;
+export const LECTURE_ITEM_TYPES = ['VIDEO', 'ATTACHMENT', 'QUIZ'] as const;
 export const lectureItemTypeSchema = z.enum(LECTURE_ITEM_TYPES);
 export type LectureItemType = z.infer<typeof lectureItemTypeSchema>;
 

@@ -444,6 +444,7 @@ export function CourseSectionCard({
                       busy={busy}
                       copy={copy.videos}
                       attachmentsCopy={copy.attachments}
+                      quizzesCopy={copy.quizzes}
                       apiBaseUrl={apiBaseUrl}
                       onOutlineChange={onOutlineChange}
                     />

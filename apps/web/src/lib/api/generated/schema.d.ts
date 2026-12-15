@@ -851,6 +851,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/quizzes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a Quiz Lecture Item with settings, MCQ/True-False questions, and answer keys inside an owned DRAFT Course */
+        post: operations["createLectureQuizItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/reorder": {
         parameters: {
             query?: never;
@@ -947,6 +964,24 @@ export interface paths {
         put?: never;
         /** Mark an UPLOADING PDF Attachment Item as FAILED when browser direct upload fails */
         post: operations["failLectureAttachmentUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/quiz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve a Quiz Lecture Item with its settings, ordered questions, options, and answer keys for preview or editing */
+        get: operations["getTeacherLectureQuiz"];
+        /** Replace a Quiz Lecture Item title, settings, questions, options, and answer keys inside an owned DRAFT Course */
+        put: operations["updateLectureQuizItem"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1434,6 +1469,7 @@ export interface components {
             id: string;
             /** Format: uuid */
             lectureId: string;
+            quiz: components["schemas"]["LectureQuizSummaryDto"] | null;
             /** @example 1 */
             sortOrder: number;
             /** @example الجزء الأول: شدة التيار الكهربي */
@@ -1442,7 +1478,7 @@ export interface components {
              * @example VIDEO
              * @enum {string}
              */
-            type: "VIDEO" | "ATTACHMENT";
+            type: "VIDEO" | "ATTACHMENT" | "QUIZ";
             /** Format: date-time */
             updatedAt: string;
             video: components["schemas"]["LectureVideoDto"] | null;
@@ -1742,6 +1778,43 @@ export interface components {
             item: components["schemas"]["CourseLectureItemDto"];
             sections: components["schemas"]["CourseSectionDto"][];
         };
+        LectureQuizDetailDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @example 60 */
+            passingScorePercent: number;
+            /** @example 5 */
+            questionCount: number;
+            questions: components["schemas"]["QuizQuestionDto"][];
+            /** @example false */
+            shuffleOptions: boolean;
+            /** @example true */
+            shuffleQuestions: boolean;
+            /** @example 15 */
+            timeLimitMinutes: number | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        LectureQuizSummaryDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @example 60 */
+            passingScorePercent: number;
+            /** @example 5 */
+            questionCount: number;
+            /** @example false */
+            shuffleOptions: boolean;
+            /** @example true */
+            shuffleQuestions: boolean;
+            /** @example 15 */
+            timeLimitMinutes: number | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         LectureVideoDto: {
             /** Format: date-time */
             createdAt: string;
@@ -1811,6 +1884,38 @@ export interface components {
             /** Format: uuid */
             trackId: string;
         };
+        QuizOptionDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @example true */
+            isCorrect: boolean;
+            /** @example 1 */
+            sortOrder: number;
+            /** @example الأمبير */
+            text: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        QuizQuestionDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            options: components["schemas"]["QuizOptionDto"][];
+            /** @example ما وحدة قياس شدة التيار الكهربي؟ */
+            prompt: string;
+            /** @example 1 */
+            sortOrder: number;
+            /**
+             * @example MCQ
+             * @enum {string}
+             */
+            type: "MCQ" | "TRUE_FALSE";
+            /** Format: date-time */
+            updatedAt: string;
+        };
         RegisteredDeviceDto: {
             /** Format: date-time */
             createdAt: string;
@@ -1874,6 +1979,35 @@ export interface components {
             permissions: components["schemas"]["TeachingPermissionItemDto"][];
             /** Format: uuid */
             revokedPermissionId: string;
+        };
+        SaveLectureQuizItemDto: {
+            /** @example 60 */
+            passingScorePercent: number;
+            questions: components["schemas"]["SaveQuizQuestionDto"][];
+            /** @example false */
+            shuffleOptions: boolean;
+            /** @example true */
+            shuffleQuestions: boolean;
+            /** @example 15 */
+            timeLimitMinutes: number | null;
+            /** @example اختبار المحاضرة الأولى على قانون أوم */
+            title: string;
+        };
+        SaveQuizOptionDto: {
+            /** @example true */
+            isCorrect: boolean;
+            /** @example الأمبير */
+            text: string;
+        };
+        SaveQuizQuestionDto: {
+            options: components["schemas"]["SaveQuizOptionDto"][];
+            /** @example ما وحدة قياس شدة التيار الكهربي؟ */
+            prompt: string;
+            /**
+             * @example MCQ
+             * @enum {string}
+             */
+            type: "MCQ" | "TRUE_FALSE";
         };
         SaveTeacherApplicationDraftDto: {
             /** @example +201012345678 */
@@ -2079,6 +2213,15 @@ export interface components {
             application: components["schemas"]["TeacherDashboardApplicationSummaryDto"];
             permissions: components["schemas"]["TeachingPermissionItemDto"][];
             user: components["schemas"]["CurrentUserResponseDto"];
+        };
+        TeacherLectureQuizDetailResponseDto: {
+            item: components["schemas"]["CourseLectureItemDto"];
+            quiz: components["schemas"]["LectureQuizDetailDto"];
+        };
+        TeacherLectureQuizMutationResponseDto: {
+            item: components["schemas"]["CourseLectureItemDto"];
+            quiz: components["schemas"]["LectureQuizDetailDto"];
+            sections: components["schemas"]["CourseSectionDto"][];
         };
         TeacherOnboardingResponseDto: {
             /**
@@ -5155,6 +5298,68 @@ export interface operations {
             };
         };
     };
+    createLectureQuizItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveLectureQuizItemDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherLectureQuizMutationResponseDto"];
+                };
+            };
+            /** @description Invalid IDs, Quiz settings, questions, or answer keys */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, or Lecture not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     reorderLectureItems: {
         parameters: {
             query?: never;
@@ -5540,6 +5745,121 @@ export interface operations {
                 content?: never;
             };
             /** @description Owned Course, Section, Lecture, or Attachment Item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getTeacherLectureQuiz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherLectureQuizDetailResponseDto"];
+                };
+            };
+            /** @description Invalid resource IDs */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, Lecture, or Quiz Item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateLectureQuizItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveLectureQuizItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherLectureQuizMutationResponseDto"];
+                };
+            };
+            /** @description Invalid IDs, Quiz settings, questions, or answer keys */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, Lecture, or Quiz Item not found */
             404: {
                 headers: {
                     [name: string]: unknown;

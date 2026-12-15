@@ -48,6 +48,12 @@ enum CourseStatus {
 enum LectureItemType {
   VIDEO
   ATTACHMENT
+  QUIZ
+}
+
+enum QuizQuestionType {
+  MCQ
+  TRUE_FALSE
 }
 
 enum AttachmentStatus {
@@ -377,6 +383,7 @@ model LectureItem {
   lecture        Lecture         @relation(fields: [lectureId], references: [id], onDelete: Cascade)
   video          Video?
   attachment     Attachment?
+  quiz           Quiz?
 
   @@unique([lectureId, sortOrder])
   @@unique([lectureId, idempotencyKey])
@@ -427,4 +434,50 @@ model Attachment {
   @@index([status])
   @@index([storageKey])
   @@map("attachments")
+}
+
+model Quiz {
+  id                  String         @id @default(uuid()) @db.Uuid
+  lectureItemId       String         @unique @map("lecture_item_id") @db.Uuid
+  passingScorePercent Int            @default(50) @map("passing_score_percent")
+  timeLimitMinutes    Int?           @map("time_limit_minutes")
+  shuffleQuestions    Boolean        @default(false) @map("shuffle_questions")
+  shuffleOptions      Boolean        @default(false) @map("shuffle_options")
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+  lectureItem         LectureItem    @relation(fields: [lectureItemId], references: [id], onDelete: Cascade)
+  questions           QuizQuestion[]
+
+  @@map("quizzes")
+}
+
+model QuizQuestion {
+  id        String           @id @default(uuid()) @db.Uuid
+  quizId    String           @map("quiz_id") @db.Uuid
+  type      QuizQuestionType
+  prompt    String
+  sortOrder Int              @map("sort_order")
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+  quiz      Quiz             @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  options   QuizOption[]
+
+  @@unique([quizId, sortOrder])
+  @@index([quizId])
+  @@map("quiz_questions")
+}
+
+model QuizOption {
+  id         String       @id @default(uuid()) @db.Uuid
+  questionId String       @map("question_id") @db.Uuid
+  text       String
+  isCorrect  Boolean      @default(false) @map("is_correct")
+  sortOrder  Int          @map("sort_order")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+  question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, sortOrder])
+  @@index([questionId])
+  @@map("quiz_options")
 }

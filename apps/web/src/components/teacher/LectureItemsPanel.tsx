@@ -9,7 +9,8 @@ import {
   type TeacherAttachmentAccessResponse,
   type TeacherVideoPlaybackResponse,
 } from '@ma3afer/shared';
-import { Film } from 'lucide-react';
+import { ClipboardCheck, Film, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
   authorizeTeacherAttachmentAccess,
   authorizeTeacherVideoPlayback,
@@ -31,6 +32,8 @@ import { uploadVideoToBunnyTus } from '@/lib/media/bunny-tus-upload';
 import type { DirectMediaUploadResult } from '@/lib/media/media-upload-types';
 import { swapOrderIds } from './course-outline-helpers';
 import { LectureAttachmentItemRow } from './LectureAttachmentItemRow';
+import { LectureQuizEditorForm } from './LectureQuizEditorForm';
+import { LectureQuizItemRow } from './LectureQuizItemRow';
 import { LectureVideoItemRow } from './LectureVideoItemRow';
 import { LectureItemUploadForm } from './LectureItemUploadForm';
 import {
@@ -39,6 +42,8 @@ import {
   validateSelectedPdfFile,
   type AttachmentOutlineCopy,
 } from './lecture-attachment-helpers';
+import type { QuizOutlineCopy } from './lecture-quiz-helpers';
+import { useLectureQuizActions } from './use-lecture-quiz-actions';
 import {
   generateClientUploadId,
   mapLectureVideoApiError,
@@ -57,6 +62,7 @@ interface LectureItemsPanelProps {
   busy: boolean;
   copy: VideoOutlineCopy;
   attachmentsCopy: AttachmentOutlineCopy;
+  quizzesCopy: QuizOutlineCopy;
   apiBaseUrl?: string;
   onOutlineChange: (
     updater:
@@ -72,6 +78,7 @@ export function LectureItemsPanel({
   busy,
   copy,
   attachmentsCopy,
+  quizzesCopy,
   apiBaseUrl,
   onOutlineChange,
 }: LectureItemsPanelProps): React.JSX.Element {
@@ -379,10 +386,22 @@ export function LectureItemsPanel({
     sectionId,
   ]);
 
-  const clearFeedback = () => {
+  const clearFeedback = useCallback(() => {
     setPanelNotice(null);
     setPanelError(null);
-  };
+  }, []);
+
+  const quizActions = useLectureQuizActions({
+    courseId,
+    sectionId,
+    lectureId: lecture.id,
+    apiBaseUrl,
+    quizzesCopy,
+    isMountedRef,
+    onOutlineChange,
+    onNotice: setPanelNotice,
+    onClearFeedback: clearFeedback,
+  });
 
   const handleRetryFileSelected = async (itemId: string, file: File) => {
     if (!isDraft || busy || retryingItemId) {
@@ -720,6 +739,52 @@ export function LectureItemsPanel({
         >
           {lecture.items.map((item, itemIndex) => {
             const uploadPct = uploadProgressByItem[item.id];
+            if (item.type === 'QUIZ') {
+              return (
+                <LectureQuizItemRow
+                  key={item.id}
+                  item={item}
+                  itemIndex={itemIndex}
+                  totalItems={lecture.items.length}
+                  isDraft={isDraft}
+                  busy={busy}
+                  reordering={reordering}
+                  loadingAction={
+                    quizActions.loadingQuizAction?.itemId === item.id
+                      ? quizActions.loadingQuizAction.action
+                      : null
+                  }
+                  activePreview={
+                    quizActions.activeQuizPreview?.itemId === item.id
+                      ? quizActions.activeQuizPreview.quiz
+                      : null
+                  }
+                  editingDetail={
+                    quizActions.editingQuiz?.itemId === item.id
+                      ? quizActions.editingQuiz.quiz
+                      : null
+                  }
+                  error={
+                    quizActions.quizError?.itemId === item.id
+                      ? quizActions.quizError.message
+                      : null
+                  }
+                  orderCopy={copy}
+                  copy={quizzesCopy}
+                  onMove={(direction) =>
+                    void handleReorderItem(itemIndex, direction)
+                  }
+                  onTogglePreview={(id) =>
+                    void quizActions.togglePreviewQuiz(id)
+                  }
+                  onClosePreview={quizActions.closePreview}
+                  onToggleEdit={(id) => void quizActions.toggleEditQuiz(id)}
+                  onCancelEdit={quizActions.closeEdit}
+                  onSaveEdit={quizActions.saveEditQuiz}
+                />
+              );
+            }
+
             if (item.type === 'ATTACHMENT') {
               return (
                 <LectureAttachmentItemRow
@@ -857,6 +922,46 @@ export function LectureItemsPanel({
               return null;
             }}
           />
+          <div className="space-y-3 rounded-xl border border-line bg-canvas p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-extrabold text-ink">
+                <ClipboardCheck
+                  className="h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{quizzesCopy.addQuizHeading}</span>
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant={quizActions.isAddingQuiz ? 'outline' : 'default'}
+                disabled={busy}
+                onClick={() => {
+                  clearFeedback();
+                  quizActions.setIsAddingQuiz((prev) => !prev);
+                }}
+              >
+                <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {quizActions.isAddingQuiz
+                    ? quizzesCopy.closeAddQuizCta
+                    : quizzesCopy.addQuizCta}
+                </span>
+              </Button>
+            </div>
+
+            {quizActions.isAddingQuiz ? (
+              <LectureQuizEditorForm
+                key={`create-quiz-${lecture.id}`}
+                mode="create"
+                idPrefix={`create-quiz-${lecture.id}`}
+                disabled={busy}
+                copy={quizzesCopy}
+                onSubmitPayload={quizActions.createQuiz}
+                onCancel={() => quizActions.setIsAddingQuiz(false)}
+              />
+            ) : null}
+          </div>
         </>
       )}
     </div>

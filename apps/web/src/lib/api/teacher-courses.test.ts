@@ -15,9 +15,13 @@ import type {
   LectureAttachment,
   LectureAttachmentUploadResponse,
   LectureItemMutationResponse,
+  LectureQuizDetail,
+  LectureQuizSummary,
   LectureVideo,
   LectureVideoUploadResponse,
   PermittedSubjectOfferingItem,
+  QuizOption,
+  QuizQuestion,
   ReorderCourseSectionsInput,
   ReorderLectureItemsInput,
   ReorderSectionLecturesInput,
@@ -25,11 +29,16 @@ import type {
   ReportLectureVideoUploadFailureInput,
   RetryLectureAttachmentUploadInput,
   RetryLectureVideoUploadInput,
+  SaveLectureQuizItemInput,
+  SaveQuizOptionInput,
+  SaveQuizQuestionInput,
   TeacherAttachmentAccessResponse,
   TeacherCourse,
   TeacherCourseDetailResponse,
   TeacherCourseMutationResponse,
   TeacherCoursesResponse,
+  TeacherLectureQuizDetailResponse,
+  TeacherLectureQuizMutationResponse,
   TeacherVideoPlaybackResponse,
   UpdateCourseDraftInput,
   UpdateCourseSectionInput,
@@ -43,6 +52,7 @@ import {
   completeLectureVideoUpload,
   createCourseSection,
   createLectureAttachmentItem,
+  createLectureQuizItem,
   createLectureVideoItem,
   createSectionLecture,
   createTeacherCourseDraft,
@@ -50,6 +60,7 @@ import {
   failLectureVideoUpload,
   fetchTeacherCourse,
   fetchTeacherCourses,
+  getTeacherLectureQuiz,
   reorderCourseSections,
   reorderLectureItems,
   reorderSectionLectures,
@@ -57,6 +68,7 @@ import {
   retryLectureVideoUpload,
   syncLectureVideoStatus,
   updateCourseSection,
+  updateLectureQuizItem,
   updateSectionLecture,
   updateTeacherCourseDraft,
   type OpenApiBunnyDirectUploadAuthorizationDto,
@@ -75,9 +87,13 @@ import {
   type OpenApiLectureAttachmentDto,
   type OpenApiLectureAttachmentUploadResponseDto,
   type OpenApiLectureItemMutationResponseDto,
+  type OpenApiLectureQuizDetailDto,
+  type OpenApiLectureQuizSummaryDto,
   type OpenApiLectureVideoDto,
   type OpenApiLectureVideoUploadResponseDto,
   type OpenApiPermittedSubjectOfferingItemDto,
+  type OpenApiQuizOptionDto,
+  type OpenApiQuizQuestionDto,
   type OpenApiReorderCourseSectionsDto,
   type OpenApiReorderLectureItemsDto,
   type OpenApiReorderSectionLecturesDto,
@@ -85,11 +101,16 @@ import {
   type OpenApiReportLectureVideoUploadFailureDto,
   type OpenApiRetryLectureAttachmentUploadDto,
   type OpenApiRetryLectureVideoUploadDto,
+  type OpenApiSaveLectureQuizItemDto,
+  type OpenApiSaveQuizOptionDto,
+  type OpenApiSaveQuizQuestionDto,
   type OpenApiTeacherAttachmentAccessResponseDto,
   type OpenApiTeacherCourseDetailResponseDto,
   type OpenApiTeacherCourseDto,
   type OpenApiTeacherCourseMutationResponseDto,
   type OpenApiTeacherCoursesResponseDto,
+  type OpenApiTeacherLectureQuizDetailResponseDto,
+  type OpenApiTeacherLectureQuizMutationResponseDto,
   type OpenApiTeacherVideoPlaybackResponseDto,
   type OpenApiUpdateCourseDraftDto,
   type OpenApiUpdateCourseSectionDto,
@@ -191,6 +212,7 @@ const sampleVideoItem: CourseLectureItem = {
     updatedAt: '2026-12-14T10:04:00.000Z',
   },
   attachment: null,
+  quiz: null,
   createdAt: '2026-12-14T10:00:00.000Z',
   updatedAt: '2026-12-14T10:04:00.000Z',
 };
@@ -213,6 +235,7 @@ const sampleAttachmentItem: CourseLectureItem = {
     createdAt: '2026-12-14T10:00:00.000Z',
     updatedAt: '2026-12-14T10:02:00.000Z',
   },
+  quiz: null,
   createdAt: '2026-12-14T10:00:00.000Z',
   updatedAt: '2026-12-14T10:02:00.000Z',
 };
@@ -264,6 +287,15 @@ describe('OpenAPI teacher courses contract alignment', () => {
     expectTypeOf<OpenApiRetryLectureAttachmentUploadDto>().toEqualTypeOf<RetryLectureAttachmentUploadInput>();
     expectTypeOf<OpenApiLectureAttachmentUploadResponseDto>().toEqualTypeOf<LectureAttachmentUploadResponse>();
     expectTypeOf<OpenApiTeacherAttachmentAccessResponseDto>().toEqualTypeOf<TeacherAttachmentAccessResponse>();
+    expectTypeOf<OpenApiLectureQuizSummaryDto>().toEqualTypeOf<LectureQuizSummary>();
+    expectTypeOf<OpenApiSaveQuizOptionDto>().toEqualTypeOf<SaveQuizOptionInput>();
+    expectTypeOf<OpenApiSaveQuizQuestionDto>().toEqualTypeOf<SaveQuizQuestionInput>();
+    expectTypeOf<OpenApiSaveLectureQuizItemDto>().toEqualTypeOf<SaveLectureQuizItemInput>();
+    expectTypeOf<OpenApiQuizOptionDto>().toEqualTypeOf<QuizOption>();
+    expectTypeOf<OpenApiQuizQuestionDto>().toEqualTypeOf<QuizQuestion>();
+    expectTypeOf<OpenApiLectureQuizDetailDto>().toEqualTypeOf<LectureQuizDetail>();
+    expectTypeOf<OpenApiTeacherLectureQuizDetailResponseDto>().toEqualTypeOf<TeacherLectureQuizDetailResponse>();
+    expectTypeOf<OpenApiTeacherLectureQuizMutationResponseDto>().toEqualTypeOf<TeacherLectureQuizMutationResponse>();
   });
 
   it('maps GET /teacher/courses and GET /teacher/courses/:courseId across ok, not_found, auth/gate statuses, and errors', async () => {
@@ -896,5 +928,195 @@ describe('OpenAPI teacher courses contract alignment', () => {
         },
       ),
     ).toEqual({ ok: true, data: accessResponse });
+  });
+
+  it('calls Lecture Quiz create, get detail, update endpoints and maps structured errors', async () => {
+    const quizItemId = 'a0000000-0000-4000-8000-000000000003';
+    const quizId = 'd0000000-0000-4000-8000-000000000001';
+    const q1Id = 'e0000000-0000-4000-8000-000000000001';
+    const o1Id = 'f0000000-0000-4000-8000-000000000001';
+    const o2Id = 'f0000000-0000-4000-8000-000000000002';
+
+    const quizSummary: LectureQuizSummary = {
+      id: quizId,
+      passingScorePercent: 60,
+      timeLimitMinutes: 20,
+      shuffleQuestions: true,
+      shuffleOptions: false,
+      questionCount: 1,
+      createdAt: '2026-12-15T10:00:00.000Z',
+      updatedAt: '2026-12-15T10:00:00.000Z',
+    };
+    const quizItem: CourseLectureItem = {
+      id: quizItemId,
+      lectureId: LECTURE_ID_1,
+      type: 'QUIZ',
+      title: 'اختبار الفصل الأول',
+      sortOrder: 3,
+      video: null,
+      attachment: null,
+      quiz: quizSummary,
+      createdAt: '2026-12-15T10:00:00.000Z',
+      updatedAt: '2026-12-15T10:00:00.000Z',
+    };
+    const quizDetail: LectureQuizDetail = {
+      ...quizSummary,
+      questions: [
+        {
+          id: q1Id,
+          type: 'TRUE_FALSE',
+          prompt: 'الأمبير هو وحدة قياس شدة التيار.',
+          sortOrder: 1,
+          options: [
+            {
+              id: o1Id,
+              text: 'صح',
+              isCorrect: true,
+              sortOrder: 1,
+              createdAt: '2026-12-15T10:00:00.000Z',
+              updatedAt: '2026-12-15T10:00:00.000Z',
+            },
+            {
+              id: o2Id,
+              text: 'خطأ',
+              isCorrect: false,
+              sortOrder: 2,
+              createdAt: '2026-12-15T10:00:00.000Z',
+              updatedAt: '2026-12-15T10:00:00.000Z',
+            },
+          ],
+          createdAt: '2026-12-15T10:00:00.000Z',
+          updatedAt: '2026-12-15T10:00:00.000Z',
+        },
+      ],
+    };
+
+    const payload: SaveLectureQuizItemInput = {
+      title: 'اختبار الفصل الأول',
+      passingScorePercent: 60,
+      timeLimitMinutes: 20,
+      shuffleQuestions: true,
+      shuffleOptions: false,
+      questions: [
+        {
+          type: 'TRUE_FALSE',
+          prompt: 'الأمبير هو وحدة قياس شدة التيار.',
+          options: [
+            { text: 'صح', isCorrect: true },
+            { text: 'خطأ', isCorrect: false },
+          ],
+        },
+      ],
+    };
+
+    const mutationResponse: TeacherLectureQuizMutationResponse = {
+      item: quizItem,
+      quiz: quizDetail,
+      sections: [sampleSection],
+    };
+    const detailResponse: TeacherLectureQuizDetailResponse = {
+      item: quizItem,
+      quiz: quizDetail,
+    };
+
+    expect(
+      await createLectureQuizItem(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        payload,
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async (input, init) => {
+            const req = input instanceof Request ? input : null;
+            expect(req ? req.url : String(input)).toBe(
+              `http://localhost:3000/teacher/courses/${COURSE_ID}/sections/${SECTION_ID}/lectures/${LECTURE_ID_1}/items/quizzes`,
+            );
+            expect(req?.method ?? init?.method).toBe('POST');
+            return new Response(JSON.stringify(mutationResponse), {
+              status: 201,
+              headers: { 'content-type': 'application/json' },
+            });
+          },
+        },
+      ),
+    ).toEqual({ ok: true, data: mutationResponse });
+
+    expect(
+      await getTeacherLectureQuiz(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        quizItemId,
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async (input, init) => {
+            const req = input instanceof Request ? input : null;
+            expect(req ? req.url : String(input)).toBe(
+              `http://localhost:3000/teacher/courses/${COURSE_ID}/sections/${SECTION_ID}/lectures/${LECTURE_ID_1}/items/${quizItemId}/quiz`,
+            );
+            expect(req?.method ?? init?.method).toBe('GET');
+            return new Response(JSON.stringify(detailResponse), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            });
+          },
+        },
+      ),
+    ).toEqual({ ok: true, data: detailResponse });
+
+    expect(
+      await updateLectureQuizItem(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        quizItemId,
+        payload,
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async (input, init) => {
+            const req = input instanceof Request ? input : null;
+            expect(req ? req.url : String(input)).toBe(
+              `http://localhost:3000/teacher/courses/${COURSE_ID}/sections/${SECTION_ID}/lectures/${LECTURE_ID_1}/items/${quizItemId}/quiz`,
+            );
+            expect(req?.method ?? init?.method).toBe('PUT');
+            return new Response(JSON.stringify(mutationResponse), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            });
+          },
+        },
+      ),
+    ).toEqual({ ok: true, data: mutationResponse });
+
+    expect(
+      await updateLectureQuizItem(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        quizItemId,
+        payload,
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async () =>
+            new Response(
+              JSON.stringify({
+                statusCode: 400,
+                code: 'VALIDATION_ERROR',
+                message: 'يجب تحديد إجابة صحيحة واحدة بالضبط لكل سؤال.',
+              }),
+              {
+                status: 400,
+                headers: { 'content-type': 'application/json' },
+              },
+            ),
+        },
+      ),
+    ).toEqual({
+      ok: false,
+      status: 400,
+      code: 'VALIDATION_ERROR',
+      message: 'يجب تحديد إجابة صحيحة واحدة بالضبط لكل سؤال.',
+    });
   });
 });

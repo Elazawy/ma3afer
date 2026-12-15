@@ -587,6 +587,94 @@ export interface AppMessages {
           readonly networkError: string;
         };
       };
+      readonly quizzes: {
+        readonly typeBadge: string;
+        readonly addQuizCta: string;
+        readonly closeAddQuizCta: string;
+        readonly addQuizHeading: string;
+        readonly editQuizCta: string;
+        readonly closeEditQuizCta: string;
+        readonly editQuizHeading: string;
+        readonly loadingQuizLabel: string;
+        readonly saveQuizCta: string;
+        readonly saveQuizChangesCta: string;
+        readonly savingQuizLabel: string;
+        readonly cancelCta: string;
+        readonly previewCta: string;
+        readonly closePreviewCta: string;
+        readonly previewHeading: string;
+        readonly previewRtlBadge: string;
+        readonly showAnswerKeysCta: string;
+        readonly hideAnswerKeysCta: string;
+        readonly correctAnswerBadge: string;
+        readonly titleLabel: string;
+        readonly titlePlaceholder: string;
+        readonly settingsHeading: string;
+        readonly passingScoreLabel: string;
+        readonly passingScoreHint: string;
+        readonly timeLimitLabel: string;
+        readonly timeLimitPlaceholder: string;
+        readonly timeLimitHint: string;
+        readonly noTimeLimitLabel: string;
+        readonly minutesUnit: string;
+        readonly shuffleQuestionsLabel: string;
+        readonly shuffleOptionsLabel: string;
+        readonly shuffleQuestionsBadge: string;
+        readonly shuffleOptionsBadge: string;
+        readonly enabledLabel: string;
+        readonly disabledLabel: string;
+        readonly questionsHeading: string;
+        readonly singleQuestionUnit: string;
+        readonly pluralQuestionsUnit: string;
+        readonly questionNumberPrefix: string;
+        readonly questionTypeLabel: string;
+        readonly questionTypes: {
+          readonly MCQ: string;
+          readonly TRUE_FALSE: string;
+        };
+        readonly promptLabel: string;
+        readonly promptPlaceholder: string;
+        readonly optionsHeading: string;
+        readonly optionTextLabel: string;
+        readonly optionPlaceholder: string;
+        readonly optionLetters: readonly [
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+        ];
+        readonly trueOptionLabel: string;
+        readonly falseOptionLabel: string;
+        readonly selectCorrectOptionLabel: string;
+        readonly addOptionCta: string;
+        readonly removeOptionCta: string;
+        readonly addMcqQuestionCta: string;
+        readonly addTrueFalseQuestionCta: string;
+        readonly removeQuestionCta: string;
+        readonly moveQuestionUpLabel: string;
+        readonly moveQuestionDownLabel: string;
+        readonly notices: {
+          readonly createdSuccess: string;
+          readonly updatedSuccess: string;
+        };
+        readonly errors: {
+          readonly titleRequired: string;
+          readonly invalidPassingScore: string;
+          readonly invalidTimeLimit: string;
+          readonly questionsRequired: string;
+          readonly promptRequired: string;
+          readonly optionTextRequired: string;
+          readonly mcqOptionsCount: string;
+          readonly trueFalseOptionsCount: string;
+          readonly answerKeyRequired: string;
+          readonly notEditable: string;
+          readonly notFound: string;
+          readonly actionFailed: string;
+          readonly networkError: string;
+        };
+      };
       readonly notices: {
         readonly sectionAdded: string;
         readonly sectionUpdated: string;

@@ -1,5 +1,22 @@
 import { z } from 'zod';
 
+const ARABIC_INDIC_ZERO = 0x0660;
+const EXTENDED_ARABIC_INDIC_ZERO = 0x06f0;
+
+export function normalizeNumericInput(input: string): string {
+  return input
+    .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (char) => {
+      const code = char.charCodeAt(0);
+      const offset =
+        code >= EXTENDED_ARABIC_INDIC_ZERO
+          ? EXTENDED_ARABIC_INDIC_ZERO
+          : ARABIC_INDIC_ZERO;
+      return String(code - offset);
+    })
+    .replace(/\u066B/g, '.')
+    .trim();
+}
+
 export function hasUniqueIds(ids: readonly string[]): boolean {
   return new Set(ids).size === ids.length;
 }

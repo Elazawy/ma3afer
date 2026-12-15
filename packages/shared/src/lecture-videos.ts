@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { lectureAttachmentSchema } from './lecture-attachments.js';
+import { lectureQuizSummarySchema } from './lecture-quizzes.js';
 import {
   CLIENT_UPLOAD_ID_ERROR_AR,
   LECTURE_ITEM_ERROR_CODES,
@@ -134,30 +135,42 @@ export const courseLectureItemSchema = z
     sortOrder: z.int().min(1),
     video: lectureVideoSchema.nullable(),
     attachment: lectureAttachmentSchema.nullable(),
+    quiz: lectureQuizSummarySchema.nullable(),
     createdAt: z.string(),
     updatedAt: z.string(),
   })
   .superRefine((value, ctx) => {
     if (
       value.type === 'VIDEO' &&
-      (value.video === null || value.attachment !== null)
+      (value.video === null || value.attachment !== null || value.quiz !== null)
     ) {
       ctx.addIssue({
         code: 'custom',
         path: ['video'],
         message:
-          'VIDEO Lecture Item must contain video payload and no attachment payload.',
+          'VIDEO Lecture Item must contain video payload and no attachment or quiz payload.',
       });
     }
     if (
       value.type === 'ATTACHMENT' &&
-      (value.attachment === null || value.video !== null)
+      (value.attachment === null || value.video !== null || value.quiz !== null)
     ) {
       ctx.addIssue({
         code: 'custom',
         path: ['attachment'],
         message:
-          'ATTACHMENT Lecture Item must contain attachment payload and no video payload.',
+          'ATTACHMENT Lecture Item must contain attachment payload and no video or quiz payload.',
+      });
+    }
+    if (
+      value.type === 'QUIZ' &&
+      (value.quiz === null || value.video !== null || value.attachment !== null)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['quiz'],
+        message:
+          'QUIZ Lecture Item must contain quiz payload and no video or attachment payload.',
       });
     }
   });

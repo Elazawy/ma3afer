@@ -29,6 +29,8 @@ import type {
   TeacherAttachmentAccessApiResult,
   TeacherCourseDetailFetchResult,
   TeacherCourseMutationApiResult,
+  TeacherLectureQuizDetailApiResult,
+  TeacherLectureQuizMutationApiResult,
   TeacherVideoPlaybackApiResult,
 } from '@/lib/api/teacher-courses';
 import type {
@@ -216,6 +218,34 @@ const mockAuthorizeTeacherAttachmentAccess =
       itemId: string,
     ) => Promise<TeacherAttachmentAccessApiResult>
   >();
+const mockCreateLectureQuizItem =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      payload: unknown,
+    ) => Promise<TeacherLectureQuizMutationApiResult>
+  >();
+const mockGetTeacherLectureQuiz =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      itemId: string,
+    ) => Promise<TeacherLectureQuizDetailApiResult>
+  >();
+const mockUpdateLectureQuizItem =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      itemId: string,
+      payload: unknown,
+    ) => Promise<TeacherLectureQuizMutationApiResult>
+  >();
 const mockUploadPdfToBunnyStorage =
   vi.fn<
     (params: UploadPdfToBunnyStorageParams) => Promise<BunnyStorageUploadResult>
@@ -372,6 +402,26 @@ vi.mock('@/lib/api/teacher-courses', () => ({
       lectureId,
       itemId,
     ),
+  createLectureQuizItem: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    payload: unknown,
+  ) => mockCreateLectureQuizItem(courseId, sectionId, lectureId, payload),
+  getTeacherLectureQuiz: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    itemId: string,
+  ) => mockGetTeacherLectureQuiz(courseId, sectionId, lectureId, itemId),
+  updateLectureQuizItem: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    itemId: string,
+    payload: unknown,
+  ) =>
+    mockUpdateLectureQuizItem(courseId, sectionId, lectureId, itemId, payload),
 }));
 
 vi.mock('@/lib/media/bunny-tus-upload', () => ({
@@ -1198,6 +1248,7 @@ describe('TeacherCourseEditorView', () => {
         updatedAt: '2026-12-14T10:00:00.000Z',
       },
       attachment: null,
+      quiz: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:00:00.000Z',
     };
@@ -1344,6 +1395,7 @@ describe('TeacherCourseEditorView', () => {
         updatedAt: '2026-12-14T10:00:00.000Z',
       },
       attachment: null,
+      quiz: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:00:00.000Z',
     };
@@ -1369,6 +1421,7 @@ describe('TeacherCourseEditorView', () => {
         updatedAt: '2026-12-14T10:01:00.000Z',
       },
       attachment: null,
+      quiz: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:01:00.000Z',
     };
@@ -1394,6 +1447,7 @@ describe('TeacherCourseEditorView', () => {
         updatedAt: '2026-12-14T10:03:00.000Z',
       },
       attachment: null,
+      quiz: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:03:00.000Z',
     };
@@ -1419,6 +1473,7 @@ describe('TeacherCourseEditorView', () => {
         updatedAt: '2026-12-14T10:02:00.000Z',
       },
       attachment: null,
+      quiz: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:02:00.000Z',
     };
@@ -1710,6 +1765,7 @@ describe('TeacherCourseEditorView', () => {
         updatedAt: '2026-12-14T10:00:00.000Z',
       },
       attachment: null,
+      quiz: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:00:00.000Z',
     };
@@ -1883,6 +1939,7 @@ describe('TeacherCourseEditorView', () => {
         createdAt: '2026-12-14T10:00:00.000Z',
         updatedAt: '2026-12-14T10:00:00.000Z',
       },
+      quiz: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:00:00.000Z',
     };
@@ -2103,6 +2160,7 @@ describe('TeacherCourseEditorView', () => {
         updatedAt: '2026-12-14T10:02:00.000Z',
       },
       attachment: null,
+      quiz: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:02:00.000Z',
     };
@@ -2124,6 +2182,7 @@ describe('TeacherCourseEditorView', () => {
         createdAt: '2026-12-14T10:00:00.000Z',
         updatedAt: '2026-12-14T10:00:00.000Z',
       },
+      quiz: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:00:00.000Z',
     };
@@ -2384,6 +2443,7 @@ describe('TeacherCourseEditorView', () => {
         createdAt: '2026-12-14T10:00:00.000Z',
         updatedAt: '2026-12-14T10:00:00.000Z',
       },
+      quiz: null,
       createdAt: '2026-12-14T10:00:00.000Z',
       updatedAt: '2026-12-14T10:00:00.000Z',
     };

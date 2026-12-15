@@ -12,4 +12,5 @@ export * from './courses.js';
 export * from './course-outline.js';
 export * from './lecture-item-common.js';
 export * from './lecture-attachments.js';
+export * from './lecture-quizzes.js';
 export * from './lecture-videos.js';

@@ -124,13 +124,13 @@ export function LectureQuizPreviewPanel({
             </div>
 
             {question.image ? (
-              <figure className="overflow-hidden rounded-lg border border-line bg-subtle p-2">
+              <figure className="overflow-hidden rounded-xl border border-line bg-subtle p-2">
                 {/* Signed short-lived Bunny CDN URL with natural image dimensions */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={question.image.url}
                   alt={`${copy.questionImageAltPrefix} ${qIndex + 1}`}
-                  className="max-h-72 w-auto max-w-full rounded object-contain"
+                  className="max-h-72 w-auto max-w-full rounded-xl object-contain"
                 />
               </figure>
             ) : null}
@@ -175,7 +175,7 @@ export function LectureQuizPreviewPanel({
                         <img
                           src={option.image.url}
                           alt={`${copy.optionImageAltPrefix} ${oIndex + 1} - ${copy.questionNumberPrefix} ${qIndex + 1}`}
-                          className="max-h-40 w-auto max-w-full rounded border border-line bg-canvas object-contain p-1"
+                          className="max-h-40 w-auto max-w-full rounded-xl border border-line bg-canvas object-contain p-1"
                         />
                       ) : null}
                     </div>

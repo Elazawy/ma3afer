@@ -237,7 +237,7 @@ export function validateSelectedQuizImageFile(
   file: File,
   copy: QuizOutlineCopy,
 ):
-  | { ok: true; mimeType: QuizImageAllowedMimeType; fileSizeBytes: number }
+  | { ok: true; mimeType: QuizImageAllowedMimeType }
   | { ok: false; error: string } {
   if (file.size <= 0) {
     return { ok: false, error: copy.errors.emptyImageFile };
@@ -249,7 +249,7 @@ export function validateSelectedQuizImageFile(
   if (!mimeType) {
     return { ok: false, error: copy.errors.unsupportedImageMimeType };
   }
-  return { ok: true, mimeType, fileSizeBytes: file.size };
+  return { ok: true, mimeType };
 }
 
 function getOrCreateQuestionError(
@@ -422,9 +422,6 @@ export function mapLectureQuizApiError(
       return copy.errors.imageInvalidUploadedFile;
     case QUIZ_IMAGE_ERROR_CODES.QUIZ_IMAGE_FILE_TOO_LARGE:
       return copy.errors.imageFileTooLarge;
-    case QUIZ_IMAGE_ERROR_CODES.UNSUPPORTED_QUIZ_IMAGE_MIME_TYPE:
-      return copy.errors.unsupportedImageMimeType;
-    case QUIZ_IMAGE_ERROR_CODES.QUIZ_IMAGE_STORAGE_UNAVAILABLE:
     case LECTURE_ATTACHMENT_ERROR_CODES.ATTACHMENT_STORAGE_UNAVAILABLE:
       return copy.errors.imageStorageUnavailable;
     case QUIZ_IMAGE_ERROR_CODES.QUIZ_IMAGE_UPLOAD_NOT_ALLOWED:

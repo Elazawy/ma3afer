@@ -776,8 +776,6 @@ export const arMessages: AppMessages = {
         moveQuestionDownLabel: 'تحريك السؤال لأسفل',
         questionImageLabel: 'صورة السؤال (اختياري)',
         optionImageLabel: 'صورة الاختيار (اختياري)',
-        uploadImageCta: 'إرفاق صورة',
-        replaceImageCta: 'تغيير الصورة',
         removeImageCta: 'إزالة الصورة',
         uploadingImageLabel: 'جارٍ رفع الصورة...',
         imageAcceptedTypesHint:

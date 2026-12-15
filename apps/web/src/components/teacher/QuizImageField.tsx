@@ -114,9 +114,10 @@ export function QuizImageField({
   };
 
   const errorId = `${inputId}-error`;
+  const hintId = `${inputId}-hint`;
 
   return (
-    <div className="space-y-2 rounded-lg border border-line bg-canvas p-2.5">
+    <div className="space-y-2 rounded-xl border border-line bg-canvas p-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label
           htmlFor={inputId}
@@ -137,10 +138,13 @@ export function QuizImageField({
         accept="image/jpeg,image/png,image/webp"
         disabled={disabled || uploading}
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? errorId : undefined}
+        aria-describedby={error ? errorId : hintId}
         onChange={(e) => void handleFileSelected(e)}
-        className="studio-field text-xs file:me-3 file:rounded-lg file:border-0 file:bg-subtle file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-ink disabled:opacity-60"
+        className="studio-field text-xs file:me-3 file:rounded-xl file:border-0 file:bg-subtle file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-ink disabled:opacity-60"
       />
+      <p id={hintId} className="text-xs font-medium text-muted">
+        {copy.imageAcceptedTypesHint}
+      </p>
 
       {uploading ? (
         <p role="status" className="text-xs font-bold text-ink">
@@ -149,14 +153,14 @@ export function QuizImageField({
       ) : null}
 
       {image ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-subtle p-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-subtle p-2">
           <div className="flex min-w-0 items-center gap-2.5">
             {/* Signed short-lived Bunny CDN URL with natural image proportions */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={image.url}
               alt={altText}
-              className="h-14 w-auto max-w-28 rounded border border-line bg-canvas object-contain"
+              className="h-14 w-auto max-w-28 rounded-xl border border-line bg-canvas object-contain"
             />
             <bdi
               dir="ltr"

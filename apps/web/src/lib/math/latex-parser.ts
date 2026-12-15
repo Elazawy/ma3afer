@@ -26,38 +26,24 @@ function isEscapedAt(source: string, index: number): boolean {
   return backslashes % 2 === 1;
 }
 
-function findUnescapedDelimiter(
+function findClosingMathDelimiter(
   source: string,
   fromIndex: number,
   delimiter: string,
-  stopOnBlankLine: boolean,
+  options: { stopOnBlankLine: boolean; rejectDoubleDollar?: boolean },
 ): number {
   let cursor = fromIndex;
   while (cursor < source.length) {
     if (
-      stopOnBlankLine &&
+      options.stopOnBlankLine &&
       source[cursor] === '\n' &&
       source[cursor + 1] === '\n'
     ) {
       return -1;
     }
-    if (source.startsWith(delimiter, cursor) && !isEscapedAt(source, cursor)) {
-      return cursor;
-    }
-    cursor += 1;
-  }
-  return -1;
-}
-
-function findClosingInlineDollar(source: string, fromIndex: number): number {
-  let cursor = fromIndex;
-  while (cursor < source.length) {
-    if (source[cursor] === '\n' && source[cursor + 1] === '\n') {
-      return -1;
-    }
     if (
-      source[cursor] === '$' &&
-      source[cursor + 1] !== '$' &&
+      source.startsWith(delimiter, cursor) &&
+      (!options.rejectDoubleDollar || source[cursor + 1] !== '$') &&
       !isEscapedAt(source, cursor)
     ) {
       return cursor;
@@ -98,11 +84,11 @@ export function parseMathSegments(input: string): MathSegment[] {
       if (next === '[' || next === '(') {
         const displayMode = next === '[';
         const closing = displayMode ? '\\]' : '\\)';
-        const closeIndex = findUnescapedDelimiter(
+        const closeIndex = findClosingMathDelimiter(
           input,
           cursor + 2,
           closing,
-          !displayMode,
+          { stopOnBlankLine: !displayMode },
         );
         if (closeIndex !== -1) {
           const expression = input.slice(cursor + 2, closeIndex).trim();
@@ -123,12 +109,9 @@ export function parseMathSegments(input: string): MathSegment[] {
 
     if (ch === '$') {
       if (input[cursor + 1] === '$') {
-        const closeIndex = findUnescapedDelimiter(
-          input,
-          cursor + 2,
-          '$$',
-          false,
-        );
+        const closeIndex = findClosingMathDelimiter(input, cursor + 2, '$$', {
+          stopOnBlankLine: false,
+        });
         if (closeIndex !== -1) {
           const expression = input.slice(cursor + 2, closeIndex).trim();
           if (expression.length > 0) {
@@ -142,7 +125,10 @@ export function parseMathSegments(input: string): MathSegment[] {
         continue;
       }
 
-      const closeIndex = findClosingInlineDollar(input, cursor + 1);
+      const closeIndex = findClosingMathDelimiter(input, cursor + 1, '$', {
+        stopOnBlankLine: true,
+        rejectDoubleDollar: true,
+      });
       if (closeIndex !== -1) {
         const expression = input.slice(cursor + 1, closeIndex).trim();
         if (expression.length > 0) {

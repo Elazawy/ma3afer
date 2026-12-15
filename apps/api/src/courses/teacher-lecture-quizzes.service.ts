@@ -136,8 +136,54 @@ export class TeacherLectureQuizzesService {
     });
   }
 
-  private createQuizDetailMapper(now: Date) {
+  private createImageSigner(now: Date) {
     return (storageKey: string) => this.signImageAccess(storageKey, now);
+  }
+
+  private assertQuizImageAttemptValid(
+    image: QuizImage,
+    attemptId: string,
+    rejectOnFailed: boolean,
+  ): void {
+    if (
+      image.uploadAttemptId !== attemptId ||
+      (rejectOnFailed && image.status === QuizImageStatus.FAILED)
+    ) {
+      rejectQuizImageAttempt();
+    }
+  }
+
+  private async lockQuizImageRow(
+    tx: Prisma.TransactionClient,
+    path: OwnedQuizImage,
+  ): Promise<QuizImage> {
+    await lockOwnedDraftLectureHierarchy(
+      tx,
+      path.teacherId,
+      path.courseId,
+      path.sectionId,
+      path.lectureId,
+    );
+    await tx.$executeRaw`SELECT id FROM quiz_images WHERE id = ${path.imageId}::uuid FOR UPDATE`;
+    return this.findOwnedQuizImage(tx, path.lectureId, path.imageId);
+  }
+
+  private async updateQuizImageStatus(
+    tx: Prisma.TransactionClient,
+    imageId: string,
+    courseId: string,
+    now: Date,
+    data: Omit<Prisma.QuizImageUpdateInput, 'updatedAt'>,
+  ): Promise<QuizImage> {
+    const updated = await tx.quizImage.update({
+      where: { id: imageId },
+      data: { ...data, updatedAt: now },
+    });
+    await tx.course.update({
+      where: { id: courseId },
+      data: { updatedAt: now },
+    });
+    return updated;
   }
 
   private async deleteImageObjectIfUnreferenced(
@@ -346,12 +392,7 @@ export class TeacherLectureQuizzesService {
       path.lectureId,
       path.imageId,
     );
-    if (
-      current.uploadAttemptId !== attemptId ||
-      current.status === QuizImageStatus.FAILED
-    ) {
-      rejectQuizImageAttempt();
-    }
+    this.assertQuizImageAttemptValid(current, attemptId, true);
     if (current.status === QuizImageStatus.READY) {
       const now = this.clock.now();
       return {
@@ -384,26 +425,8 @@ export class TeacherLectureQuizzesService {
           : null;
 
     const result = await this.prisma.$transaction(async (tx) => {
-      await lockOwnedDraftLectureHierarchy(
-        tx,
-        path.teacherId,
-        path.courseId,
-        path.sectionId,
-        path.lectureId,
-      );
-      await tx.$executeRaw`SELECT id FROM quiz_images WHERE id = ${path.imageId}::uuid FOR UPDATE`;
-
-      const locked = await this.findOwnedQuizImage(
-        tx,
-        path.lectureId,
-        path.imageId,
-      );
-      if (
-        locked.uploadAttemptId !== attemptId ||
-        locked.status === QuizImageStatus.FAILED
-      ) {
-        rejectQuizImageAttempt();
-      }
+      const locked = await this.lockQuizImageRow(tx, path);
+      this.assertQuizImageAttemptValid(locked, attemptId, true);
       const now = this.clock.now();
       if (locked.status === QuizImageStatus.READY) {
         return {
@@ -414,34 +437,24 @@ export class TeacherLectureQuizzesService {
         };
       }
       if (failureCode) {
-        await tx.quizImage.update({
-          where: { id: locked.id },
-          data: {
-            status: QuizImageStatus.FAILED,
-            failureReason: failureCode,
-            updatedAt: now,
-          },
-        });
-        await tx.course.update({
-          where: { id: path.courseId },
-          data: { updatedAt: now },
+        await this.updateQuizImageStatus(tx, locked.id, path.courseId, now, {
+          status: QuizImageStatus.FAILED,
+          failureReason: failureCode,
         });
         return null;
       }
 
-      const ready = await tx.quizImage.update({
-        where: { id: locked.id },
-        data: {
+      const ready = await this.updateQuizImageStatus(
+        tx,
+        locked.id,
+        path.courseId,
+        now,
+        {
           status: QuizImageStatus.READY,
           uploadedAt: now,
           failureReason: null,
-          updatedAt: now,
         },
-      });
-      await tx.course.update({
-        where: { id: path.courseId },
-        data: { updatedAt: now },
-      });
+      );
       return {
         image: toQuizImageAsset(
           ready,
@@ -480,39 +493,21 @@ export class TeacherLectureQuizzesService {
 
     const { image, obsoleteKey } = await this.prisma.$transaction(
       async (tx) => {
-        await lockOwnedDraftLectureHierarchy(
-          tx,
-          path.teacherId,
-          path.courseId,
-          path.sectionId,
-          path.lectureId,
-        );
-        await tx.$executeRaw`SELECT id FROM quiz_images WHERE id = ${path.imageId}::uuid FOR UPDATE`;
-
-        const locked = await this.findOwnedQuizImage(
-          tx,
-          path.lectureId,
-          path.imageId,
-        );
-        if (locked.uploadAttemptId !== attemptId) {
-          rejectQuizImageAttempt();
-        }
+        const locked = await this.lockQuizImageRow(tx, path);
+        this.assertQuizImageAttemptValid(locked, attemptId, false);
         if (locked.status !== QuizImageStatus.UPLOADING) {
           return { image: locked, obsoleteKey: null };
         }
-        const now = this.clock.now();
-        const failed = await tx.quizImage.update({
-          where: { id: locked.id },
-          data: {
+        const failed = await this.updateQuizImageStatus(
+          tx,
+          locked.id,
+          path.courseId,
+          this.clock.now(),
+          {
             status: QuizImageStatus.FAILED,
             failureReason: 'QUIZ_IMAGE_UPLOAD_FAILED',
-            updatedAt: now,
           },
-        });
-        await tx.course.update({
-          where: { id: path.courseId },
-          data: { updatedAt: now },
-        });
+        );
         return { image: failed, obsoleteKey: locked.storageKey };
       },
     );
@@ -611,7 +606,7 @@ export class TeacherLectureQuizzesService {
 
       return {
         item: toCourseLectureItem(item),
-        quiz: toLectureQuizDetail(item.quiz, this.createQuizDetailMapper(now)),
+        quiz: toLectureQuizDetail(item.quiz, this.createImageSigner(now)),
         sections: await loadOrderedCourseSections(tx, courseId),
       };
     });
@@ -635,7 +630,7 @@ export class TeacherLectureQuizzesService {
     const now = this.clock.now();
     return {
       item: toCourseLectureItem(item),
-      quiz: toLectureQuizDetail(item.quiz, this.createQuizDetailMapper(now)),
+      quiz: toLectureQuizDetail(item.quiz, this.createImageSigner(now)),
     };
   }
 
@@ -695,10 +690,7 @@ export class TeacherLectureQuizzesService {
 
       return {
         item: toCourseLectureItem(updated),
-        quiz: toLectureQuizDetail(
-          updated.quiz,
-          this.createQuizDetailMapper(now),
-        ),
+        quiz: toLectureQuizDetail(updated.quiz, this.createImageSigner(now)),
         sections: await loadOrderedCourseSections(tx, courseId),
       };
     });

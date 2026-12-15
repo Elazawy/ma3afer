@@ -657,8 +657,6 @@ export interface AppMessages {
         readonly moveQuestionDownLabel: string;
         readonly questionImageLabel: string;
         readonly optionImageLabel: string;
-        readonly uploadImageCta: string;
-        readonly replaceImageCta: string;
         readonly removeImageCta: string;
         readonly uploadingImageLabel: string;
         readonly imageAcceptedTypesHint: string;

@@ -547,9 +547,9 @@ export function LectureQuizEditorForm({
                   {promptHasMath ? (
                     <div
                       dir="rtl"
-                      className="mt-2 rounded-lg border border-line bg-canvas p-2.5"
+                      className="mt-2 rounded-xl border border-line bg-canvas p-2.5"
                     >
-                      <p className="mb-1 text-[11px] font-bold text-muted">
+                      <p className="mb-1 text-xs font-bold text-muted">
                         {copy.liveMathPreviewLabel}
                       </p>
                       <QuizRichText
@@ -715,7 +715,7 @@ export function LectureQuizEditorForm({
                           {optionHasMath ? (
                             <div
                               dir="rtl"
-                              className="rounded-lg border border-line bg-canvas px-2.5 py-1.5"
+                              className="rounded-xl border border-line bg-canvas px-2.5 py-1.5"
                             >
                               <QuizRichText
                                 text={option.text}

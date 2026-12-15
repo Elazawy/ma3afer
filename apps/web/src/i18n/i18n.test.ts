@@ -680,8 +680,6 @@ describe('i18n catalog', () => {
             moveQuestionDownLabel: 'Move question down',
             questionImageLabel: 'Question image (optional)',
             optionImageLabel: 'Option image (optional)',
-            uploadImageCta: 'Attach image',
-            replaceImageCta: 'Replace image',
             removeImageCta: 'Remove image',
             uploadingImageLabel: 'Uploading image...',
             imageAcceptedTypesHint:

@@ -153,3 +153,13 @@
 @utility studio-tab {
   @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-canvas px-4 py-2 text-sm font-semibold text-ink hover:bg-subtle aria-selected:border-accent aria-selected:bg-tint aria-selected:text-accent;
 }
+
+.quiz-math-inline,
+.quiz-math-display {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.quiz-math-display .katex-display {
+  margin: 0.25rem 0;
+}

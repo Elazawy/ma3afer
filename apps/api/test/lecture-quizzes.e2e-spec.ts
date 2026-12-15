@@ -3,9 +3,14 @@ import type { INestApplication } from '@nestjs/common';
 import {
   COURSE_ERROR_CODES,
   LECTURE_ITEM_ERROR_CODES,
+  MAX_QUIZ_IMAGE_FILE_SIZE_BYTES,
   ONBOARDING_ERROR_CODES,
+  QUIZ_IMAGE_ERROR_CODES,
   TEACHER_APPLICATION_ERROR_CODES,
   courseOutlineResponseSchema,
+  lectureQuizImageCompleteResponseSchema,
+  lectureQuizImageFailResponseSchema,
+  lectureQuizImageUploadResponseSchema,
   teacherCourseDetailResponseSchema,
   teacherLectureQuizDetailResponseSchema,
   teacherLectureQuizMutationResponseSchema,
@@ -31,6 +36,13 @@ const SAMPLE_PNG_BYTES = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49,
   0x48, 0x44, 0x52,
 ]);
+const SAMPLE_PNG_CHECKSUM = createHash('sha256')
+  .update(SAMPLE_PNG_BYTES)
+  .digest('base64');
+const SAMPLE_WEBP_BYTES = Buffer.from('RIFF\x12\x00\x00\x00WEBPVP8 ', 'binary');
+const SAMPLE_WEBP_CHECKSUM = createHash('sha256')
+  .update(SAMPLE_WEBP_BYTES)
+  .digest('base64');
 const SAMPLE_PDF_BYTES = Buffer.from(
   '%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n',
   'utf8',
@@ -1010,5 +1022,537 @@ describe('Teacher Lecture Quiz Creation, Settings, Reopening & Ownership Checks 
       .get(quizDetailPath)
       .set('Cookie', [`ma3afer_access=${otherTeacher.accessCookie}`])
       .expect(404);
+  });
+
+  it('authorizes direct Quiz image uploads to Bunny Storage, verifies via HEAD, signs CDN URLs, and cleans up failed uploads', async () => {
+    const catalog = await seedCatalogAndOutline();
+    const owner = await approveTeacher({
+      adminCookie: catalog.admin.accessCookie,
+      code: 'owner-quiz-img-1',
+      sub: 'owner-quiz-img-sub-1',
+      email: 'owner-quiz-img-1@mo3afer.com',
+      displayName: 'أستاذ طارق',
+      selections: [
+        { subjectId: catalog.subjectId, gradeId: GRADE_IDS.SECONDARY_3 },
+      ],
+    });
+    const otherTeacher = await approveTeacher({
+      adminCookie: catalog.admin.accessCookie,
+      code: 'other-quiz-img-1',
+      sub: 'other-quiz-img-sub-1',
+      email: 'other-quiz-img-1@mo3afer.com',
+      displayName: 'أستاذ منافس',
+      selections: [
+        { subjectId: catalog.subjectId, gradeId: GRADE_IDS.SECONDARY_3 },
+      ],
+    });
+    const student = await signInAsOnboardedStudent();
+    const unapproved = await signInAsUnapprovedTeacher();
+
+    const { courseId, sectionId, lectureId } = await createCourseWithLecture({
+      teacherCookie: owner.accessCookie,
+      offeringId: catalog.offeringId,
+    });
+    const uploadBasePath = `/teacher/courses/${courseId}/sections/${sectionId}/lectures/${lectureId}/quiz-images`;
+
+    const validPngMeta = {
+      fileName: 'circuit-diagram.png',
+      mimeType: 'image/png',
+      fileSizeBytes: SAMPLE_PNG_BYTES.byteLength,
+      checksumSha256: SAMPLE_PNG_CHECKSUM,
+      clientUploadId: 'quiz-img-client-01',
+    };
+
+    // Auth, role, origin, and ownership enforcement
+    await request(app.getHttpServer())
+      .post(uploadBasePath)
+      .send(validPngMeta)
+      .expect(401);
+    await request(app.getHttpServer())
+      .post(uploadBasePath)
+      .set('Cookie', [`ma3afer_access=${student.accessCookie}`])
+      .send(validPngMeta)
+      .expect(403);
+    await request(app.getHttpServer())
+      .post(uploadBasePath)
+      .set('Cookie', [`ma3afer_access=${unapproved.accessCookie}`])
+      .send(validPngMeta)
+      .expect(403);
+    await request(app.getHttpServer())
+      .post(uploadBasePath)
+      .set('Origin', 'https://evil.example.com')
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .send(validPngMeta)
+      .expect(403);
+    await request(app.getHttpServer())
+      .post(uploadBasePath)
+      .set('Cookie', [`ma3afer_access=${otherTeacher.accessCookie}`])
+      .send(validPngMeta)
+      .expect(404);
+
+    // Rejects unsupported MIME type (SVG) & oversized payload
+    await request(app.getHttpServer())
+      .post(uploadBasePath)
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .send({ ...validPngMeta, mimeType: 'image/svg+xml' })
+      .expect(400);
+    await request(app.getHttpServer())
+      .post(uploadBasePath)
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .send({
+        ...validPngMeta,
+        fileSizeBytes: MAX_QUIZ_IMAGE_FILE_SIZE_BYTES + 1,
+      })
+      .expect(400);
+
+    // Issues direct PUT authorization & supports idempotent clientUploadId
+    const initRes = await request(app.getHttpServer())
+      .post(uploadBasePath)
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .send(validPngMeta)
+      .expect(201);
+    const initData = lectureQuizImageUploadResponseSchema.parse(initRes.body);
+    expect(initData.image.status).toBe('UPLOADING');
+    expect(initData.upload.provider).toBe('BUNNY_STORAGE');
+    expect(initData.upload.method).toBe('PUT');
+    expect(initData.upload.headers['Content-Type']).toBe('image/png');
+    expect(initData.upload.headers['x-amz-checksum-sha256']).toBe(
+      SAMPLE_PNG_CHECKSUM,
+    );
+
+    const idempotentRes = await request(app.getHttpServer())
+      .post(uploadBasePath)
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .send(validPngMeta)
+      .expect(201);
+    const idempotentData = lectureQuizImageUploadResponseSchema.parse(
+      idempotentRes.body,
+    );
+    expect(idempotentData.image.id).toBe(initData.image.id);
+    expect(idempotentData.attemptId).toBe(initData.attemptId);
+
+    // Completing before browser PUT arrives fails with 409 QUIZ_IMAGE_UPLOAD_INCOMPLETE
+    const incompleteRes = await request(app.getHttpServer())
+      .post(`${uploadBasePath}/${initData.image.id}/upload-complete`)
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .send({ attemptId: initData.attemptId })
+      .expect(409);
+    expect((incompleteRes.body as { code: string }).code).toBe(
+      QUIZ_IMAGE_ERROR_CODES.QUIZ_IMAGE_UPLOAD_INCOMPLETE,
+    );
+
+    // Browser uploads directly to Bunny Storage using AWS SigV4 presigned PUT
+    const putResult = fakeBunnyStorage.simulateBrowserDirectPut(
+      initData.upload,
+      SAMPLE_PNG_BYTES,
+      fakeClock.now(),
+    );
+    expect(putResult.status).toBe(200);
+    expect(putResult.stored).toBe(true);
+    expect(putResult.storageKey).toContain(
+      `courses/${courseId}/lectures/${lectureId}/quiz-images/`,
+    );
+
+    const completeRes = await request(app.getHttpServer())
+      .post(`${uploadBasePath}/${initData.image.id}/upload-complete`)
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .send({ attemptId: initData.attemptId })
+      .expect(200);
+    const completed = lectureQuizImageCompleteResponseSchema.parse(
+      completeRes.body,
+    );
+    expect(completed.image.id).toBe(initData.image.id);
+
+    // Signed CDN URL serves 200 while bare public URL is blocked (403)
+    expect(
+      fakeBunnyStorage.requestCdnUrl(completed.image.url, fakeClock.now())
+        .status,
+    ).toBe(200);
+    expect(
+      fakeBunnyStorage.requestCdnUrl(
+        fakeBunnyStorage.buildPublicCdnUrl(putResult.storageKey!),
+        fakeClock.now(),
+      ).status,
+    ).toBe(403);
+
+    // Mismatched Content-Type uploaded directly triggers 400 + object cleanup
+    const mismatchInit = lectureQuizImageUploadResponseSchema.parse(
+      (
+        await request(app.getHttpServer())
+          .post(uploadBasePath)
+          .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+          .send({
+            fileName: 'wrong-type.png',
+            mimeType: 'image/png',
+            fileSizeBytes: SAMPLE_PNG_BYTES.byteLength,
+            checksumSha256: SAMPLE_PNG_CHECKSUM,
+          })
+          .expect(201)
+      ).body,
+    );
+    const badPut = fakeBunnyStorage.simulateBrowserDirectPut(
+      mismatchInit.upload,
+      SAMPLE_PNG_BYTES,
+      fakeClock.now(),
+      { contentTypeOverride: 'image/jpeg' },
+    );
+    expect(badPut.status).toBe(403);
+    // Simulate a bypassed object with wrong Content-Type stored directly
+    const badKey = new URL(mismatchInit.upload.uploadUrl).pathname
+      .slice(`/${fakeBunnyStorage.storageZone}/`.length)
+      .split('/')
+      .map(decodeURIComponent)
+      .join('/');
+    fakeBunnyStorage.objects.set(badKey, {
+      storageKey: badKey,
+      bytes: SAMPLE_PNG_BYTES,
+      contentType: 'application/pdf',
+      etag: '"bad-type"',
+    });
+
+    const invalidComplete = await request(app.getHttpServer())
+      .post(`${uploadBasePath}/${mismatchInit.image.id}/upload-complete`)
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .send({ attemptId: mismatchInit.attemptId })
+      .expect(400);
+    expect((invalidComplete.body as { code: string }).code).toBe(
+      QUIZ_IMAGE_ERROR_CODES.QUIZ_IMAGE_INVALID_UPLOADED_FILE,
+    );
+    expect(fakeBunnyStorage.objects.has(badKey)).toBe(false);
+
+    // Explicit failure marks FAILED and deletes any partial object
+    const failInit = lectureQuizImageUploadResponseSchema.parse(
+      (
+        await request(app.getHttpServer())
+          .post(uploadBasePath)
+          .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+          .send({
+            fileName: 'aborted.webp',
+            mimeType: 'image/webp',
+            fileSizeBytes: SAMPLE_WEBP_BYTES.byteLength,
+            checksumSha256: SAMPLE_WEBP_CHECKSUM,
+          })
+          .expect(201)
+      ).body,
+    );
+    const failRes = await request(app.getHttpServer())
+      .post(`${uploadBasePath}/${failInit.image.id}/upload-failed`)
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .send({ attemptId: failInit.attemptId })
+      .expect(200);
+    expect(
+      lectureQuizImageFailResponseSchema.parse(failRes.body).image.status,
+    ).toBe('FAILED');
+
+    // Non-DRAFT Course rejects new image uploads with 409 COURSE_NOT_EDITABLE
+    await prisma.course.update({
+      where: { id: courseId },
+      data: { status: CourseStatus.IN_REVIEW },
+    });
+    const nonDraftUpload = await request(app.getHttpServer())
+      .post(uploadBasePath)
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .send({
+        fileName: 'late.png',
+        mimeType: 'image/png',
+        fileSizeBytes: SAMPLE_PNG_BYTES.byteLength,
+        checksumSha256: SAMPLE_PNG_CHECKSUM,
+      })
+      .expect(409);
+    expect((nonDraftUpload.body as { code: string }).code).toBe(
+      COURSE_ERROR_CODES.COURSE_NOT_EDITABLE,
+    );
+
+    // Missing Bunny Storage credentials rollback quiz_images insert cleanly
+    await prisma.course.update({
+      where: { id: courseId },
+      data: { status: CourseStatus.DRAFT },
+    });
+    const beforeCount = await prisma.quizImage.count({ where: { lectureId } });
+    fakeBunnyStorage.failNextDirectUploadAuthError = new Error(
+      'not configured',
+    );
+    await request(app.getHttpServer())
+      .post(uploadBasePath)
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .send({
+        fileName: 'rollback.png',
+        mimeType: 'image/png',
+        fileSizeBytes: SAMPLE_PNG_BYTES.byteLength,
+        checksumSha256: SAMPLE_PNG_CHECKSUM,
+      })
+      .expect(500);
+    expect(await prisma.quizImage.count({ where: { lectureId } })).toBe(
+      beforeCount,
+    );
+  });
+
+  it('persists question/option images and LaTeX verbatim across save and reopen, rejects unready or foreign imageIds, and cascades Lecture deletion', async () => {
+    const catalog = await seedCatalogAndOutline();
+    const owner = await approveTeacher({
+      adminCookie: catalog.admin.accessCookie,
+      code: 'owner-quiz-rich-1',
+      sub: 'owner-quiz-rich-sub-1',
+      email: 'owner-quiz-rich-1@mo3afer.com',
+      displayName: 'أستاذ كريم',
+      selections: [
+        { subjectId: catalog.subjectId, gradeId: GRADE_IDS.SECONDARY_3 },
+      ],
+    });
+    const otherTeacher = await approveTeacher({
+      adminCookie: catalog.admin.accessCookie,
+      code: 'other-quiz-rich-1',
+      sub: 'other-quiz-rich-sub-1',
+      email: 'other-quiz-rich-1@mo3afer.com',
+      displayName: 'أستاذ آخر',
+      selections: [
+        { subjectId: catalog.subjectId, gradeId: GRADE_IDS.SECONDARY_3 },
+      ],
+    });
+
+    const { courseId, sectionId, lectureId } = await createCourseWithLecture({
+      teacherCookie: owner.accessCookie,
+      offeringId: catalog.offeringId,
+    });
+    const otherLecture = await createCourseWithLecture({
+      teacherCookie: otherTeacher.accessCookie,
+      offeringId: catalog.offeringId,
+    });
+
+    async function uploadReadyImage(
+      target: {
+        teacherCookie: string;
+        courseId: string;
+        sectionId: string;
+        lectureId: string;
+      },
+      fileName: string,
+      mimeType: 'image/png' | 'image/webp',
+      bytes: Buffer,
+      checksumSha256: string,
+    ) {
+      const base = `/teacher/courses/${target.courseId}/sections/${target.sectionId}/lectures/${target.lectureId}/quiz-images`;
+      const init = lectureQuizImageUploadResponseSchema.parse(
+        (
+          await request(app.getHttpServer())
+            .post(base)
+            .set('Cookie', [`ma3afer_access=${target.teacherCookie}`])
+            .send({
+              fileName,
+              mimeType,
+              fileSizeBytes: bytes.byteLength,
+              checksumSha256,
+            })
+            .expect(201)
+        ).body,
+      );
+      expect(
+        fakeBunnyStorage.simulateBrowserDirectPut(
+          init.upload,
+          bytes,
+          fakeClock.now(),
+        ).status,
+      ).toBe(200);
+      return lectureQuizImageCompleteResponseSchema.parse(
+        (
+          await request(app.getHttpServer())
+            .post(`${base}/${init.image.id}/upload-complete`)
+            .set('Cookie', [`ma3afer_access=${target.teacherCookie}`])
+            .send({ attemptId: init.attemptId })
+            .expect(200)
+        ).body,
+      ).image;
+    }
+
+    const questionImage = await uploadReadyImage(
+      { teacherCookie: owner.accessCookie, courseId, sectionId, lectureId },
+      'question-circuit.png',
+      'image/png',
+      SAMPLE_PNG_BYTES,
+      SAMPLE_PNG_CHECKSUM,
+    );
+    const optionImage = await uploadReadyImage(
+      { teacherCookie: owner.accessCookie, courseId, sectionId, lectureId },
+      'option-graph.webp',
+      'image/webp',
+      SAMPLE_WEBP_BYTES,
+      SAMPLE_WEBP_CHECKSUM,
+    );
+    const foreignImage = await uploadReadyImage(
+      { teacherCookie: otherTeacher.accessCookie, ...otherLecture },
+      'foreign.png',
+      'image/png',
+      SAMPLE_PNG_BYTES,
+      SAMPLE_PNG_CHECKSUM,
+    );
+
+    const pendingUploadInit = lectureQuizImageUploadResponseSchema.parse(
+      (
+        await request(app.getHttpServer())
+          .post(
+            `/teacher/courses/${courseId}/sections/${sectionId}/lectures/${lectureId}/quiz-images`,
+          )
+          .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+          .send({
+            fileName: 'pending.png',
+            mimeType: 'image/png',
+            fileSizeBytes: SAMPLE_PNG_BYTES.byteLength,
+            checksumSha256: SAMPLE_PNG_CHECKSUM,
+          })
+          .expect(201)
+      ).body,
+    );
+
+    const createQuizPath = `/teacher/courses/${courseId}/sections/${sectionId}/lectures/${lectureId}/items/quizzes`;
+
+    // Rejects unready or foreign imageId on question or option
+    const unreadyRes = await request(app.getHttpServer())
+      .post(createQuizPath)
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .send({
+        title: 'اختبار مرفوض',
+        passingScorePercent: 50,
+        timeLimitMinutes: null,
+        shuffleQuestions: false,
+        shuffleOptions: false,
+        questions: [
+          {
+            type: 'MCQ',
+            prompt: 'سؤال',
+            imageId: pendingUploadInit.image.id,
+            options: [
+              { text: 'أ', imageId: foreignImage.id, isCorrect: true },
+              { text: 'ب', isCorrect: false },
+            ],
+          },
+        ],
+      })
+      .expect(400);
+    expect((unreadyRes.body as { code: string }).code).toBe(
+      QUIZ_IMAGE_ERROR_CODES.QUIZ_IMAGE_NOT_READY,
+    );
+
+    const latexPrompt =
+      'احسب التكامل الآتي باستخدام الشكل الموضح:\n$$\\int_0^1 x^2\\,dx = \\frac{1}{3}$$\nعلماً بأن $I = \\frac{V}{R}$';
+    const latexOptionText = '$R = 4\\Omega$';
+
+    const createdRes = await request(app.getHttpServer())
+      .post(createQuizPath)
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .send({
+        title: 'اختبار الفيزياء بالصور والمعادلات',
+        passingScorePercent: 60,
+        timeLimitMinutes: 20,
+        shuffleQuestions: false,
+        shuffleOptions: false,
+        questions: [
+          {
+            type: 'MCQ',
+            prompt: latexPrompt,
+            imageId: questionImage.id,
+            options: [
+              { text: latexOptionText, isCorrect: false },
+              { text: '', imageId: optionImage.id, isCorrect: true },
+            ],
+          },
+          {
+            type: 'TRUE_FALSE',
+            prompt:
+              'العلاقة \\(\\vec{F} = m\\vec{a}\\) تمثل قانون نيوتن الثاني.',
+            imageId: null,
+            options: [
+              { text: 'صح', isCorrect: true },
+              { text: 'خطأ', isCorrect: false },
+            ],
+          },
+        ],
+      })
+      .expect(201);
+
+    const created = teacherLectureQuizMutationResponseSchema.parse(
+      createdRes.body,
+    );
+    expect(created.quiz.questions[0]?.prompt).toBe(latexPrompt);
+    expect(created.quiz.questions[0]?.image?.id).toBe(questionImage.id);
+    expect(created.quiz.questions[0]?.options[0]?.text).toBe(latexOptionText);
+    expect(created.quiz.questions[0]?.options[0]?.image).toBeNull();
+    expect(created.quiz.questions[0]?.options[1]?.text).toBe('');
+    expect(created.quiz.questions[0]?.options[1]?.image?.id).toBe(
+      optionImage.id,
+    );
+    expect(created.quiz.questions[0]?.options[1]?.isCorrect).toBe(true);
+
+    // Advance clock past initial CDN expiry (300s) without expiring the 900s access JWT and reopen: fresh signed CDN URLs must be minted
+    const firstQuestionUrl = created.quiz.questions[0]?.image?.url ?? '';
+    expect(firstQuestionUrl).not.toBe('');
+    fakeClock.advanceMs(301 * 1000);
+    const reopenRes = await request(app.getHttpServer())
+      .get(
+        `/teacher/courses/${courseId}/sections/${sectionId}/lectures/${lectureId}/items/${created.item.id}/quiz`,
+      )
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .expect(200);
+    const reopened = teacherLectureQuizDetailResponseSchema.parse(
+      reopenRes.body,
+    );
+    expect(reopened.quiz.questions[0]?.prompt).toBe(latexPrompt);
+    expect(reopened.quiz.questions[0]?.image?.id).toBe(questionImage.id);
+    expect(reopened.quiz.questions[0]?.options[1]?.image?.id).toBe(
+      optionImage.id,
+    );
+    expect(reopened.quiz.questions[0]?.options[1]?.isCorrect).toBe(true);
+    expect(
+      fakeBunnyStorage.requestCdnUrl(firstQuestionUrl, fakeClock.now()).status,
+    ).toBe(403);
+    const reopenedQuestionUrl = reopened.quiz.questions[0]?.image?.url ?? '';
+    expect(
+      fakeBunnyStorage.requestCdnUrl(reopenedQuestionUrl, fakeClock.now())
+        .status,
+    ).toBe(200);
+
+    // Update clears question image and swaps option text/image
+    const updatedRes = await request(app.getHttpServer())
+      .put(
+        `/teacher/courses/${courseId}/sections/${sectionId}/lectures/${lectureId}/items/${created.item.id}/quiz`,
+      )
+      .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
+      .send({
+        title: 'اختبار محدث',
+        passingScorePercent: 50,
+        timeLimitMinutes: null,
+        shuffleQuestions: true,
+        shuffleOptions: true,
+        questions: [
+          {
+            type: 'MCQ',
+            prompt: latexPrompt,
+            imageId: null,
+            options: [
+              { text: latexOptionText, isCorrect: true },
+              {
+                text: 'الشكل المرفق',
+                imageId: optionImage.id,
+                isCorrect: false,
+              },
+            ],
+          },
+        ],
+      })
+      .expect(200);
+    const updated = teacherLectureQuizMutationResponseSchema.parse(
+      updatedRes.body,
+    );
+    expect(updated.quiz.questions[0]?.image).toBeNull();
+    expect(updated.quiz.questions[0]?.options[1]?.image?.id).toBe(
+      optionImage.id,
+    );
+
+    // Deleting a referenced QuizImage directly is rejected, while deleting parent Lecture cascades cleanly
+    await expect(
+      prisma.quizImage.delete({ where: { id: optionImage.id } }),
+    ).rejects.toThrow();
+
+    await prisma.lecture.delete({ where: { id: lectureId } });
+    expect(await prisma.quizImage.count({ where: { lectureId } })).toBe(0);
   });
 });

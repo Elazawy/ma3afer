@@ -1073,6 +1073,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/quiz-images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reserve a Quiz image slot and issue scoped Bunny Storage direct upload authorization inside an owned DRAFT Course */
+        post: operations["createLectureQuizImageUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/quiz-images/{imageId}/upload-complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a direct Bunny Storage Quiz image upload via HEAD and return a short-lived signed Bunny CDN URL */
+        post: operations["completeLectureQuizImageUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/quiz-images/{imageId}/upload-failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark an UPLOADING Quiz image as FAILED when browser direct upload fails */
+        post: operations["failLectureQuizImageUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/dashboard": {
         parameters: {
             query?: never;
@@ -1548,6 +1599,21 @@ export interface components {
             /** @example ملخص قانون أوم ومسائل الفصل الأول */
             title: string;
         };
+        CreateLectureQuizImageUploadDto: {
+            /** @description Base64-encoded SHA-256 digest of the selected image */
+            checksumSha256: string;
+            /** @example quiz-image-client-attempt-01 */
+            clientUploadId?: string;
+            /** @example circuit-diagram.png */
+            fileName: string;
+            /** @example 48120 */
+            fileSizeBytes: number;
+            /**
+             * @example image/png
+             * @enum {string}
+             */
+            mimeType: "image/jpeg" | "image/png" | "image/webp";
+        };
         CreateLectureVideoItemDto: {
             /** @example upload-client-attempt-01 */
             clientUploadId?: string;
@@ -1797,6 +1863,18 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        LectureQuizImageCompleteResponseDto: {
+            image: components["schemas"]["QuizImageAssetDto"];
+        };
+        LectureQuizImageFailResponseDto: {
+            image: components["schemas"]["QuizImageUploadSummaryDto"];
+        };
+        LectureQuizImageUploadResponseDto: {
+            /** Format: uuid */
+            attemptId: string;
+            image: components["schemas"]["QuizImageUploadSummaryDto"];
+            upload: components["schemas"]["BunnyStorageDirectUploadAuthorizationDto"];
+        };
         LectureQuizSummaryDto: {
             /** Format: date-time */
             createdAt: string;
@@ -1884,11 +1962,62 @@ export interface components {
             /** Format: uuid */
             trackId: string;
         };
+        QuizImageAssetDto: {
+            /** @example circuit-diagram.png */
+            fileName: string;
+            /** @example 48120 */
+            fileSizeBytes: number;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @example image/png
+             * @enum {string}
+             */
+            mimeType: "image/jpeg" | "image/png" | "image/webp";
+            /** Format: date-time */
+            uploadedAt: string;
+            /**
+             * Format: uri
+             * @example https://cdn.mo3afer.com/courses/1/lectures/2/quiz-images/img.png?token=HS256-abc&expires=1797250000
+             */
+            url: string;
+            /** Format: date-time */
+            urlExpiresAt: string;
+        };
+        QuizImageUploadAttemptDto: {
+            /** Format: uuid */
+            attemptId: string;
+        };
+        QuizImageUploadSummaryDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /** @example circuit-diagram.png */
+            fileName: string;
+            /** @example 48120 */
+            fileSizeBytes: number;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @example image/png
+             * @enum {string}
+             */
+            mimeType: "image/jpeg" | "image/png" | "image/webp";
+            /**
+             * @example UPLOADING
+             * @enum {string}
+             */
+            status: "UPLOADING" | "READY" | "FAILED";
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            uploadedAt: string | null;
+        };
         QuizOptionDto: {
             /** Format: date-time */
             createdAt: string;
             /** Format: uuid */
             id: string;
+            image: components["schemas"]["QuizImageAssetDto"] | null;
             /** @example true */
             isCorrect: boolean;
             /** @example 1 */
@@ -1903,6 +2032,7 @@ export interface components {
             createdAt: string;
             /** Format: uuid */
             id: string;
+            image: components["schemas"]["QuizImageAssetDto"] | null;
             options: components["schemas"]["QuizOptionDto"][];
             /** @example ما وحدة قياس شدة التيار الكهربي؟ */
             prompt: string;
@@ -1994,12 +2124,16 @@ export interface components {
             title: string;
         };
         SaveQuizOptionDto: {
+            /** Format: uuid */
+            imageId?: string | null;
             /** @example true */
             isCorrect: boolean;
             /** @example الأمبير */
             text: string;
         };
         SaveQuizQuestionDto: {
+            /** Format: uuid */
+            imageId?: string | null;
             options: components["schemas"]["SaveQuizOptionDto"][];
             /** @example ما وحدة قياس شدة التيار الكهربي؟ */
             prompt: string;
@@ -6184,6 +6318,208 @@ export interface operations {
                 content?: never;
             };
             /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createLectureQuizImageUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLectureQuizImageUploadDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureQuizImageUploadResponseDto"];
+                };
+            };
+            /** @description Invalid IDs or Quiz image upload metadata */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, or Lecture not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is no longer in DRAFT status or idempotency key conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bunny Storage provider is unavailable or unconfigured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    completeLectureQuizImageUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuizImageUploadAttemptDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureQuizImageCompleteResponseDto"];
+                };
+            };
+            /** @description Invalid IDs or uploaded object failed Quiz image validation */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, Lecture, or Quiz image not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not DRAFT, upload is incomplete in storage, or state forbids completion */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bunny Storage or CDN provider is unavailable or unconfigured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    failLectureQuizImageUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                sectionId: string;
+                lectureId: string;
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuizImageUploadAttemptDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureQuizImageFailResponseDto"];
+                };
+            };
+            /** @description Invalid resource IDs or upload attempt ID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course, Section, Lecture, or Quiz image not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not DRAFT or upload attempt does not match */
             409: {
                 headers: {
                     [name: string]: unknown;

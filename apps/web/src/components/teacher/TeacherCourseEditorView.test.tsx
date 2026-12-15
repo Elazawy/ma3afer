@@ -35,6 +35,7 @@ import type {
 } from '@/lib/api/teacher-courses';
 import type {
   BunnyStorageUploadResult,
+  UploadFileToBunnyStorageParams,
   UploadPdfToBunnyStorageParams,
 } from '@/lib/media/bunny-storage-upload';
 import type {
@@ -250,6 +251,12 @@ const mockUploadPdfToBunnyStorage =
   vi.fn<
     (params: UploadPdfToBunnyStorageParams) => Promise<BunnyStorageUploadResult>
   >();
+const mockUploadFileToBunnyStorage =
+  vi.fn<
+    (
+      params: UploadFileToBunnyStorageParams,
+    ) => Promise<BunnyStorageUploadResult>
+  >();
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: mockReplace }),
@@ -422,6 +429,9 @@ vi.mock('@/lib/api/teacher-courses', () => ({
     payload: unknown,
   ) =>
     mockUpdateLectureQuizItem(courseId, sectionId, lectureId, itemId, payload),
+  createLectureQuizImageUpload: vi.fn(),
+  completeLectureQuizImageUpload: vi.fn(),
+  failLectureQuizImageUpload: vi.fn(),
 }));
 
 vi.mock('@/lib/media/bunny-tus-upload', () => ({
@@ -432,6 +442,8 @@ vi.mock('@/lib/media/bunny-tus-upload', () => ({
 vi.mock('@/lib/media/bunny-storage-upload', () => ({
   uploadPdfToBunnyStorage: (params: UploadPdfToBunnyStorageParams) =>
     mockUploadPdfToBunnyStorage(params),
+  uploadFileToBunnyStorage: (params: UploadFileToBunnyStorageParams) =>
+    mockUploadFileToBunnyStorage(params),
 }));
 
 const APPROVED_TEACHER: CurrentUser = {

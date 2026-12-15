@@ -7,6 +7,7 @@ import {
   type AttachmentAllowedMimeType,
   type AttachmentStatus,
 } from '@ma3afer/shared';
+import { computeFileChecksumSha256 } from '@/lib/media/file-checksum';
 import type { CourseOutlineCopy } from './course-outline-helpers';
 
 export type AttachmentOutlineCopy = CourseOutlineCopy['attachments'];
@@ -83,12 +84,8 @@ export function formatAttachmentFileSize(
 }
 
 // Compute only after the size check. The API receives the digest, never the PDF bytes.
-export async function pdfChecksumSha256(file: Blob): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    'SHA-256',
-    await file.arrayBuffer(),
-  );
-  return btoa(String.fromCharCode(...new Uint8Array(digest)));
+export function pdfChecksumSha256(file: Blob): Promise<string> {
+  return computeFileChecksumSha256(file);
 }
 
 /**

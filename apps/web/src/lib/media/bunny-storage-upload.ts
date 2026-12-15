@@ -5,7 +5,7 @@ import {
   type DirectMediaUploadResult,
 } from './media-upload-types';
 
-export interface UploadPdfToBunnyStorageParams {
+export interface UploadFileToBunnyStorageParams {
   file: Blob;
   authorization: BunnyStorageDirectUploadAuthorization;
   onProgress?: (percent: number) => void;
@@ -13,15 +13,16 @@ export interface UploadPdfToBunnyStorageParams {
   fetchImpl?: typeof fetch;
 }
 
+export type UploadPdfToBunnyStorageParams = UploadFileToBunnyStorageParams;
 export type BunnyStorageUploadResult = DirectMediaUploadResult;
 
 /**
- * Uploads a browser PDF `File`/`Blob` directly to Bunny Storage via the
- * server-issued AWS SigV4 presigned `PUT` URL without passing file bytes or
- * Ma3afer auth cookies to storage.
+ * Uploads a browser `File`/`Blob` (PDF or Quiz image) directly to Bunny Storage
+ * via the server-issued AWS SigV4 presigned `PUT` URL without passing file
+ * bytes or Ma3afer auth cookies through the API.
  */
-export async function uploadPdfToBunnyStorage(
-  params: UploadPdfToBunnyStorageParams,
+export async function uploadFileToBunnyStorage(
+  params: UploadFileToBunnyStorageParams,
 ): Promise<BunnyStorageUploadResult> {
   const fetchFn = params.fetchImpl ?? fetch;
   const totalBytes = params.file.size;
@@ -64,4 +65,10 @@ export async function uploadPdfToBunnyStorage(
 
   params.onProgress?.(100);
   return { ok: true };
+}
+
+export function uploadPdfToBunnyStorage(
+  params: UploadPdfToBunnyStorageParams,
+): Promise<BunnyStorageUploadResult> {
+  return uploadFileToBunnyStorage(params);
 }

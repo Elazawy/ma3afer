@@ -655,6 +655,18 @@ export interface AppMessages {
         readonly removeQuestionCta: string;
         readonly moveQuestionUpLabel: string;
         readonly moveQuestionDownLabel: string;
+        readonly questionImageLabel: string;
+        readonly optionImageLabel: string;
+        readonly uploadImageCta: string;
+        readonly replaceImageCta: string;
+        readonly removeImageCta: string;
+        readonly uploadingImageLabel: string;
+        readonly imageAcceptedTypesHint: string;
+        readonly questionImageAltPrefix: string;
+        readonly optionImageAltPrefix: string;
+        readonly imageAttachedBadge: string;
+        readonly latexHint: string;
+        readonly liveMathPreviewLabel: string;
         readonly notices: {
           readonly createdSuccess: string;
           readonly updatedSuccess: string;
@@ -669,6 +681,17 @@ export interface AppMessages {
           readonly mcqOptionsCount: string;
           readonly trueFalseOptionsCount: string;
           readonly answerKeyRequired: string;
+          readonly emptyImageFile: string;
+          readonly unsupportedImageMimeType: string;
+          readonly imageFileTooLarge: string;
+          readonly imageFileReadFailed: string;
+          readonly imageDirectUploadFailed: string;
+          readonly imageUploadAborted: string;
+          readonly imageUploadIncomplete: string;
+          readonly imageInvalidUploadedFile: string;
+          readonly imageStorageUnavailable: string;
+          readonly imageNotReady: string;
+          readonly imageUploadInProgress: string;
           readonly notEditable: string;
           readonly notFound: string;
           readonly actionFailed: string;

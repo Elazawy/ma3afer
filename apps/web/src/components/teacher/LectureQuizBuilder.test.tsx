@@ -6,6 +6,8 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { File as TestFile } from 'node:buffer';
+import { createHash, webcrypto } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   CourseLecture,
@@ -13,18 +15,29 @@ import type {
   CourseSection,
   CurrentUser,
   LectureQuizDetail,
+  LectureQuizImageCompleteResponse,
+  LectureQuizImageFailResponse,
+  LectureQuizImageUploadResponse,
   LectureQuizSummary,
   PermittedSubjectOfferingItem,
+  QuizImageAsset,
   TeacherCourse,
 } from '@ma3afer/shared';
 import { getMessages } from '@/i18n';
 import type { CurrentSessionResult } from '@/lib/api/auth';
 import type {
   CourseOutlineMutationApiResult,
+  LectureQuizImageCompleteApiResult,
+  LectureQuizImageFailApiResult,
+  LectureQuizImageUploadApiResult,
   TeacherCourseDetailFetchResult,
   TeacherLectureQuizDetailApiResult,
   TeacherLectureQuizMutationApiResult,
 } from '@/lib/api/teacher-courses';
+import type {
+  BunnyStorageUploadResult,
+  UploadFileToBunnyStorageParams,
+} from '@/lib/media/bunny-storage-upload';
 import { TeacherCourseEditorView } from './TeacherCourseEditorView';
 
 const mockReplace = vi.fn();
@@ -67,6 +80,41 @@ const mockUpdateLectureQuizItem =
       itemId: string,
       payload: unknown,
     ) => Promise<TeacherLectureQuizMutationApiResult>
+  >();
+const mockCreateLectureQuizImageUpload =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      payload: unknown,
+    ) => Promise<LectureQuizImageUploadApiResult>
+  >();
+const mockCompleteLectureQuizImageUpload =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      imageId: string,
+      payload: unknown,
+    ) => Promise<LectureQuizImageCompleteApiResult>
+  >();
+const mockFailLectureQuizImageUpload =
+  vi.fn<
+    (
+      courseId: string,
+      sectionId: string,
+      lectureId: string,
+      imageId: string,
+      payload: unknown,
+    ) => Promise<LectureQuizImageFailApiResult>
+  >();
+const mockUploadFileToBunnyStorage =
+  vi.fn<
+    (
+      params: UploadFileToBunnyStorageParams,
+    ) => Promise<BunnyStorageUploadResult>
   >();
 
 vi.mock('next/navigation', () => ({
@@ -124,6 +172,48 @@ vi.mock('@/lib/api/teacher-courses', () => ({
     payload: unknown,
   ) =>
     mockUpdateLectureQuizItem(courseId, sectionId, lectureId, itemId, payload),
+  createLectureQuizImageUpload: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    payload: unknown,
+  ) =>
+    mockCreateLectureQuizImageUpload(courseId, sectionId, lectureId, payload),
+  completeLectureQuizImageUpload: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    imageId: string,
+    payload: unknown,
+  ) =>
+    mockCompleteLectureQuizImageUpload(
+      courseId,
+      sectionId,
+      lectureId,
+      imageId,
+      payload,
+    ),
+  failLectureQuizImageUpload: (
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    imageId: string,
+    payload: unknown,
+  ) =>
+    mockFailLectureQuizImageUpload(
+      courseId,
+      sectionId,
+      lectureId,
+      imageId,
+      payload,
+    ),
+}));
+
+vi.mock('@/lib/media/bunny-storage-upload', () => ({
+  uploadFileToBunnyStorage: (params: UploadFileToBunnyStorageParams) =>
+    mockUploadFileToBunnyStorage(params),
+  uploadPdfToBunnyStorage: (params: UploadFileToBunnyStorageParams) =>
+    mockUploadFileToBunnyStorage(params),
 }));
 
 const COURSE_ID = '70000000-0000-4000-8000-000000000001';
@@ -199,11 +289,13 @@ const BASE_QUIZ_DETAIL: LectureQuizDetail = {
       id: 'e0000000-0000-4000-8000-000000000301',
       type: 'MCQ',
       prompt: 'ما وحدة قياس شدة التيار الكهربي؟',
+      image: null,
       sortOrder: 1,
       options: [
         {
           id: 'f0000000-0000-4000-8000-000000000301',
           text: 'الفولت',
+          image: null,
           isCorrect: false,
           sortOrder: 1,
           createdAt: '2026-12-15T10:00:00.000Z',
@@ -212,6 +304,7 @@ const BASE_QUIZ_DETAIL: LectureQuizDetail = {
         {
           id: 'f0000000-0000-4000-8000-000000000302',
           text: 'الأمبير',
+          image: null,
           isCorrect: true,
           sortOrder: 2,
           createdAt: '2026-12-15T10:00:00.000Z',
@@ -225,11 +318,13 @@ const BASE_QUIZ_DETAIL: LectureQuizDetail = {
       id: 'e0000000-0000-4000-8000-000000000302',
       type: 'TRUE_FALSE',
       prompt: 'تقاس المقاومة الكهربية بوحدة الأوم.',
+      image: null,
       sortOrder: 2,
       options: [
         {
           id: 'f0000000-0000-4000-8000-000000000303',
           text: 'صح',
+          image: null,
           isCorrect: true,
           sortOrder: 1,
           createdAt: '2026-12-15T10:00:00.000Z',
@@ -238,6 +333,7 @@ const BASE_QUIZ_DETAIL: LectureQuizDetail = {
         {
           id: 'f0000000-0000-4000-8000-000000000304',
           text: 'خطأ',
+          image: null,
           isCorrect: false,
           sortOrder: 2,
           createdAt: '2026-12-15T10:00:00.000Z',
@@ -324,7 +420,7 @@ describe('Quiz Lecture Item builder and Arabic RTL preview', () => {
   const quizCopy = copy.quizzes;
 
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     mockFetchCurrentSession.mockResolvedValue({
       state: 'authenticated',
       user: APPROVED_TEACHER,
@@ -332,6 +428,7 @@ describe('Quiz Lecture Item builder and Arabic RTL preview', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     cleanup();
   });
 
@@ -784,11 +881,13 @@ describe('Quiz Lecture Item builder and Arabic RTL preview', () => {
           id: 'e0000000-0000-4000-8000-000000000399',
           type: 'TRUE_FALSE',
           prompt: 'سؤال صح وخطأ بترتيب معكوس',
+          image: null,
           sortOrder: 1,
           options: [
             {
               id: 'f0000000-0000-4000-8000-000000000391',
               text: 'خطأ',
+              image: null,
               isCorrect: false,
               sortOrder: 1,
               createdAt: '2026-12-15T10:00:00.000Z',
@@ -797,6 +896,7 @@ describe('Quiz Lecture Item builder and Arabic RTL preview', () => {
             {
               id: 'f0000000-0000-4000-8000-000000000392',
               text: 'صح',
+              image: null,
               isCorrect: true,
               sortOrder: 2,
               createdAt: '2026-12-15T10:00:00.000Z',
@@ -860,5 +960,598 @@ describe('Quiz Lecture Item builder and Arabic RTL preview', () => {
     expect(radios[0]).not.toBeChecked();
     expect(radios[1]?.closest('label')).toHaveTextContent('صح');
     expect(radios[1]).toBeChecked();
+  });
+
+  it('uploads images directly to Bunny Storage for both questions and options, handles upload failures, and preserves LaTeX + images across save and reopen', async () => {
+    vi.stubGlobal('crypto', webcrypto);
+    vi.stubGlobal('File', TestFile);
+
+    const qImageBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a]);
+    const oImageBytes = Buffer.from('RIFF\x12\x00\x00\x00WEBPVP8 ', 'binary');
+    const qChecksum = createHash('sha256').update(qImageBytes).digest('base64');
+    const oChecksum = createHash('sha256').update(oImageBytes).digest('base64');
+
+    const questionImageId = '11000000-0000-4000-8000-000000000401';
+    const optionImageId = '11000000-0000-4000-8000-000000000402';
+    const failedImageId = '11000000-0000-4000-8000-000000000403';
+    const attempt1 = '22000000-0000-4000-8000-000000000401';
+    const attempt2 = '22000000-0000-4000-8000-000000000402';
+    const attempt3 = '22000000-0000-4000-8000-000000000403';
+
+    const questionAsset: QuizImageAsset = {
+      id: questionImageId,
+      fileName: 'circuit.png',
+      mimeType: 'image/png',
+      fileSizeBytes: qImageBytes.byteLength,
+      url: 'https://cdn.mo3afer.test/courses/1/lectures/2/quiz-images/q.png?token=HS256-q&expires=1797250000',
+      urlExpiresAt: '2026-12-15T10:05:00.000Z',
+      uploadedAt: '2026-12-15T10:01:00.000Z',
+    };
+    const optionAsset: QuizImageAsset = {
+      id: optionImageId,
+      fileName: 'graph.webp',
+      mimeType: 'image/webp',
+      fileSizeBytes: oImageBytes.byteLength,
+      url: 'https://cdn.mo3afer.test/courses/1/lectures/2/quiz-images/o.webp?token=HS256-o&expires=1797250000',
+      urlExpiresAt: '2026-12-15T10:05:00.000Z',
+      uploadedAt: '2026-12-15T10:02:00.000Z',
+    };
+
+    const latexPrompt =
+      'ادرس الدائرة التالية ثم احسب $I = \\frac{V}{R}$:\n$$\\int_0^1 x^2\\,dx = \\frac{1}{3}$$';
+    const savedDetail: LectureQuizDetail = {
+      ...BASE_QUIZ_SUMMARY,
+      questionCount: 1,
+      questions: [
+        {
+          id: 'e0000000-0000-4000-8000-000000000411',
+          type: 'MCQ',
+          prompt: latexPrompt,
+          image: questionAsset,
+          sortOrder: 1,
+          options: [
+            {
+              id: 'f0000000-0000-4000-8000-000000000411',
+              text: '$R = 2\\Omega$',
+              image: null,
+              isCorrect: false,
+              sortOrder: 1,
+              createdAt: '2026-12-15T10:02:00.000Z',
+              updatedAt: '2026-12-15T10:02:00.000Z',
+            },
+            {
+              id: 'f0000000-0000-4000-8000-000000000412',
+              text: '',
+              image: optionAsset,
+              isCorrect: true,
+              sortOrder: 2,
+              createdAt: '2026-12-15T10:02:00.000Z',
+              updatedAt: '2026-12-15T10:02:00.000Z',
+            },
+          ],
+          createdAt: '2026-12-15T10:02:00.000Z',
+          updatedAt: '2026-12-15T10:02:00.000Z',
+        },
+      ],
+    };
+    const savedQuizItem = makeQuizItem(1, {
+      ...BASE_QUIZ_SUMMARY,
+      questionCount: 1,
+    });
+
+    mockFetchTeacherCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        course: DRAFT_COURSE,
+        permittedOfferings: [OFFERING],
+        sections: makeSections([]),
+        minLecturePricePiasters: 1000,
+      },
+    });
+
+    // 1. Failed direct upload attempt -> fails gracefully & reports failure
+    const failedInit: LectureQuizImageUploadResponse = {
+      attemptId: attempt1,
+      image: {
+        id: failedImageId,
+        status: 'UPLOADING',
+        fileName: 'circuit.png',
+        mimeType: 'image/png',
+        fileSizeBytes: qImageBytes.byteLength,
+        uploadedAt: null,
+        createdAt: '2026-12-15T10:00:00.000Z',
+        updatedAt: '2026-12-15T10:00:00.000Z',
+      },
+      upload: {
+        provider: 'BUNNY_STORAGE',
+        method: 'PUT',
+        uploadUrl: 'https://de-s3.storage.bunnycdn.test/zone/fail.png',
+        headers: {
+          'Content-Type': 'image/png',
+          'x-amz-checksum-sha256': qChecksum,
+        },
+        maxSizeBytes: 5 * 1024 * 1024,
+        expiresAt: '2026-12-15T10:15:00.000Z',
+      },
+    };
+    const qInit: LectureQuizImageUploadResponse = {
+      attemptId: attempt2,
+      image: { ...failedInit.image, id: questionImageId },
+      upload: {
+        ...failedInit.upload,
+        uploadUrl: 'https://de-s3.storage.bunnycdn.test/zone/q.png',
+      },
+    };
+    const optInit: LectureQuizImageUploadResponse = {
+      attemptId: attempt3,
+      image: {
+        id: optionImageId,
+        status: 'UPLOADING',
+        fileName: 'graph.webp',
+        mimeType: 'image/webp',
+        fileSizeBytes: oImageBytes.byteLength,
+        uploadedAt: null,
+        createdAt: '2026-12-15T10:01:30.000Z',
+        updatedAt: '2026-12-15T10:01:30.000Z',
+      },
+      upload: {
+        provider: 'BUNNY_STORAGE',
+        method: 'PUT',
+        uploadUrl: 'https://de-s3.storage.bunnycdn.test/zone/o.webp',
+        headers: {
+          'Content-Type': 'image/webp',
+          'x-amz-checksum-sha256': oChecksum,
+        },
+        maxSizeBytes: 5 * 1024 * 1024,
+        expiresAt: '2026-12-15T10:15:00.000Z',
+      },
+    };
+
+    mockCreateLectureQuizImageUpload
+      .mockResolvedValueOnce({ ok: true, data: failedInit })
+      .mockResolvedValueOnce({ ok: true, data: qInit })
+      .mockResolvedValueOnce({ ok: true, data: optInit });
+    mockUploadFileToBunnyStorage
+      .mockResolvedValueOnce({ ok: false, status: 500, reason: 'http_error' })
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: true });
+    mockFailLectureQuizImageUpload.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        image: { ...failedInit.image, status: 'FAILED' },
+      } satisfies LectureQuizImageFailResponse,
+    });
+    mockCompleteLectureQuizImageUpload
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          image: questionAsset,
+        } satisfies LectureQuizImageCompleteResponse,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          image: optionAsset,
+        } satisfies LectureQuizImageCompleteResponse,
+      });
+
+    mockCreateLectureQuizItem.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: savedQuizItem,
+        quiz: savedDetail,
+        sections: makeSections([savedQuizItem]),
+      },
+    });
+    mockGetTeacherLectureQuiz.mockResolvedValueOnce({
+      ok: true,
+      data: { item: savedQuizItem, quiz: savedDetail },
+    });
+    mockUpdateLectureQuizItem.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        item: savedQuizItem,
+        quiz: savedDetail,
+        sections: makeSections([savedQuizItem]),
+      },
+    });
+
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+
+    const outlineSection = await screen.findByRole('region', {
+      name: copy.heading,
+    });
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: `${copy.videos.toggleItemsCta}: المحاضرة الأولى: قانون أوم`,
+      }),
+    );
+    fireEvent.click(
+      within(outlineSection).getByRole('button', { name: quizCopy.addQuizCta }),
+    );
+    const quizForm = within(outlineSection).getByRole('form', {
+      name: quizCopy.addQuizHeading,
+    });
+
+    fireEvent.change(within(quizForm).getByLabelText(quizCopy.titleLabel), {
+      target: { value: 'اختبار بالصور والمعادلات' },
+    });
+
+    const q1Group = within(quizForm).getByRole('group', {
+      name: `${quizCopy.questionNumberPrefix} 1`,
+    });
+    const promptInput = within(q1Group).getByLabelText(quizCopy.promptLabel);
+    fireEvent.change(promptInput, { target: { value: latexPrompt } });
+
+    // Live RTL KaTeX math preview updates immediately inside editor
+    expect(q1Group.querySelectorAll('.katex').length).toBe(2);
+
+    const qImageInput = within(q1Group).getByLabelText(
+      `${quizCopy.questionImageLabel} - ${quizCopy.questionNumberPrefix} 1`,
+    );
+
+    // Rejects unsupported SVG locally before touching API
+    const badSvg = new TestFile([Buffer.from('<svg/>')], 'diagram.svg', {
+      type: 'image/svg+xml',
+    }) as unknown as File;
+    fireEvent.change(qImageInput, { target: { files: [badSvg] } });
+    expect(
+      await within(q1Group).findByText(
+        quizCopy.errors.unsupportedImageMimeType,
+      ),
+    ).toBeInTheDocument();
+    expect(mockCreateLectureQuizImageUpload).not.toHaveBeenCalled();
+
+    // Direct upload failure reports upload-failed and surfaces localized error
+    const qPng = new TestFile([qImageBytes], 'circuit.png', {
+      type: 'image/png',
+    }) as unknown as File;
+    fireEvent.change(qImageInput, { target: { files: [qPng] } });
+    expect(
+      await within(q1Group).findByText(quizCopy.errors.imageDirectUploadFailed),
+    ).toBeInTheDocument();
+    expect(mockFailLectureQuizImageUpload).toHaveBeenCalledWith(
+      COURSE_ID,
+      SECTION_ID,
+      LECTURE_ID,
+      failedImageId,
+      { attemptId: attempt1 },
+    );
+
+    // Retry question image upload succeeds and shows thumbnail
+    fireEvent.change(qImageInput, { target: { files: [qPng] } });
+    expect(
+      await within(q1Group).findByAltText(
+        `${quizCopy.questionImageAltPrefix} 1`,
+      ),
+    ).toHaveAttribute('src', questionAsset.url);
+    expect(mockCreateLectureQuizImageUpload).toHaveBeenLastCalledWith(
+      COURSE_ID,
+      SECTION_ID,
+      LECTURE_ID,
+      expect.objectContaining({
+        fileName: 'circuit.png',
+        mimeType: 'image/png',
+        fileSizeBytes: qImageBytes.byteLength,
+        checksumSha256: qChecksum,
+      }),
+    );
+
+    // Option 1: LaTeX text only; Option 2: image-only MCQ option (no text required!)
+    fireEvent.change(
+      within(q1Group).getByLabelText(`${quizCopy.optionTextLabel} 1`),
+      { target: { value: '$R = 2\\Omega$' } },
+    );
+    const opt2ImageInput = within(q1Group).getByLabelText(
+      `${quizCopy.optionImageLabel} 2 - ${quizCopy.questionNumberPrefix} 1`,
+    );
+    const oWebp = new TestFile([oImageBytes], 'graph.webp', {
+      type: 'image/webp',
+    }) as unknown as File;
+    fireEvent.change(opt2ImageInput, { target: { files: [oWebp] } });
+    expect(
+      await within(q1Group).findByAltText(
+        `${quizCopy.optionImageAltPrefix} 2 - ${quizCopy.questionNumberPrefix} 1`,
+      ),
+    ).toHaveAttribute('src', optionAsset.url);
+
+    // Remove blank options 3 and 4, select option 2 as correct
+    for (const optionNumber of [4, 3]) {
+      fireEvent.click(
+        within(q1Group).getByRole('button', {
+          name: `${quizCopy.removeOptionCta} ${optionNumber}`,
+        }),
+      );
+    }
+    fireEvent.click(
+      within(q1Group).getByLabelText(
+        `${quizCopy.selectCorrectOptionLabel}: ${quizCopy.optionTextLabel} 2`,
+      ),
+    );
+
+    fireEvent.click(
+      within(quizForm).getByRole('button', { name: quizCopy.saveQuizCta }),
+    );
+
+    await waitFor(() => {
+      expect(mockCreateLectureQuizItem).toHaveBeenCalledWith(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID,
+        expect.objectContaining({
+          questions: [
+            {
+              type: 'MCQ',
+              prompt: latexPrompt,
+              imageId: questionImageId,
+              options: [
+                { text: '$R = 2\\Omega$', isCorrect: false },
+                { text: '', imageId: optionImageId, isCorrect: true },
+              ],
+            },
+          ],
+        }),
+      );
+    });
+
+    // Reopen Quiz for editing: raw LaTeX & both question/option images are preserved verbatim
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: `${quizCopy.editQuizCta}: ${savedQuizItem.title}`,
+      }),
+    );
+
+    const editForm = await within(outlineSection).findByRole('form', {
+      name: quizCopy.editQuizHeading,
+    });
+    const reopenedPrompt = within(editForm).getByLabelText(
+      quizCopy.promptLabel,
+    ) as HTMLTextAreaElement;
+    expect(reopenedPrompt.value).toBe(latexPrompt);
+    expect(
+      within(editForm).getByAltText(`${quizCopy.questionImageAltPrefix} 1`),
+    ).toHaveAttribute('src', questionAsset.url);
+    expect(
+      within(editForm).getByAltText(
+        `${quizCopy.optionImageAltPrefix} 2 - ${quizCopy.questionNumberPrefix} 1`,
+      ),
+    ).toHaveAttribute('src', optionAsset.url);
+
+    // Remove question image and save update -> question omits imageId while option retains its imageId
+    fireEvent.click(
+      within(editForm).getByRole('button', {
+        name: `${quizCopy.removeImageCta}: ${quizCopy.questionImageLabel} - ${quizCopy.questionNumberPrefix} 1`,
+      }),
+    );
+    fireEvent.click(
+      within(editForm).getByRole('button', {
+        name: quizCopy.saveQuizChangesCta,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockUpdateLectureQuizItem).toHaveBeenCalledWith(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID,
+        QUIZ_ITEM_ID,
+        expect.objectContaining({
+          questions: [
+            {
+              type: 'MCQ',
+              prompt: latexPrompt,
+              options: [
+                { text: '$R = 2\\Omega$', isCorrect: false },
+                { text: '', imageId: optionImageId, isCorrect: true },
+              ],
+            },
+          ],
+        }),
+      );
+    });
+  });
+
+  it('renders an Arabic RTL preview with KaTeX math, question and option images, and correct-answer association strictly scoped to each question/option', async () => {
+    const q1Id = 'e0000000-0000-4000-8000-000000000501';
+    const q2Id = 'e0000000-0000-4000-8000-000000000502';
+    const opt1Id = 'f0000000-0000-4000-8000-000000000501';
+    const opt2Id = 'f0000000-0000-4000-8000-000000000502';
+    const opt3Id = 'f0000000-0000-4000-8000-000000000503';
+    const opt4Id = 'f0000000-0000-4000-8000-000000000504';
+
+    const quizItem = makeQuizItem(1, {
+      ...BASE_QUIZ_SUMMARY,
+      questionCount: 2,
+    });
+    const richPreviewDetail: LectureQuizDetail = {
+      ...BASE_QUIZ_SUMMARY,
+      questionCount: 2,
+      questions: [
+        {
+          id: q1Id,
+          type: 'MCQ',
+          prompt:
+            'احسب المقاومة المكافئة للدائرة $R_{eq} = R_1 + R_2$ الموضحة بالرسم:',
+          image: {
+            id: '11000000-0000-4000-8000-000000000501',
+            fileName: 'q1-circuit.png',
+            mimeType: 'image/png',
+            fileSizeBytes: 4096,
+            url: 'https://cdn.mo3afer.test/courses/1/lectures/2/quiz-images/q1.png?token=HS256-q1&expires=1797250000',
+            urlExpiresAt: '2026-12-15T10:05:00.000Z',
+            uploadedAt: '2026-12-15T10:00:00.000Z',
+          },
+          sortOrder: 1,
+          options: [
+            {
+              id: opt1Id,
+              text: '$4\\Omega$',
+              image: null,
+              isCorrect: false,
+              sortOrder: 1,
+              createdAt: '2026-12-15T10:00:00.000Z',
+              updatedAt: '2026-12-15T10:00:00.000Z',
+            },
+            {
+              id: opt2Id,
+              text: 'المنحنى الصحيح $\\frac{V}{I} = R$',
+              image: {
+                id: '11000000-0000-4000-8000-000000000502',
+                fileName: 'opt2-graph.webp',
+                mimeType: 'image/webp',
+                fileSizeBytes: 3072,
+                url: 'https://cdn.mo3afer.test/courses/1/lectures/2/quiz-images/o2.webp?token=HS256-o2&expires=1797250000',
+                urlExpiresAt: '2026-12-15T10:05:00.000Z',
+                uploadedAt: '2026-12-15T10:00:00.000Z',
+              },
+              isCorrect: true,
+              sortOrder: 2,
+              createdAt: '2026-12-15T10:00:00.000Z',
+              updatedAt: '2026-12-15T10:00:00.000Z',
+            },
+          ],
+          createdAt: '2026-12-15T10:00:00.000Z',
+          updatedAt: '2026-12-15T10:00:00.000Z',
+        },
+        {
+          id: q2Id,
+          type: 'TRUE_FALSE',
+          prompt: 'العلاقة $$P = I^2 R$$ تحسب القدرة الكهربية المستنفذة.',
+          image: null,
+          sortOrder: 2,
+          options: [
+            {
+              id: opt3Id,
+              text: 'صح',
+              image: null,
+              isCorrect: true,
+              sortOrder: 1,
+              createdAt: '2026-12-15T10:00:00.000Z',
+              updatedAt: '2026-12-15T10:00:00.000Z',
+            },
+            {
+              id: opt4Id,
+              text: 'خطأ',
+              image: null,
+              isCorrect: false,
+              sortOrder: 2,
+              createdAt: '2026-12-15T10:00:00.000Z',
+              updatedAt: '2026-12-15T10:00:00.000Z',
+            },
+          ],
+          createdAt: '2026-12-15T10:00:00.000Z',
+          updatedAt: '2026-12-15T10:00:00.000Z',
+        },
+      ],
+    };
+
+    mockFetchTeacherCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        course: DRAFT_COURSE,
+        permittedOfferings: [OFFERING],
+        sections: makeSections([quizItem]),
+        minLecturePricePiasters: 1000,
+      },
+    });
+    mockGetTeacherLectureQuiz.mockResolvedValueOnce({
+      ok: true,
+      data: { item: quizItem, quiz: richPreviewDetail },
+    });
+
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+
+    const outlineSection = await screen.findByRole('region', {
+      name: copy.heading,
+    });
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: `${quizCopy.previewCta}: ${quizItem.title}`,
+      }),
+    );
+
+    const previewRegion = await within(outlineSection).findByRole('region', {
+      name: `${quizCopy.previewHeading}: ${quizItem.title}`,
+    });
+    expect(previewRegion).toHaveAttribute('dir', 'rtl');
+
+    // Question 1 strictly holds Q1 Arabic text, Q1 KaTeX formula, Q1 image, and Q1 options
+    const q1Card = previewRegion.querySelector<HTMLElement>(
+      `[data-question-id="${q1Id}"]`,
+    );
+    const q2Card = previewRegion.querySelector<HTMLElement>(
+      `[data-question-id="${q2Id}"]`,
+    );
+    expect(q1Card).not.toBeNull();
+    expect(q2Card).not.toBeNull();
+    if (!q1Card || !q2Card) {
+      throw new Error('Expected question preview cards');
+    }
+
+    expect(q1Card).toHaveTextContent('احسب المقاومة المكافئة للدائرة');
+    expect(q1Card.querySelector('.quiz-math-inline')).toHaveAttribute(
+      'dir',
+      'ltr',
+    );
+    expect(q1Card.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(3);
+    expect(
+      within(q1Card).getByAltText(`${quizCopy.questionImageAltPrefix} 1`),
+    ).toHaveAttribute(
+      'src',
+      'https://cdn.mo3afer.test/courses/1/lectures/2/quiz-images/q1.png?token=HS256-q1&expires=1797250000',
+    );
+
+    // Option 2 inside Q1 strictly holds option 2's Arabic text, KaTeX, image, and correct answer badge
+    const opt1Row = q1Card.querySelector<HTMLElement>(
+      `[data-option-id="${opt1Id}"]`,
+    );
+    const opt2Row = q1Card.querySelector<HTMLElement>(
+      `[data-option-id="${opt2Id}"]`,
+    );
+    expect(opt1Row).toHaveAttribute('data-correct', 'false');
+    expect(opt2Row).toHaveAttribute('data-correct', 'true');
+    if (!opt1Row || !opt2Row) {
+      throw new Error('Expected option rows inside Q1');
+    }
+    expect(
+      within(opt1Row).queryByText(quizCopy.correctAnswerBadge),
+    ).not.toBeInTheDocument();
+    expect(within(opt2Row)).toBeTruthy();
+    expect(opt2Row).toHaveTextContent('المنحنى الصحيح');
+    expect(opt2Row.querySelector('.katex')).not.toBeNull();
+    expect(
+      within(opt2Row).getByAltText(
+        `${quizCopy.optionImageAltPrefix} 2 - ${quizCopy.questionNumberPrefix} 1`,
+      ),
+    ).toHaveAttribute(
+      'src',
+      'https://cdn.mo3afer.test/courses/1/lectures/2/quiz-images/o2.webp?token=HS256-o2&expires=1797250000',
+    );
+    expect(
+      within(opt2Row).getByText(quizCopy.correctAnswerBadge),
+    ).toBeInTheDocument();
+
+    // Question 2 holds display KaTeX formula and no Q1 image bleed
+    expect(q2Card.querySelector('.quiz-math-display')).toHaveAttribute(
+      'dir',
+      'ltr',
+    );
+    expect(
+      within(q2Card).queryByAltText(`${quizCopy.questionImageAltPrefix} 1`),
+    ).not.toBeInTheDocument();
+
+    // Toggling answer keys hides the badge while preserving question/option content
+    fireEvent.click(
+      within(previewRegion).getByRole('button', {
+        name: quizCopy.hideAnswerKeysCta,
+      }),
+    );
+    expect(
+      within(previewRegion).queryByText(quizCopy.correctAnswerBadge),
+    ).not.toBeInTheDocument();
   });
 });

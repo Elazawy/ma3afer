@@ -1310,6 +1310,48 @@
         ],
         "type": "object"
       },
+      "CreateLectureQuizImageUploadDto": {
+        "properties": {
+          "checksumSha256": {
+            "description": "Base64-encoded SHA-256 digest of the selected image",
+            "pattern": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$",
+            "type": "string"
+          },
+          "clientUploadId": {
+            "example": "quiz-image-client-attempt-01",
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+          },
+          "fileName": {
+            "example": "circuit-diagram.png",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "fileSizeBytes": {
+            "example": 48120,
+            "maximum": 5242880,
+            "minimum": 1,
+            "type": "number"
+          },
+          "mimeType": {
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "example": "image/png",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileName",
+          "mimeType",
+          "fileSizeBytes",
+          "checksumSha256"
+        ],
+        "type": "object"
+      },
       "CreateLectureVideoItemDto": {
         "properties": {
           "clientUploadId": {
@@ -1991,6 +2033,48 @@
         ],
         "type": "object"
       },
+      "LectureQuizImageCompleteResponseDto": {
+        "properties": {
+          "image": {
+            "$ref": "#/components/schemas/QuizImageAssetDto"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "LectureQuizImageFailResponseDto": {
+        "properties": {
+          "image": {
+            "$ref": "#/components/schemas/QuizImageUploadSummaryDto"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "LectureQuizImageUploadResponseDto": {
+        "properties": {
+          "attemptId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "image": {
+            "$ref": "#/components/schemas/QuizImageUploadSummaryDto"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/BunnyStorageDirectUploadAuthorizationDto"
+          }
+        },
+        "required": [
+          "attemptId",
+          "image",
+          "upload"
+        ],
+        "type": "object"
+      },
       "LectureQuizSummaryDto": {
         "properties": {
           "createdAt": {
@@ -2257,6 +2341,128 @@
         ],
         "type": "object"
       },
+      "QuizImageAssetDto": {
+        "properties": {
+          "fileName": {
+            "example": "circuit-diagram.png",
+            "type": "string"
+          },
+          "fileSizeBytes": {
+            "example": 48120,
+            "maximum": 5242880,
+            "minimum": 1,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mimeType": {
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "example": "image/png",
+            "type": "string"
+          },
+          "uploadedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "example": "https://cdn.mo3afer.com/courses/1/lectures/2/quiz-images/img.png?token=HS256-abc&expires=1797250000",
+            "format": "uri",
+            "type": "string"
+          },
+          "urlExpiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fileName",
+          "mimeType",
+          "fileSizeBytes",
+          "url",
+          "urlExpiresAt",
+          "uploadedAt"
+        ],
+        "type": "object"
+      },
+      "QuizImageUploadAttemptDto": {
+        "properties": {
+          "attemptId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attemptId"
+        ],
+        "type": "object"
+      },
+      "QuizImageUploadSummaryDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fileName": {
+            "example": "circuit-diagram.png",
+            "type": "string"
+          },
+          "fileSizeBytes": {
+            "example": 48120,
+            "maximum": 5242880,
+            "minimum": 1,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mimeType": {
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "example": "image/png",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "UPLOADING",
+              "READY",
+              "FAILED"
+            ],
+            "example": "UPLOADING",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "uploadedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "fileName",
+          "mimeType",
+          "fileSizeBytes",
+          "uploadedAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
       "QuizOptionDto": {
         "properties": {
           "createdAt": {
@@ -2266,6 +2472,15 @@
           "id": {
             "format": "uuid",
             "type": "string"
+          },
+          "image": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuizImageAssetDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
           },
           "isCorrect": {
             "example": true,
@@ -2288,6 +2503,7 @@
         "required": [
           "id",
           "text",
+          "image",
           "isCorrect",
           "sortOrder",
           "createdAt",
@@ -2304,6 +2520,15 @@
           "id": {
             "format": "uuid",
             "type": "string"
+          },
+          "image": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuizImageAssetDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
           },
           "options": {
             "items": {
@@ -2337,6 +2562,7 @@
           "id",
           "type",
           "prompt",
+          "image",
           "sortOrder",
           "options",
           "createdAt",
@@ -2595,6 +2821,11 @@
       },
       "SaveQuizOptionDto": {
         "properties": {
+          "imageId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
           "isCorrect": {
             "example": true,
             "type": "boolean"
@@ -2602,7 +2833,7 @@
           "text": {
             "example": "الأمبير",
             "maxLength": 500,
-            "minLength": 1,
+            "minLength": 0,
             "type": "string"
           }
         },
@@ -2614,6 +2845,11 @@
       },
       "SaveQuizQuestionDto": {
         "properties": {
+          "imageId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
           "options": {
             "items": {
               "$ref": "#/components/schemas/SaveQuizOptionDto"
@@ -7539,6 +7775,255 @@
           }
         },
         "summary": "Mark an UPLOADING Video Lecture Item as FAILED when browser direct upload fails",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/quiz-images": {
+      "post": {
+        "operationId": "createLectureQuizImageUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLectureQuizImageUploadDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureQuizImageUploadResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid IDs or Quiz image upload metadata"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course, Section, or Lecture not found"
+          },
+          "409": {
+            "description": "Course is no longer in DRAFT status or idempotency key conflict"
+          },
+          "503": {
+            "description": "Bunny Storage provider is unavailable or unconfigured"
+          }
+        },
+        "summary": "Reserve a Quiz image slot and issue scoped Bunny Storage direct upload authorization inside an owned DRAFT Course",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/quiz-images/{imageId}/upload-complete": {
+      "post": {
+        "operationId": "completeLectureQuizImageUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "imageId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuizImageUploadAttemptDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureQuizImageCompleteResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid IDs or uploaded object failed Quiz image validation"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course, Section, Lecture, or Quiz image not found"
+          },
+          "409": {
+            "description": "Course is not DRAFT, upload is incomplete in storage, or state forbids completion"
+          },
+          "503": {
+            "description": "Bunny Storage or CDN provider is unavailable or unconfigured"
+          }
+        },
+        "summary": "Verify a direct Bunny Storage Quiz image upload via HEAD and return a short-lived signed Bunny CDN URL",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/quiz-images/{imageId}/upload-failed": {
+      "post": {
+        "operationId": "failLectureQuizImageUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "imageId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuizImageUploadAttemptDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureQuizImageFailResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid resource IDs or upload attempt ID"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course, Section, Lecture, or Quiz image not found"
+          },
+          "409": {
+            "description": "Course is not DRAFT or upload attempt does not match"
+          }
+        },
+        "summary": "Mark an UPLOADING Quiz image as FAILED when browser direct upload fails",
         "tags": [
           "teacher-courses"
         ]

@@ -14,6 +14,7 @@ import {
 } from './LectureItemOrderControls';
 import { LectureQuizEditorForm } from './LectureQuizEditorForm';
 import { LectureQuizPreviewPanel } from './LectureQuizPreviewPanel';
+import type { UploadQuizImageHandler } from './QuizImageField';
 import {
   createQuizFormDraftFromDetail,
   type QuizOutlineCopy,
@@ -38,6 +39,7 @@ interface LectureQuizItemRowProps {
   onClosePreview: () => void;
   onToggleEdit: (itemId: string) => void;
   onCancelEdit: () => void;
+  onUploadImage: UploadQuizImageHandler;
   onSaveEdit: (
     itemId: string,
     payload: SaveLectureQuizItemInput,
@@ -62,6 +64,7 @@ export function LectureQuizItemRow({
   onClosePreview,
   onToggleEdit,
   onCancelEdit,
+  onUploadImage,
   onSaveEdit,
 }: LectureQuizItemRowProps): React.JSX.Element {
   const quiz = item.quiz;
@@ -219,6 +222,7 @@ export function LectureQuizItemRow({
             initialDraft={createQuizFormDraftFromDetail(item, editingDetail)}
             disabled={busy}
             copy={copy}
+            onUploadImage={onUploadImage}
             onSubmitPayload={(payload) => onSaveEdit(item.id, payload)}
             onCancel={onCancelEdit}
           />

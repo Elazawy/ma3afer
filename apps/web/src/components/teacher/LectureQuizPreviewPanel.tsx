@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { LectureQuizDetail } from '@ma3afer/shared';
 import { CheckCircle2, Clock, Eye, EyeOff, X } from 'lucide-react';
+import { QuizRichText } from '@/components/quiz/QuizRichText';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { QuizOutlineCopy } from './lecture-quiz-helpers';
@@ -103,6 +104,7 @@ export function LectureQuizPreviewPanel({
         {quiz.questions.map((question, qIndex) => (
           <li
             key={question.id}
+            data-question-id={question.id}
             className="space-y-2.5 rounded-xl border border-line bg-canvas p-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -117,9 +119,21 @@ export function LectureQuizPreviewPanel({
               </Badge>
             </div>
 
-            <p className="whitespace-pre-wrap text-sm font-bold text-ink">
-              {question.prompt}
-            </p>
+            <div className="text-sm font-bold text-ink">
+              <QuizRichText text={question.prompt} />
+            </div>
+
+            {question.image ? (
+              <figure className="overflow-hidden rounded-lg border border-line bg-subtle p-2">
+                {/* Signed short-lived Bunny CDN URL with natural image dimensions */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={question.image.url}
+                  alt={`${copy.questionImageAltPrefix} ${qIndex + 1}`}
+                  className="max-h-72 w-auto max-w-full rounded object-contain"
+                />
+              </figure>
+            ) : null}
 
             <ul className="space-y-1.5">
               {question.options.map((option, oIndex) => {
@@ -132,20 +146,39 @@ export function LectureQuizPreviewPanel({
                 return (
                   <li
                     key={option.id}
+                    data-option-id={option.id}
+                    data-correct={option.isCorrect ? 'true' : 'false'}
                     className={
                       isHighlighted
                         ? 'flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent bg-tint px-3 py-2 text-xs font-extrabold text-accent'
                         : 'flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-subtle px-3 py-2 text-xs font-semibold text-ink'
                     }
                   >
-                    <span className="flex min-w-0 items-center gap-2">
-                      {letter ? (
-                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-xs font-extrabold text-ink">
-                          {letter}
-                        </span>
+                    <div className="flex min-w-0 flex-col gap-1.5">
+                      <div className="flex min-w-0 items-center gap-2">
+                        {letter ? (
+                          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-xs font-extrabold text-ink">
+                            {letter}
+                          </span>
+                        ) : null}
+                        {option.text.trim().length > 0 ? (
+                          <QuizRichText
+                            text={option.text}
+                            className="wrap-anywhere"
+                          />
+                        ) : null}
+                      </div>
+
+                      {option.image ? (
+                        /* Signed short-lived Bunny CDN URL with natural image dimensions */
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={option.image.url}
+                          alt={`${copy.optionImageAltPrefix} ${oIndex + 1} - ${copy.questionNumberPrefix} ${qIndex + 1}`}
+                          className="max-h-40 w-auto max-w-full rounded border border-line bg-canvas object-contain p-1"
+                        />
                       ) : null}
-                      <span className="wrap-anywhere">{option.text}</span>
-                    </span>
+                    </div>
 
                     {isHighlighted ? (
                       <Badge variant="accent">

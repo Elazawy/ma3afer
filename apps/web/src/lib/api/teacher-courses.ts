@@ -6,6 +6,9 @@ import {
   courseSectionMutationResponseSchema,
   lectureAttachmentUploadResponseSchema,
   lectureItemMutationResponseSchema,
+  lectureQuizImageCompleteResponseSchema,
+  lectureQuizImageFailResponseSchema,
+  lectureQuizImageUploadResponseSchema,
   lectureVideoUploadResponseSchema,
   teacherAttachmentAccessResponseSchema,
   teacherCourseDetailResponseSchema,
@@ -20,11 +23,16 @@ import {
   type CreateCourseDraftInput,
   type CreateCourseSectionInput,
   type CreateLectureAttachmentItemInput,
+  type CreateLectureQuizImageUploadInput,
   type CreateLectureVideoItemInput,
   type CreateSectionLectureInput,
   type LectureAttachmentUploadResponse,
   type LectureItemMutationResponse,
+  type LectureQuizImageCompleteResponse,
+  type LectureQuizImageFailResponse,
+  type LectureQuizImageUploadResponse,
   type LectureVideoUploadResponse,
+  type QuizImageUploadAttemptInput,
   type ReorderCourseSectionsInput,
   type ReorderLectureItemsInput,
   type ReorderSectionLecturesInput,
@@ -136,6 +144,20 @@ export type OpenApiTeacherLectureQuizDetailResponseDto =
   components['schemas']['TeacherLectureQuizDetailResponseDto'];
 export type OpenApiTeacherLectureQuizMutationResponseDto =
   components['schemas']['TeacherLectureQuizMutationResponseDto'];
+export type OpenApiQuizImageAssetDto =
+  components['schemas']['QuizImageAssetDto'];
+export type OpenApiQuizImageUploadSummaryDto =
+  components['schemas']['QuizImageUploadSummaryDto'];
+export type OpenApiCreateLectureQuizImageUploadDto =
+  components['schemas']['CreateLectureQuizImageUploadDto'];
+export type OpenApiQuizImageUploadAttemptDto =
+  components['schemas']['QuizImageUploadAttemptDto'];
+export type OpenApiLectureQuizImageUploadResponseDto =
+  components['schemas']['LectureQuizImageUploadResponseDto'];
+export type OpenApiLectureQuizImageCompleteResponseDto =
+  components['schemas']['LectureQuizImageCompleteResponseDto'];
+export type OpenApiLectureQuizImageFailResponseDto =
+  components['schemas']['LectureQuizImageFailResponseDto'];
 
 export type TeacherCoursesFetchResult =
   | { state: 'ok'; data: TeacherCoursesResponse }
@@ -183,6 +205,12 @@ export type TeacherLectureQuizDetailApiResult =
   StructuredApiResult<TeacherLectureQuizDetailResponse>;
 export type TeacherLectureQuizMutationApiResult =
   StructuredApiResult<TeacherLectureQuizMutationResponse>;
+export type LectureQuizImageUploadApiResult =
+  StructuredApiResult<LectureQuizImageUploadResponse>;
+export type LectureQuizImageCompleteApiResult =
+  StructuredApiResult<LectureQuizImageCompleteResponse>;
+export type LectureQuizImageFailApiResult =
+  StructuredApiResult<LectureQuizImageFailResponse>;
 
 function parseLectureErrorExtra(
   raw: unknown,
@@ -825,5 +853,82 @@ export function updateLectureQuizItem(
         },
       ),
     teacherLectureQuizMutationResponseSchema,
+  );
+}
+
+/**
+ * Reserves a Quiz image slot and issues scoped Bunny Storage direct upload credentials (`POST .../quiz-images`).
+ */
+export function createLectureQuizImageUpload(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  payload: CreateLectureQuizImageUploadInput,
+  options: AuthRequestOptions = {},
+): Promise<LectureQuizImageUploadApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/quiz-images',
+        {
+          params: { path: { courseId, sectionId, lectureId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    lectureQuizImageUploadResponseSchema,
+  );
+}
+
+/**
+ * Verifies a direct Bunny Storage Quiz image upload via HEAD and returns a signed CDN asset (`POST .../quiz-images/:imageId/upload-complete`).
+ */
+export function completeLectureQuizImageUpload(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  imageId: string,
+  payload: QuizImageUploadAttemptInput,
+  options: AuthRequestOptions = {},
+): Promise<LectureQuizImageCompleteApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/quiz-images/{imageId}/upload-complete',
+        {
+          params: { path: { courseId, sectionId, lectureId, imageId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    lectureQuizImageCompleteResponseSchema,
+  );
+}
+
+/**
+ * Marks an UPLOADING Quiz image upload as FAILED after browser direct PUT failure (`POST .../quiz-images/:imageId/upload-failed`).
+ */
+export function failLectureQuizImageUpload(
+  courseId: string,
+  sectionId: string,
+  lectureId: string,
+  imageId: string,
+  payload: QuizImageUploadAttemptInput,
+  options: AuthRequestOptions = {},
+): Promise<LectureQuizImageFailApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST(
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/quiz-images/{imageId}/upload-failed',
+        {
+          params: { path: { courseId, sectionId, lectureId, imageId } },
+          body: payload,
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    lectureQuizImageFailResponseSchema,
   );
 }

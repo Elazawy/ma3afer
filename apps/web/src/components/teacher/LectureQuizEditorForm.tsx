@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import {
   MAX_MCQ_OPTIONS,
   MAX_QUIZ_QUESTIONS,
@@ -17,7 +17,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { QuizRichText } from '@/components/quiz/QuizRichText';
 import { Button } from '@/components/ui/button';
+import { containsMathFormula } from '@/lib/math/latex-parser';
+import { QuizImageField, type UploadQuizImageHandler } from './QuizImageField';
 import {
   createInitialQuizFormDraft,
   createMcqOptionDraft,
@@ -37,6 +40,7 @@ interface LectureQuizEditorFormProps {
   initialDraft?: QuizFormDraft;
   disabled: boolean;
   copy: QuizOutlineCopy;
+  onUploadImage: UploadQuizImageHandler;
   onSubmitPayload: (
     payload: SaveLectureQuizItemInput,
   ) => Promise<string | null>;
@@ -49,6 +53,7 @@ export function LectureQuizEditorForm({
   initialDraft,
   disabled,
   copy,
+  onUploadImage,
   onSubmitPayload,
   onCancel,
 }: LectureQuizEditorFormProps): React.JSX.Element {
@@ -56,11 +61,15 @@ export function LectureQuizEditorForm({
     () => initialDraft ?? createInitialQuizFormDraft(),
   );
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingFields, setUploadingFields] = useState<Record<string, true>>(
+    {},
+  );
   const [errors, setErrors] = useState<QuizFormValidationErrors>({
     byQuestionId: {},
   });
   const [formError, setFormError] = useState<string | null>(null);
 
+  const hasUploadingImages = Object.keys(uploadingFields).length > 0;
   const isDisabled = disabled || submitting;
   const heading =
     mode === 'create' ? copy.addQuizHeading : copy.editQuizHeading;
@@ -75,6 +84,26 @@ export function LectureQuizEditorForm({
     setErrors({ byQuestionId: {} });
     setFormError(null);
   };
+
+  const handleImageUploadingChange = useCallback(
+    (fieldKey: string, uploading: boolean) => {
+      setUploadingFields((prev) => {
+        if (uploading) {
+          if (prev[fieldKey]) {
+            return prev;
+          }
+          return { ...prev, [fieldKey]: true };
+        }
+        if (!prev[fieldKey]) {
+          return prev;
+        }
+        const next = { ...prev };
+        delete next[fieldKey];
+        return next;
+      });
+    },
+    [],
+  );
 
   const updateQuestion = (
     localId: string,
@@ -150,6 +179,10 @@ export function LectureQuizEditorForm({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isDisabled) {
+      return;
+    }
+    if (hasUploadingImages) {
+      setFormError(copy.errors.imageUploadInProgress);
       return;
     }
 
@@ -385,8 +418,10 @@ export function LectureQuizEditorForm({
           const qError = errors.byQuestionId[question.localId];
           const typeSelectId = `${idPrefix}-q-${question.localId}-type`;
           const promptTextareaId = `${idPrefix}-q-${question.localId}-prompt`;
+          const questionImageInputId = `${idPrefix}-q-${question.localId}-image`;
           const radioGroupName = `${idPrefix}-correct-${question.localId}`;
           const questionNumberTitle = `${copy.questionNumberPrefix} ${qIndex + 1}`;
+          const promptHasMath = containsMathFormula(question.prompt);
 
           return (
             <fieldset
@@ -491,7 +526,9 @@ export function LectureQuizEditorForm({
                     placeholder={copy.promptPlaceholder}
                     aria-invalid={Boolean(qError?.prompt)}
                     aria-describedby={
-                      qError?.prompt ? `${promptTextareaId}-error` : undefined
+                      qError?.prompt
+                        ? `${promptTextareaId}-error`
+                        : `${promptTextareaId}-hint`
                     }
                     onChange={(e) =>
                       updateQuestion(question.localId, (q) => ({
@@ -501,6 +538,26 @@ export function LectureQuizEditorForm({
                     }
                     className="studio-field text-sm disabled:opacity-60"
                   />
+                  <p
+                    id={`${promptTextareaId}-hint`}
+                    className="mt-1 text-xs font-medium text-muted"
+                  >
+                    {copy.latexHint}
+                  </p>
+                  {promptHasMath ? (
+                    <div
+                      dir="rtl"
+                      className="mt-2 rounded-lg border border-line bg-canvas p-2.5"
+                    >
+                      <p className="mb-1 text-[11px] font-bold text-muted">
+                        {copy.liveMathPreviewLabel}
+                      </p>
+                      <QuizRichText
+                        text={question.prompt}
+                        className="block text-sm font-bold text-ink"
+                      />
+                    </div>
+                  ) : null}
                   {qError?.prompt ? (
                     <p
                       id={`${promptTextareaId}-error`}
@@ -512,6 +569,20 @@ export function LectureQuizEditorForm({
                   ) : null}
                 </div>
               </div>
+
+              <QuizImageField
+                inputId={questionImageInputId}
+                label={`${copy.questionImageLabel} - ${questionNumberTitle}`}
+                altText={`${copy.questionImageAltPrefix} ${qIndex + 1}`}
+                image={question.image}
+                disabled={isDisabled}
+                copy={copy}
+                onUploadImage={onUploadImage}
+                onImageChange={(image) =>
+                  updateQuestion(question.localId, (q) => ({ ...q, image }))
+                }
+                onUploadingChange={handleImageUploadingChange}
+              />
 
               <div className="space-y-2">
                 <p className="text-xs font-semibold text-muted">
@@ -562,9 +633,11 @@ export function LectureQuizEditorForm({
                         copy.optionLetters[oIndex] ?? String(oIndex + 1);
                       const optionTextLabel = `${copy.optionTextLabel} ${oIndex + 1}`;
                       const optionInputId = `${idPrefix}-q-${question.localId}-opt-${option.localId}`;
+                      const optionImageInputId = `${optionInputId}-image`;
                       const optionErrorId = `${optionInputId}-error`;
+                      const optionHasMath = containsMathFormula(option.text);
                       return (
-                        <div key={option.localId} className="space-y-1">
+                        <div key={option.localId} className="space-y-1.5">
                           <div className="flex items-center gap-1.5">
                             <span
                               aria-hidden="true"
@@ -639,6 +712,37 @@ export function LectureQuizEditorForm({
                               </Button>
                             ) : null}
                           </div>
+                          {optionHasMath ? (
+                            <div
+                              dir="rtl"
+                              className="rounded-lg border border-line bg-canvas px-2.5 py-1.5"
+                            >
+                              <QuizRichText
+                                text={option.text}
+                                className="block text-xs font-semibold text-ink"
+                              />
+                            </div>
+                          ) : null}
+                          <QuizImageField
+                            inputId={optionImageInputId}
+                            label={`${copy.optionImageLabel} ${oIndex + 1} - ${questionNumberTitle}`}
+                            altText={`${copy.optionImageAltPrefix} ${oIndex + 1} - ${questionNumberTitle}`}
+                            image={option.image}
+                            disabled={isDisabled}
+                            copy={copy}
+                            onUploadImage={onUploadImage}
+                            onImageChange={(image) =>
+                              updateQuestion(question.localId, (q) => ({
+                                ...q,
+                                options: q.options.map((opt) =>
+                                  opt.localId === option.localId
+                                    ? { ...opt, image }
+                                    : opt,
+                                ),
+                              }))
+                            }
+                            onUploadingChange={handleImageUploadingChange}
+                          />
                           {optionTextError ? (
                             <p
                               id={optionErrorId}
@@ -723,7 +827,11 @@ export function LectureQuizEditorForm({
           </Button>
         </div>
 
-        <Button type="submit" size="sm" disabled={isDisabled}>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={isDisabled || hasUploadingImages}
+        >
           <Save className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{submitting ? copy.savingQuizLabel : submitLabel}</span>
         </Button>

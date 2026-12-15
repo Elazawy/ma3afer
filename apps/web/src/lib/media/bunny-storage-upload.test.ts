@@ -1,6 +1,9 @@
 import type { BunnyStorageDirectUploadAuthorization } from '@ma3afer/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { uploadPdfToBunnyStorage } from './bunny-storage-upload';
+import {
+  uploadFileToBunnyStorage,
+  uploadPdfToBunnyStorage,
+} from './bunny-storage-upload';
 
 const SAMPLE_AUTH: BunnyStorageDirectUploadAuthorization = {
   provider: 'BUNNY_STORAGE',
@@ -133,5 +136,44 @@ describe('uploadPdfToBunnyStorage', () => {
         fetchImpl: neverFetch as typeof fetch,
       }),
     ).toEqual({ ok: false, status: 0, reason: 'aborted' });
+  });
+
+  it('uploads Quiz image bytes directly via uploadFileToBunnyStorage with image MIME headers and no credentials', async () => {
+    const pngFile = new File(
+      [new Uint8Array([0x89, 0x50, 0x4e, 0x47])],
+      'circuit.png',
+      { type: 'image/png' },
+    );
+    const imageAuth: BunnyStorageDirectUploadAuthorization = {
+      provider: 'BUNNY_STORAGE',
+      method: 'PUT',
+      uploadUrl:
+        'https://de-s3.storage.bunnycdn.com/ma3afer-zone/courses/1/lectures/2/quiz-images/img.png?X-Amz-Signature=deadbeef',
+      headers: {
+        'Content-Type': 'image/png',
+        'x-amz-checksum-sha256': 'MV1Cm3cUzttq0ErDEkAUUldpJjBFfzyIJTxb7OrHYCc=',
+      },
+      maxSizeBytes: 5 * 1024 * 1024,
+      expiresAt: '2026-12-15T10:15:00.000Z',
+    };
+
+    const mockFetch = vi.fn(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        expect(init?.method).toBe('PUT');
+        expect(init?.credentials).toBe('omit');
+        expect(new Headers(init?.headers).get('content-type')).toBe(
+          'image/png',
+        );
+        return new Response(null, { status: 200 });
+      },
+    );
+
+    const result = await uploadFileToBunnyStorage({
+      file: pngFile,
+      authorization: imageAuth,
+      fetchImpl: mockFetch as typeof fetch,
+    });
+    expect(result).toEqual({ ok: true });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 });

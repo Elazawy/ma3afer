@@ -34,3 +34,11 @@ export const clientUploadIdSchema = z
   .min(8, { error: CLIENT_UPLOAD_ID_ERROR_AR })
   .max(128, { error: CLIENT_UPLOAD_ID_ERROR_AR })
   .regex(/^[a-zA-Z0-9_-]+$/, { error: CLIENT_UPLOAD_ID_ERROR_AR });
+
+// SHA-256 in the standard padded Base64 format required by Bunny S3.
+export const BUNNY_STORAGE_CHECKSUM_PATTERN =
+  '^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$';
+
+export const bunnyStorageChecksumSha256Schema = z
+  .string()
+  .regex(new RegExp(BUNNY_STORAGE_CHECKSUM_PATTERN));

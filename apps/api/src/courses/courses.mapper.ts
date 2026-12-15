@@ -7,10 +7,14 @@ import type {
   LectureQuizSummary,
   LectureVideo,
   PermittedSubjectOfferingItem,
+  QuizImageAllowedMimeType,
+  QuizImageAsset,
+  QuizImageUploadSummary,
   QuizOption,
   QuizQuestion,
   TeacherCourse,
 } from '@ma3afer/shared';
+import type { BunnyStorageAccessAuthorization } from '../bunny-storage/bunny-storage.client';
 import type { Prisma } from '../generated/prisma/client';
 import type { CoursesDbClient } from './courses-db.helpers';
 
@@ -57,8 +61,12 @@ export const COURSE_LECTURE_QUIZ_DETAIL_INCLUDE = {
       questions: {
         orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
         include: {
+          image: true,
           options: {
             orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+            include: {
+              image: true,
+            },
           },
         },
       },
@@ -110,6 +118,8 @@ export type LectureQuizSummaryRecord = Prisma.QuizGetPayload<{
   };
 }>;
 
+export type QuizImageRecord = Prisma.QuizImageGetPayload<Record<string, never>>;
+
 export type LectureQuizDetailRecord = Prisma.QuizGetPayload<{
   include: {
     _count: {
@@ -117,7 +127,12 @@ export type LectureQuizDetailRecord = Prisma.QuizGetPayload<{
     };
     questions: {
       include: {
-        options: true;
+        image: true;
+        options: {
+          include: {
+            image: true;
+          };
+        };
       };
     };
   };
@@ -247,10 +262,46 @@ export function toLectureQuizSummary(
   };
 }
 
-export function toQuizOption(record: QuizOptionRecord): QuizOption {
+export function toQuizImageUploadSummary(
+  record: QuizImageRecord,
+): QuizImageUploadSummary {
+  return {
+    id: record.id,
+    status: record.status,
+    fileName: record.fileName,
+    mimeType: record.mimeType as QuizImageAllowedMimeType,
+    fileSizeBytes: record.fileSizeBytes,
+    uploadedAt: record.uploadedAt ? record.uploadedAt.toISOString() : null,
+    createdAt: record.createdAt.toISOString(),
+    updatedAt: record.updatedAt.toISOString(),
+  };
+}
+
+export function toQuizImageAsset(
+  record: QuizImageRecord,
+  access: BunnyStorageAccessAuthorization,
+): QuizImageAsset {
+  return {
+    id: record.id,
+    fileName: record.fileName,
+    mimeType: record.mimeType as QuizImageAllowedMimeType,
+    fileSizeBytes: record.fileSizeBytes,
+    url: access.url,
+    urlExpiresAt: access.expiresAt,
+    uploadedAt: (record.uploadedAt ?? record.updatedAt).toISOString(),
+  };
+}
+
+export function toQuizOption(
+  record: QuizOptionRecord,
+  signImageAccess: (storageKey: string) => BunnyStorageAccessAuthorization,
+): QuizOption {
   return {
     id: record.id,
     text: record.text,
+    image: record.image
+      ? toQuizImageAsset(record.image, signImageAccess(record.image.storageKey))
+      : null,
     isCorrect: record.isCorrect,
     sortOrder: record.sortOrder,
     createdAt: record.createdAt.toISOString(),
@@ -258,13 +309,21 @@ export function toQuizOption(record: QuizOptionRecord): QuizOption {
   };
 }
 
-export function toQuizQuestion(record: QuizQuestionRecord): QuizQuestion {
+export function toQuizQuestion(
+  record: QuizQuestionRecord,
+  signImageAccess: (storageKey: string) => BunnyStorageAccessAuthorization,
+): QuizQuestion {
   return {
     id: record.id,
     type: record.type,
     prompt: record.prompt,
+    image: record.image
+      ? toQuizImageAsset(record.image, signImageAccess(record.image.storageKey))
+      : null,
     sortOrder: record.sortOrder,
-    options: record.options.map(toQuizOption),
+    options: record.options.map((option) =>
+      toQuizOption(option, signImageAccess),
+    ),
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };
@@ -272,10 +331,26 @@ export function toQuizQuestion(record: QuizQuestionRecord): QuizQuestion {
 
 export function toLectureQuizDetail(
   record: LectureQuizDetailRecord,
+  signImageAccess: (storageKey: string) => BunnyStorageAccessAuthorization,
 ): LectureQuizDetail {
+  const signedCache = new Map<string, BunnyStorageAccessAuthorization>();
+  const memoizedSign = (
+    storageKey: string,
+  ): BunnyStorageAccessAuthorization => {
+    const cached = signedCache.get(storageKey);
+    if (cached) {
+      return cached;
+    }
+    const fresh = signImageAccess(storageKey);
+    signedCache.set(storageKey, fresh);
+    return fresh;
+  };
+
   return {
     ...toLectureQuizSummary(record),
-    questions: record.questions.map(toQuizQuestion),
+    questions: record.questions.map((question) =>
+      toQuizQuestion(question, memoizedSign),
+    ),
   };
 }
 

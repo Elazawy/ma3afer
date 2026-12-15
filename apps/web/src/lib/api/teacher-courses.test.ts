@@ -10,16 +10,23 @@ import type {
   CreateCourseDraftInput,
   CreateCourseSectionInput,
   CreateLectureAttachmentItemInput,
+  CreateLectureQuizImageUploadInput,
   CreateLectureVideoItemInput,
   CreateSectionLectureInput,
   LectureAttachment,
   LectureAttachmentUploadResponse,
   LectureItemMutationResponse,
   LectureQuizDetail,
+  LectureQuizImageCompleteResponse,
+  LectureQuizImageFailResponse,
+  LectureQuizImageUploadResponse,
   LectureQuizSummary,
   LectureVideo,
   LectureVideoUploadResponse,
   PermittedSubjectOfferingItem,
+  QuizImageAsset,
+  QuizImageUploadAttemptInput,
+  QuizImageUploadSummary,
   QuizOption,
   QuizQuestion,
   ReorderCourseSectionsInput,
@@ -49,14 +56,17 @@ import {
   authorizeTeacherAttachmentAccess,
   authorizeTeacherVideoPlayback,
   completeLectureAttachmentUpload,
+  completeLectureQuizImageUpload,
   completeLectureVideoUpload,
   createCourseSection,
   createLectureAttachmentItem,
+  createLectureQuizImageUpload,
   createLectureQuizItem,
   createLectureVideoItem,
   createSectionLecture,
   createTeacherCourseDraft,
   failLectureAttachmentUpload,
+  failLectureQuizImageUpload,
   failLectureVideoUpload,
   fetchTeacherCourse,
   fetchTeacherCourses,
@@ -82,16 +92,23 @@ import {
   type OpenApiCreateCourseDraftDto,
   type OpenApiCreateCourseSectionDto,
   type OpenApiCreateLectureAttachmentItemDto,
+  type OpenApiCreateLectureQuizImageUploadDto,
   type OpenApiCreateLectureVideoItemDto,
   type OpenApiCreateSectionLectureDto,
   type OpenApiLectureAttachmentDto,
   type OpenApiLectureAttachmentUploadResponseDto,
   type OpenApiLectureItemMutationResponseDto,
   type OpenApiLectureQuizDetailDto,
+  type OpenApiLectureQuizImageCompleteResponseDto,
+  type OpenApiLectureQuizImageFailResponseDto,
+  type OpenApiLectureQuizImageUploadResponseDto,
   type OpenApiLectureQuizSummaryDto,
   type OpenApiLectureVideoDto,
   type OpenApiLectureVideoUploadResponseDto,
   type OpenApiPermittedSubjectOfferingItemDto,
+  type OpenApiQuizImageAssetDto,
+  type OpenApiQuizImageUploadAttemptDto,
+  type OpenApiQuizImageUploadSummaryDto,
   type OpenApiQuizOptionDto,
   type OpenApiQuizQuestionDto,
   type OpenApiReorderCourseSectionsDto,
@@ -296,6 +313,13 @@ describe('OpenAPI teacher courses contract alignment', () => {
     expectTypeOf<OpenApiLectureQuizDetailDto>().toEqualTypeOf<LectureQuizDetail>();
     expectTypeOf<OpenApiTeacherLectureQuizDetailResponseDto>().toEqualTypeOf<TeacherLectureQuizDetailResponse>();
     expectTypeOf<OpenApiTeacherLectureQuizMutationResponseDto>().toEqualTypeOf<TeacherLectureQuizMutationResponse>();
+    expectTypeOf<OpenApiQuizImageAssetDto>().toEqualTypeOf<QuizImageAsset>();
+    expectTypeOf<OpenApiQuizImageUploadSummaryDto>().toEqualTypeOf<QuizImageUploadSummary>();
+    expectTypeOf<OpenApiCreateLectureQuizImageUploadDto>().toEqualTypeOf<CreateLectureQuizImageUploadInput>();
+    expectTypeOf<OpenApiQuizImageUploadAttemptDto>().toEqualTypeOf<QuizImageUploadAttemptInput>();
+    expectTypeOf<OpenApiLectureQuizImageUploadResponseDto>().toEqualTypeOf<LectureQuizImageUploadResponse>();
+    expectTypeOf<OpenApiLectureQuizImageCompleteResponseDto>().toEqualTypeOf<LectureQuizImageCompleteResponse>();
+    expectTypeOf<OpenApiLectureQuizImageFailResponseDto>().toEqualTypeOf<LectureQuizImageFailResponse>();
   });
 
   it('maps GET /teacher/courses and GET /teacher/courses/:courseId across ok, not_found, auth/gate statuses, and errors', async () => {
@@ -966,11 +990,13 @@ describe('OpenAPI teacher courses contract alignment', () => {
           id: q1Id,
           type: 'TRUE_FALSE',
           prompt: 'الأمبير هو وحدة قياس شدة التيار.',
+          image: null,
           sortOrder: 1,
           options: [
             {
               id: o1Id,
               text: 'صح',
+              image: null,
               isCorrect: true,
               sortOrder: 1,
               createdAt: '2026-12-15T10:00:00.000Z',
@@ -979,6 +1005,7 @@ describe('OpenAPI teacher courses contract alignment', () => {
             {
               id: o2Id,
               text: 'خطأ',
+              image: null,
               isCorrect: false,
               sortOrder: 2,
               createdAt: '2026-12-15T10:00:00.000Z',
@@ -1118,5 +1145,128 @@ describe('OpenAPI teacher courses contract alignment', () => {
       code: 'VALIDATION_ERROR',
       message: 'يجب تحديد إجابة صحيحة واحدة بالضبط لكل سؤال.',
     });
+  });
+
+  it('calls POST quiz-images upload init, upload-complete, and upload-failed routes and validates schemas', async () => {
+    const imageId = '11000000-0000-4000-8000-000000000001';
+    const attemptId = '22000000-0000-4000-8000-000000000001';
+    const checksumSha256 = 'MV1Cm3cUzttq0ErDEkAUUldpJjBFfzyIJTxb7OrHYCc=';
+
+    const initResponse: LectureQuizImageUploadResponse = {
+      attemptId,
+      image: {
+        id: imageId,
+        status: 'UPLOADING',
+        fileName: 'circuit.png',
+        mimeType: 'image/png',
+        fileSizeBytes: 2048,
+        uploadedAt: null,
+        createdAt: '2026-12-15T10:00:00.000Z',
+        updatedAt: '2026-12-15T10:00:00.000Z',
+      },
+      upload: {
+        provider: 'BUNNY_STORAGE',
+        method: 'PUT',
+        uploadUrl:
+          'https://de-s3.storage.bunnycdn.test/zone/courses/1/lectures/2/quiz-images/img.png?X-Amz-Signature=deadbeef',
+        headers: {
+          'Content-Type': 'image/png',
+          'x-amz-checksum-sha256': checksumSha256,
+        },
+        maxSizeBytes: 5 * 1024 * 1024,
+        expiresAt: '2026-12-15T10:15:00.000Z',
+      },
+    };
+    const completeResponse: LectureQuizImageCompleteResponse = {
+      image: {
+        id: imageId,
+        fileName: 'circuit.png',
+        mimeType: 'image/png',
+        fileSizeBytes: 2048,
+        url: 'https://cdn.mo3afer.test/courses/1/lectures/2/quiz-images/img.png?token=HS256-abc&expires=1797250000',
+        urlExpiresAt: '2026-12-15T10:05:00.000Z',
+        uploadedAt: '2026-12-15T10:00:05.000Z',
+      },
+    };
+    const failResponse: LectureQuizImageFailResponse = {
+      image: {
+        ...initResponse.image,
+        status: 'FAILED',
+      },
+    };
+
+    expect(
+      await createLectureQuizImageUpload(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        {
+          fileName: 'circuit.png',
+          mimeType: 'image/png',
+          fileSizeBytes: 2048,
+          checksumSha256,
+          clientUploadId: 'quiz-img-client-01',
+        },
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async (input) => {
+            const req = input instanceof Request ? input : null;
+            expect(req ? req.url : String(input)).toBe(
+              `http://localhost:3000/teacher/courses/${COURSE_ID}/sections/${SECTION_ID}/lectures/${LECTURE_ID_1}/quiz-images`,
+            );
+            return new Response(JSON.stringify(initResponse), {
+              status: 201,
+              headers: { 'content-type': 'application/json' },
+            });
+          },
+        },
+      ),
+    ).toEqual({ ok: true, data: initResponse });
+
+    expect(
+      await completeLectureQuizImageUpload(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        imageId,
+        { attemptId },
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async (input) => {
+            const req = input instanceof Request ? input : null;
+            expect(req ? req.url : String(input)).toBe(
+              `http://localhost:3000/teacher/courses/${COURSE_ID}/sections/${SECTION_ID}/lectures/${LECTURE_ID_1}/quiz-images/${imageId}/upload-complete`,
+            );
+            return new Response(JSON.stringify(completeResponse), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            });
+          },
+        },
+      ),
+    ).toEqual({ ok: true, data: completeResponse });
+
+    expect(
+      await failLectureQuizImageUpload(
+        COURSE_ID,
+        SECTION_ID,
+        LECTURE_ID_1,
+        imageId,
+        { attemptId },
+        {
+          baseUrl: 'http://localhost:3000',
+          fetch: async (input) => {
+            const req = input instanceof Request ? input : null;
+            expect(req ? req.url : String(input)).toBe(
+              `http://localhost:3000/teacher/courses/${COURSE_ID}/sections/${SECTION_ID}/lectures/${LECTURE_ID_1}/quiz-images/${imageId}/upload-failed`,
+            );
+            return new Response(JSON.stringify(failResponse), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            });
+          },
+        },
+      ),
+    ).toEqual({ ok: true, data: failResponse });
   });
 });

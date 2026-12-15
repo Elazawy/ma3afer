@@ -62,6 +62,12 @@ enum AttachmentStatus {
   FAILED
 }
 
+enum QuizImageStatus {
+  UPLOADING
+  READY
+  FAILED
+}
+
 enum VideoStatus {
   UPLOADING
   PROCESSING
@@ -366,6 +372,7 @@ model Lecture {
   updatedAt     DateTime      @updatedAt @map("updated_at")
   section       Section       @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   items         LectureItem[]
+  quizImages    QuizImage[]
 
   @@unique([sectionId, sortOrder])
   @@map("lectures")
@@ -456,14 +463,17 @@ model QuizQuestion {
   quizId    String           @map("quiz_id") @db.Uuid
   type      QuizQuestionType
   prompt    String
+  imageId   String?          @map("image_id") @db.Uuid
   sortOrder Int              @map("sort_order")
   createdAt DateTime         @default(now()) @map("created_at")
   updatedAt DateTime         @updatedAt @map("updated_at")
   quiz      Quiz             @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  image     QuizImage?       @relation(fields: [imageId], references: [id], onDelete: NoAction)
   options   QuizOption[]
 
   @@unique([quizId, sortOrder])
   @@index([quizId])
+  @@index([imageId])
   @@map("quiz_questions")
 }
 
@@ -471,13 +481,40 @@ model QuizOption {
   id         String       @id @default(uuid()) @db.Uuid
   questionId String       @map("question_id") @db.Uuid
   text       String
+  imageId    String?      @map("image_id") @db.Uuid
   isCorrect  Boolean      @default(false) @map("is_correct")
   sortOrder  Int          @map("sort_order")
   createdAt  DateTime     @default(now()) @map("created_at")
   updatedAt  DateTime     @updatedAt @map("updated_at")
   question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  image      QuizImage?   @relation(fields: [imageId], references: [id], onDelete: NoAction)
 
   @@unique([questionId, sortOrder])
   @@index([questionId])
+  @@index([imageId])
   @@map("quiz_options")
+}
+
+model QuizImage {
+  id              String          @id @default(uuid()) @db.Uuid
+  lectureId       String          @map("lecture_id") @db.Uuid
+  storageKey      String          @unique @map("storage_key")
+  uploadAttemptId String          @default(dbgenerated("gen_random_uuid()")) @map("upload_attempt_id") @db.Uuid
+  checksumSha256  String          @map("checksum_sha256")
+  status          QuizImageStatus @default(UPLOADING)
+  fileName        String          @map("file_name")
+  mimeType        String          @map("mime_type")
+  fileSizeBytes   Int             @map("file_size_bytes")
+  failureReason   String?         @map("failure_reason")
+  idempotencyKey  String?         @map("idempotency_key")
+  uploadedAt      DateTime?       @map("uploaded_at")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+  lecture         Lecture         @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  questions       QuizQuestion[]
+  options         QuizOption[]
+
+  @@unique([lectureId, idempotencyKey])
+  @@index([lectureId, status])
+  @@map("quiz_images")
 }

@@ -780,6 +780,7 @@ export function LectureItemsPanel({
                   onClosePreview={quizActions.closePreview}
                   onToggleEdit={(id) => void quizActions.toggleEditQuiz(id)}
                   onCancelEdit={quizActions.closeEdit}
+                  onUploadImage={quizActions.uploadQuizImage}
                   onSaveEdit={quizActions.saveEditQuiz}
                 />
               );
@@ -957,6 +958,7 @@ export function LectureItemsPanel({
                 idPrefix={`create-quiz-${lecture.id}`}
                 disabled={busy}
                 copy={quizzesCopy}
+                onUploadImage={quizActions.uploadQuizImage}
                 onSubmitPayload={quizActions.createQuiz}
                 onCancel={() => quizActions.setIsAddingQuiz(false)}
               />

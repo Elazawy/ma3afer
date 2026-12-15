@@ -4,17 +4,25 @@ import { useState, type RefObject } from 'react';
 import type {
   CourseSection,
   LectureQuizDetail,
+  QuizImageAllowedMimeType,
+  QuizImageAsset,
   SaveLectureQuizItemInput,
 } from '@ma3afer/shared';
 import {
+  completeLectureQuizImageUpload,
+  createLectureQuizImageUpload,
   createLectureQuizItem,
+  failLectureQuizImageUpload,
   getTeacherLectureQuiz,
   updateLectureQuizItem,
 } from '@/lib/api/teacher-courses';
+import { uploadFileToBunnyStorage } from '@/lib/media/bunny-storage-upload';
+import { computeFileChecksumSha256 } from '@/lib/media/file-checksum';
 import {
   mapLectureQuizApiError,
   type QuizOutlineCopy,
 } from './lecture-quiz-helpers';
+import { generateClientUploadId } from './lecture-video-helpers';
 
 export type QuizLoadingAction = 'preview' | 'edit';
 
@@ -173,6 +181,91 @@ export function useLectureQuizActions({
     return null;
   };
 
+  const uploadQuizImage = async (
+    file: File,
+    mimeType: QuizImageAllowedMimeType,
+    signal?: AbortSignal,
+  ): Promise<
+    { ok: true; image: QuizImageAsset } | { ok: false; error: string }
+  > => {
+    const checksumSha256 = await computeFileChecksumSha256(file).catch(
+      () => null,
+    );
+    if (!isMountedRef.current || signal?.aborted) {
+      return { ok: false, error: quizzesCopy.errors.imageUploadAborted };
+    }
+    if (!checksumSha256) {
+      return { ok: false, error: quizzesCopy.errors.imageFileReadFailed };
+    }
+
+    const initResult = await createLectureQuizImageUpload(
+      courseId,
+      sectionId,
+      lectureId,
+      {
+        fileName: file.name,
+        mimeType,
+        fileSizeBytes: file.size,
+        checksumSha256,
+        clientUploadId: generateClientUploadId(),
+      },
+      { baseUrl: apiBaseUrl },
+    );
+    if (!isMountedRef.current || signal?.aborted) {
+      return { ok: false, error: quizzesCopy.errors.imageUploadAborted };
+    }
+    if (!initResult.ok) {
+      return {
+        ok: false,
+        error: mapLectureQuizApiError(initResult, quizzesCopy),
+      };
+    }
+
+    const directResult = await uploadFileToBunnyStorage({
+      file,
+      authorization: initResult.data.upload,
+      signal,
+    });
+    if (!isMountedRef.current) {
+      return { ok: false, error: quizzesCopy.errors.imageUploadAborted };
+    }
+
+    if (directResult.ok) {
+      const completeResult = await completeLectureQuizImageUpload(
+        courseId,
+        sectionId,
+        lectureId,
+        initResult.data.image.id,
+        { attemptId: initResult.data.attemptId },
+        { baseUrl: apiBaseUrl },
+      );
+      if (!isMountedRef.current) {
+        return { ok: false, error: quizzesCopy.errors.imageUploadAborted };
+      }
+      if (!completeResult.ok) {
+        return {
+          ok: false,
+          error: mapLectureQuizApiError(completeResult, quizzesCopy),
+        };
+      }
+      return { ok: true, image: completeResult.data.image };
+    }
+
+    if (directResult.reason === 'aborted') {
+      return { ok: false, error: quizzesCopy.errors.imageUploadAborted };
+    }
+
+    await failLectureQuizImageUpload(
+      courseId,
+      sectionId,
+      lectureId,
+      initResult.data.image.id,
+      { attemptId: initResult.data.attemptId },
+      { baseUrl: apiBaseUrl },
+    );
+    return { ok: false, error: quizzesCopy.errors.imageDirectUploadFailed };
+  };
+
   return {
     isAddingQuiz,
     setIsAddingQuiz,
@@ -186,5 +279,6 @@ export function useLectureQuizActions({
     toggleEditQuiz,
     createQuiz,
     saveEditQuiz,
+    uploadQuizImage,
   };
 }

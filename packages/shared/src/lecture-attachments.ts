@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import {
+  BUNNY_STORAGE_CHECKSUM_PATTERN,
+  bunnyStorageChecksumSha256Schema,
   clientUploadIdSchema,
   lectureItemTitleSchema,
 } from './lecture-item-common.js';
@@ -41,11 +43,7 @@ export const ATTACHMENT_FILE_SIZE_ERROR_AR =
 export const ATTACHMENT_FILE_NAME_ERROR_AR =
   'يرجى إرسال اسم ملف PDF صالح لا يتجاوز 255 حرفاً.';
 // SHA-256 in the standard padded Base64 format required by Bunny S3.
-export const ATTACHMENT_CHECKSUM_PATTERN =
-  '^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$';
-const checksumSha256Schema = z
-  .string()
-  .regex(new RegExp(ATTACHMENT_CHECKSUM_PATTERN));
+export const ATTACHMENT_CHECKSUM_PATTERN = BUNNY_STORAGE_CHECKSUM_PATTERN;
 
 export const attachmentFileNameSchema = z
   .string({ error: ATTACHMENT_FILE_NAME_ERROR_AR })
@@ -108,7 +106,7 @@ export const retryLectureAttachmentUploadInputSchema = z.object({
   fileName: attachmentFileNameSchema,
   mimeType: attachmentAllowedMimeTypeSchema,
   fileSizeBytes: attachmentFileSizeBytesSchema,
-  checksumSha256: checksumSha256Schema,
+  checksumSha256: bunnyStorageChecksumSha256Schema,
   clientUploadId: clientUploadIdSchema.optional(),
 });
 

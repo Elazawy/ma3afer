@@ -774,6 +774,20 @@ export const arMessages: AppMessages = {
         removeQuestionCta: 'حذف السؤال',
         moveQuestionUpLabel: 'تحريك السؤال لأعلى',
         moveQuestionDownLabel: 'تحريك السؤال لأسفل',
+        questionImageLabel: 'صورة السؤال (اختياري)',
+        optionImageLabel: 'صورة الاختيار (اختياري)',
+        uploadImageCta: 'إرفاق صورة',
+        replaceImageCta: 'تغيير الصورة',
+        removeImageCta: 'إزالة الصورة',
+        uploadingImageLabel: 'جارٍ رفع الصورة...',
+        imageAcceptedTypesHint:
+          'تُرفع الصورة مباشرة إلى Bunny Storage بصيغ JPG أو PNG أو WEBP وبحد أقصى 5 ميجابايت.',
+        questionImageAltPrefix: 'صورة السؤال',
+        optionImageAltPrefix: 'صورة الاختيار',
+        imageAttachedBadge: 'صورة مرفقة',
+        latexHint:
+          'يمكنك كتابة معادلات LaTeX بين $...$ أو \\(...\\) للمعادلات المضمنة، و $$...$$ أو \\[...\\] للسطر المنفصل.',
+        liveMathPreviewLabel: 'معاينة المعادلات بالعربية (RTL)',
         notices: {
           createdSuccess: 'تم إنشاء الاختبار وحفظه داخل المحاضرة بنجاح.',
           updatedSuccess: 'تم حفظ تعديلات الاختبار بنجاح.',
@@ -788,12 +802,32 @@ export const arMessages: AppMessages = {
           questionsRequired: 'يجب إضافة سؤال واحد على الأقل للاختبار.',
           promptRequired: 'يرجى إدخال نص السؤال (من حرف واحد إلى 2000 حرفاً).',
           optionTextRequired:
-            'يرجى إدخال نص الاختيار (من حرف واحد إلى 500 حرفاً).',
+            'يرجى إدخال نص الاختيار أو إرفاق صورة له (في الاختيار من متعدد).',
           mcqOptionsCount:
             'سؤال الاختيار من متعدد يجب أن يحتوي على من 2 إلى 6 اختيارات.',
           trueFalseOptionsCount:
             'سؤال الصح والخطأ يجب أن يحتوي على اختيارين بالضبط.',
           answerKeyRequired: 'يجب تحديد إجابة صحيحة واحدة بالضبط لكل سؤال.',
+          emptyImageFile: 'ملف الصورة المحدد فارغ ولا يمكن رفعه.',
+          unsupportedImageMimeType:
+            'صيغة الصورة غير مدعومة. الصيغ المسموحة: JPG، PNG، WEBP.',
+          imageFileTooLarge:
+            'حجم الصورة يتجاوز الحد الأقصى المسموح به (5 ميجابايت).',
+          imageFileReadFailed:
+            'تعذّرت قراءة ملف الصورة. أعد اختياره وحاول مرة أخرى.',
+          imageDirectUploadFailed:
+            'تعذر رفع الصورة مباشرة إلى Bunny Storage. حاول مرة أخرى.',
+          imageUploadAborted: 'تم إيقاف رفع الصورة قبل اكتماله.',
+          imageUploadIncomplete:
+            'لم يصل ملف الصورة إلى وحدة التخزين بشكل كامل بعد.',
+          imageInvalidUploadedFile:
+            'الملف المرفوع إلى وحدة التخزين ليس صورة صالحة أو لا يطابق الصيغة المحددة.',
+          imageStorageUnavailable:
+            'خدمة تخزين الصور (Bunny Storage) غير متاحة أو غير مهيأة حالياً.',
+          imageNotReady:
+            'بعض الصور المرفقة غير جاهزة أو لا تنتمي لهذه المحاضرة. أعد رفعها أو أزلها.',
+          imageUploadInProgress:
+            'يرجى انتظار اكتمال رفع الصور الجارية قبل حفظ الاختبار.',
           notEditable:
             'لا يمكن تعديل الاختبار بعد خروج الكورس من حالة المسودة.',
           notFound: 'المحاضرة أو عنصر الاختبار المطلوب غير موجود.',

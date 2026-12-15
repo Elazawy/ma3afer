@@ -605,8 +605,38 @@ describe('OpenAPI 3 document generation', () => {
         '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/items/{itemId}/quiz'
       ]?.put?.operationId,
     ).toBe('updateLectureQuizItem');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/quiz-images'
+      ]?.post?.operationId,
+    ).toBe('createLectureQuizImageUpload');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/quiz-images/{imageId}/upload-complete'
+      ]?.post?.operationId,
+    ).toBe('completeLectureQuizImageUpload');
+    expect(
+      doc.paths[
+        '/teacher/courses/{courseId}/sections/{sectionId}/lectures/{lectureId}/quiz-images/{imageId}/upload-failed'
+      ]?.post?.operationId,
+    ).toBe('failLectureQuizImageUpload');
 
     expect(doc.components?.schemas?.LectureQuizSummaryDto).toBeDefined();
+    expect(doc.components?.schemas?.QuizImageAssetDto).toBeDefined();
+    expect(doc.components?.schemas?.QuizImageUploadSummaryDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.CreateLectureQuizImageUploadDto,
+    ).toBeDefined();
+    expect(doc.components?.schemas?.QuizImageUploadAttemptDto).toBeDefined();
+    expect(
+      doc.components?.schemas?.LectureQuizImageUploadResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.LectureQuizImageCompleteResponseDto,
+    ).toBeDefined();
+    expect(
+      doc.components?.schemas?.LectureQuizImageFailResponseDto,
+    ).toBeDefined();
     expect(doc.components?.schemas?.SaveQuizOptionDto).toBeDefined();
     expect(doc.components?.schemas?.SaveQuizQuestionDto).toBeDefined();
     expect(doc.components?.schemas?.SaveLectureQuizItemDto).toBeDefined();
@@ -619,6 +649,28 @@ describe('OpenAPI 3 document generation', () => {
     expect(
       doc.components?.schemas?.TeacherLectureQuizMutationResponseDto,
     ).toBeDefined();
+
+    const questionSchema = doc.components?.schemas?.QuizQuestionDto;
+    expect(
+      questionSchema && 'properties' in questionSchema
+        ? questionSchema.properties?.image
+        : undefined,
+    ).toEqual({
+      type: 'object',
+      allOf: [{ $ref: '#/components/schemas/QuizImageAssetDto' }],
+      nullable: true,
+    });
+
+    const optionSchema = doc.components?.schemas?.QuizOptionDto;
+    expect(
+      optionSchema && 'properties' in optionSchema
+        ? optionSchema.properties?.image
+        : undefined,
+    ).toEqual({
+      type: 'object',
+      allOf: [{ $ref: '#/components/schemas/QuizImageAssetDto' }],
+      nullable: true,
+    });
 
     const itemSchema = doc.components?.schemas?.CourseLectureItemDto;
     expect(

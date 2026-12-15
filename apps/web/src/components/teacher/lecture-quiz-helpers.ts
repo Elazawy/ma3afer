@@ -1,15 +1,21 @@
 import {
   COURSE_ERROR_CODES,
   DEFAULT_QUIZ_PASSING_SCORE_PERCENT,
+  LECTURE_ATTACHMENT_ERROR_CODES,
   LECTURE_ITEM_ERROR_CODES,
   MAX_MCQ_OPTIONS,
+  MAX_QUIZ_IMAGE_FILE_SIZE_BYTES,
   MIN_MCQ_OPTIONS,
   ONBOARDING_ERROR_CODES,
+  QUIZ_IMAGE_ALLOWED_MIME_TYPES,
+  QUIZ_IMAGE_ERROR_CODES,
   TRUE_FALSE_OPTIONS_COUNT,
   parseQuizIntegerInput,
   saveLectureQuizItemInputSchema,
   type CourseLectureItem,
   type LectureQuizDetail,
+  type QuizImageAllowedMimeType,
+  type QuizImageAsset,
   type QuizQuestionType,
   type SaveLectureQuizItemInput,
 } from '@ma3afer/shared';
@@ -20,6 +26,7 @@ export type QuizOutlineCopy = CourseOutlineCopy['quizzes'];
 export interface QuizOptionDraft {
   localId: string;
   text: string;
+  image: QuizImageAsset | null;
   isCorrect: boolean;
 }
 
@@ -27,6 +34,7 @@ export interface QuizQuestionDraft {
   localId: string;
   type: QuizQuestionType;
   prompt: string;
+  image: QuizImageAsset | null;
   options: QuizOptionDraft[];
 }
 
@@ -68,9 +76,11 @@ export function createMcqQuestionDraft(): QuizQuestionDraft {
     localId: createLocalDraftId('q'),
     type: 'MCQ',
     prompt: '',
+    image: null,
     options: Array.from({ length: 4 }, () => ({
       localId: createLocalDraftId('opt'),
       text: '',
+      image: null,
       isCorrect: false,
     })),
   };
@@ -86,15 +96,18 @@ export function createTrueFalseQuestionDraft(
     localId: createLocalDraftId('q'),
     type: 'TRUE_FALSE',
     prompt: '',
+    image: null,
     options: [
       {
         localId: createLocalDraftId('opt'),
         text: copy.trueOptionLabel,
+        image: null,
         isCorrect: false,
       },
       {
         localId: createLocalDraftId('opt'),
         text: copy.falseOptionLabel,
+        image: null,
         isCorrect: false,
       },
     ],
@@ -108,6 +121,7 @@ export function createMcqOptionDraft(): QuizOptionDraft {
   return {
     localId: createLocalDraftId('opt'),
     text: '',
+    image: null,
     isCorrect: false,
   };
 }
@@ -144,9 +158,11 @@ export function createQuizFormDraftFromDetail(
       localId: createLocalDraftId('q'),
       type: question.type,
       prompt: question.prompt,
+      image: question.image,
       options: question.options.map((option) => ({
         localId: createLocalDraftId('opt'),
         text: option.text,
+        image: option.image,
         isCorrect: option.isCorrect,
       })),
     })),
@@ -154,7 +170,7 @@ export function createQuizFormDraftFromDetail(
 }
 
 /**
- * Converts a question draft when switching between `MCQ` and `TRUE_FALSE`, preserving the prompt.
+ * Converts a question draft when switching between `MCQ` and `TRUE_FALSE`, preserving the prompt and question image.
  */
 export function switchQuestionDraftType(
   question: QuizQuestionDraft,
@@ -170,6 +186,7 @@ export function switchQuestionDraftType(
       ...tf,
       localId: question.localId,
       prompt: question.prompt,
+      image: question.image,
     };
   }
   const mcq = createMcqQuestionDraft();
@@ -177,7 +194,62 @@ export function switchQuestionDraftType(
     ...mcq,
     localId: question.localId,
     prompt: question.prompt,
+    image: question.image,
   };
+}
+
+const ALLOWED_QUIZ_IMAGE_MIME_SET = new Set<string>(
+  QUIZ_IMAGE_ALLOWED_MIME_TYPES,
+);
+
+/**
+ * Resolves a supported Quiz image MIME type (`image/jpeg`, `image/png`, `image/webp`)
+ * from `file.type` or, when omitted by the browser, from the filename extension.
+ */
+export function resolveSelectedQuizImageMimeType(
+  file: Pick<File, 'name' | 'type'>,
+): QuizImageAllowedMimeType | null {
+  const rawType = file.type.trim().toLowerCase();
+  if (rawType.length > 0) {
+    const normalized = rawType === 'image/jpg' ? 'image/jpeg' : rawType;
+    return ALLOWED_QUIZ_IMAGE_MIME_SET.has(normalized)
+      ? (normalized as QuizImageAllowedMimeType)
+      : null;
+  }
+  const lowerName = file.name.trim().toLowerCase();
+  if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) {
+    return 'image/jpeg';
+  }
+  if (lowerName.endsWith('.png')) {
+    return 'image/png';
+  }
+  if (lowerName.endsWith('.webp')) {
+    return 'image/webp';
+  }
+  return null;
+}
+
+/**
+ * Validates that a browser-selected Quiz image file is non-empty, within 5 MiB,
+ * and uses JPG, PNG, or WEBP.
+ */
+export function validateSelectedQuizImageFile(
+  file: File,
+  copy: QuizOutlineCopy,
+):
+  | { ok: true; mimeType: QuizImageAllowedMimeType; fileSizeBytes: number }
+  | { ok: false; error: string } {
+  if (file.size <= 0) {
+    return { ok: false, error: copy.errors.emptyImageFile };
+  }
+  if (file.size > MAX_QUIZ_IMAGE_FILE_SIZE_BYTES) {
+    return { ok: false, error: copy.errors.imageFileTooLarge };
+  }
+  const mimeType = resolveSelectedQuizImageMimeType(file);
+  if (!mimeType) {
+    return { ok: false, error: copy.errors.unsupportedImageMimeType };
+  }
+  return { ok: true, mimeType, fileSizeBytes: file.size };
 }
 
 function getOrCreateQuestionError(
@@ -240,8 +312,10 @@ export function validateQuizFormDraft(
     questions: draft.questions.map((question) => ({
       type: question.type,
       prompt: question.prompt,
+      ...(question.image ? { imageId: question.image.id } : {}),
       options: question.options.map((option) => ({
         text: option.text,
+        ...(option.image ? { imageId: option.image.id } : {}),
         isCorrect: option.isCorrect,
       })),
     })),
@@ -316,6 +390,9 @@ function mapQuizValidationFieldErrors(
   if (keys.some((key) => /^questions\.\d+\.options$/.test(key))) {
     return copy.errors.answerKeyRequired;
   }
+  if (keys.some((key) => /\.imageId$/.test(key))) {
+    return copy.errors.imageNotReady;
+  }
   return copy.errors.actionFailed;
 }
 
@@ -336,6 +413,22 @@ export function mapLectureQuizApiError(
     case LECTURE_ITEM_ERROR_CODES.LECTURE_ITEM_NOT_FOUND:
     case COURSE_ERROR_CODES.COURSE_NOT_FOUND:
       return copy.errors.notFound;
+    case QUIZ_IMAGE_ERROR_CODES.QUIZ_IMAGE_NOT_READY:
+    case QUIZ_IMAGE_ERROR_CODES.QUIZ_IMAGE_NOT_FOUND:
+      return copy.errors.imageNotReady;
+    case QUIZ_IMAGE_ERROR_CODES.QUIZ_IMAGE_UPLOAD_INCOMPLETE:
+      return copy.errors.imageUploadIncomplete;
+    case QUIZ_IMAGE_ERROR_CODES.QUIZ_IMAGE_INVALID_UPLOADED_FILE:
+      return copy.errors.imageInvalidUploadedFile;
+    case QUIZ_IMAGE_ERROR_CODES.QUIZ_IMAGE_FILE_TOO_LARGE:
+      return copy.errors.imageFileTooLarge;
+    case QUIZ_IMAGE_ERROR_CODES.UNSUPPORTED_QUIZ_IMAGE_MIME_TYPE:
+      return copy.errors.unsupportedImageMimeType;
+    case QUIZ_IMAGE_ERROR_CODES.QUIZ_IMAGE_STORAGE_UNAVAILABLE:
+    case LECTURE_ATTACHMENT_ERROR_CODES.ATTACHMENT_STORAGE_UNAVAILABLE:
+      return copy.errors.imageStorageUnavailable;
+    case QUIZ_IMAGE_ERROR_CODES.QUIZ_IMAGE_UPLOAD_NOT_ALLOWED:
+      return copy.errors.actionFailed;
     case ONBOARDING_ERROR_CODES.VALIDATION_ERROR:
       return result.fieldErrors
         ? mapQuizValidationFieldErrors(result.fieldErrors, copy)

@@ -9,6 +9,7 @@ import {
 import {
   COURSE_AUTO_PUBLISH_APPROVAL_THRESHOLD,
   COURSE_ERROR_CODES,
+  cloneCourseInputSchema,
   createCourseDraftInputSchema,
   updateCourseDraftInputSchema,
   type PermittedSubjectOfferingItem,
@@ -27,6 +28,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   assertApprovedTeacherInDb,
   countDistinctAdminApprovedCourses,
+  lockOwnedCourseForUpdate,
   lockTeacherUserForUpdate,
   type CoursesDbClient,
 } from './courses-db.helpers';
@@ -39,6 +41,7 @@ import {
   toPermittedSubjectOfferingItem,
   toTeacherCourse,
 } from './courses.mapper';
+import { cloneCourseOutline } from './clone-course-outline';
 import { getMinLecturePricePiasters } from './platform-settings';
 
 @Injectable()
@@ -258,6 +261,53 @@ export class TeacherCoursesService {
       return {
         course: toTeacherCourse(created),
       };
+    });
+  }
+
+  async cloneCourse(
+    teacherId: string,
+    courseId: string,
+    rawBody: unknown,
+  ): Promise<TeacherCourseMutationResponse> {
+    const { academicYear } = parseWithZod(cloneCourseInputSchema, rawBody);
+    return this.prisma.$transaction(async (tx) => {
+      await lockTeacherUserForUpdate(tx, teacherId);
+      await assertApprovedTeacherInDb(tx, teacherId);
+      await lockOwnedCourseForUpdate(tx, courseId, teacherId);
+      const source = await tx.course.findFirst({
+        where: { id: courseId, teacherId },
+      });
+      if (!source)
+        throw new NotFoundException({
+          statusCode: 404,
+          error: 'Not Found',
+          code: COURSE_ERROR_CODES.COURSE_NOT_FOUND,
+          message: 'الكورس المطلوب غير موجود.',
+        });
+      if (source.academicYear === academicYear)
+        throw new BadRequestException(
+          'اختر عامًا دراسيًا مختلفًا عن عام الكورس الأصلي.',
+        );
+      await this.assertPermittedOffering(
+        tx,
+        teacherId,
+        source.subjectOfferingId,
+      );
+      const now = this.clock.now();
+      const draft = await tx.course.create({
+        data: {
+          teacherId,
+          subjectOfferingId: source.subjectOfferingId,
+          academicYear,
+          title: source.title,
+          description: source.description,
+          createdAt: now,
+          updatedAt: now,
+        },
+        include: COURSE_INCLUDE,
+      });
+      await cloneCourseOutline(tx, courseId, draft.id);
+      return { course: toTeacherCourse(draft) };
     });
   }
 

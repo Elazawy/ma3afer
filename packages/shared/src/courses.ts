@@ -176,6 +176,11 @@ export const teacherCourseSchema = z.object({
 });
 export type TeacherCourse = z.infer<typeof teacherCourseSchema>;
 
+export const cloneCourseInputSchema = z.object({
+  academicYear: academicYearSchema,
+});
+export type CloneCourseInput = z.infer<typeof cloneCourseInputSchema>;
+
 export const createCourseDraftInputSchema = z.object({
   subjectOfferingId: catalogEntityIdSchema,
   academicYear: academicYearSchema,
@@ -234,14 +239,16 @@ export const publicCourseQuerySchema = listSubjectOfferingsQuerySchema.extend({
 export type PublicCourseQuery = z.infer<typeof publicCourseQuerySchema>;
 
 export const publicCourseResultsSchema = z.object({
-  courses: z.array(z.object({
-    id: courseIdSchema,
-    title: z.string(),
-    academicYear: z.string(),
-    teacher: z.object({id: z.uuid(), displayName: z.string().nullable()}),
-    grade: z.string(),
-    track: z.string(),
-    subject: z.string(),
-  })),
+  courses: z.array(
+    z.object({
+      id: courseIdSchema,
+      title: z.string(),
+      academicYear: z.string(),
+      teacher: z.object({ id: z.uuid(), displayName: z.string().nullable() }),
+      grade: z.string(),
+      track: z.string(),
+      subject: z.string(),
+    }),
+  ),
 });
 export type PublicCourseResults = z.infer<typeof publicCourseResultsSchema>;

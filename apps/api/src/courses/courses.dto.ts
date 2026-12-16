@@ -5,6 +5,7 @@ import {
   MAX_COURSE_TITLE_LENGTH,
   MIN_COURSE_TITLE_LENGTH,
   USER_ROLES,
+  type CloneCourseInput,
   type CourseStatus,
   type PublicCourseResults,
   type CreateCourseDraftInput,
@@ -108,6 +109,11 @@ export class TeacherCourseDto implements TeacherCourse {
 
   @ApiProperty({ format: 'date-time' })
   updatedAt!: string;
+}
+
+export class CloneCourseDto implements CloneCourseInput {
+  @ApiProperty({ example: '2027/2028' })
+  academicYear!: string;
 }
 
 export class CreateCourseDraftDto implements CreateCourseDraftInput {

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import {
+  type PublicCourseQuery,
   COURSE_ERROR_CODES,
   COURSE_OUTLINE_ERROR_CODES,
   ONBOARDING_ERROR_CODES,
@@ -10,6 +11,10 @@ import {
   courseLectureMutationResponseSchema,
   courseSectionMutationResponseSchema,
   freePreviewPlaybackResponseSchema,
+  lectureAttachmentUploadResponseSchema,
+  lectureQuizImageUploadResponseSchema,
+  teacherLectureQuizDetailResponseSchema,
+  teacherLectureQuizMutationResponseSchema,
   lectureVideoUploadResponseSchema,
   publicCourseDetailResponseSchema,
   publicCourseLectureDetailResponseSchema,
@@ -417,6 +422,16 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
         code: COURSE_ERROR_CODES.COURSE_NOT_FOUND,
       });
     }
+    await server
+      .post(`/teacher/courses/${courseId}/clone`)
+      .set('Cookie', 'ma3afer_access=' + otherTeacher.accessCookie)
+      .send({ academicYear: '2027/2028' })
+      .expect(404)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({
+          code: COURSE_ERROR_CODES.COURSE_NOT_FOUND,
+        });
+      });
     const teacherAdminRes = await request(app.getHttpServer())
       .get('/admin/courses')
       .set('Cookie', [`ma3afer_access=${owner.accessCookie}`])
@@ -817,6 +832,318 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
     expect(pub4.sections[0]?.lectures[0]?.title).toBe('محاضرة الانطلاق');
   });
 
+  async function rolloverSource() {
+    const { admin, subjectId, gradeId, offeringId } =
+      await seedPhysicsOffering();
+    const teacher = await approveTeacher({
+      adminCookie: admin.accessCookie,
+      code: 'rollover',
+      sub: 'rollover',
+      email: 'rollover@mo3afer.com',
+      displayName: 'أستاذ كريم',
+      selections: [{ subjectId, gradeId }],
+    });
+    const teacherCookie = teacher.accessCookie;
+    const id = await createDraftCourse({
+      teacherCookie,
+      offeringId,
+      title: 'أساسيات الفيزياء',
+      description: 'شرح وتدريب',
+    });
+    const section = await addSection(teacherCookie, id, 'الموجات');
+    const free = await addLecture(teacherCookie, id, section.id, {
+      title: 'الضوء',
+      isFree: true,
+    });
+    const cookie = 'ma3afer_access=' + teacherCookie;
+    const server = request(app.getHttpServer());
+    const open = async (courseId: string) =>
+      teacherCourseDetailResponseSchema.parse(
+        (
+          await server
+            .get('/teacher/courses/' + courseId)
+            .set('Cookie', cookie)
+            .expect(200)
+        ).body,
+      );
+    const clone = async () =>
+      teacherCourseMutationResponseSchema.parse(
+        (
+          await server
+            .post(`/teacher/courses/${id}/clone`)
+            .set('Cookie', cookie)
+            .send({ academicYear: '2027/2028' })
+            .expect(201)
+        ).body,
+      ).course;
+    return {
+      admin,
+      teacherCookie,
+      cookie,
+      id,
+      section,
+      free,
+      server,
+      open,
+      clone,
+    };
+  }
+
+  it('clones a published Course into an independently editable DRAFT for a different Academic Year and submits normally', async () => {
+    const { admin, teacherCookie, cookie, id, section, server, open, clone } =
+      await rolloverSource();
+    await addLecture(teacherCookie, id, section.id, {
+      title: 'الصوت',
+      isFree: false,
+      pricePiasters: 3500,
+    });
+    await addSection(teacherCookie, id, 'الكهربية');
+    await server
+      .post(`/teacher/courses/${id}/submit`)
+      .set('Cookie', cookie)
+      .expect(200);
+    await server
+      .post(`/admin/courses/${id}/approve`)
+      .set('Cookie', 'ma3afer_access=' + admin.accessCookie)
+      .expect(200);
+    const original = await open(id);
+    for (const academicYear of ['2026/2027', '2027/2030']) {
+      await server
+        .post(`/teacher/courses/${id}/clone`)
+        .set('Cookie', cookie)
+        .send({ academicYear })
+        .expect(400);
+    }
+    const draft = await clone();
+    expect(draft).toMatchObject({
+      title: 'أساسيات الفيزياء',
+      description: 'شرح وتدريب',
+      academicYear: '2027/2028',
+      status: 'DRAFT',
+      adminApprovedAt: null,
+      submittedAt: null,
+      publishedAt: null,
+      subjectOfferingId: original.course.subjectOfferingId,
+    });
+    const copy = await open(draft.id);
+    expect(copy.sections).toMatchObject([
+      {
+        title: 'الموجات',
+        lectures: [
+          { title: 'الضوء', isFree: true, pricePiasters: null },
+          { title: 'الصوت', isFree: false, pricePiasters: 3500 },
+        ],
+      },
+      { title: 'الكهربية', lectures: [] },
+    ]);
+    await server
+      .patch(`/teacher/courses/${draft.id}/sections/${copy.sections[0].id}`)
+      .set('Cookie', cookie)
+      .send({ title: 'موجات الضوء' })
+      .expect(200);
+    expect((await open(draft.id)).sections[0].title).toBe('موجات الضوء');
+    await server
+      .post(`/teacher/courses/${draft.id}/submit`)
+      .set('Cookie', cookie)
+      .expect(200);
+    expect((await open(draft.id)).course.status).toBe('IN_REVIEW');
+    expect(await open(id)).toEqual(original);
+  });
+
+  it('keeps mixed Lecture Items and rich Quiz content independent when cloning', async () => {
+    const { teacherCookie, cookie, id, section, free, server, open, clone } =
+      await rolloverSource();
+    const path = `/teacher/courses/${id}/sections/${section.id}/lectures/${free.id}`;
+    await uploadVideo(teacherCookie, id, section.id, free.id);
+    const pdf = lectureAttachmentUploadResponseSchema.parse(
+      (
+        await server
+          .post(path + '/items/attachments')
+          .set('Cookie', cookie)
+          .send({
+            title: 'ملزمة المراجعة',
+            fileName: 'revision.pdf',
+            mimeType: 'application/pdf',
+            fileSizeBytes: SAMPLE_PDF_BYTES.length,
+            checksumSha256: sha256Base64(SAMPLE_PDF_BYTES),
+          })
+          .expect(201)
+      ).body,
+    );
+    const pendingCopy = await clone();
+    fakeBunnyStorage.simulateBrowserDirectPut(
+      pdf.upload,
+      SAMPLE_PDF_BYTES,
+      fakeClock.now(),
+    );
+    await server
+      .post(`${path}/items/${pdf.item.id}/attachment/upload-complete`)
+      .set('Cookie', cookie)
+      .send({ attemptId: pdf.attemptId })
+      .expect(200);
+    expect(
+      (await open(pendingCopy.id)).sections[0].lectures[0].items[1].attachment
+        ?.status,
+    ).toBe('READY');
+    const image = lectureQuizImageUploadResponseSchema.parse(
+      (
+        await server
+          .post(path + '/quiz-images')
+          .set('Cookie', cookie)
+          .send({
+            fileName: 'diagram.png',
+            mimeType: 'image/png',
+            fileSizeBytes: SAMPLE_PNG_BYTES.length,
+            checksumSha256: sha256Base64(SAMPLE_PNG_BYTES),
+          })
+          .expect(201)
+      ).body,
+    );
+    fakeBunnyStorage.simulateBrowserDirectPut(
+      image.upload,
+      SAMPLE_PNG_BYTES,
+      fakeClock.now(),
+    );
+    await server
+      .post(`${path}/quiz-images/${image.image.id}/upload-complete`)
+      .set('Cookie', cookie)
+      .send({ attemptId: image.attemptId })
+      .expect(200);
+    const settings = {
+      passingScorePercent: 75,
+      timeLimitMinutes: 10,
+      shuffleQuestions: true,
+      shuffleOptions: false,
+    };
+    const quizBody = (imageId: string, prompt: string) => ({
+      title: 'تدريب الموجات',
+      ...settings,
+      questions: [
+        {
+          type: 'MCQ',
+          prompt,
+          imageId,
+          options: [
+            { text: '$x^2$', isCorrect: false },
+            { text: '', imageId, isCorrect: true },
+          ],
+        },
+        {
+          type: 'TRUE_FALSE',
+          prompt: 'الصوت موجة ميكانيكية',
+          options: [
+            { text: 'صح', isCorrect: true },
+            { text: 'خطأ', isCorrect: false },
+          ],
+        },
+      ],
+    });
+    const prompt = 'ما قيمة $x$ في الرسم؟';
+    const quiz = teacherLectureQuizMutationResponseSchema.parse(
+      (
+        await server
+          .post(path + '/items/quizzes')
+          .set('Cookie', cookie)
+          .send(quizBody(image.image.id, prompt))
+          .expect(201)
+      ).body,
+    );
+    const readQuiz = async (url: string) =>
+      teacherLectureQuizDetailResponseSchema.parse(
+        (await server.get(url).set('Cookie', cookie).expect(200)).body,
+      ).quiz;
+    const original = await open(id);
+    const draft = await clone();
+    const first = (await open(draft.id)).sections[0];
+    const lecture = first.lectures[0];
+    expect(lecture.items).toMatchObject([
+      { type: 'VIDEO', video: { status: 'READY', durationSeconds: 615 } },
+      {
+        type: 'ATTACHMENT',
+        attachment: { status: 'READY', fileName: 'revision.pdf' },
+      },
+      { type: 'QUIZ', quiz: { ...settings, questionCount: 2 } },
+    ]);
+    const [video, attachment, item] = lecture.items;
+    const items = `/teacher/courses/${draft.id}/sections/${first.id}/lectures/${lecture.id}/items`;
+    await server
+      .post(`${items}/${video.id}/video/playback`)
+      .set('Cookie', cookie)
+      .expect(200);
+    await server
+      .post(`${items}/${attachment.id}/attachment/access`)
+      .set('Cookie', cookie)
+      .expect(200);
+    const url = `${items}/${item.id}/quiz`;
+    const copied = await readQuiz(url);
+    const diagram = copied.questions[0].image!;
+    expect(diagram.id).not.toBe(image.image.id);
+    expect(
+      fakeBunnyStorage.requestCdnUrl(diagram.url, fakeClock.now()).body,
+    ).toEqual(SAMPLE_PNG_BYTES);
+    expect(copied.questions).toMatchObject([
+      {
+        prompt,
+        options: [
+          { text: '$x^2$', isCorrect: false },
+          { image: { id: diagram.id }, isCorrect: true },
+        ],
+      },
+      { type: 'TRUE_FALSE', prompt: 'الصوت موجة ميكانيكية' },
+    ]);
+    const edit = quizBody(diagram.id, 'سؤال جديد');
+    await server.put(url).set('Cookie', cookie).send(edit).expect(200);
+    await server
+      .post(items + '/quizzes')
+      .set('Cookie', cookie)
+      .send(edit)
+      .expect(201);
+    expect((await readQuiz(url)).questions[0].prompt).toBe('سؤال جديد');
+    expect((await open(draft.id)).sections[0].lectures[0].items).toHaveLength(
+      4,
+    );
+    expect(await open(id)).toEqual(original);
+    expect(await readQuiz(`${path}/items/${quiz.item.id}/quiz`)).toEqual(
+      quiz.quiz,
+    );
+  });
+
+  it('finishes processing a Video in both the original Course and its clone', async () => {
+    const { teacherCookie, id, section, free, server, open, clone } =
+      await rolloverSource();
+    const { bunnyVideoId } = await uploadVideo(
+      teacherCookie,
+      id,
+      section.id,
+      free.id,
+      'PROCESSING',
+    );
+    const draft = await clone();
+    fakeBunnyStream.setVideoState(bunnyVideoId, {
+      phase: 'FINISHED',
+      transcodingComplete: true,
+      drmReady: true,
+      encodeProgress: 100,
+      durationSeconds: 485,
+    });
+    const raw = JSON.stringify({
+      VideoLibraryId: Number(fakeBunnyStream.libraryId),
+      VideoGuid: bunnyVideoId,
+      Status: 3,
+    });
+    await server
+      .post('/webhooks/bunny/stream')
+      .set('Content-Type', 'application/json')
+      .set('X-BunnyStream-Signature', fakeBunnyStream.signWebhookPayload(raw))
+      .send(raw)
+      .expect(200);
+    for (const courseId of [id, draft.id]) {
+      expect(
+        (await open(courseId)).sections[0].lectures[0].items[0].video?.status,
+      ).toBe('READY');
+    }
+  });
+
   it('discovers published Courses by offering or Teacher, Subject and Course terms until unpublished', async () => {
     const { admin, subjectId, gradeId, offeringId } =
       await seedPhysicsOffering();
@@ -840,7 +1167,7 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
       trackId: TRACK_IDS.SCIENTIFIC_SCIENCES,
       subjectId,
     };
-    const discover = (query: Record<string, string>) =>
+    const discover = (query: PublicCourseQuery) =>
       server
         .get('/courses')
         .query(query)

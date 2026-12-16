@@ -441,7 +441,7 @@ model Video {
   id                  String      @id @default(uuid()) @db.Uuid
   lectureItemId       String      @unique @map("lecture_item_id") @db.Uuid
   bunnyLibraryId      String      @map("bunny_library_id")
-  bunnyVideoId        String      @unique @map("bunny_video_id")
+  bunnyVideoId        String      @map("bunny_video_id")
   status              VideoStatus @default(UPLOADING)
   drmReady            Boolean     @default(false) @map("drm_ready")
   encodeProgress      Int         @default(0) @map("encode_progress")
@@ -458,6 +458,7 @@ model Video {
   lectureItem         LectureItem @relation(fields: [lectureItemId], references: [id], onDelete: Cascade)
 
   @@index([status])
+  @@index([bunnyVideoId])
   @@map("videos")
 }
 
@@ -538,7 +539,7 @@ model QuizOption {
 model QuizImage {
   id              String          @id @default(uuid()) @db.Uuid
   lectureId       String          @map("lecture_id") @db.Uuid
-  storageKey      String          @unique @map("storage_key")
+  storageKey      String          @map("storage_key")
   uploadAttemptId String          @default(dbgenerated("gen_random_uuid()")) @map("upload_attempt_id") @db.Uuid
   checksumSha256  String          @map("checksum_sha256")
   status          QuizImageStatus @default(UPLOADING)
@@ -556,5 +557,6 @@ model QuizImage {
 
   @@unique([lectureId, idempotencyKey])
   @@index([lectureId, status])
+  @@index([storageKey])
   @@map("quiz_images")
 }

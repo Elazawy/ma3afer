@@ -657,7 +657,16 @@ export class TeacherLectureVideosService {
       throw error;
     }
 
-    if (previousRemote) {
+    if (
+      previousRemote &&
+      !(await this.prisma.video.findFirst({
+        where: {
+          bunnyLibraryId: previousRemote.libraryId,
+          bunnyVideoId: previousRemote.videoId,
+        },
+        select: { id: true },
+      }))
+    ) {
       await this.bunnyStream.deleteVideo(previousRemote);
     }
 
@@ -881,26 +890,21 @@ export class TeacherLectureVideosService {
     const videoId = payload.VideoGuid;
     const now = this.clock.now();
 
-    const existing = await this.prisma.video.findUnique({
-      where: { bunnyVideoId: videoId },
-      select: {
-        id: true,
-        bunnyLibraryId: true,
-        bunnyVideoId: true,
-        status: true,
-      },
+    const where = { bunnyLibraryId: libraryId, bunnyVideoId: videoId };
+    const references = await this.prisma.video.findMany({
+      where,
+      select: { status: true },
     });
-
-    if (!existing || existing.bunnyLibraryId !== libraryId) {
-      return { received: true, applied: false, status: null };
-    }
-
-    if (
-      existing.status === VideoStatus.READY ||
-      existing.status === VideoStatus.FAILED
-    ) {
-      return { received: true, applied: false, status: existing.status };
-    }
+    const existing = references.find(
+      ({ status }) =>
+        status === VideoStatus.UPLOADING || status === VideoStatus.PROCESSING,
+    );
+    if (!existing)
+      return {
+        received: true,
+        applied: false,
+        status: references[0]?.status ?? null,
+      };
 
     const needsSnapshot =
       payload.Status !== 5 &&
@@ -923,35 +927,22 @@ export class TeacherLectureVideosService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      const lockedRows = await tx.$queryRaw<
-        Array<{ id: string }>
-      >`SELECT id FROM videos WHERE bunny_video_id = ${videoId} AND bunny_library_id = ${libraryId} FOR UPDATE`;
-      if (lockedRows.length === 0) {
-        return { received: true, applied: false, status: null };
+      // One Bunny upload can now back several independently editable Lecture Items.
+      await tx.$executeRaw`SELECT id FROM videos WHERE bunny_video_id = ${videoId} AND bunny_library_id = ${libraryId} ORDER BY id FOR UPDATE`;
+      const videos = await tx.video.findMany({ where });
+      let status = videos[0]?.status ?? null;
+      let applied = false;
+      for (const video of videos) {
+        const reconciliation = reconcileVideoState(video, providerUpdate, now);
+        if (!reconciliation.changed) continue;
+        await tx.video.update({
+          where: { id: video.id },
+          data: { ...reconciliation.patch, updatedAt: now },
+        });
+        status = reconciliation.patch.status;
+        applied = true;
       }
-
-      const locked = await tx.video.findUnique({
-        where: { bunnyVideoId: videoId },
-      });
-      if (!locked || locked.bunnyLibraryId !== libraryId) {
-        return { received: true, applied: false, status: null };
-      }
-
-      const reconciliation = reconcileVideoState(locked, providerUpdate, now);
-      if (!reconciliation.changed) {
-        return { received: true, applied: false, status: locked.status };
-      }
-
-      const updated = await tx.video.update({
-        where: { id: locked.id },
-        data: {
-          ...reconciliation.patch,
-          updatedAt: now,
-        },
-        select: { status: true },
-      });
-
-      return { received: true, applied: true, status: updated.status };
+      return { received: true, applied, status };
     });
   }
 }

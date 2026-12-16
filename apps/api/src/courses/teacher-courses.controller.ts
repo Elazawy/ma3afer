@@ -35,6 +35,7 @@ import { assertAllowedOrigin } from '../auth/origin-check';
 import { parseWithZod } from '../common/zod-validation';
 import { UserRole } from '../generated/prisma/client';
 import {
+  CloneCourseDto,
   CreateCourseDraftDto,
   TeacherCourseDetailResponseDto,
   TeacherCourseMutationResponseDto,
@@ -98,6 +99,37 @@ export class TeacherCoursesController {
     res.setHeader('Cache-Control', 'private, no-store');
     assertAllowedOrigin(req, this.config);
     return this.teacherCoursesService.createDraft(user.id, body);
+  }
+
+  @Post(':courseId/clone')
+  @ApiOperation({
+    operationId: 'cloneTeacherCourse',
+    summary: 'Copy an owned Course to a draft for another Academic Year',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiBody({ type: CloneCourseDto })
+  @ApiCreatedResponse({ type: TeacherCourseMutationResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid Course ID or Academic Year' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description:
+      'Approved Teacher and matching Teaching Permission required, or untrusted origin',
+  })
+  @ApiNotFoundResponse({ description: 'Owned Course not found' })
+  cloneTeacherCourse(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TeacherCourseMutationResponseDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
+    return this.teacherCoursesService.cloneCourse(
+      user.id,
+      parseWithZod(courseIdSchema, rawCourseId),
+      body,
+    );
   }
 
   @Get(':courseId')

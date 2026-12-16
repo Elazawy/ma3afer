@@ -418,6 +418,13 @@ export interface AppMessages {
       readonly GENERAL_SECONDARY: string;
       readonly BACCALAUREATE: string;
     };
+    readonly clone: {
+      readonly heading: string;
+      readonly year: string;
+      readonly action: string;
+      readonly pending: string;
+      readonly error: string;
+    };
     readonly editor: {
       readonly pageTitle: string;
       readonly pageSubtitle: string;

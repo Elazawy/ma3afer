@@ -20,6 +20,7 @@ import {
   type CourseLectureMutationResponse,
   type CourseOutlineResponse,
   type CourseSectionMutationResponse,
+  type CloneCourseInput,
   type CreateCourseDraftInput,
   type CreateCourseSectionInput,
   type CreateLectureAttachmentItemInput,
@@ -320,6 +321,23 @@ export function createTeacherCourseDraft(
   return executeStructuredJsonRequest(
     () =>
       client.POST('/teacher/courses', {
+        body: payload,
+        ...buildJsonRequestInit(options),
+      }),
+    teacherCourseMutationResponseSchema,
+  );
+}
+
+export function cloneTeacherCourse(
+  courseId: string,
+  payload: CloneCourseInput,
+  options: AuthRequestOptions = {},
+): Promise<TeacherCourseMutationApiResult> {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST('/teacher/courses/{courseId}/clone', {
+        params: { path: { courseId } },
         body: payload,
         ...buildJsonRequestInit(options),
       }),

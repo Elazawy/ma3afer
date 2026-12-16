@@ -337,19 +337,26 @@ export class TeacherLectureAttachmentsService {
         rejectAttempt();
       if (locked.attachment.status === AttachmentStatus.READY)
         return this.mutationResponse(tx, path.courseId, locked);
-      if (failureCode) {
-        await this.updateAttachment(tx, path, locked, {
-          status: AttachmentStatus.FAILED,
-          failureReason: failureCode,
-        });
-        return null;
-      }
-      const ready = await this.updateAttachment(tx, path, locked, {
-        status: AttachmentStatus.READY,
-        uploadedAt: this.clock.now(),
-        failureReason: null,
+      // A clone created mid-upload can still reference the verified PDF.
+      // Retried items have a fresh storage key and must not be changed.
+      const outcome = failureCode
+        ? { status: AttachmentStatus.FAILED, failureReason: failureCode }
+        : {
+            status: AttachmentStatus.READY,
+            uploadedAt: this.clock.now(),
+            failureReason: null,
+          };
+      const updated = await this.updateAttachment(tx, path, locked, outcome);
+      await tx.attachment.updateMany({
+        where: {
+          storageKey: attachment.storageKey,
+          status: AttachmentStatus.UPLOADING,
+        },
+        data: { ...outcome, updatedAt: this.clock.now() },
       });
-      return this.mutationResponse(tx, path.courseId, ready);
+      return failureCode
+        ? null
+        : this.mutationResponse(tx, path.courseId, updated);
     });
     if (result) return result;
     await this.deleteObjectIfUnreferenced(attachment.storageKey);

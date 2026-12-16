@@ -1391,6 +1391,18 @@
         ],
         "type": "object"
       },
+      "CloneCourseDto": {
+        "properties": {
+          "academicYear": {
+            "example": "2027/2028",
+            "type": "string"
+          }
+        },
+        "required": [
+          "academicYear"
+        ],
+        "type": "object"
+      },
       "CompleteStudentOnboardingDto": {
         "properties": {
           "fullNameAr": {
@@ -7857,6 +7869,60 @@
           }
         },
         "summary": "Update an owned DRAFT Course metadata, Academic Year, or Offering",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/clone": {
+      "post": {
+        "operationId": "cloneTeacherCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloneCourseDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherCourseMutationResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid Course ID or Academic Year"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher and matching Teaching Permission required, or untrusted origin"
+          },
+          "404": {
+            "description": "Owned Course not found"
+          }
+        },
+        "summary": "Copy an owned Course to a draft for another Academic Year",
         "tags": [
           "teacher-courses"
         ]

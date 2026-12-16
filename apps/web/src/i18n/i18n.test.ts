@@ -443,6 +443,13 @@ describe('i18n catalog', () => {
           GENERAL_SECONDARY: 'General Secondary',
           BACCALAUREATE: 'Baccalaureate',
         },
+        clone: {
+          heading: 'Copy to another Academic Year',
+          year: 'New Academic Year',
+          action: 'Create a draft copy',
+          pending: 'Copying course…',
+          error: 'Could not copy course. Try again.',
+        },
         editor: {
           pageTitle: 'Edit course draft',
           pageSubtitle: 'Update course details.',

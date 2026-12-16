@@ -30,6 +30,7 @@ import {
   fetchTeacherCourse,
   updateTeacherCourseDraft,
 } from '@/lib/api/teacher-courses';
+import { CloneCourseForm } from './CloneCourseForm';
 import { CourseDraftFormFields } from './CourseDraftFormFields';
 import { TeacherCourseModerationPanel } from './TeacherCourseModerationPanel';
 import { TeacherCourseOutlineSection } from './TeacherCourseOutlineSection';
@@ -424,6 +425,13 @@ export function TeacherCourseEditorView({
                   hydrateFormFromCourse(updatedCourse);
                   setSaveSuccess(false);
                 }}
+              />
+
+              <CloneCourseForm
+                key={state.course.id + state.course.academicYear}
+                course={state.course}
+                copy={copy}
+                apiBaseUrl={apiBaseUrl}
               />
 
               <section

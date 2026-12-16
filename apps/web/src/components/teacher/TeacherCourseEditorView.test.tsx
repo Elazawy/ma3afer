@@ -44,6 +44,7 @@ import type {
 } from '@/lib/media/bunny-tus-upload';
 import { TeacherCourseEditorView } from './TeacherCourseEditorView';
 
+const mockPush = vi.fn();
 const mockReplace = vi.fn();
 const mockFetchCurrentSession = vi.fn<() => Promise<CurrentSessionResult>>();
 const mockFetchTeacherCourse =
@@ -267,7 +268,7 @@ const mockUploadFileToBunnyStorage =
   >();
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ replace: mockReplace, push: mockPush }),
 }));
 
 vi.mock('@/lib/api/auth', () => ({
@@ -275,7 +276,8 @@ vi.mock('@/lib/api/auth', () => ({
   signOutSession: async () => ({ ok: true }),
 }));
 
-vi.mock('@/lib/api/teacher-courses', () => ({
+vi.mock('@/lib/api/teacher-courses', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/teacher-courses')>()),
   fetchTeacherCourse: (courseId: string) => mockFetchTeacherCourse(courseId),
   updateTeacherCourseDraft: (courseId: string, payload: unknown) =>
     mockUpdateTeacherCourseDraft(courseId, payload),
@@ -600,6 +602,45 @@ describe('TeacherCourseEditorView', () => {
       state: 'authenticated',
       user: APPROVED_TEACHER,
     });
+  });
+
+  it('opens the new draft after selecting another Academic Year on a published Course', async () => {
+    mockFetchTeacherCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        course: { ...SAMPLE_COURSE, status: 'PUBLISHED' },
+        permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+        sections: SAMPLE_SECTIONS,
+        minLecturePricePiasters: 1000,
+        approvedCoursesCount: 1,
+      },
+    });
+    const id = '70000000-0000-4000-8000-000000000002';
+    const academicYear = '2028/2029';
+    const requests: Request[] = [];
+    vi.stubGlobal('fetch', async (req: Request) => {
+      requests.push(req);
+      return Response.json(
+        { course: { ...SAMPLE_COURSE, id, academicYear } },
+        { status: 201 },
+      );
+    });
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+    const year = await screen.findByLabelText('العام الدراسي للنسخة الجديدة');
+    expect(within(year).queryByText('2026/2027')).toBeNull();
+    fireEvent.change(year, { target: { value: academicYear } });
+    fireEvent.click(screen.getByRole('button', { name: 'إنشاء نسخة كمسودة' }));
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith('/teacher/courses/' + id),
+    );
+    expect(requests).toHaveLength(1);
+    expect(new URL(requests[0]!.url).pathname).toBe(
+      '/teacher/courses/' + COURSE_ID + '/clone',
+    );
+    expect(requests[0]!.method).toBe('POST');
+    expect(await requests[0]!.json()).toEqual({ academicYear });
   });
 
   it('reopens an owned Course draft and saves edits across title, description, offering, and Academic Year', async () => {

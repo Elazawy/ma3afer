@@ -936,6 +936,23 @@ export interface paths {
         patch: operations["updateTeacherCourse"];
         trace?: never;
     };
+    "/teacher/courses/{courseId}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy an owned Course to a draft for another Academic Year */
+        post: operations["cloneTeacherCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/courses/{courseId}/republish": {
         parameters: {
             query?: never;
@@ -1930,6 +1947,10 @@ export interface components {
             displayName: string | null;
             /** Format: uuid */
             id: string;
+        };
+        CloneCourseDto: {
+            /** @example 2027/2028 */
+            academicYear: string;
         };
         CompleteStudentOnboardingDto: {
             /** @example أحمد محمد علي */
@@ -6199,6 +6220,59 @@ export interface operations {
             };
             /** @description Course is no longer in DRAFT status */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cloneTeacherCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloneCourseDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherCourseMutationResponseDto"];
+                };
+            };
+            /** @description Invalid Course ID or Academic Year */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher and matching Teaching Permission required, or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -510,6 +510,13 @@ export const arMessages: AppMessages = {
       GENERAL_SECONDARY: 'الثانوية العامة',
       BACCALAUREATE: 'البكالوريا المصرية',
     },
+    clone: {
+      heading: 'نسخ الكورس لعام دراسي آخر',
+      year: 'العام الدراسي للنسخة الجديدة',
+      action: 'إنشاء نسخة كمسودة',
+      pending: 'جارٍ نسخ الكورس…',
+      error: 'تعذّر نسخ الكورس. حاول مرة أخرى.',
+    },
     editor: {
       pageTitle: 'تعديل مسودة الكورس',
       pageSubtitle:

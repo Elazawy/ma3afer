@@ -93,6 +93,7 @@ const samplePublicCourseDetail: PublicCourseDetailResponse = {
     teacher: {
       id: TEACHER_ID,
       displayName: 'أستاذ عمر',
+      hasPublicProfile: true,
       avatarUrl: null,
     },
   },

@@ -88,6 +88,7 @@ model User {
   authIdentities            AuthIdentity[]
   refreshSessions           RefreshSession[]
   studentProfile              StudentProfile?
+  teacherProfile              TeacherProfile?
   teacherApplication          TeacherApplication?  @relation("ApplicantTeacherApplication")
   reviewedTeacherApplications TeacherApplication[] @relation("ReviewerTeacherApplications")
   teachingPermissions         TeachingPermission[] @relation("TeacherTeachingPermissions")
@@ -259,6 +260,15 @@ model Device {
   @@unique([userId, deviceIdentifier])
   @@index([userId, status])
   @@map("devices")
+}
+
+model TeacherProfile {
+  userId        String  @id @map("user_id") @db.Uuid
+  bio           String?
+  introVideoUrl String? @map("intro_video_url")
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("teacher_profiles")
 }
 
 model TeacherApplication {

@@ -30,6 +30,7 @@ describe('OpenAPI teacher dashboard contract alignment', () => {
         yearsOfExperience: 6,
         approvedAt: '2026-12-12T12:00:00.000Z',
       },
+      profile: { bio: null, introVideoUrl: null },
       permissions: [],
     };
 

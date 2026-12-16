@@ -7,6 +7,7 @@ export * from './onboarding.js';
 export * from './devices.js';
 export * from './teacher-application.js';
 export * from './teacher-dashboard.js';
+export * from './teacher-profile.js';
 export * from './teaching-permissions.js';
 export * from './courses.js';
 export * from './course-moderation.js';

@@ -7,6 +7,8 @@ import {
 import { TeacherApplicationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  TEACHER_PROFILE_SELECT,
+  EMPTY_TEACHER_PROFILE,
   TEACHING_PERMISSION_INCLUDE,
   TEACHING_PERMISSION_ORDER_BY,
   toTeachingPermissionItem,
@@ -20,7 +22,7 @@ export class TeacherDashboardService {
    * Loads the approved Teacher's verified application summary and active `TeachingPermission` grants.
    */
   async getDashboard(user: CurrentUser): Promise<TeacherDashboardResponse> {
-    const [application, permissions] = await Promise.all([
+    const [application, permissions, profile] = await Promise.all([
       this.prisma.teacherApplication.findUnique({
         where: { userId: user.id },
         select: {
@@ -37,6 +39,10 @@ export class TeacherDashboardService {
         where: { teacherId: user.id },
         include: TEACHING_PERMISSION_INCLUDE,
         orderBy: TEACHING_PERMISSION_ORDER_BY,
+      }),
+      this.prisma.teacherProfile.findUnique({
+        where: { userId: user.id },
+        select: TEACHER_PROFILE_SELECT,
       }),
     ]);
 
@@ -55,6 +61,7 @@ export class TeacherDashboardService {
 
     return {
       user,
+      profile: profile ?? EMPTY_TEACHER_PROFILE,
       application: {
         id: application.id,
         status: 'APPROVED',

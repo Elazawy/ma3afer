@@ -19,6 +19,7 @@ import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
 import { fetchCurrentSession } from '@/lib/api/auth';
 import { fetchTeacherCourses } from '@/lib/api/teacher-courses';
 import { fetchTeacherDashboard } from '@/lib/api/teacher-dashboard';
+import { TeacherProfileForm } from './TeacherProfileForm';
 import { TeacherCoursesSection } from './TeacherCoursesSection';
 import { resolveTeacherGateRedirect } from './course-form-helpers';
 
@@ -269,6 +270,12 @@ export function TeacherDashboardView({
           </div>
 
           <aside className="space-y-6 lg:col-span-5">
+            <TeacherProfileForm
+              profile={state.data.profile}
+              teacherId={state.data.user.id}
+              copy={messages.teacherProfile}
+              apiBaseUrl={apiBaseUrl}
+            />
             <section
               aria-labelledby="teacher-profile-heading"
               className="rounded-2xl border border-line bg-canvas"

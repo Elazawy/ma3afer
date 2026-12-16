@@ -939,6 +939,23 @@ export const arMessages: AppMessages = {
       networkError: 'تعذر الاتصال بالخادم حالياً. حاول مرة أخرى.',
     },
   },
+  teacherProfile: {
+    heading: 'صفحتي العامة',
+    view: 'عرض صفحتي',
+    bio: 'نبذة عنك',
+    introVideoUrl: 'رابط الفيديو التعريفي',
+    hint: 'تظهر النبذة والرابط للزوار فور الحفظ. اترك الحقل فارغًا لإزالته.',
+    save: 'حفظ التغييرات',
+    saving: 'جارٍ الحفظ…',
+    saved: 'تم تحديث صفحتك العامة.',
+    failed: 'تعذّر حفظ التغييرات. حاول مرة أخرى.',
+    invalidUrl: 'أدخل رابط HTTPS صالحًا للفيديو التعريفي.',
+    watch: 'شاهد الفيديو التعريفي',
+    courses: 'الكورسات المنشورة',
+    empty: 'لم ينشر المعلم أي كورسات بعد.',
+    error: 'تعذّر عرض صفحة المعلم حالياً',
+    retry: 'أعد تحميل الصفحة للمحاولة مرة أخرى.',
+  },
   publicCourse: {
     metadataFallbackTitle: 'كورس تعليمي — معافر',
     metadataFallbackDescription:

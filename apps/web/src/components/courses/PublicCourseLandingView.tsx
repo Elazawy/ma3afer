@@ -6,7 +6,6 @@ import {
 } from '@ma3afer/shared';
 import {
   ArrowLeft,
-  ArrowRight,
   BookOpen,
   ClipboardCheck,
   FileText,
@@ -14,7 +13,7 @@ import {
   User,
 } from 'lucide-react';
 import { ErrorPage } from '@/components/errors/ErrorPage';
-import { ThemeToggle } from '@/components/shell/ThemeToggle';
+import { PublicHeader } from '@/components/shell/PublicHeader';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
@@ -141,6 +140,9 @@ export function PublicCourseLandingView({
   const { course, sections } = data;
   const copy = messages.publicCourse;
   const offering = course.subjectOffering;
+  const teacherName = (
+    <bdi>{course.teacher.displayName ?? copy.unnamedTeacher}</bdi>
+  );
 
   const totalLecturesCount = sections.reduce(
     (sum, section) => sum + section.lectures.length,
@@ -154,25 +156,7 @@ export function PublicCourseLandingView({
 
   return (
     <div className="min-h-dvh bg-subtle">
-      <header className="border-b border-line bg-canvas">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-7 lg:px-10">
-          <Link href="/" className="wordmark" aria-label={copy.homeLink}>
-            {messages.brand.name}
-          </Link>
-
-          <nav
-            aria-label={messages.nav.homeLabel}
-            className="flex flex-wrap items-center gap-4 text-sm font-bold [&_a:hover]:text-accent"
-          >
-            <Link href="/" className="inline-flex items-center gap-2">
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{copy.homeLink}</span>
-            </Link>
-          </nav>
-
-          <ThemeToggle copy={messages.theme} />
-        </div>
-      </header>
+      <PublicHeader messages={messages} />
 
       <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-7 lg:px-10 lg:py-12">
         <section
@@ -214,7 +198,16 @@ export function PublicCourseLandingView({
                 aria-hidden="true"
               />
               <span className="text-muted">{copy.teacherLabel}:</span>
-              <span>{course.teacher.displayName ?? copy.unnamedTeacher}</span>
+              {course.teacher.hasPublicProfile ? (
+                <Link
+                  href={`/teachers/${course.teacher.id}`}
+                  className="underline underline-offset-4 hover:text-accent"
+                >
+                  {teacherName}
+                </Link>
+              ) : (
+                teacherName
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -306,6 +299,7 @@ export function PublicCourseLandingView({
                       {section.lectures.map((lecture) => (
                         <li
                           key={lecture.id}
+                          id={`lecture-${lecture.id}`}
                           data-lecture-id={lecture.id}
                           className="p-4"
                         >

@@ -35,6 +35,7 @@ describe('Teacher Dashboard contract schemas', () => {
         teacherApplicationStatus: 'APPROVED',
       },
       application: validSummary,
+      profile: { bio: null, introVideoUrl: null },
       permissions: [
         {
           id: '60000000-0000-4000-8000-000000000001',

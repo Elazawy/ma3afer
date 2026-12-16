@@ -13,6 +13,7 @@ import {
   lectureVideoUploadResponseSchema,
   publicCourseDetailResponseSchema,
   publicCourseLectureDetailResponseSchema,
+  teacherOnboardingResponseSchema,
   teacherCourseDetailResponseSchema,
   teacherCourseMutationResponseSchema,
   teacherCoursesResponseSchema,
@@ -325,10 +326,30 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
         avatarUrl: null,
       },
     );
-    await request(app.getHttpServer())
+    const unapprovedCookie = `ma3afer_access=${unapprovedLogin.accessCookie.value}`;
+    const onboarding = await request(app.getHttpServer())
       .post('/onboarding/teacher')
-      .set('Cookie', [`ma3afer_access=${unapprovedLogin.accessCookie.value}`])
+      .set('Cookie', unapprovedCookie)
       .expect(200);
+    const applicant = teacherOnboardingResponseSchema.parse(
+      onboarding.body,
+    ).user;
+    const server = request(app.getHttpServer());
+    await server.get(`/teachers/${applicant.id}`).expect(404);
+    await server.get(`/teachers/${student.userId}`).expect(404);
+    const profile = { bio: 'مدرس فيزياء', introVideoUrl: null };
+    await server.put('/teacher/profile').send(profile).expect(401);
+    await server
+      .put('/teacher/profile')
+      .set('Cookie', unapprovedCookie)
+      .send(profile)
+      .expect(403);
+    await server
+      .put('/teacher/profile')
+      .set('Cookie', `ma3afer_access=${owner.accessCookie}`)
+      .set('Origin', 'https://untrusted.example')
+      .send(profile)
+      .expect(403);
 
     const courseId = await createDraftCourse({
       teacherCookie: owner.accessCookie,
@@ -794,6 +815,157 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
     );
     expect(pub4.course.title).toBe('الكورس الرابع التلقائي');
     expect(pub4.sections[0]?.lectures[0]?.title).toBe('محاضرة الانطلاق');
+  });
+
+  it('shows only published Courses and published Free Previews on the signed-out Teacher profile as moderation changes', async () => {
+    const { admin, subjectId, gradeId, offeringId } =
+      await seedPhysicsOffering();
+    const teacher = await approveTeacher({
+      adminCookie: admin.accessCookie,
+      code: 'profile-listings',
+      sub: 'profile-listings',
+      email: 'listings@mo3afer.com',
+      displayName: 'أستاذ نادر',
+      selections: [{ subjectId, gradeId }],
+    });
+    const teacherCookie = teacher.accessCookie;
+    const courseId = await createDraftCourse({
+      teacherCookie,
+      offeringId,
+      title: 'الكهربية',
+    });
+    const section = await addSection(teacherCookie, courseId, 'الوحدة الأولى');
+    const free = await addLecture(teacherCookie, courseId, section.id, {
+      title: 'قانون أوم',
+      isFree: true,
+    });
+    await addLecture(teacherCookie, courseId, section.id, {
+      title: 'التيار',
+      isFree: false,
+      pricePiasters: 3500,
+    });
+
+    const server = request(app.getHttpServer());
+    const read = () =>
+      server
+        .get(`/teachers/${teacher.userId}`)
+        .expect('Cache-Control', 'no-store')
+        .expect(200);
+    const profile = {
+      id: teacher.userId,
+      displayName: 'أستاذ نادر',
+      bio: null,
+      introVideoUrl: null,
+      courses: [],
+    };
+    expect((await read()).body).toEqual(profile);
+    await server
+      .post(`/teacher/courses/${courseId}/submit`)
+      .set('Cookie', `ma3afer_access=${teacherCookie}`)
+      .expect(200);
+    const adminCookie = `ma3afer_access=${admin.accessCookie}`;
+    await server
+      .post(`/admin/courses/${courseId}/approve`)
+      .set('Cookie', adminCookie)
+      .expect(200);
+    const getCourseTeacher = async () => {
+      const response = await server.get(`/courses/${courseId}`).expect(200);
+      return publicCourseDetailResponseSchema.parse(response.body).course
+        .teacher;
+    };
+    expect((await getCourseTeacher()).hasPublicProfile).toBe(true);
+    const course = { id: courseId, title: 'الكهربية' };
+    expect((await read()).body).toEqual({
+      ...profile,
+      courses: [
+        { ...course, freePreviews: [{ id: free.id, title: 'قانون أوم' }] },
+      ],
+    });
+
+    await server
+      .post(`/admin/courses/${courseId}/lectures/${free.id}/unpublish`)
+      .set('Cookie', adminCookie)
+      .send({ reason: 'مراجعة المحاضرة المجانية' })
+      .expect(200);
+    expect((await read()).body).toEqual({
+      ...profile,
+      courses: [{ ...course, freePreviews: [] }],
+    });
+    await server
+      .post(`/teacher/courses/${courseId}/unpublish`)
+      .set('Cookie', `ma3afer_access=${teacherCookie}`)
+      .expect(200);
+    expect((await read()).body).toEqual(profile);
+
+    await server
+      .post(`/teacher/courses/${courseId}/republish`)
+      .set('Cookie', `ma3afer_access=${teacherCookie}`)
+      .expect(200);
+    await promoteUserToAdmin(prisma, 'listings@mo3afer.com');
+    await server.get(`/teachers/${teacher.userId}`).expect(404);
+    expect((await getCourseTeacher()).hasPublicProfile).toBe(false);
+  });
+
+  it('lets approved Teachers update only their own Teacher profile and keeps application details private', async () => {
+    const { admin, subjectId, gradeId } = await seedPhysicsOffering();
+    const approve = (code: string, phone: string) =>
+      approveTeacher({
+        adminCookie: admin.accessCookie,
+        code,
+        sub: code,
+        phone,
+        email: `${code}@mo3afer.com`,
+        displayName: code,
+        selections: [{ subjectId, gradeId }],
+      });
+    const owner = await approve('owner', '01012345678');
+    const other = await approve('other', '01012345679');
+    const server = request(app.getHttpServer());
+    const read = () => server.get(`/teachers/${owner.userId}`).expect(200);
+    const save = (cookie: string) =>
+      server.put('/teacher/profile').set('Cookie', `ma3afer_access=${cookie}`);
+    const initial = {
+      bio: 'مدرس فيزياء',
+      introVideoUrl: 'https://example.org/intro',
+    };
+    await save(owner.accessCookie).send(initial).expect(200, initial);
+    for (const introVideoUrl of [
+      'not a URL',
+      'http://example.org/intro',
+      'https://user@example.org/intro',
+    ]) {
+      await save(owner.accessCookie)
+        .send({ ...initial, introVideoUrl })
+        .expect(400);
+    }
+    await save(other.accessCookie)
+      .send({ ...initial, teacherId: owner.userId, bio: 'تغيير' })
+      .expect(400);
+    await save(other.accessCookie)
+      .send({ bio: 'معلم آخر', introVideoUrl: null })
+      .expect(200);
+    const identity = { id: owner.userId, displayName: 'owner', courses: [] };
+    expect((await read()).body).toEqual({ ...identity, ...initial });
+
+    const updated = {
+      bio: 'أشرح الفيزياء الحديثة',
+      introVideoUrl: 'https://example.org/new',
+    };
+    await save(owner.accessCookie).send(updated).expect(200);
+    expect((await read()).body).toEqual({ ...identity, ...updated });
+    const dashboard = await server
+      .get('/teacher/dashboard')
+      .set('Cookie', `ma3afer_access=${owner.accessCookie}`)
+      .expect(200);
+    expect(dashboard.body).toHaveProperty('profile', updated);
+    await save(owner.accessCookie)
+      .send({ bio: null, introVideoUrl: null })
+      .expect(200);
+    expect((await read()).body).toEqual({
+      ...identity,
+      bio: null,
+      introVideoUrl: null,
+    });
   });
 
   async function uploadVideo(

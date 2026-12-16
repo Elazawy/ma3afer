@@ -109,6 +109,7 @@ const sampleDashboard: TeacherDashboardResponse = {
     yearsOfExperience: 10,
     approvedAt: '2026-12-12T12:00:00.000Z',
   },
+  profile: { bio: null, introVideoUrl: null },
   permissions: [
     {
       id: '60000000-0000-4000-8000-000000000001',

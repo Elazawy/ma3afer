@@ -1,11 +1,26 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   COURSE_ERROR_CODES,
   COURSE_OUTLINE_ERROR_CODES,
+  LECTURE_VIDEO_ERROR_CODES,
+  type FreePreviewPlaybackResponse,
   type PublicCourseDetailResponse,
   type PublicCourseLectureDetailResponse,
 } from '@ma3afer/shared';
-import { CourseStatus } from '../generated/prisma/client';
+import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
+import {
+  BUNNY_STREAM_CLIENT,
+  type BunnyStreamClient,
+} from '../bunny-stream/bunny-stream.client';
+import {
+  BUNNY_STREAM_CONFIG,
+  type BunnyStreamConfig,
+} from '../bunny-stream/bunny-stream.config';
+import {
+  CourseStatus,
+  LectureItemType,
+  VideoStatus,
+} from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   PUBLIC_COURSE_DETAIL_INCLUDE,
@@ -16,7 +31,14 @@ import {
 
 @Injectable()
 export class PublicCoursesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
+    @Inject(BUNNY_STREAM_CLIENT)
+    private readonly bunnyStream: BunnyStreamClient,
+    @Inject(BUNNY_STREAM_CONFIG)
+    private readonly bunnyConfig: BunnyStreamConfig,
+  ) {}
 
   /**
    * Returns a `PUBLISHED` Course alongside its ordered public Sections,
@@ -74,5 +96,47 @@ export class PublicCoursesService {
     }
 
     return toPublicCourseLectureDetail(courseId, lecture);
+  }
+
+  async authorizeFreePreviewPlayback(path: {
+    courseId: string;
+    lectureId: string;
+    itemId: string;
+  }): Promise<FreePreviewPlaybackResponse> {
+    const { courseId, lectureId, itemId } = path;
+    const video = await this.prisma.video.findFirst({
+      where: {
+        lectureItemId: itemId,
+        status: VideoStatus.READY,
+        drmReady: true,
+        lectureItem: {
+          type: LectureItemType.VIDEO,
+          lectureId,
+          lecture: {
+            isFree: true,
+            isPublished: true,
+            section: { courseId, course: { status: CourseStatus.PUBLISHED } },
+          },
+        },
+      },
+      select: { bunnyLibraryId: true, bunnyVideoId: true },
+    });
+
+    if (!video) {
+      throw new NotFoundException({
+        statusCode: 404,
+        error: 'Not Found',
+        code: LECTURE_VIDEO_ERROR_CODES.LECTURE_ITEM_NOT_FOUND,
+        message: 'المعاينة المجانية غير متاحة.',
+      });
+    }
+
+    return this.bunnyStream.createPlaybackAuthorization({
+      libraryId: video.bunnyLibraryId,
+      videoId: video.bunnyVideoId,
+      expiresAt: new Date(
+        this.clock.now().getTime() + this.bunnyConfig.playbackTtlSeconds * 1000,
+      ),
+    });
   }
 }

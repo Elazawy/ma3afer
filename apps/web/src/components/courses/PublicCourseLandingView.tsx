@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
 import { cn } from '@/lib/utils';
+import { FreePreviewPlayer } from './FreePreviewPlayer';
 
 interface PublicCourseLandingViewProps {
   data: PublicCourseDetailResponse;
@@ -342,7 +343,12 @@ export function PublicCourseLandingView({
                           {lecture.items.length > 0 ? (
                             <ol className="mt-3 space-y-2 border-t border-line pt-3">
                               {lecture.items.map((item) => {
-                                const meta = renderItemMeta(item, copy);
+                                const details = renderItemMeta(item, copy);
+                                const meta = details && (
+                                  <span className="text-xs font-semibold text-muted">
+                                    {details}
+                                  </span>
+                                );
                                 return (
                                   <li
                                     key={item.id}
@@ -358,11 +364,23 @@ export function PublicCourseLandingView({
                                         ({copy.itemTypes[item.type]})
                                       </span>
                                     </div>
-                                    {meta ? (
-                                      <span className="text-xs font-semibold text-muted">
+                                    {lecture.isFree &&
+                                    item.type === 'VIDEO' &&
+                                    item.video?.isReady ? (
+                                      <FreePreviewPlayer
+                                        path={{
+                                          courseId: course.id,
+                                          lectureId: lecture.id,
+                                          itemId: item.id,
+                                        }}
+                                        title={item.title}
+                                        copy={copy.preview}
+                                      >
                                         {meta}
-                                      </span>
-                                    ) : null}
+                                      </FreePreviewPlayer>
+                                    ) : (
+                                      meta
+                                    )}
                                   </li>
                                 );
                               })}

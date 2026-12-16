@@ -9,6 +9,8 @@ import {
   adminCourseListResponseSchema,
   courseLectureMutationResponseSchema,
   courseSectionMutationResponseSchema,
+  freePreviewPlaybackResponseSchema,
+  lectureVideoUploadResponseSchema,
   publicCourseDetailResponseSchema,
   publicCourseLectureDetailResponseSchema,
   teacherCourseDetailResponseSchema,
@@ -794,6 +796,171 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
     expect(pub4.sections[0]?.lectures[0]?.title).toBe('محاضرة الانطلاق');
   });
 
+  async function uploadVideo(
+    teacherCookie: string,
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    status: 'READY' | 'PROCESSING' = 'READY',
+  ) {
+    const items = `/teacher/courses/${courseId}/sections/${sectionId}/lectures/${lectureId}/items`;
+    const cookie = [`ma3afer_access=${teacherCookie}`];
+    const res = await request(app.getHttpServer())
+      .post(`${items}/videos`)
+      .set('Cookie', cookie)
+      .send({
+        title: 'فيديو الشرح الأول',
+        fileName: 'lesson1.mp4',
+        mimeType: 'video/mp4',
+        fileSizeBytes: SAMPLE_VIDEO_BYTES.length,
+      })
+      .expect(201);
+    const { item, upload } = lectureVideoUploadResponseSchema.parse(res.body);
+    fakeBunnyStream.simulateBrowserTusUpload(
+      upload,
+      SAMPLE_VIDEO_BYTES,
+      fakeClock.now(),
+    );
+    await request(app.getHttpServer())
+      .post(`${items}/${item.id}/video/upload-complete`)
+      .set('Cookie', cookie)
+      .expect(200);
+    const video = { itemId: item.id, bunnyVideoId: upload.videoId };
+    if (status === 'PROCESSING') {
+      return video;
+    }
+    fakeBunnyStream.setVideoState(upload.videoId, {
+      phase: 'FINISHED',
+      transcodingComplete: true,
+      drmReady: true,
+      encodeProgress: 100,
+      durationSeconds: 615,
+    });
+    await request(app.getHttpServer())
+      .post(`${items}/${item.id}/video/sync`)
+      .set('Cookie', cookie)
+      .expect(200);
+    return video;
+  }
+
+  it('plays a READY Free Preview from the public Course outline while signed out and denies ineligible playback on the same route', async () => {
+    const catalog = await seedPhysicsOffering();
+    const teacher = await approveTeacher({
+      adminCookie: catalog.admin.accessCookie,
+      code: 'preview-teacher',
+      sub: 'preview-teacher-sub',
+      email: 'preview-teacher@mo3afer.com',
+      displayName: 'أستاذ نادر',
+      selections: [{ subjectId: catalog.subjectId, gradeId: catalog.gradeId }],
+    });
+    const teacherCookie = teacher.accessCookie;
+    const courseId = await createDraftCourse({
+      teacherCookie,
+      offeringId: catalog.offeringId,
+      title: 'كورس الفيزياء',
+    });
+    const section = await addSection(teacherCookie, courseId, 'الوحدة الأولى');
+    const free = await addLecture(teacherCookie, courseId, section.id, {
+      title: 'مقدمة مجانية',
+      isFree: true,
+    });
+    const ready = await uploadVideo(
+      teacherCookie,
+      courseId,
+      section.id,
+      free.id,
+    );
+    const processing = await uploadVideo(
+      teacherCookie,
+      courseId,
+      section.id,
+      free.id,
+      'PROCESSING',
+    );
+    const paid = await addLecture(teacherCookie, courseId, section.id, {
+      title: 'قانون أوم',
+      isFree: false,
+      pricePiasters: 3500,
+    });
+    const paidVideo = await uploadVideo(
+      teacherCookie,
+      courseId,
+      section.id,
+      paid.id,
+    );
+    const server = request(app.getHttpServer());
+    const adminCookie = [`ma3afer_access=${catalog.admin.accessCookie}`];
+    const playbackPath = (course: string, lecture: string, item: string) =>
+      `/courses/${course}/lectures/${lecture}/items/${item}/video/playback`;
+    await server
+      .post(playbackPath(courseId, free.id, ready.itemId))
+      .expect(404);
+
+    await server
+      .post(`/teacher/courses/${courseId}/submit`)
+      .set('Cookie', [`ma3afer_access=${teacherCookie}`])
+      .expect(200);
+    await server
+      .post(`/admin/courses/${courseId}/approve`)
+      .set('Cookie', adminCookie)
+      .expect(200);
+
+    const landing = await server.get(`/courses/${courseId}`).expect(200);
+    expect(landing.text).not.toContain('embedUrl');
+    const outline = publicCourseDetailResponseSchema.parse(landing.body);
+    const preview = outline.sections[0].lectures.find((l) => l.isFree)!;
+    const video = preview.items.find((item) => item.video?.isReady)!;
+    const path = playbackPath(outline.course.id, preview.id, video.id);
+    const response = await server.post(path).expect(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    const playback = freePreviewPlaybackResponseSchema
+      .strict()
+      .parse(response.body);
+    expect(playback.drmEnabled).toBe(true);
+    expect(
+      fakeBunnyStream.verifyPlaybackUrl(
+        playback.embedUrl,
+        ready.bunnyVideoId,
+        fakeClock.now(),
+      ),
+    ).toBe(true);
+    expect(
+      fakeBunnyStream.verifyPlaybackUrl(
+        playback.embedUrl,
+        ready.bunnyVideoId,
+        new Date(playback.expiresAt),
+      ),
+    ).toBe(false);
+
+    for (const deniedPath of [
+      playbackPath(courseId, paid.id, paidVideo.itemId),
+      playbackPath(courseId, free.id, paidVideo.itemId),
+      playbackPath(courseId, free.id, processing.itemId),
+      playbackPath(PLACEHOLDER_UUID, free.id, ready.itemId),
+      playbackPath(courseId, PLACEHOLDER_UUID, ready.itemId),
+    ]) {
+      const denied = await server.post(deniedPath).expect(404);
+      expect(denied.body).not.toHaveProperty('embedUrl');
+    }
+
+    await server
+      .post(`/teacher/courses/${courseId}/unpublish`)
+      .set('Cookie', [`ma3afer_access=${teacherCookie}`])
+      .expect(200);
+    await server.post(path).expect(404);
+    await server
+      .post(`/teacher/courses/${courseId}/republish`)
+      .set('Cookie', [`ma3afer_access=${teacherCookie}`])
+      .expect(200);
+    await server.post(path).expect(200);
+    await server
+      .post(`/admin/courses/${courseId}/lectures/${free.id}/unpublish`)
+      .set('Cookie', adminCookie)
+      .send({ reason: 'مراجعة المحاضرة المجانية' })
+      .expect(200);
+    await server.post(path).expect(404);
+  });
+
   it('publishes ordered outline without private data leaks, shows newly added Lectures immediately, and enforces Teacher/Admin unpublish & republication rules', async () => {
     const catalog = await seedPhysicsOffering();
     const teacher = await approveTeacher({
@@ -828,50 +995,7 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
     });
 
     // Attach READY video + READY PDF + Quiz with answer keys inside lec1 while DRAFT
-    const videoRes = await request(app.getHttpServer())
-      .post(
-        `/teacher/courses/${courseId}/sections/${sec1.id}/lectures/${lec1.id}/items/videos`,
-      )
-      .set('Cookie', [`ma3afer_access=${teacher.accessCookie}`])
-      .send({
-        title: 'فيديو الشرح الأول',
-        fileName: 'lesson1.mp4',
-        mimeType: 'video/mp4',
-        fileSizeBytes: SAMPLE_VIDEO_BYTES.length,
-      })
-      .expect(201);
-    const videoItemId = (videoRes.body as { item: { id: string } }).item.id;
-    const videoUpload = (
-      videoRes.body as {
-        upload: Parameters<
-          FakeBunnyStreamClient['simulateBrowserTusUpload']
-        >[0];
-      }
-    ).upload;
-    fakeBunnyStream.simulateBrowserTusUpload(
-      videoUpload,
-      SAMPLE_VIDEO_BYTES,
-      fakeClock.now(),
-    );
-    await request(app.getHttpServer())
-      .post(
-        `/teacher/courses/${courseId}/sections/${sec1.id}/lectures/${lec1.id}/items/${videoItemId}/video/upload-complete`,
-      )
-      .set('Cookie', [`ma3afer_access=${teacher.accessCookie}`])
-      .expect(200);
-    fakeBunnyStream.setVideoState(videoUpload.videoId, {
-      phase: 'FINISHED',
-      transcodingComplete: true,
-      drmReady: true,
-      encodeProgress: 100,
-      durationSeconds: 615,
-    });
-    await request(app.getHttpServer())
-      .post(
-        `/teacher/courses/${courseId}/sections/${sec1.id}/lectures/${lec1.id}/items/${videoItemId}/video/sync`,
-      )
-      .set('Cookie', [`ma3afer_access=${teacher.accessCookie}`])
-      .expect(200);
+    await uploadVideo(teacher.accessCookie, courseId, sec1.id, lec1.id);
 
     const attRes = await request(app.getHttpServer())
       .post(

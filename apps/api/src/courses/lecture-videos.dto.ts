@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import {
   MAX_LECTURE_ITEM_TITLE_LENGTH,
   MAX_VIDEO_FAILURE_REASON_LENGTH,
@@ -10,6 +10,7 @@ import {
   type BunnyStreamWebhookPayload,
   type BunnyStreamWebhookResponse,
   type CreateLectureVideoItemInput,
+  type FreePreviewPlaybackResponse,
   type LectureItemMutationResponse,
   type LectureVideoUploadResponse,
   type ReorderLectureItemsInput,
@@ -149,6 +150,14 @@ export class TeacherVideoPlaybackResponseDto implements TeacherVideoPlaybackResp
   @ApiProperty({ type: Number, nullable: true, minimum: 0, example: 420 })
   durationSeconds!: number | null;
 }
+
+export class FreePreviewPlaybackResponseDto
+  extends PickType(TeacherVideoPlaybackResponseDto, [
+    'embedUrl',
+    'expiresAt',
+    'drmEnabled',
+  ] as const)
+  implements FreePreviewPlaybackResponse {}
 
 export class BunnyStreamWebhookPayloadDto implements BunnyStreamWebhookPayload {
   @ApiProperty({

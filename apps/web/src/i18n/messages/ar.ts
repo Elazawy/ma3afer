@@ -972,6 +972,14 @@ export const arMessages: AppMessages = {
     quizQuestionsUnit: 'سؤال',
     itemReadyLabel: 'جاهز',
     itemPreparingLabel: 'قيد التجهيز',
+    preview: {
+      play: 'شاهد مجانًا',
+      loading: 'جارٍ تحميل المعاينة…',
+      close: 'إغلاق المعاينة',
+      unavailable:
+        'هذه المعاينة لم تعد متاحة. حدّث الصفحة لعرض المحاضرات المتاحة.',
+      error: 'تعذّر تحميل المعاينة. حاول مرة أخرى.',
+    },
     errorBadge: 'تعذر التحميل',
     errorTitle: 'تعذر عرض صفحة الكورس حالياً',
     errorDescription:

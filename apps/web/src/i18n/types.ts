@@ -813,6 +813,13 @@ export interface AppMessages {
     readonly quizQuestionsUnit: string;
     readonly itemReadyLabel: string;
     readonly itemPreparingLabel: string;
+    readonly preview: {
+      readonly play: string;
+      readonly loading: string;
+      readonly close: string;
+      readonly unavailable: string;
+      readonly error: string;
+    };
     readonly errorBadge: string;
     readonly errorTitle: string;
     readonly errorDescription: string;

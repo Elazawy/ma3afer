@@ -2098,6 +2098,29 @@
         ],
         "type": "object"
       },
+      "FreePreviewPlaybackResponseDto": {
+        "properties": {
+          "drmEnabled": {
+            "example": true,
+            "type": "boolean"
+          },
+          "embedUrl": {
+            "example": "https://iframe.mediadelivery.net/embed/12345/0a1b2c3d?token=abc&expires=1797250000",
+            "format": "uri",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "embedUrl",
+          "expiresAt",
+          "drmEnabled"
+        ],
+        "type": "object"
+      },
       "GradeSummaryDto": {
         "properties": {
           "id": {
@@ -6772,6 +6795,65 @@
           }
         },
         "summary": "Retrieve a single published Lecture inside a PUBLISHED Course for direct public reads",
+        "tags": [
+          "public-courses"
+        ]
+      }
+    },
+    "/courses/{courseId}/lectures/{lectureId}/items/{itemId}/video/playback": {
+      "post": {
+        "operationId": "authorizeFreePreviewPlayback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreePreviewPlaybackResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid resource IDs"
+          },
+          "404": {
+            "description": "Free Preview unavailable"
+          },
+          "503": {
+            "description": "Bunny Stream signing unavailable"
+          }
+        },
+        "summary": "Authorize signed playback of a READY Video in a published Free Preview",
         "tags": [
           "public-courses"
         ]

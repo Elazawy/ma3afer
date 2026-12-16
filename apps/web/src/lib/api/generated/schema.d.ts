@@ -659,6 +659,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/courses/{courseId}/lectures/{lectureId}/items/{itemId}/video/playback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authorize signed playback of a READY Video in a published Free Preview */
+        post: operations["authorizeFreePreviewPlayback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devices": {
         parameters: {
             query?: never;
@@ -2105,6 +2122,17 @@ export interface components {
             maxDevices: number;
             /** Format: date-time */
             nextSelfRemovalAvailableAt: string | null;
+        };
+        FreePreviewPlaybackResponseDto: {
+            /** @example true */
+            drmEnabled: boolean;
+            /**
+             * Format: uri
+             * @example https://iframe.mediadelivery.net/embed/12345/0a1b2c3d?token=abc&expires=1797250000
+             */
+            embedUrl: string;
+            /** Format: date-time */
+            expiresAt: string;
         };
         GradeSummaryDto: {
             /** Format: uuid */
@@ -5155,6 +5183,50 @@ export interface operations {
             };
             /** @description Published Course or published Lecture not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    authorizeFreePreviewPlayback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreePreviewPlaybackResponseDto"];
+                };
+            };
+            /** @description Invalid resource IDs */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Free Preview unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bunny Stream signing unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

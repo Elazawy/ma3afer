@@ -1,13 +1,26 @@
-import { Controller, Get, Param, Res } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  Post,
+  Res,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { courseIdSchema, lectureIdSchema } from '@ma3afer/shared';
+import {
+  courseIdSchema,
+  lectureIdSchema,
+  lectureItemIdSchema,
+} from '@ma3afer/shared';
 import type { Response } from 'express';
 import { Public } from '../auth/decorators';
 import { parseWithZod } from '../common/zod-validation';
@@ -15,6 +28,7 @@ import {
   PublicCourseDetailResponseDto,
   PublicCourseLectureDetailResponseDto,
 } from './course-moderation.dto';
+import { FreePreviewPlaybackResponseDto } from './lecture-videos.dto';
 import { PublicCoursesService } from './public-courses.service';
 
 @ApiTags('public-courses')
@@ -68,5 +82,35 @@ export class PublicCoursesController {
       courseId,
       lectureId,
     );
+  }
+
+  @Public()
+  @Post(':courseId/lectures/:lectureId/items/:itemId/video/playback')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    operationId: 'authorizeFreePreviewPlayback',
+    summary:
+      'Authorize signed playback of a READY Video in a published Free Preview',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'lectureId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'itemId', type: String, format: 'uuid' })
+  @ApiOkResponse({ type: FreePreviewPlaybackResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid resource IDs' })
+  @ApiNotFoundResponse({ description: 'Free Preview unavailable' })
+  @ApiServiceUnavailableResponse({
+    description: 'Bunny Stream signing unavailable',
+  })
+  authorizeFreePreviewPlayback(
+    @Param('courseId') courseId: string,
+    @Param('lectureId') lectureId: string,
+    @Param('itemId') itemId: string,
+  ): Promise<FreePreviewPlaybackResponseDto> {
+    return this.publicCoursesService.authorizeFreePreviewPlayback({
+      courseId: parseWithZod(courseIdSchema, courseId),
+      lectureId: parseWithZod(lectureIdSchema, lectureId),
+      itemId: parseWithZod(lectureItemIdSchema, itemId),
+    });
   }
 }

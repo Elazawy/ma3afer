@@ -840,6 +840,13 @@ describe('i18n catalog', () => {
         quizQuestionsUnit: 'questions',
         itemReadyLabel: 'Ready',
         itemPreparingLabel: 'Preparing',
+        preview: {
+          play: 'Watch for free',
+          loading: 'Loading preview…',
+          close: 'Close preview',
+          unavailable: 'This preview is no longer available. Refresh the page.',
+          error: 'Could not load the preview. Try again.',
+        },
         errorBadge: 'Unavailable',
         errorTitle: 'Could not load course',
         errorDescription: 'Please try again later.',

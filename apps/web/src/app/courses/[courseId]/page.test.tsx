@@ -1,6 +1,7 @@
+import { fireEvent, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { PublicCourseDetailResponse } from '@ma3afer/shared';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n';
 import type { PublicCourseFetchResult } from '@/lib/api/public-courses';
 
@@ -136,6 +137,75 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
   beforeEach(() => {
     mockFetchPublicCourse.mockReset();
     mockNotFound.mockClear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('opens only a READY Free Preview on demand and requests fresh authorization after closing', async () => {
+    const detail = buildSampleCourseDetail();
+    const lectures = detail.sections[0]!.lectures;
+    const free = lectures[0]!;
+    const paid = lectures[1]!;
+    const video = free.items[0]!;
+    free.items.push({
+      ...video,
+      id: 'a0000000-0000-4000-8000-000000000002',
+      title: 'الفيديو التالي',
+      sortOrder: 2,
+      video: { durationSeconds: null, isReady: false },
+    });
+    paid.items.push({
+      ...video,
+      id: 'a0000000-0000-4000-8000-000000000003',
+      title: 'فيديو مدفوع',
+    });
+    mockFetchPublicCourse.mockResolvedValueOnce({ state: 'ok', data: detail });
+    const embedUrl =
+      'https://iframe.mediadelivery.test/embed/12345/abc?token=signed';
+    const fetchPlayback = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        Response.json({
+          embedUrl,
+          expiresAt: '2026-12-15T11:05:00.000Z',
+          drmEnabled: true,
+        }),
+      )
+      .mockResolvedValueOnce(Response.json({}, { status: 404 }));
+    const { default: PublicCoursePage } = await import('./page');
+    render(
+      await PublicCoursePage({
+        params: Promise.resolve({ courseId: COURSE_ID }),
+      }),
+    );
+
+    const play = screen.getByRole('button', { name: /شاهد مجانًا/ });
+    expect(play).toHaveAccessibleName(/شرح التمهيد/);
+    expect(fetchPlayback).not.toHaveBeenCalled();
+    expect(screen.queryByTitle(video.title)).not.toBeInTheDocument();
+
+    fireEvent.click(play);
+    expect(await screen.findByTitle(video.title)).toHaveAttribute(
+      'src',
+      embedUrl,
+    );
+    const request = fetchPlayback.mock.calls[0]![0] as Request;
+    expect(request.method).toBe('POST');
+    expect(request.credentials).toBe('omit');
+    expect(new URL(request.url).pathname).toBe(
+      `/courses/${COURSE_ID}/lectures/${LECTURE_ID_1}/items/${ITEM_ID_1}/video/playback`,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /إغلاق المعاينة/ }));
+    expect(screen.queryByTitle(video.title)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /شاهد مجانًا/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      messages.publicCourse.preview.unavailable,
+    );
+    expect(fetchPlayback).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTitle(video.title)).not.toBeInTheDocument();
   });
 
   it('includes the ordered public Course outline, Free Preview badge, and EGP prices in initial SSR HTML and reflects newly added Lectures immediately', async () => {

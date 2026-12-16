@@ -251,6 +251,16 @@ export type TeacherVideoPlaybackResponse = z.infer<
   typeof teacherVideoPlaybackResponseSchema
 >;
 
+export const freePreviewPlaybackResponseSchema =
+  teacherVideoPlaybackResponseSchema.pick({
+    embedUrl: true,
+    expiresAt: true,
+    drmEnabled: true,
+  });
+export type FreePreviewPlaybackResponse = z.infer<
+  typeof freePreviewPlaybackResponseSchema
+>;
+
 export const bunnyStreamWebhookPayloadSchema = z.object({
   VideoLibraryId: z.union([z.int().positive(), z.string().trim().min(1)]),
   VideoGuid: z.string().trim().min(1),

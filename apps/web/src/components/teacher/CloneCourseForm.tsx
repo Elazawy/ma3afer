@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { getSuggestedAcademicYears, type TeacherCourse } from '@ma3afer/shared';
+import { getRolloverAcademicYears, type TeacherCourse } from '@ma3afer/shared';
 import { Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
@@ -21,12 +21,8 @@ export function CloneCourseForm({
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const start = Number(course.academicYear.slice(0, 4));
-  const years = new Set([
-    ...getSuggestedAcademicYears(new Date(Date.UTC(start + 1, 6, 1))),
-    ...getSuggestedAcademicYears(),
-  ]);
-  years.delete(course.academicYear);
+  const years = getRolloverAcademicYears(course.academicYear);
+  if (!years.length) return null;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -54,7 +50,8 @@ export function CloneCourseForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="space-y-4 rounded-2xl border border-line bg-canvas p-5"
+      aria-busy={pending}
+      className="space-y-4 rounded-2xl border border-line bg-canvas p-4 sm:p-6"
     >
       <h2 className="text-lg font-extrabold">{copy.clone.heading}</h2>
       <div>
@@ -76,6 +73,9 @@ export function CloneCourseForm({
           ))}
         </select>
       </div>
+      <span role="status" className="sr-only">
+        {pending ? copy.clone.pending : null}
+      </span>
       {error && (
         <p role="alert" className="text-sm font-bold text-accent">
           {error}

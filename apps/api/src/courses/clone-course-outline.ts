@@ -3,7 +3,7 @@ import type { Attachment, Prisma, QuizImage } from '../generated/prisma/client';
 import { COURSE_LECTURE_QUIZ_DETAIL_INCLUDE } from './courses.mapper';
 
 // Copy the ordered graph in batches. Only immutable media references cross
-// Course boundaries. Upload attempts and client idempotency keys are local.
+// Course boundaries. Retries allocate a new upload attempt and media key.
 export async function cloneCourseOutline(
   tx: Prisma.TransactionClient,
   sourceId: string,
@@ -108,6 +108,7 @@ export async function cloneCourseOutline(
           attachments.push({
             lectureItemId,
             ...storageMetadata(attachment),
+            uploadAttemptId: attachment.uploadAttemptId,
             checksumSha256: attachment.checksumSha256,
             status: attachment.status,
           });

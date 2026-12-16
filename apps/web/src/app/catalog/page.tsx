@@ -14,9 +14,36 @@ const messages = getMessages();
 const copy = messages.publicCatalog;
 export const metadata = { title: messages.nav.catalogLabel };
 
-function CourseResults({ courses }: PublicCourseResults) {
+function TeacherLink({
+  teacher,
+}: {
+  teacher: PublicCourseResults['teachers'][number];
+}) {
+  return (
+    <Link
+      className="inline-flex items-center gap-2 py-2 font-bold text-accent hover:underline"
+      href={'/teachers/' + teacher.id}
+    >
+      <UserRound className="size-5 shrink-0" aria-hidden="true" />
+      <bdi className="wrap-anywhere">
+        {teacher.displayName ?? messages.publicCourse.unnamedTeacher}
+      </bdi>
+    </Link>
+  );
+}
+
+function CourseResults({ courses, teachers }: PublicCourseResults) {
+  const linkedTeachers = new Set(courses.map((course) => course.teacher.id));
+
   return (
     <ul className="divide-y divide-line">
+      {teachers
+        .filter((teacher) => !linkedTeachers.has(teacher.id))
+        .map((teacher) => (
+          <li key={teacher.id} className="py-3">
+            <TeacherLink teacher={teacher} />
+          </li>
+        ))}
       {courses.map(
         ({ id, title, grade, track, subject, teacher, academicYear }) => (
           <li
@@ -32,15 +59,7 @@ function CourseResults({ courses }: PublicCourseResults) {
             >
               <bdi>{title}</bdi>
             </Link>
-            <Link
-              className="inline-flex items-center gap-2 py-2 font-bold text-accent hover:underline"
-              href={'/teachers/' + teacher.id}
-            >
-              <UserRound className="size-5 shrink-0" aria-hidden="true" />
-              <bdi className="wrap-anywhere">
-                {teacher.displayName ?? messages.publicCourse.unnamedTeacher}
-              </bdi>
-            </Link>
+            <TeacherLink teacher={teacher} />
           </li>
         ),
       )}
@@ -82,14 +101,27 @@ async function catalogContent(params: Params) {
   if (!parsed.success) return empty;
   const { gradeId, trackId } = parsed.data;
   const result = await getPublicCatalog(parsed.data).catch(() => undefined);
-  if (result === undefined) return <p role="alert">{copy.error}</p>;
+  if (result === undefined) {
+    const query = new URLSearchParams(parsed.data).toString();
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3">
+        <p>{copy.error}</p>
+        <a
+          className="font-bold text-accent underline"
+          href={query ? '/catalog?' + query : '/catalog'}
+        >
+          {messages.workspace.retryCta}
+        </a>
+      </div>
+    );
+  }
   if (!result) return empty;
   if ('courses' in result)
     return (
       <>
         <h2 className="studio-title text-xl font-bold">{copy.results}</h2>
-        {result.courses.length ? (
-          <CourseResults courses={result.courses} />
+        {result.courses.length || result.teachers.length ? (
+          <CourseResults {...result} />
         ) : (
           empty
         )}

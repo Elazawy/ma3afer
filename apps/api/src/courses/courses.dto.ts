@@ -227,6 +227,9 @@ class CatalogCourseDto {
 }
 
 export class PublicCourseResultsDto implements PublicCourseResults {
+  @ApiProperty({ type: [CatalogTeacherDto] })
+  teachers!: CatalogTeacherDto[];
+
   @ApiProperty({ type: [CatalogCourseDto] })
   courses!: CatalogCourseDto[];
 }

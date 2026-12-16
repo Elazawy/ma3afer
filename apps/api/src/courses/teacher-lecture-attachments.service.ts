@@ -278,6 +278,33 @@ export class TeacherLectureAttachmentsService {
     return { ...item, attachment };
   }
 
+  private async finishAttachmentAttempt(
+    tx: Prisma.TransactionClient,
+    path: OwnedAttachment,
+    item: AttachmentLectureItemRecord,
+    failureReason: AttachmentFailureCode | null,
+  ) {
+    const outcome = failureReason
+      ? { status: AttachmentStatus.FAILED, failureReason }
+      : {
+          status: AttachmentStatus.READY,
+          uploadedAt: this.clock.now(),
+          failureReason: null,
+        };
+    const updated = await this.updateAttachment(tx, path, item, outcome);
+    // A clone made mid-upload shares this attempt until either item retries.
+    const { storageKey, uploadAttemptId } = item.attachment;
+    await tx.attachment.updateMany({
+      where: {
+        storageKey,
+        uploadAttemptId,
+        status: AttachmentStatus.UPLOADING,
+      },
+      data: { ...outcome, updatedAt: this.clock.now() },
+    });
+    return updated;
+  }
+
   async completeAttachmentUpload(
     path: OwnedAttachment,
     rawBody: unknown,
@@ -337,23 +364,12 @@ export class TeacherLectureAttachmentsService {
         rejectAttempt();
       if (locked.attachment.status === AttachmentStatus.READY)
         return this.mutationResponse(tx, path.courseId, locked);
-      // A clone created mid-upload can still reference the verified PDF.
-      // Retried items have a fresh storage key and must not be changed.
-      const outcome = failureCode
-        ? { status: AttachmentStatus.FAILED, failureReason: failureCode }
-        : {
-            status: AttachmentStatus.READY,
-            uploadedAt: this.clock.now(),
-            failureReason: null,
-          };
-      const updated = await this.updateAttachment(tx, path, locked, outcome);
-      await tx.attachment.updateMany({
-        where: {
-          storageKey: attachment.storageKey,
-          status: AttachmentStatus.UPLOADING,
-        },
-        data: { ...outcome, updatedAt: this.clock.now() },
-      });
+      const updated = await this.finishAttachmentAttempt(
+        tx,
+        path,
+        locked,
+        failureCode,
+      );
       return failureCode
         ? null
         : this.mutationResponse(tx, path.courseId, updated);
@@ -385,10 +401,12 @@ export class TeacherLectureAttachmentsService {
         if (item.attachment.uploadAttemptId !== attemptId) rejectAttempt();
         const uploading = item.attachment.status === AttachmentStatus.UPLOADING;
         const updated = uploading
-          ? await this.updateAttachment(tx, path, item, {
-              status: AttachmentStatus.FAILED,
-              failureReason: 'ATTACHMENT_UPLOAD_FAILED',
-            })
+          ? await this.finishAttachmentAttempt(
+              tx,
+              path,
+              item,
+              'ATTACHMENT_UPLOAD_FAILED',
+            )
           : item;
         return {
           result: await this.mutationResponse(tx, path.courseId, updated),

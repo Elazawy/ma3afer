@@ -12,6 +12,7 @@ import {
   cloneCourseInputSchema,
   createCourseDraftInputSchema,
   updateCourseDraftInputSchema,
+  type CreateCourseDraftInput,
   type PermittedSubjectOfferingItem,
   type TeacherCourseDetailResponse,
   type TeacherCourseMutationResponse,
@@ -233,34 +234,33 @@ export class TeacherCoursesService {
     rawBody: unknown,
   ): Promise<TeacherCourseMutationResponse> {
     const input = parseWithZod(createCourseDraftInputSchema, rawBody);
-    const now = this.clock.now();
-
     return this.prisma.$transaction(async (tx) => {
       await lockTeacherUserForUpdate(tx, teacherId);
       await assertApprovedTeacherInDb(tx, teacherId);
-      await this.assertPermittedOffering(
-        tx,
+      const draft = await this.insertDraft(tx, teacherId, input);
+      return { course: toTeacherCourse(draft) };
+    });
+  }
+
+  private async insertDraft(
+    tx: Prisma.TransactionClient,
+    teacherId: string,
+    input: CreateCourseDraftInput,
+  ) {
+    await this.assertPermittedOffering(tx, teacherId, input.subjectOfferingId);
+    const now = this.clock.now();
+    return tx.course.create({
+      data: {
         teacherId,
-        input.subjectOfferingId,
-      );
-
-      const created = await tx.course.create({
-        data: {
-          teacherId,
-          subjectOfferingId: input.subjectOfferingId,
-          academicYear: input.academicYear,
-          title: input.title,
-          description: input.description ?? null,
-          status: CourseStatus.DRAFT,
-          createdAt: now,
-          updatedAt: now,
-        },
-        include: COURSE_INCLUDE,
-      });
-
-      return {
-        course: toTeacherCourse(created),
-      };
+        subjectOfferingId: input.subjectOfferingId,
+        academicYear: input.academicYear,
+        title: input.title,
+        description: input.description ?? null,
+        status: CourseStatus.DRAFT,
+        createdAt: now,
+        updatedAt: now,
+      },
+      include: COURSE_INCLUDE,
     });
   }
 
@@ -284,27 +284,16 @@ export class TeacherCoursesService {
           code: COURSE_ERROR_CODES.COURSE_NOT_FOUND,
           message: 'الكورس المطلوب غير موجود.',
         });
-      if (source.academicYear === academicYear)
+      if (academicYear <= source.academicYear) {
         throw new BadRequestException(
-          'اختر عامًا دراسيًا مختلفًا عن عام الكورس الأصلي.',
+          'اختر عامًا دراسيًا بعد عام الكورس الأصلي.',
         );
-      await this.assertPermittedOffering(
-        tx,
-        teacherId,
-        source.subjectOfferingId,
-      );
-      const now = this.clock.now();
-      const draft = await tx.course.create({
-        data: {
-          teacherId,
-          subjectOfferingId: source.subjectOfferingId,
-          academicYear,
-          title: source.title,
-          description: source.description,
-          createdAt: now,
-          updatedAt: now,
-        },
-        include: COURSE_INCLUDE,
+      }
+      const draft = await this.insertDraft(tx, teacherId, {
+        academicYear,
+        title: source.title,
+        description: source.description,
+        subjectOfferingId: source.subjectOfferingId,
       });
       await cloneCourseOutline(tx, courseId, draft.id);
       return { course: toTeacherCourse(draft) };

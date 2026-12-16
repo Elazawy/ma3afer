@@ -52,34 +52,48 @@ export class PublicCoursesService {
       mode: 'insensitive' as const,
     };
     const name = { select: { nameAr: true } };
-    const courses = await this.prisma.course.findMany({
-      where: {
-        status: CourseStatus.PUBLISHED,
-        teacher: {
-          role: 'TEACHER',
-          teacherApplication: { status: 'APPROVED' },
+    const publicTeacher = {
+      role: 'TEACHER',
+      teacherApplication: { status: 'APPROVED' },
+    } as const;
+    const identity = { id: true, displayName: true } as const;
+    const directSearch =
+      !offering.gradeId && !offering.trackId && !offering.subjectId;
+    const [teachers, courses] = await Promise.all([
+      term && directSearch
+        ? this.prisma.user.findMany({
+            where: { ...publicTeacher, displayName: term },
+            orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
+            select: identity,
+          })
+        : [],
+      this.prisma.course.findMany({
+        where: {
+          status: CourseStatus.PUBLISHED,
+          teacher: publicTeacher,
+          subjectOffering: offering,
+          ...(term && {
+            OR: [
+              { title: term },
+              { teacher: { displayName: term } },
+              { subjectOffering: { subject: { nameAr: term } } },
+            ],
+          }),
         },
-        subjectOffering: offering,
-        ...(term && {
-          OR: [
-            { title: term },
-            { teacher: { displayName: term } },
-            { subjectOffering: { subject: { nameAr: term } } },
-          ],
-        }),
-      },
-      orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
-      select: {
-        id: true,
-        title: true,
-        academicYear: true,
-        teacher: { select: { id: true, displayName: true } },
-        subjectOffering: {
-          select: { grade: name, track: name, subject: name },
+        orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+        select: {
+          id: true,
+          title: true,
+          academicYear: true,
+          teacher: { select: identity },
+          subjectOffering: {
+            select: { grade: name, track: name, subject: name },
+          },
         },
-      },
-    });
+      }),
+    ]);
     return {
+      teachers,
       courses: courses.map(({ subjectOffering, ...course }) => ({
         ...course,
         grade: subjectOffering.grade.nameAr,

@@ -92,6 +92,18 @@ export function getSuggestedAcademicYears(
     Math.max(MIN_ACADEMIC_YEAR_START, cycleStart),
   );
 
+  return academicYearsFrom(clampedStart, count);
+}
+
+export function getRolloverAcademicYears(source: string): string[] {
+  const start = parseAcademicYearStart(source);
+  if (start === null) return [];
+  const next = academicYearsFrom(start + 1, 3);
+  const upcoming = getSuggestedAcademicYears().filter((year) => year > source);
+  return [...new Set([...next, ...upcoming])].sort();
+}
+
+function academicYearsFrom(clampedStart: number, count: number) {
   const years: string[] = [];
   for (let offset = 0; offset < count; offset += 1) {
     const start = clampedStart + offset;
@@ -238,13 +250,18 @@ export const publicCourseQuerySchema = listSubjectOfferingsQuerySchema.extend({
 });
 export type PublicCourseQuery = z.infer<typeof publicCourseQuerySchema>;
 
+const catalogTeacherSchema = z.object({
+  id: z.uuid(),
+  displayName: z.string().nullable(),
+});
 export const publicCourseResultsSchema = z.object({
+  teachers: z.array(catalogTeacherSchema),
   courses: z.array(
     z.object({
       id: courseIdSchema,
       title: z.string(),
       academicYear: z.string(),
-      teacher: z.object({ id: z.uuid(), displayName: z.string().nullable() }),
+      teacher: catalogTeacherSchema,
       grade: z.string(),
       track: z.string(),
       subject: z.string(),

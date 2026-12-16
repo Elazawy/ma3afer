@@ -2537,6 +2537,7 @@ export interface components {
         };
         PublicCourseResultsDto: {
             courses: components["schemas"]["CatalogCourseDto"][];
+            teachers: components["schemas"]["CatalogTeacherDto"][];
         };
         PublicCourseSectionDto: {
             /** Format: uuid */

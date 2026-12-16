@@ -907,7 +907,7 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
       .set('Cookie', 'ma3afer_access=' + admin.accessCookie)
       .expect(200);
     const original = await open(id);
-    for (const academicYear of ['2026/2027', '2027/2030']) {
+    for (const academicYear of ['2025/2026', '2026/2027', '2027/2030']) {
       await server
         .post(`/teacher/courses/${id}/clone`)
         .set('Cookie', cookie)
@@ -948,6 +948,44 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
       .expect(200);
     expect((await open(draft.id)).course.status).toBe('IN_REVIEW');
     expect(await open(id)).toEqual(original);
+  });
+
+  it('reports a failed PDF attempt to its clone and keeps a subsequent retry independent', async () => {
+    const { cookie, id, section, free, server, open, clone } =
+      await rolloverSource();
+    const items = `/teacher/courses/${id}/sections/${section.id}/lectures/${free.id}/items`;
+    const file = {
+      fileName: 'notes.pdf',
+      mimeType: 'application/pdf',
+      fileSizeBytes: SAMPLE_PDF_BYTES.length,
+      checksumSha256: sha256Base64(SAMPLE_PDF_BYTES),
+    };
+    const attempt = lectureAttachmentUploadResponseSchema.parse(
+      (
+        await server
+          .post(items + '/attachments')
+          .set('Cookie', cookie)
+          .send({ title: 'المراجعة', ...file })
+          .expect(201)
+      ).body,
+    );
+    const draft = await clone();
+    const url = items + '/' + attempt.item.id + '/attachment';
+    await server
+      .post(url + '/upload-failed')
+      .set('Cookie', cookie)
+      .send({ attemptId: attempt.attemptId })
+      .expect(200);
+    await server
+      .post(url + '/retry')
+      .set('Cookie', cookie)
+      .send(file)
+      .expect(200);
+    const status = async (courseId: string) =>
+      (await open(courseId)).sections[0].lectures[0].items[0].attachment
+        ?.status;
+    expect(await status(id)).toBe('UPLOADING');
+    expect(await status(draft.id)).toBe('FAILED');
   });
 
   it('keeps mixed Lecture Items and rich Quiz content independent when cloning', async () => {
@@ -1173,7 +1211,10 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
         .query(query)
         .expect(200)
         .expect('Cache-Control', 'no-store');
-    expect((await discover(browse)).body).toEqual({ courses: [] });
+    expect((await discover(browse)).body).toEqual({
+      teachers: [],
+      courses: [],
+    });
     await server
       .post(`/teacher/courses/${courseId}/submit`)
       .set('Cookie', `ma3afer_access=${teacherCookie}`)
@@ -1189,6 +1230,10 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
       { q: ' كهربي ' },
     ]) {
       expect((await discover(query)).body).toEqual({
+        teachers:
+          'q' in query && query.q === 'نادر'
+            ? [{ id: teacher.userId, displayName: 'أستاذ نادر' }]
+            : [],
         courses: [
           {
             id: courseId,
@@ -1209,14 +1254,28 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
       { q: 'أحياء' },
       { q: '%' },
     ]) {
-      expect((await discover(query)).body).toEqual({ courses: [] });
+      expect((await discover(query)).body).toEqual({
+        teachers: [],
+        courses: [],
+      });
     }
     await server
       .post(`/teacher/courses/${courseId}/unpublish`)
       .set('Cookie', `ma3afer_access=${teacherCookie}`)
       .expect(200);
-    expect((await discover({ q: 'نادر' })).body).toEqual({ courses: [] });
-    expect((await discover(browse)).body).toEqual({ courses: [] });
+    // The Teacher's public profile remains searchable without the unpublished Course.
+    expect((await discover({ q: 'نادر' })).body).toEqual({
+      teachers: [{ id: teacher.userId, displayName: 'أستاذ نادر' }],
+      courses: [],
+    });
+    expect((await discover({ q: 'الكهربية' })).body).toEqual({
+      teachers: [],
+      courses: [],
+    });
+    expect((await discover(browse)).body).toEqual({
+      teachers: [],
+      courses: [],
+    });
   });
 
   it('shows only published Courses and published Free Previews on the signed-out Teacher profile as moderation changes', async () => {

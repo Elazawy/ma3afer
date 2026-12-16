@@ -605,20 +605,27 @@ describe('TeacherCourseEditorView', () => {
   });
 
   it('opens the new draft after selecting another Academic Year on a published Course', async () => {
-    mockFetchTeacherCourse.mockResolvedValueOnce({
-      state: 'ok',
-      data: {
-        course: { ...SAMPLE_COURSE, status: 'PUBLISHED' },
-        permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
-        sections: SAMPLE_SECTIONS,
-        minLecturePricePiasters: 1000,
-        approvedCoursesCount: 1,
-      },
-    });
+    const courses = await vi.importActual<
+      typeof import('@/lib/api/teacher-courses')
+    >('@/lib/api/teacher-courses');
+    const auth =
+      await vi.importActual<typeof import('@/lib/api/auth')>('@/lib/api/auth');
+    mockFetchTeacherCourse.mockImplementationOnce(courses.fetchTeacherCourse);
+    mockFetchCurrentSession.mockImplementationOnce(auth.fetchCurrentSession);
     const id = '70000000-0000-4000-8000-000000000002';
     const academicYear = '2028/2029';
     const requests: Request[] = [];
     vi.stubGlobal('fetch', async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      if (path === '/auth/me') return Response.json(APPROVED_TEACHER);
+      if (path === '/teacher/courses/' + COURSE_ID)
+        return Response.json({
+          course: { ...SAMPLE_COURSE, status: 'PUBLISHED' },
+          permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+          sections: SAMPLE_SECTIONS,
+          minLecturePricePiasters: 1000,
+          approvedCoursesCount: 1,
+        });
       requests.push(req);
       return Response.json(
         { course: { ...SAMPLE_COURSE, id, academicYear } },

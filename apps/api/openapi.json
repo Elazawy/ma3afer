@@ -3161,9 +3161,16 @@
               "$ref": "#/components/schemas/CatalogCourseDto"
             },
             "type": "array"
+          },
+          "teachers": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogTeacherDto"
+            },
+            "type": "array"
           }
         },
         "required": [
+          "teachers",
           "courses"
         ],
         "type": "object"

@@ -77,7 +77,7 @@ it('follows Grade, Track and Subject links to matching Teachers and Courses in s
       searchParams.get('trackId') === track.id &&
       searchParams.get('subjectId') === subject.id
     )
-      return Response.json({ courses: [course] });
+      return Response.json({ teachers: [], courses: [course] });
     return new Response(null, { status: 404 });
   });
   const start = await visit();
@@ -97,6 +97,7 @@ it('renders direct search hits and the empty state in the initial HTML', async (
     const url = new URL(req.url);
     if (url.pathname !== '/courses') return new Response(null, { status: 404 });
     return Response.json({
+      teachers: url.searchParams.get('q') === 'نادر' ? [teacher] : [],
       courses: url.searchParams.get('q') === 'نادر' ? [course] : [],
     });
   });
@@ -111,4 +112,20 @@ it('renders direct search hits and the empty state in the initial HTML', async (
   const empty = await visit('/catalog?q=أحياء');
   expect(empty.doc.body.textContent).toContain('لا توجد نتائج مطابقة');
   expect(empty.doc.querySelector('a[href^="/courses/"]')).toBeNull();
+});
+
+it('offers a retry of the same signed-out search when the API is unavailable', async () => {
+  vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }));
+  const { doc } = await visit('/catalog?q=نادر');
+  const href = doc.querySelector('[role="alert"] a')?.getAttribute('href');
+  expect(href).toBe('/catalog?q=' + encodeURIComponent('نادر'));
+});
+
+it('links to a public Teacher even if the Teacher has no published Courses', async () => {
+  vi.stubGlobal('fetch', async () =>
+    Response.json({ teachers: [teacher], courses: [] }),
+  );
+  const result = await visit('/catalog?q=نادر');
+  expect(result.link(teacher.displayName)).toBe('/teachers/' + teacher.id);
+  expect(result.doc.querySelector('a[href^="/courses/"]')).toBeNull();
 });

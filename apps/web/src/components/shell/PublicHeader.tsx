@@ -16,6 +16,7 @@ export function PublicHeader({ messages }: { messages: AppMessages }) {
           aria-label={messages.nav.homeLabel}
           className="flex flex-wrap items-center gap-4 text-sm font-bold [&_a:hover]:text-accent"
         >
+          <Link href="/catalog">{messages.nav.catalogLabel}</Link>
           <Link href="/" className="inline-flex items-center gap-2">
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{copy.homeLink}</span>

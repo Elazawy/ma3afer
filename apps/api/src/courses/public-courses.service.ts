@@ -5,6 +5,8 @@ import {
   LECTURE_VIDEO_ERROR_CODES,
   type FreePreviewPlaybackResponse,
   type PublicCourseDetailResponse,
+  type PublicCourseResults,
+  type PublicCourseQuery,
   type PublicCourseLectureDetailResponse,
 } from '@ma3afer/shared';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
@@ -39,6 +41,53 @@ export class PublicCoursesService {
     @Inject(BUNNY_STREAM_CONFIG)
     private readonly bunnyConfig: BunnyStreamConfig,
   ) {}
+
+  async discoverCourses({
+    q,
+    ...offering
+  }: PublicCourseQuery): Promise<PublicCourseResults> {
+    // Prisma's contains uses ILIKE, so escape literal pattern characters.
+    const term = q && {
+      contains: q.replace(/[\\%_]/g, '\\$&'),
+      mode: 'insensitive' as const,
+    };
+    const name = { select: { nameAr: true } };
+    const courses = await this.prisma.course.findMany({
+      where: {
+        status: CourseStatus.PUBLISHED,
+        teacher: {
+          role: 'TEACHER',
+          teacherApplication: { status: 'APPROVED' },
+        },
+        subjectOffering: offering,
+        ...(term && {
+          OR: [
+            { title: term },
+            { teacher: { displayName: term } },
+            { subjectOffering: { subject: { nameAr: term } } },
+          ],
+        }),
+      },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        title: true,
+        academicYear: true,
+        teacher: { select: { id: true, displayName: true } },
+        subjectOffering: {
+          select: { grade: name, track: name, subject: name },
+        },
+      },
+    });
+    return {
+      courses: courses.map(({ subjectOffering, ...course }) => ({
+        ...course,
+        grade: subjectOffering.grade.nameAr,
+        track: subjectOffering.track.nameAr,
+        subject: subjectOffering.subject.nameAr,
+      })),
+    };
+  }
 
   /**
    * Returns a `PUBLISHED` Course alongside its ordered public Sections,

@@ -61,6 +61,7 @@ export function LandingHeader({
           data-open={open}
           onClick={() => setOpen(false)}
         >
+          <Link href="/catalog">{nav.catalogLabel}</Link>
           <a href="#grade">
             {nav.tracksLabel}
             <ChevronDown aria-hidden="true" size={20} />

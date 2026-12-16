@@ -5,6 +5,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
   Res,
 } from '@nestjs/common';
 import {
@@ -13,11 +14,13 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import {
   courseIdSchema,
+  publicCourseQuerySchema,
   lectureIdSchema,
   lectureItemIdSchema,
 } from '@ma3afer/shared';
@@ -28,6 +31,7 @@ import {
   PublicCourseDetailResponseDto,
   PublicCourseLectureDetailResponseDto,
 } from './course-moderation.dto';
+import { PublicCourseResultsDto } from './courses.dto';
 import { FreePreviewPlaybackResponseDto } from './lecture-videos.dto';
 import { PublicCoursesService } from './public-courses.service';
 
@@ -35,6 +39,30 @@ import { PublicCoursesService } from './public-courses.service';
 @Controller('courses')
 export class PublicCoursesController {
   constructor(private readonly publicCoursesService: PublicCoursesService) {}
+
+  @Public()
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    operationId: 'discoverCourses',
+    summary: 'Browse published Courses or search by Teacher, Subject or Course',
+  })
+  @ApiQuery({ name: 'gradeId', required: false, type: String, format: 'uuid' })
+  @ApiQuery({ name: 'trackId', required: false, type: String, format: 'uuid' })
+  @ApiQuery({
+    name: 'subjectId',
+    required: false,
+    type: String,
+    format: 'uuid',
+  })
+  @ApiQuery({ name: 'q', required: false, type: String })
+  @ApiOkResponse({ type: PublicCourseResultsDto })
+  @ApiBadRequestResponse({ description: 'Invalid catalog query' })
+  discoverCourses(@Query() query: unknown): Promise<PublicCourseResultsDto> {
+    return this.publicCoursesService.discoverCourses(
+      parseWithZod(publicCourseQuerySchema, query),
+    );
+  }
 
   @Public()
   @Get(':courseId')

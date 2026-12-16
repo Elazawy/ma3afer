@@ -625,6 +625,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Browse published Courses or search by Teacher, Subject or Course */
+        get: operations["discoverCourses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/courses/{courseId}": {
         parameters: {
             query?: never;
@@ -1890,12 +1907,27 @@ export interface components {
              */
             status: "UPLOADING" | "PROCESSING" | "READY" | "FAILED" | null;
         };
+        CatalogCourseDto: {
+            academicYear: string;
+            grade: string;
+            /** Format: uuid */
+            id: string;
+            subject: string;
+            teacher: components["schemas"]["CatalogTeacherDto"];
+            title: string;
+            track: string;
+        };
         CatalogDeleteResponseDto: {
             /**
              * @example true
              * @enum {boolean}
              */
             deleted: true;
+            /** Format: uuid */
+            id: string;
+        };
+        CatalogTeacherDto: {
+            displayName: string | null;
             /** Format: uuid */
             id: string;
         };
@@ -2481,6 +2513,9 @@ export interface components {
             durationSeconds: number | null;
             /** @example true */
             isReady: boolean;
+        };
+        PublicCourseResultsDto: {
+            courses: components["schemas"]["CatalogCourseDto"][];
         };
         PublicCourseSectionDto: {
             /** Format: uuid */
@@ -5177,6 +5212,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TeachingCatalogResponseDto"];
                 };
+            };
+        };
+    };
+    discoverCourses: {
+        parameters: {
+            query?: {
+                q?: string;
+                subjectId?: string;
+                trackId?: string;
+                gradeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCourseResultsDto"];
+                };
+            };
+            /** @description Invalid catalog query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

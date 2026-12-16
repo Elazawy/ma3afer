@@ -1318,6 +1318,42 @@
         ],
         "type": "object"
       },
+      "CatalogCourseDto": {
+        "properties": {
+          "academicYear": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "teacher": {
+            "$ref": "#/components/schemas/CatalogTeacherDto"
+          },
+          "title": {
+            "type": "string"
+          },
+          "track": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "academicYear",
+          "teacher",
+          "grade",
+          "track",
+          "subject"
+        ],
+        "type": "object"
+      },
       "CatalogDeleteResponseDto": {
         "properties": {
           "deleted": {
@@ -1335,6 +1371,23 @@
         "required": [
           "deleted",
           "id"
+        ],
+        "type": "object"
+      },
+      "CatalogTeacherDto": {
+        "properties": {
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName"
         ],
         "type": "object"
       },
@@ -3086,6 +3139,20 @@
         "required": [
           "durationSeconds",
           "isReady"
+        ],
+        "type": "object"
+      },
+      "PublicCourseResultsDto": {
+        "properties": {
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogCourseDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "courses"
         ],
         "type": "object"
       },
@@ -6816,6 +6883,67 @@
         "summary": "List Grades with deduplicated Subjects backed by active Subject Offerings for Teacher Applications",
         "tags": [
           "catalog"
+        ]
+      }
+    },
+    "/courses": {
+      "get": {
+        "operationId": "discoverCourses",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subjectId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trackId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "gradeId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCourseResultsDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid catalog query"
+          }
+        },
+        "summary": "Browse published Courses or search by Teacher, Subject or Course",
+        "tags": [
+          "public-courses"
         ]
       }
     },

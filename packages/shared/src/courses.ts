@@ -3,6 +3,7 @@ import { userRoleSchema } from './auth.js';
 import {
   catalogEntityIdSchema,
   gradeSummarySchema,
+  listSubjectOfferingsQuerySchema,
   subjectItemSchema,
   trackItemSchema,
 } from './catalog.js';
@@ -226,3 +227,21 @@ export const teacherCourseMutationResponseSchema = z.object({
 export type TeacherCourseMutationResponse = z.infer<
   typeof teacherCourseMutationResponseSchema
 >;
+
+export const publicCourseQuerySchema = listSubjectOfferingsQuerySchema.extend({
+  q: z.string().trim().max(MAX_COURSE_TITLE_LENGTH).optional(),
+});
+export type PublicCourseQuery = z.infer<typeof publicCourseQuerySchema>;
+
+export const publicCourseResultsSchema = z.object({
+  courses: z.array(z.object({
+    id: courseIdSchema,
+    title: z.string(),
+    academicYear: z.string(),
+    teacher: z.object({id: z.uuid(), displayName: z.string().nullable()}),
+    grade: z.string(),
+    track: z.string(),
+    subject: z.string(),
+  })),
+});
+export type PublicCourseResults = z.infer<typeof publicCourseResultsSchema>;

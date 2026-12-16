@@ -6,6 +6,7 @@ import {
   MIN_COURSE_TITLE_LENGTH,
   USER_ROLES,
   type CourseStatus,
+  type PublicCourseResults,
   type CreateCourseDraftInput,
   type PermittedSubjectOfferingItem,
   type TeacherCourse,
@@ -186,4 +187,40 @@ export class TeacherCourseDetailResponseDto implements TeacherCourseDetailRespon
 export class TeacherCourseMutationResponseDto implements TeacherCourseMutationResponse {
   @ApiProperty({ type: TeacherCourseDto })
   course!: TeacherCourseDto;
+}
+
+class CatalogTeacherDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  displayName!: string | null;
+}
+
+class CatalogCourseDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty()
+  academicYear!: string;
+
+  @ApiProperty({ type: CatalogTeacherDto })
+  teacher!: CatalogTeacherDto;
+
+  @ApiProperty()
+  grade!: string;
+
+  @ApiProperty()
+  track!: string;
+
+  @ApiProperty()
+  subject!: string;
+}
+
+export class PublicCourseResultsDto implements PublicCourseResults {
+  @ApiProperty({ type: [CatalogCourseDto] })
+  courses!: CatalogCourseDto[];
 }

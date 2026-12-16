@@ -60,9 +60,19 @@ describe('i18n catalog', () => {
       nav: {
         homeLabel: 'Home',
         accountLabel: 'Sign in',
+        catalogLabel: 'Browse courses',
         tracksLabel: 'Tracks',
         structureLabel: 'Structure',
         menuLabel: 'Menu',
+      },
+      publicCatalog: {
+        track: 'Choose your track',
+        subject: 'Choose your subject',
+        results: 'Teachers and courses',
+        placeholder: 'Search by teacher, subject or course',
+        search: 'Search',
+        empty: 'No results. Try a different search or grade.',
+        error: 'Could not load the catalog. Try again.',
       },
       theme: {
         switchToDarkLabel: 'Night study',

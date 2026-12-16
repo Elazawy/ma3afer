@@ -817,6 +817,81 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
     expect(pub4.sections[0]?.lectures[0]?.title).toBe('محاضرة الانطلاق');
   });
 
+  it('discovers published Courses by offering or Teacher, Subject and Course terms until unpublished', async () => {
+    const { admin, subjectId, gradeId, offeringId } =
+      await seedPhysicsOffering();
+    const teacher = await approveTeacher({
+      adminCookie: admin.accessCookie,
+      code: 'catalog',
+      sub: 'catalog',
+      email: 'catalog@mo3afer.com',
+      displayName: 'أستاذ نادر',
+      selections: [{ subjectId, gradeId }],
+    });
+    const server = request(app.getHttpServer());
+    const teacherCookie = teacher.accessCookie;
+    const courseId = await createDraftCourse({
+      teacherCookie,
+      offeringId,
+      title: 'الكهربية',
+    });
+    const browse = {
+      gradeId,
+      trackId: TRACK_IDS.SCIENTIFIC_SCIENCES,
+      subjectId,
+    };
+    const discover = (query: Record<string, string>) =>
+      server
+        .get('/courses')
+        .query(query)
+        .expect(200)
+        .expect('Cache-Control', 'no-store');
+    expect((await discover(browse)).body).toEqual({ courses: [] });
+    await server
+      .post(`/teacher/courses/${courseId}/submit`)
+      .set('Cookie', `ma3afer_access=${teacherCookie}`)
+      .expect(200);
+    await server
+      .post(`/admin/courses/${courseId}/approve`)
+      .set('Cookie', `ma3afer_access=${admin.accessCookie}`)
+      .expect(200);
+    for (const query of [
+      browse,
+      { q: 'نادر' },
+      { q: 'فيزياء' },
+      { q: ' كهربي ' },
+    ]) {
+      expect((await discover(query)).body).toEqual({
+        courses: [
+          {
+            id: courseId,
+            title: 'الكهربية',
+            academicYear: '2026/2027',
+            teacher: { id: teacher.userId, displayName: 'أستاذ نادر' },
+            grade: 'الصف الثالث الثانوي',
+            track: 'علمي علوم',
+            subject: 'الفيزياء',
+          },
+        ],
+      });
+    }
+    for (const query of [
+      { ...browse, gradeId: GRADE_IDS.SECONDARY_2 },
+      { ...browse, trackId: TRACK_IDS.SCIENTIFIC_MATH },
+      { ...browse, subjectId: PLACEHOLDER_UUID },
+      { q: 'أحياء' },
+      { q: '%' },
+    ]) {
+      expect((await discover(query)).body).toEqual({ courses: [] });
+    }
+    await server
+      .post(`/teacher/courses/${courseId}/unpublish`)
+      .set('Cookie', `ma3afer_access=${teacherCookie}`)
+      .expect(200);
+    expect((await discover({ q: 'نادر' })).body).toEqual({ courses: [] });
+    expect((await discover(browse)).body).toEqual({ courses: [] });
+  });
+
   it('shows only published Courses and published Free Previews on the signed-out Teacher profile as moderation changes', async () => {
     const { admin, subjectId, gradeId, offeringId } =
       await seedPhysicsOffering();

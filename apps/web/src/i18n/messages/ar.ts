@@ -20,9 +20,19 @@ export const arMessages: AppMessages = {
   nav: {
     homeLabel: 'الرئيسية',
     accountLabel: 'تسجيل الدخول',
+    catalogLabel: 'تصفّح الكورسات',
     tracksLabel: 'الصفوف والشعب',
     structureLabel: 'آلية الدراسة',
     menuLabel: 'القائمة',
+  },
+  publicCatalog: {
+    track: 'اختر شعبتك',
+    subject: 'اختر المادة',
+    results: 'المعلمون والكورسات',
+    placeholder: 'ابحث باسم المعلم أو المادة أو الكورس',
+    search: 'بحث',
+    empty: 'لا توجد نتائج مطابقة. جرّب كلمات أخرى أو اختر صفًا مختلفًا.',
+    error: 'تعذّر تحميل الكتالوج. حاول مرة أخرى.',
   },
   theme: {
     switchToDarkLabel: 'الوضع الليلي',

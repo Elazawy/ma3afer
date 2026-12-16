@@ -35,9 +35,19 @@ export interface AppMessages {
   readonly nav: {
     readonly homeLabel: string;
     readonly accountLabel: string;
+    readonly catalogLabel: string;
     readonly tracksLabel: string;
     readonly structureLabel: string;
     readonly menuLabel: string;
+  };
+  readonly publicCatalog: {
+    readonly track: string;
+    readonly subject: string;
+    readonly results: string;
+    readonly placeholder: string;
+    readonly search: string;
+    readonly empty: string;
+    readonly error: string;
   };
   readonly theme: {
     readonly switchToDarkLabel: string;

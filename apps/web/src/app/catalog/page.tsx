@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
 import { ChevronLeft, UserRound, Search } from 'lucide-react';
 import {
   MAX_COURSE_TITLE_LENGTH,
@@ -7,6 +6,7 @@ import {
   type PublicCourseResults,
 } from '@ma3afer/shared';
 import { PublicHeader } from '@/components/shell/PublicHeader';
+import { Button } from '@/components/ui/button';
 import { getMessages } from '@/i18n';
 import { getPublicCatalog } from '@/lib/api/public-catalog';
 
@@ -27,7 +27,7 @@ function CourseResults({ courses }: PublicCourseResults) {
               {grade} · {track} · {subject} · <bdi>{academicYear}</bdi>
             </p>
             <Link
-              className="studio-title py-1 text-lg font-bold wrap-anywhere hover:text-accent"
+              className="py-1 text-lg font-bold wrap-anywhere hover:text-accent"
               href={'/courses/' + id}
             >
               <bdi>{title}</bdi>
@@ -155,20 +155,25 @@ export default async function CatalogPage({
           role="search"
           method="get"
           action="/catalog"
-          className="mt-6 flex gap-2"
+          className="mt-6 grid grid-cols-[1fr_auto] gap-2"
         >
+          <label
+            htmlFor="catalog-search"
+            className="col-span-2 text-sm font-semibold text-muted"
+          >
+            {copy.placeholder}
+          </label>
           <input
+            id="catalog-search"
             name="q"
             type="search"
             maxLength={MAX_COURSE_TITLE_LENGTH}
             defaultValue={typeof params.q === 'string' ? params.q : ''}
-            aria-label={copy.placeholder}
-            placeholder={copy.placeholder}
-            className="min-w-0 flex-1 rounded-full border border-field bg-canvas px-4 py-3 text-sm sm:px-6 sm:text-base"
+            className="studio-field min-w-0"
           />
           <Button type="submit" className="px-4 sm:px-6">
             <Search className="size-5" aria-hidden="true" />
-            <span className="sr-only sm:not-sr-only">{copy.search}</span>
+            <span>{copy.search}</span>
           </Button>
         </form>
         <section className="mt-8 border-t border-line pt-6">

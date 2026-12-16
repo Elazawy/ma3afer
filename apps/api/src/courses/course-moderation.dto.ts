@@ -195,6 +195,9 @@ export class AdminCourseDetailResponseDto implements AdminCourseDetailResponse {
 }
 
 export class PublicCourseTeacherDto implements PublicCourseTeacher {
+  @ApiProperty()
+  hasPublicProfile!: boolean;
+
   @ApiProperty({ format: 'uuid' })
   id!: string;
 

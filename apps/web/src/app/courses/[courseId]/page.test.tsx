@@ -118,6 +118,7 @@ function buildSampleCourseDetail(
         id: TEACHER_ID,
         displayName: 'أستاذ نادر',
         avatarUrl: null,
+        hasPublicProfile: true,
       },
     },
     sections: [
@@ -254,6 +255,20 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
     expect(updatedHtml.indexOf('قانون أوم للدائرة المغلقة')).toBeLessThan(
       updatedHtml.indexOf('محاضرة مضافة مباشرة بعد النشر'),
     );
+  });
+
+  it('keeps the Teacher name without a broken link when the profile is unavailable', async () => {
+    const detail = buildSampleCourseDetail();
+    detail.course.teacher.hasPublicProfile = false;
+    mockFetchPublicCourse.mockResolvedValueOnce({ state: 'ok', data: detail });
+    const { default: PublicCoursePage } = await import('./page');
+    const html = renderToStaticMarkup(
+      await PublicCoursePage({
+        params: Promise.resolve({ courseId: COURSE_ID }),
+      }),
+    );
+    expect(html).toContain('أستاذ نادر');
+    expect(html).not.toContain(`href="/teachers/${TEACHER_ID}"`);
   });
 
   it('calls notFound() when Course is unpublished, draft, or missing', async () => {

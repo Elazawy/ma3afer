@@ -140,6 +140,9 @@ export function PublicCourseLandingView({
   const { course, sections } = data;
   const copy = messages.publicCourse;
   const offering = course.subjectOffering;
+  const teacherName = (
+    <bdi>{course.teacher.displayName ?? copy.unnamedTeacher}</bdi>
+  );
 
   const totalLecturesCount = sections.reduce(
     (sum, section) => sum + section.lectures.length,
@@ -195,12 +198,16 @@ export function PublicCourseLandingView({
                 aria-hidden="true"
               />
               <span className="text-muted">{copy.teacherLabel}:</span>
-              <Link
-                href={`/teachers/${course.teacher.id}`}
-                className="underline underline-offset-4 hover:text-accent"
-              >
-                {course.teacher.displayName ?? copy.unnamedTeacher}
-              </Link>
+              {course.teacher.hasPublicProfile ? (
+                <Link
+                  href={`/teachers/${course.teacher.id}`}
+                  className="underline underline-offset-4 hover:text-accent"
+                >
+                  {teacherName}
+                </Link>
+              ) : (
+                teacherName
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">

@@ -868,6 +868,12 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
       .post(`/admin/courses/${courseId}/approve`)
       .set('Cookie', adminCookie)
       .expect(200);
+    const getCourseTeacher = async () => {
+      const response = await server.get(`/courses/${courseId}`).expect(200);
+      return publicCourseDetailResponseSchema.parse(response.body).course
+        .teacher;
+    };
+    expect((await getCourseTeacher()).hasPublicProfile).toBe(true);
     const course = { id: courseId, title: 'الكهربية' };
     expect((await read()).body).toEqual({
       ...profile,
@@ -890,6 +896,14 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
       .set('Cookie', `ma3afer_access=${teacherCookie}`)
       .expect(200);
     expect((await read()).body).toEqual(profile);
+
+    await server
+      .post(`/teacher/courses/${courseId}/republish`)
+      .set('Cookie', `ma3afer_access=${teacherCookie}`)
+      .expect(200);
+    await promoteUserToAdmin(prisma, 'listings@mo3afer.com');
+    await server.get(`/teachers/${teacher.userId}`).expect(404);
+    expect((await getCourseTeacher()).hasPublicProfile).toBe(false);
   });
 
   it('lets approved Teachers update only their own Teacher profile and keeps application details private', async () => {

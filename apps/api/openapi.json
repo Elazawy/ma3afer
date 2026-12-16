@@ -3154,12 +3154,16 @@
             "nullable": true,
             "type": "string"
           },
+          "hasPublicProfile": {
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
           }
         },
         "required": [
+          "hasPublicProfile",
           "id",
           "displayName",
           "avatarUrl"

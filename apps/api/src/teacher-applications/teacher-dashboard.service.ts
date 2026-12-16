@@ -7,6 +7,8 @@ import {
 import { TeacherApplicationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  TEACHER_PROFILE_SELECT,
+  EMPTY_TEACHER_PROFILE,
   TEACHING_PERMISSION_INCLUDE,
   TEACHING_PERMISSION_ORDER_BY,
   toTeachingPermissionItem,
@@ -40,7 +42,7 @@ export class TeacherDashboardService {
       }),
       this.prisma.teacherProfile.findUnique({
         where: { userId: user.id },
-        select: { bio: true, introVideoUrl: true },
+        select: TEACHER_PROFILE_SELECT,
       }),
     ]);
 
@@ -59,7 +61,7 @@ export class TeacherDashboardService {
 
     return {
       user,
-      profile: profile ?? { bio: null, introVideoUrl: null },
+      profile: profile ?? EMPTY_TEACHER_PROFILE,
       application: {
         id: application.id,
         status: 'APPROVED',

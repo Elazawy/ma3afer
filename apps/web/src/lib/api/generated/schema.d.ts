@@ -2504,6 +2504,7 @@ export interface components {
             avatarUrl: string | null;
             /** @example أستاذ عمر */
             displayName: string | null;
+            hasPublicProfile: boolean;
             /** Format: uuid */
             id: string;
         };

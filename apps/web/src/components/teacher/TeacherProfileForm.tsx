@@ -53,10 +53,13 @@ export function TeacherProfileForm({
       noValidate
       onChange={() => setStatus('idle')}
       aria-labelledby="profile-heading"
-      className="space-y-4 rounded-2xl border border-line bg-canvas p-5"
+      className="space-y-4 rounded-2xl border border-line bg-canvas p-4 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="profile-heading" className="text-lg font-extrabold">
+        <h2
+          id="profile-heading"
+          className="studio-title text-lg font-extrabold"
+        >
           {copy.heading}
         </h2>
         <Link
@@ -70,6 +73,7 @@ export function TeacherProfileForm({
       <p className="text-sm leading-relaxed text-muted">{copy.hint}</p>
       <fieldset
         className="space-y-4 disabled:opacity-60"
+        aria-busy={status === 'saving'}
         disabled={status === 'saving'}
       >
         <label className="block text-sm font-bold">
@@ -111,6 +115,11 @@ export function TeacherProfileForm({
           {status === 'saving' ? copy.saving : copy.save}
         </Button>
       </fieldset>
+      {status === 'saving' && (
+        <p role="status" className="sr-only">
+          {copy.saving}
+        </p>
+      )}
       {status === 'saved' && (
         <p role="status" className="text-sm font-bold">
           {copy.saved}

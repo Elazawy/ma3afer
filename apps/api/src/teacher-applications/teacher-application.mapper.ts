@@ -8,6 +8,15 @@ import {
 import type { Prisma } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 
+export const TEACHER_PROFILE_SELECT = {
+  bio: true,
+  introVideoUrl: true,
+} satisfies Prisma.TeacherProfileSelect;
+export const EMPTY_TEACHER_PROFILE = {
+  bio: null,
+  introVideoUrl: null,
+} as const;
+
 export const APPLICATION_INCLUDE = {
   requestedSelections: {
     include: {

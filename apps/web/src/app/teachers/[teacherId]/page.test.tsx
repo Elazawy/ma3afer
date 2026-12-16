@@ -71,3 +71,12 @@ it('renders current profile details and Course and Free Preview links in signed-
   expect(next.querySelector('a[href^="/courses/"]')).toBeNull();
   expect(next.querySelector(`a[href="${profile.introVideoUrl}"]`)).toBeNull();
 });
+
+it('offers a fresh visit to the same profile when the API is temporarily unavailable', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValueOnce(new Response(null, { status: 503 })),
+  );
+  const page = await readProfile();
+  expect(page.querySelector(`a[href="/teachers/${teacherId}"]`)).toBeTruthy();
+});

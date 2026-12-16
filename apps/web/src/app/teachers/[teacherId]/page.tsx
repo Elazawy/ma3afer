@@ -27,7 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function PublicTeacherPage({ params }: Props) {
-  const result = await getPublicTeacher((await params).teacherId);
+  const { teacherId } = await params;
+  const result = await getPublicTeacher(teacherId);
   if (result.state === 'not_found') notFound();
   if (result.state === 'error') {
     return (
@@ -37,9 +38,9 @@ export default async function PublicTeacherPage({ params }: Props) {
         title={copy.error}
         description={copy.retry}
         actions={
-          <Link className={buttonVariants()} href="/">
-            {messages.publicCourse.backHomeCta}
-          </Link>
+          <a className={buttonVariants()} href={`/teachers/${teacherId}`}>
+            {messages.workspace.retryCta}
+          </a>
         }
       />
     );
@@ -49,13 +50,13 @@ export default async function PublicTeacherPage({ params }: Props) {
     <div className="min-h-dvh bg-subtle">
       <PublicHeader messages={messages} />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-7 lg:py-12">
-        <header className="space-y-5 rounded-2xl border border-line bg-canvas p-5 sm:p-8">
-          <h1 className="studio-title text-3xl leading-snug font-extrabold wrap-anywhere sm:text-4xl">
-            {displayName ?? messages.publicCourse.unnamedTeacher}
+        <header className="space-y-5 rounded-2xl border border-line bg-canvas p-4 sm:p-6">
+          <h1 className="studio-title text-2xl leading-snug font-extrabold wrap-anywhere sm:text-4xl">
+            <bdi>{displayName ?? messages.publicCourse.unnamedTeacher}</bdi>
           </h1>
           {bio && (
             <p className="max-w-[68ch] leading-loose whitespace-pre-line wrap-anywhere">
-              {bio}
+              <bdi>{bio}</bdi>
             </p>
           )}
           {introVideoUrl && (
@@ -70,20 +71,22 @@ export default async function PublicTeacherPage({ params }: Props) {
             </a>
           )}
         </header>
-        <h2 className="mt-10 mb-5 text-2xl font-extrabold">{copy.courses}</h2>
+        <h2 className="studio-title mt-10 mb-5 text-xl font-extrabold">
+          {copy.courses}
+        </h2>
         {courses.length === 0 && <p className="text-muted">{copy.empty}</p>}
         <ul className="grid items-start gap-5 md:grid-cols-2">
           {courses.map((course) => (
             <li
               key={course.id}
-              className="rounded-2xl border border-line bg-canvas px-5"
+              className="rounded-2xl border border-line bg-canvas px-4 sm:px-6"
             >
               <h3>
                 <Link
-                  className="flex items-center justify-between gap-3 py-5 text-lg font-extrabold wrap-anywhere hover:text-accent"
+                  className="flex items-center justify-between gap-3 py-4 sm:py-6 text-lg font-extrabold wrap-anywhere hover:text-accent"
                   href={`/courses/${course.id}`}
                 >
-                  {course.title}
+                  <bdi>{course.title}</bdi>
                   <ChevronLeft className="size-5 shrink-0" aria-hidden="true" />
                 </Link>
               </h3>
@@ -99,9 +102,9 @@ export default async function PublicTeacherPage({ params }: Props) {
                           className="size-5 shrink-0 text-accent"
                           aria-hidden="true"
                         />
-                        <span className="grow wrap-anywhere">
+                        <bdi className="grow wrap-anywhere">
                           {lecture.title}
-                        </span>
+                        </bdi>
                         <span className="shrink-0 text-xs text-muted">
                           {messages.publicCourse.freePreviewBadge}
                         </span>

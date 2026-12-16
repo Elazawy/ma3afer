@@ -152,6 +152,7 @@ export type AdminCourseDetailResponse = z.infer<
 >;
 
 export const publicCourseTeacherSchema = z.object({
+  hasPublicProfile: z.boolean(),
   id: z.uuid(),
   displayName: z.string().nullable(),
   avatarUrl: z.string().nullable(),

@@ -228,6 +228,7 @@ describe('Course moderation & public Course domain contracts', () => {
         teacher: {
           id: TEACHER_ID,
           displayName: 'أستاذ عمر',
+          hasPublicProfile: true,
           avatarUrl: null,
         },
       },

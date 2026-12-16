@@ -1,8 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { PublicTeacherProfile, TeacherProfile } from '@ma3afer/shared';
 import { PrismaService } from '../prisma/prisma.service';
-
-const profileFields = { bio: true, introVideoUrl: true } as const;
+import {
+  TEACHER_PROFILE_SELECT,
+  EMPTY_TEACHER_PROFILE,
+} from './teacher-application.mapper';
 
 @Injectable()
 export class TeacherProfileService {
@@ -16,7 +18,7 @@ export class TeacherProfileService {
       where: { userId },
       create: { userId, ...profile },
       update: profile,
-      select: profileFields,
+      select: TEACHER_PROFILE_SELECT,
     });
   }
 
@@ -30,7 +32,7 @@ export class TeacherProfileService {
       select: {
         id: true,
         displayName: true,
-        teacherProfile: { select: profileFields },
+        teacherProfile: { select: TEACHER_PROFILE_SELECT },
         courses: {
           where: { status: 'PUBLISHED' },
           orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
@@ -55,8 +57,7 @@ export class TeacherProfileService {
     return {
       id: teacher.id,
       displayName: teacher.displayName,
-      bio: teacher.teacherProfile?.bio ?? null,
-      introVideoUrl: teacher.teacherProfile?.introVideoUrl ?? null,
+      ...(teacher.teacherProfile ?? EMPTY_TEACHER_PROFILE),
       courses: teacher.courses.map(({ id, title, sections }) => ({
         id,
         title,

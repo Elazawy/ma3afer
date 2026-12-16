@@ -140,6 +140,8 @@ export const ADMIN_COURSE_DETAIL_INCLUDE = {
 } satisfies Prisma.CourseInclude;
 
 export const PUBLIC_COURSE_TEACHER_SELECT = {
+  role: true,
+  teacherApplication: { select: { status: true } },
   id: true,
   displayName: true,
   avatarUrl: true,
@@ -656,7 +658,14 @@ export function toPublicCourseDetail(
       academicYear: record.academicYear,
       publishedAt: record.publishedAt ? record.publishedAt.toISOString() : null,
       subjectOffering: toPermittedSubjectOfferingItem(record.subjectOffering),
-      teacher: record.teacher,
+      teacher: {
+        id: record.teacher.id,
+        displayName: record.teacher.displayName,
+        avatarUrl: record.teacher.avatarUrl,
+        hasPublicProfile:
+          record.teacher.role === 'TEACHER' &&
+          record.teacher.teacherApplication?.status === 'APPROVED',
+      },
     },
     sections: record.sections.map(toPublicCourseSection),
   };

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isVideoUrl } from './validation-helpers.js';
 import {
   catalogEntityIdSchema,
   gradeSummarySchema,
@@ -81,25 +82,7 @@ export const teacherExperienceYearsSchema = z
 export const sampleTeachingVideoUrlSchema = z
   .string({ error: SAMPLE_VIDEO_URL_ERROR_AR })
   .transform((value) => value.trim())
-  .refine(
-    (value) => {
-      if (value.length === 0 || value.length > 2048) {
-        return false;
-      }
-      try {
-        const parsed = new URL(value);
-        return (
-          parsed.protocol === 'https:' &&
-          parsed.hostname.includes('.') &&
-          !parsed.username &&
-          !parsed.password
-        );
-      } catch {
-        return false;
-      }
-    },
-    { message: SAMPLE_VIDEO_URL_ERROR_AR },
-  );
+  .refine(isVideoUrl, { message: SAMPLE_VIDEO_URL_ERROR_AR });
 
 export const teacherApplicationSelectionInputSchema = z.object({
   subjectId: catalogEntityIdSchema,

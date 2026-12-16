@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { teacherProfileSchema } from './teacher-profile.js';
 import { currentUserSchema } from './auth.js';
 import {
   MAX_TEACHER_EXPERIENCE_YEARS,
@@ -25,6 +26,7 @@ export type TeacherDashboardApplicationSummary = z.infer<
 
 export const teacherDashboardResponseSchema = z.object({
   user: currentUserSchema,
+  profile: teacherProfileSchema,
   application: teacherDashboardApplicationSummarySchema,
   permissions: z.array(teachingPermissionItemSchema),
 });

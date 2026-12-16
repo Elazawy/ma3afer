@@ -109,6 +109,7 @@ const sampleDashboard: TeacherDashboardResponse = {
     yearsOfExperience: 10,
     approvedAt: '2026-12-12T12:00:00.000Z',
   },
+  profile: { bio: null, introVideoUrl: null },
   permissions: [
     {
       id: '60000000-0000-4000-8000-000000000001',
@@ -144,6 +145,50 @@ describe('TeacherDashboardView', () => {
         approvedCoursesCount: 0,
       },
     });
+  });
+
+  it('edits the public bio and clears the intro video on the signed-in Teacher’s dashboard', async ({
+    onTestFinished,
+  }) => {
+    mockFetchTeacherDashboard.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        ...sampleDashboard,
+        profile: {
+          bio: 'مدرس فيزياء',
+          introVideoUrl: 'https://example.org/intro',
+        },
+      },
+    });
+    const updated = { bio: 'مدرس الفيزياء الحديثة', introVideoUrl: null };
+    const save = vi.fn().mockResolvedValueOnce(Response.json(updated));
+    vi.stubGlobal('fetch', save);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    render(<TeacherDashboardView messages={messages} />);
+    const bio = await screen.findByLabelText('نبذة عنك');
+    expect(bio).toHaveValue('مدرس فيزياء');
+    expect(screen.getByRole('link', { name: 'عرض صفحتي' })).toHaveAttribute(
+      'href',
+      `/teachers/${sampleDashboard.user.id}`,
+    );
+    fireEvent.change(bio, { target: { value: updated.bio } });
+    const video = screen.getByLabelText('رابط الفيديو التعريفي');
+    expect(video).toHaveValue('https://example.org/intro');
+    fireEvent.change(video, { target: { value: 'http://example.org/intro' } });
+    const submit = screen.getByRole('button', { name: 'حفظ التغييرات' });
+    fireEvent.click(submit);
+    expect(await screen.findByRole('alert')).toHaveTextContent('HTTPS');
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.change(video, { target: { value: '' } });
+    fireEvent.click(submit);
+    expect(await screen.findByText('تم تحديث صفحتك العامة.')).toBeVisible();
+    const request = save.mock.calls[0]![0] as Request;
+    expect(new URL(request.url).pathname).toBe('/teacher/profile');
+    expect(request.method).toBe('PUT');
+    expect(request.credentials).toBe('include');
+    expect(await request.json()).toEqual(updated);
   });
 
   it('renders approved Teacher profile, manually verified phone badge, and granted Teaching Permissions', async () => {

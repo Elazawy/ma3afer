@@ -782,6 +782,23 @@ export interface AppMessages {
       readonly networkError: string;
     };
   };
+  readonly teacherProfile: {
+    readonly heading: string;
+    readonly view: string;
+    readonly bio: string;
+    readonly introVideoUrl: string;
+    readonly hint: string;
+    readonly save: string;
+    readonly saving: string;
+    readonly saved: string;
+    readonly failed: string;
+    readonly invalidUrl: string;
+    readonly watch: string;
+    readonly courses: string;
+    readonly empty: string;
+    readonly error: string;
+    readonly retry: string;
+  };
   readonly publicCourse: {
     readonly metadataFallbackTitle: string;
     readonly metadataFallbackDescription: string;

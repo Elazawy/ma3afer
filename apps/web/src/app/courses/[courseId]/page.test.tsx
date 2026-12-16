@@ -223,6 +223,8 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
 
     expect(html).toContain('الفيزياء الحديثة — المراجعة الشاملة');
     expect(html).toContain('أستاذ نادر');
+    expect(html).toContain(`href="/teachers/${TEACHER_ID}"`);
+    expect(html).toContain(` id="lecture-${LECTURE_ID_1}"`);
     expect(html).toContain('الفيزياء');
     expect(html).toContain('الصف الثالث الثانوي');
     expect(html).toContain('علمي علوم');

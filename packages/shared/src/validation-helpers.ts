@@ -33,3 +33,20 @@ export function createNormalizedTitleSchema(
       message: errorMessage,
     });
 }
+
+export const MAX_VIDEO_URL_LENGTH = 2048;
+
+export function isVideoUrl(value: string): boolean {
+  if (value.length > MAX_VIDEO_URL_LENGTH) return false;
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === 'https:' &&
+      url.hostname.includes('.') &&
+      !url.username &&
+      !url.password
+    );
+  } catch {
+    return false;
+  }
+}

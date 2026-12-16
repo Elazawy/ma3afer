@@ -28,6 +28,7 @@ import {
   type TeacherDashboardResponse,
   type TeachingPermissionItem,
 } from '@ma3afer/shared';
+import { TeacherProfileDto } from './teacher-profile.dto';
 import { CurrentUserResponseDto } from '../auth/auth.dto';
 import { GradeSummaryDto, SubjectItemDto } from '../catalog/catalog.dto';
 
@@ -341,6 +342,9 @@ export class TeacherDashboardApplicationSummaryDto implements TeacherDashboardAp
 export class TeacherDashboardResponseDto implements TeacherDashboardResponse {
   @ApiProperty({ type: CurrentUserResponseDto })
   user!: CurrentUser;
+
+  @ApiProperty({ type: TeacherProfileDto })
+  profile!: TeacherProfileDto;
 
   @ApiProperty({ type: TeacherDashboardApplicationSummaryDto })
   application!: TeacherDashboardApplicationSummaryDto;

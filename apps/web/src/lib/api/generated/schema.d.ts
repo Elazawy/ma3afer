@@ -1396,6 +1396,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the approved Teacher’s own public bio and intro video */
+        put: operations["saveTeacherProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teachers/{teacherId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read an approved Teacher’s profile, published Courses and Free Previews */
+        get: operations["getPublicTeacherProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks/bunny/stream": {
         parameters: {
             query?: never;
@@ -2367,6 +2401,17 @@ export interface components {
             /** Format: uuid */
             trackId: string;
         };
+        ProfileCourseDto: {
+            freePreviews: components["schemas"]["ProfileListingDto"][];
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        ProfileListingDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
         PublicCourseDetailResponseDto: {
             course: components["schemas"]["PublicCourseDto"];
             sections: components["schemas"]["PublicCourseSectionDto"][];
@@ -2461,6 +2506,15 @@ export interface components {
             displayName: string | null;
             /** Format: uuid */
             id: string;
+        };
+        PublicTeacherProfileDto: {
+            bio: string | null;
+            courses: components["schemas"]["ProfileCourseDto"][];
+            displayName: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: uri */
+            introVideoUrl: string | null;
         };
         QuizImageAssetDto: {
             /** @example circuit-diagram.png */
@@ -2871,6 +2925,7 @@ export interface components {
         TeacherDashboardResponseDto: {
             application: components["schemas"]["TeacherDashboardApplicationSummaryDto"];
             permissions: components["schemas"]["TeachingPermissionItemDto"][];
+            profile: components["schemas"]["TeacherProfileDto"];
             user: components["schemas"]["CurrentUserResponseDto"];
         };
         TeacherLectureQuizDetailResponseDto: {
@@ -2889,6 +2944,11 @@ export interface components {
              */
             nextRoute: "/teacher/apply";
             user: components["schemas"]["CurrentUserResponseDto"];
+        };
+        TeacherProfileDto: {
+            bio: string | null;
+            /** Format: uri */
+            introVideoUrl: string | null;
         };
         TeacherVideoPlaybackResponseDto: {
             /** @example true */
@@ -7859,6 +7919,85 @@ export interface operations {
             };
             /** @description Teacher role and APPROVED Teacher Application status required */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveTeacherProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeacherProfileDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherProfileDto"];
+                };
+            };
+            /** @description Invalid profile fields */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher and trusted origin required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPublicTeacherProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teacherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTeacherProfileDto"];
+                };
+            };
+            /** @description Invalid teacherId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

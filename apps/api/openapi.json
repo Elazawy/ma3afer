@@ -2811,6 +2811,45 @@
         ],
         "type": "object"
       },
+      "ProfileCourseDto": {
+        "properties": {
+          "freePreviews": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileListingDto"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "freePreviews"
+        ],
+        "type": "object"
+      },
+      "ProfileListingDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "type": "object"
+      },
       "PublicCourseDetailResponseDto": {
         "properties": {
           "course": {
@@ -3124,6 +3163,43 @@
           "id",
           "displayName",
           "avatarUrl"
+        ],
+        "type": "object"
+      },
+      "PublicTeacherProfileDto": {
+        "properties": {
+          "bio": {
+            "maxLength": 2000,
+            "nullable": true,
+            "type": "string"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileCourseDto"
+            },
+            "type": "array"
+          },
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "introVideoUrl": {
+            "format": "uri",
+            "maxLength": 2048,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "bio",
+          "introVideoUrl",
+          "id",
+          "displayName",
+          "courses"
         ],
         "type": "object"
       },
@@ -4350,12 +4426,16 @@
             },
             "type": "array"
           },
+          "profile": {
+            "$ref": "#/components/schemas/TeacherProfileDto"
+          },
           "user": {
             "$ref": "#/components/schemas/CurrentUserResponseDto"
           }
         },
         "required": [
           "user",
+          "profile",
           "application",
           "permissions"
         ],
@@ -4414,6 +4494,26 @@
         "required": [
           "user",
           "nextRoute"
+        ],
+        "type": "object"
+      },
+      "TeacherProfileDto": {
+        "properties": {
+          "bio": {
+            "maxLength": 2000,
+            "nullable": true,
+            "type": "string"
+          },
+          "introVideoUrl": {
+            "format": "uri",
+            "maxLength": 2048,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "bio",
+          "introVideoUrl"
         ],
         "type": "object"
       },
@@ -9669,6 +9769,85 @@
         "summary": "Retrieve the approved Teacher Dashboard summary and granted Subject-Grade Teaching Permissions",
         "tags": [
           "teacher-dashboard"
+        ]
+      }
+    },
+    "/teacher/profile": {
+      "put": {
+        "operationId": "saveTeacherProfile",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherProfileDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherProfileDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid profile fields"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher and trusted origin required"
+          }
+        },
+        "summary": "Replace the approved Teacher’s own public bio and intro video",
+        "tags": [
+          "teacher-profile"
+        ]
+      }
+    },
+    "/teachers/{teacherId}": {
+      "get": {
+        "operationId": "getPublicTeacherProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "teacherId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicTeacherProfileDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid teacherId"
+          },
+          "404": {
+            "description": "Approved Teacher not found"
+          }
+        },
+        "summary": "Read an approved Teacher’s profile, published Courses and Free Previews",
+        "tags": [
+          "teacher-profile"
         ]
       }
     },

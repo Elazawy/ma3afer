@@ -9,16 +9,20 @@ import { TeacherApplicationController } from './teacher-application.controller';
 import { TeacherApplicationService } from './teacher-application.service';
 import { TeacherDashboardController } from './teacher-dashboard.controller';
 import { TeacherDashboardService } from './teacher-dashboard.service';
+import { TeacherProfileController } from './teacher-profile.controller';
+import { TeacherProfileService } from './teacher-profile.service';
 
 @Module({
   imports: [AuthCoreModule, StorageModule],
   controllers: [
+    TeacherProfileController,
     TeacherApplicationController,
     TeacherDashboardController,
     AdminTeacherApplicationsController,
     AdminTeachingPermissionsController,
   ],
   providers: [
+    TeacherProfileService,
     TeacherApplicationService,
     TeacherDashboardService,
     AdminTeacherApplicationsService,

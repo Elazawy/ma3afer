@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LedgerService } from '../src/ledger/ledger.service';
 import {
+  asPiasters,
+  type Piasters,
   studentHomeResponseSchema,
   teacherOnboardingResponseSchema,
 } from '@ma3afer/shared';
@@ -9,6 +10,8 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { GRADE_IDS, TRACK_IDS } from '../src/catalog/academic-catalog.seed';
+import { LedgerService } from '../src/ledger/ledger.service';
+import type { Prisma } from '../src/generated/prisma/client';
 import { PrismaService } from '../src/prisma/prisma.service';
 import {
   FakeGoogleOAuthClient,
@@ -85,18 +88,55 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
       .expect(200, { balancePiasters: 0, activity: [] });
   });
 
+  async function fundAndSpend(userId: string) {
+    const ledger = app.get(LedgerService);
+    const topUp = await ledger.post('شحن المحفظة', [
+      { kind: 'PAYMOB_CLEARING', amountPiasters: asPiasters(-12550) },
+      { kind: 'STUDENT_WALLET', userId, amountPiasters: asPiasters(12550) },
+    ]);
+    const purchase = await ledger.post('شراء محاضرة', [
+      { kind: 'STUDENT_WALLET', userId, amountPiasters: asPiasters(-3025) },
+      { kind: 'PLATFORM_REVENUE', amountPiasters: asPiasters(3025) },
+    ]);
+    return { topUp, purchase };
+  }
+
+  if (process.env.WALLET_BROWSER === '1') {
+    it('shows the PostgreSQL balance on Student home after a browser reload', async () => {
+      const { chromium } = await import('playwright-core');
+      const owner = await student('browser');
+      await app.listen(3000, '127.0.0.1');
+      const browser = await chromium.launch({ channel: 'chrome' });
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 375, height: 812 },
+        });
+        await page.context().addCookies([
+          {
+            name: 'ma3afer_access',
+            value: owner.cookie.slice('ma3afer_access='.length),
+            url: 'http://localhost:3001',
+          },
+        ]);
+        await page.goto('http://localhost:3001/student');
+        const panel = page.getByRole('region', { name: 'المحفظة' });
+        await panel.getByText('0', { exact: true }).waitFor();
+        expect(await page.locator('html').getAttribute('dir')).toBe('rtl');
+        await fundAndSpend(owner.id);
+        await page.reload();
+        for (const value of ['95.25', '-30.25', '+125.50']) {
+          await panel.getByText(value, { exact: true }).waitFor();
+        }
+      } finally {
+        await browser.close();
+      }
+    }, 60000);
+  }
+
   it('reloads only the signed-in Student’s credits and debits even with a forged owner', async () => {
     const owner = await student('owner');
     const other = await student('other');
-    const ledger = app.get(LedgerService);
-    const topUp = await ledger.post('شحن المحفظة', [
-      { kind: 'PAYMOB_CLEARING', amountPiasters: -12550 },
-      { kind: 'STUDENT_WALLET', userId: owner.id, amountPiasters: 12550 },
-    ]);
-    const purchase = await ledger.post('شراء محاضرة', [
-      { kind: 'STUDENT_WALLET', userId: owner.id, amountPiasters: -3025 },
-      { kind: 'PLATFORM_REVENUE', amountPiasters: 3025 },
-    ]);
+    const { topUp, purchase } = await fundAndSpend(owner.id);
     const expected = {
       balancePiasters: 9525,
       activity: [
@@ -126,18 +166,23 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
   it('rolls back the entire posting on a mismatch, missing leg, or invalid entry', async () => {
     const owner = await student('rollback');
     const ledger = app.get(LedgerService);
+    // Include malformed input from an untyped caller.
     for (const credit of [999, 0, 1000.5]) {
       await expect(
         ledger.post('شحن المحفظة', [
-          { kind: 'PAYMOB_CLEARING', amountPiasters: -1000 },
-          { kind: 'STUDENT_WALLET', userId: owner.id, amountPiasters: credit },
+          { kind: 'PAYMOB_CLEARING', amountPiasters: asPiasters(-1000) },
+          {
+            kind: 'STUDENT_WALLET',
+            userId: owner.id,
+            amountPiasters: credit as Piasters,
+          },
         ]),
       ).rejects.toThrow();
     }
     await expect(ledger.post('قيد ناقص', [])).rejects.toThrow();
     await expect(
       ledger.post('قيد ناقص', [
-        { kind: 'PAYMOB_CLEARING', amountPiasters: -1000 },
+        { kind: 'PAYMOB_CLEARING', amountPiasters: asPiasters(-1000) },
       ]),
     ).rejects.toThrow();
     await wallet(owner.cookie).expect(200, {
@@ -153,8 +198,12 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
     const owner = await student('original');
     const other = await student('other');
     const posting = await app.get(LedgerService).post('شحن المحفظة', [
-      { kind: 'PAYMOB_CLEARING', amountPiasters: -5000 },
-      { kind: 'STUDENT_WALLET', userId: owner.id, amountPiasters: 5000 },
+      { kind: 'PAYMOB_CLEARING', amountPiasters: asPiasters(-5000) },
+      {
+        kind: 'STUDENT_WALLET',
+        userId: owner.id,
+        amountPiasters: asPiasters(5000),
+      },
     ]);
     const where = { transactionId: posting.id };
     await expect(
@@ -190,6 +239,7 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
         }
       }),
     ).rejects.toThrow();
+    await expect(prisma.$executeRaw`TRUNCATE ledger_entries`).rejects.toThrow();
     const response = await wallet(owner.cookie).expect(200);
     expect(response.body).toMatchObject({
       balancePiasters: 5000,
@@ -208,6 +258,36 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
     }
   });
 
+  const sql = readFileSync(
+    join(__dirname, '../prisma/reconcile-ledger.sql'),
+    'utf8',
+  );
+  const reconcile = (client: Prisma.TransactionClient = prisma) =>
+    client.$queryRawUnsafe<
+      Array<{
+        scope: string;
+        valid: boolean | null;
+        kind: string | null;
+        user_id: string | null;
+        net_piasters: bigint;
+      }>
+    >(sql);
+
+  it('flags a missing set of entries before PostgreSQL rolls back the posting', async () => {
+    let flagged = false;
+    const incomplete = prisma.$transaction(async (tx) => {
+      await tx.ledgerTransaction.create({
+        data: { entryCount: 2, descriptionAr: 'قيد ناقص' },
+      });
+      const rows = await reconcile(tx);
+      flagged = rows.some(
+        (row) => row.scope === 'transaction' && row.valid === false,
+      );
+    });
+    await expect(incomplete).rejects.toThrow();
+    expect(flagged).toBe(true);
+  });
+
   it('reconciles every transaction and the whole Ledger without netting away individual balances', async () => {
     const owner = await student('buyer');
     const teacher = await request(app.getHttpServer())
@@ -218,43 +298,59 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
       .id;
     const ledger = app.get(LedgerService);
     await ledger.post('شحن المحفظة', [
-      { kind: 'PAYMOB_CLEARING', amountPiasters: -10000 },
-      { kind: 'STUDENT_WALLET', userId: owner.id, amountPiasters: 10000 },
+      { kind: 'PAYMOB_CLEARING', amountPiasters: asPiasters(-10000) },
+      {
+        kind: 'STUDENT_WALLET',
+        userId: owner.id,
+        amountPiasters: asPiasters(10000),
+      },
     ]);
     await ledger.post('كود شحن', [
-      { kind: 'RECHARGE_CODE_LIABILITY', amountPiasters: -2500 },
-      { kind: 'STUDENT_WALLET', userId: owner.id, amountPiasters: 2500 },
+      { kind: 'RECHARGE_CODE_LIABILITY', amountPiasters: asPiasters(-2500) },
+      {
+        kind: 'STUDENT_WALLET',
+        userId: owner.id,
+        amountPiasters: asPiasters(2500),
+      },
     ]);
     await ledger.post('شراء باقة', [
-      { kind: 'STUDENT_WALLET', userId: owner.id, amountPiasters: -6000 },
-      { kind: 'TEACHER_PENDING', userId: teacherId, amountPiasters: 5400 },
-      { kind: 'PLATFORM_REVENUE', amountPiasters: 600 },
+      {
+        kind: 'STUDENT_WALLET',
+        userId: owner.id,
+        amountPiasters: asPiasters(-6000),
+      },
+      {
+        kind: 'TEACHER_PENDING',
+        userId: teacherId,
+        amountPiasters: asPiasters(5400),
+      },
+      { kind: 'PLATFORM_REVENUE', amountPiasters: asPiasters(600) },
     ]);
     await ledger.post('إتاحة أرباح', [
-      { kind: 'TEACHER_PENDING', userId: teacherId, amountPiasters: -4000 },
-      { kind: 'TEACHER_AVAILABLE', userId: teacherId, amountPiasters: 4000 },
+      {
+        kind: 'TEACHER_PENDING',
+        userId: teacherId,
+        amountPiasters: asPiasters(-4000),
+      },
+      {
+        kind: 'TEACHER_AVAILABLE',
+        userId: teacherId,
+        amountPiasters: asPiasters(4000),
+      },
     ]);
     await ledger.post('سحب أرباح', [
-      { kind: 'TEACHER_AVAILABLE', userId: teacherId, amountPiasters: -3000 },
-      { kind: 'PAYOUT_CLEARING', amountPiasters: 3000 },
+      {
+        kind: 'TEACHER_AVAILABLE',
+        userId: teacherId,
+        amountPiasters: asPiasters(-3000),
+      },
+      { kind: 'PAYOUT_CLEARING', amountPiasters: asPiasters(3000) },
     ]);
 
-    const sql = readFileSync(
-      join(__dirname, '../prisma/reconcile-ledger.sql'),
-      'utf8',
-    );
-    const reconcile = () =>
-      prisma.$queryRawUnsafe<
-        Array<{
-          scope: string;
-          kind: string | null;
-          user_id: string | null;
-          net_piasters: bigint;
-        }>
-      >(sql);
     const report = await reconcile();
     expect(await reconcile()).toEqual(report);
     const transactions = report.filter((r) => r.scope === 'transaction');
+    expect(transactions.every((row) => row.valid)).toBe(true);
     expect(transactions.map((r) => r.net_piasters)).toEqual([
       0n,
       0n,

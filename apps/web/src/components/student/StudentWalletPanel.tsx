@@ -1,13 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { formatPiastersToEgpString, type StudentWallet } from '@ma3afer/shared';
+import {
+  formatPiastersToEgpString,
+  type Piasters,
+  type StudentWallet,
+} from '@ma3afer/shared';
 import { ChevronDown, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
 import { fetchStudentWallet } from '@/lib/api/wallet';
 
-function amount(piasters: number, signed = false) {
+function amount(piasters: Piasters, signed = false) {
   const sign = piasters < 0 ? '-' : signed ? '+' : '';
   return (
     <bdi dir="ltr" className="tabular-nums">
@@ -51,10 +55,12 @@ export function StudentWalletPanel({
     >
       <h2
         id="wallet-heading"
-        className="flex items-center gap-2 pt-5 text-lg font-extrabold"
+        className="studio-title pt-5 text-lg font-extrabold"
       >
-        <Wallet className="size-5" aria-hidden="true" />
-        {copy.heading}
+        <span className="flex items-center gap-2">
+          <Wallet className="size-5" aria-hidden="true" />
+          {copy.heading}
+        </span>
       </h2>
       {wallet === 'loading' ? (
         <p role="status" className="py-5 text-muted">
@@ -93,7 +99,7 @@ export function StudentWalletPanel({
               />
             </summary>
             {wallet.activity.length === 0 ? (
-              <p className="pb-5 text-sm text-muted">{copy.empty}</p>
+              <p className="pb-5 text-base text-muted">{copy.empty}</p>
             ) : (
               <ol className="max-h-80 divide-y divide-line overflow-y-auto">
                 {wallet.activity.map((entry) => (

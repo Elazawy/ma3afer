@@ -114,3 +114,7 @@ $$;
 
 CREATE TRIGGER check_ledger_owner BEFORE INSERT ON ledger_accounts
 FOR EACH ROW WHEN (NEW.user_id IS NOT NULL) EXECUTE FUNCTION check_ledger_owner_role();
+
+-- TRUNCATE bypasses row triggers, including when cascaded from a parent.
+CREATE TRIGGER prevent_ledger_truncate BEFORE TRUNCATE ON ledger_entries
+FOR EACH STATEMENT EXECUTE FUNCTION reject_ledger_mutation();

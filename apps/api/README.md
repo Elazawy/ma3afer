@@ -37,3 +37,13 @@ Copy [`.env.example`](./.env.example) to `.env` (and `.env.test.local` for integ
 Use a separate S3-compatible Bunny Storage zone for PDFs. Set the `BUNNY_ATTACHMENTS_*` variables in the API environment example. Match the regional S3 endpoint to the zone. Browser uploads need HTTPS and cross-origin PUT support for `Content-Type` and `x-amz-checksum-sha256`. Each PDF is limited to 50 MiB. The browser sends only metadata and the Base64 SHA-256 checksum to the API.
 
 Connect the storage zone to a Bunny CDN Pull Zone with Advanced Token Authentication enabled and IP validation disabled. Use the matching token key and CDN base URL, without a query or fragment. If the URL includes a path prefix, configure the CDN to map that prefix to the storage root. Verify that unsigned URLs are denied and no public Pull Zone exposes the same objects.
+
+## Student Wallet
+
+Run `psql "$DATABASE_URL" -f apps/api/prisma/reconcile-ledger.sql` from the repository root to check the ledger. A transaction or total with `valid = false` needs investigation. Account balances are signed integer piasters.
+
+The PostgreSQL suite covers postings and direct Wallet requests. For the browser reload check, start the web dev server on port 3001 with `pnpm --filter @ma3afer/web dev`. With Chrome installed, port 3000 free, and an isolated `TEST_DATABASE_URL` configured, run this from the repository root in another terminal.
+
+```bash
+WALLET_BROWSER=1 pnpm --filter @ma3afer/api test:e2e wallet.e2e-spec.ts
+```

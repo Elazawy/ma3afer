@@ -164,7 +164,13 @@ export async function resetTestDatabase(prisma: PrismaService): Promise<void> {
   `;
   const sql = buildTruncatePublicTablesSql(rows.map((row) => row.tablename));
   if (sql) {
-    await prisma.$executeRawUnsafe(sql);
+    // Only the isolated test reset may clear posted entries. The table lock
+    // and trigger change are transactional, including on a failed reset.
+    await prisma.$transaction([
+      prisma.$executeRaw`ALTER TABLE ledger_entries DISABLE TRIGGER prevent_ledger_truncate`,
+      prisma.$executeRawUnsafe(sql),
+      prisma.$executeRaw`ALTER TABLE ledger_entries ENABLE TRIGGER prevent_ledger_truncate`,
+    ]);
   }
   await seedAcademicCatalog(prisma);
   await seedPlatformSettings(prisma);

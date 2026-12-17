@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { asPiasters, type StudentWallet } from '@ma3afer/shared';
+import { asPiasters, type Piasters, type StudentWallet } from '@ma3afer/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
-type Posting = { amountPiasters: number } & (
+type Posting = { amountPiasters: Piasters } & (
   | {
       kind: 'STUDENT_WALLET' | 'TEACHER_PENDING' | 'TEACHER_AVAILABLE';
       userId: string;
@@ -21,12 +21,13 @@ type Posting = { amountPiasters: number } & (
 export class LedgerService {
   constructor(private readonly prisma: PrismaService) {}
 
-  post(descriptionAr: string, entries: readonly Posting[]) {
+  async post(descriptionAr: string, entries: readonly Posting[]) {
+    const legs = entries.map(({ kind, userId, amountPiasters }) => ({
+      account: { kind, userId: userId?.toLowerCase() ?? null },
+      amountPiasters: asPiasters(amountPiasters),
+    }));
+    const accounts = legs.map((leg) => leg.account);
     return this.prisma.$transaction(async (tx) => {
-      const accounts = entries.map(({ kind, userId }) => ({
-        kind,
-        userId: userId ?? null,
-      }));
       await tx.ledgerAccount.createMany({
         data: accounts,
         skipDuplicates: true,
@@ -34,24 +35,18 @@ export class LedgerService {
       const resolved = await tx.ledgerAccount.findMany({
         where: { OR: accounts },
       });
+      const data = legs.map(({ account, amountPiasters }) => {
+        const match = resolved.find(
+          (a) => a.kind === account.kind && a.userId === account.userId,
+        );
+        if (!match) throw new Error('Ledger Account not found');
+        return { accountId: match.id, amountPiasters };
+      });
       return tx.ledgerTransaction.create({
         data: {
           descriptionAr,
-          entryCount: entries.length,
-          entries: {
-            createMany: {
-              data: entries.map(({ kind, userId, amountPiasters }) => {
-                const account = resolved.find(
-                  (a) => a.kind === kind && a.userId === (userId ?? null),
-                );
-                if (!account) throw new Error('Ledger Account not found');
-                return {
-                  accountId: account.id,
-                  amountPiasters: asPiasters(amountPiasters),
-                };
-              }),
-            },
-          },
+          entryCount: data.length,
+          entries: { createMany: { data } },
         },
         select: { id: true, postedAt: true },
       });

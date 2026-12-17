@@ -6,6 +6,7 @@ import { CatalogModule } from './catalog/catalog.module';
 import { CoursesModule } from './courses/courses.module';
 import { DevicesModule } from './devices/devices.module';
 import { HealthModule } from './health/health.module';
+import { LedgerModule } from './ledger/ledger.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { StorageModule } from './storage/storage.module';
@@ -14,6 +15,7 @@ import { TeacherApplicationModule } from './teacher-applications/teacher-applica
 @Module({
   imports: [
     PrismaModule,
+    LedgerModule,
     StorageModule,
     BunnyStorageModule,
     BunnyStreamModule,

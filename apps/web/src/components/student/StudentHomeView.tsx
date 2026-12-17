@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { StudentHomeResponse } from '@ma3afer/shared';
-import { Laptop, ShieldAlert } from 'lucide-react';
+import { Laptop } from 'lucide-react';
 import {
   resolveAuthenticatedHomeRoute,
   useWorkspaceSignOut,
@@ -16,6 +16,7 @@ import type { AppMessages } from '@/i18n';
 import { fetchCurrentSession } from '@/lib/api/auth';
 import { fetchStudentHome } from '@/lib/api/onboarding';
 import { cn } from '@/lib/utils';
+import { StudentWalletPanel } from './StudentWalletPanel';
 
 interface StudentHomeViewProps {
   messages: AppMessages;
@@ -217,7 +218,8 @@ export function StudentHomeView({
             </dl>
           </section>
 
-          <aside className="space-y-6 lg:col-span-5">
+          <aside className="order-first min-w-0 space-y-6 lg:order-last lg:col-span-5">
+            <StudentWalletPanel messages={messages} apiBaseUrl={apiBaseUrl} />
             <section
               aria-labelledby="student-devices-heading"
               className="rounded-2xl border border-line bg-canvas p-4 sm:p-5"
@@ -254,21 +256,6 @@ export function StudentHomeView({
               >
                 {copy.manageDevicesCta}
               </Link>
-            </section>
-
-            <section className="rounded-2xl border border-line bg-subtle p-5">
-              <div className="flex items-center gap-2">
-                <ShieldAlert
-                  className="h-5 w-5 shrink-0 text-accent"
-                  aria-hidden="true"
-                />
-                <h3 className="text-base font-extrabold">
-                  {copy.m0NoticeTitle}
-                </h3>
-              </div>
-              <p className="mt-2 text-sm font-medium leading-loose">
-                {copy.m0NoticeBody}
-              </p>
             </section>
           </aside>
         </div>

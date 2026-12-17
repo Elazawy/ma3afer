@@ -1,0 +1,60 @@
+import { Controller, Get, Header } from '@nestjs/common';
+import {
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiProperty,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { type CurrentUser as User, type StudentWallet } from '@ma3afer/shared';
+import { CurrentUser, Roles } from '../auth/decorators';
+import { UserRole } from '../generated/prisma/client';
+import { LedgerService } from './ledger.service';
+
+class WalletActivityDto {
+  @ApiProperty({ format: 'uuid' })
+  transactionId!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  postedAt!: string;
+
+  @ApiProperty()
+  descriptionAr!: string;
+
+  @ApiProperty({
+    type: 'integer',
+    description: 'Positive credit or negative debit in EGP piasters',
+  })
+  amountPiasters!: number;
+}
+
+class StudentWalletDto {
+  @ApiProperty({ type: 'integer' })
+  balancePiasters!: number;
+
+  @ApiProperty({ type: [WalletActivityDto] })
+  activity!: WalletActivityDto[];
+}
+
+@ApiTags('student')
+@Controller('student')
+export class WalletController {
+  constructor(private readonly ledger: LedgerService) {}
+
+  @Get('wallet')
+  @Roles(UserRole.STUDENT)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    operationId: 'getStudentWallet',
+    summary: 'Read the signed-in Student’s Wallet and activity, newest first',
+  })
+  @ApiOkResponse({ type: StudentWalletDto })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Onboarding incomplete or Student role required',
+  })
+  getStudentWallet(@CurrentUser() user: User): Promise<StudentWallet> {
+    return this.ledger.wallet(user.id);
+  }
+}

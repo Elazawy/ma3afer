@@ -4037,6 +4037,24 @@
         ],
         "type": "object"
       },
+      "StudentWalletDto": {
+        "properties": {
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/WalletActivityDto"
+            },
+            "type": "array"
+          },
+          "balancePiasters": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "balancePiasters",
+          "activity"
+        ],
+        "type": "object"
+      },
       "SubjectItemDto": {
         "properties": {
           "id": {
@@ -4876,6 +4894,32 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "WalletActivityDto": {
+        "properties": {
+          "amountPiasters": {
+            "description": "Positive credit or negative debit in EGP piasters",
+            "type": "integer"
+          },
+          "descriptionAr": {
+            "type": "string"
+          },
+          "postedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "transactionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transactionId",
+          "postedAt",
+          "descriptionAr",
+          "amountPiasters"
+        ],
         "type": "object"
       }
     }
@@ -7309,6 +7353,34 @@
           }
         },
         "summary": "Return the authenticated, onboarded Student home payload and profile",
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/wallet": {
+      "get": {
+        "operationId": "getStudentWallet",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentWalletDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Onboarding incomplete or Student role required"
+          }
+        },
+        "summary": "Read the signed-in Student’s Wallet and activity, newest first",
         "tags": [
           "student"
         ]

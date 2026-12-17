@@ -244,8 +244,15 @@ export interface AppMessages {
     readonly governorateLabel: string;
     readonly devicesCountLabel: string;
     readonly manageDevicesCta: string;
-    readonly m0NoticeTitle: string;
-    readonly m0NoticeBody: string;
+    readonly wallet: {
+      readonly heading: string;
+      readonly balance: string;
+      readonly currency: string;
+      readonly activity: string;
+      readonly empty: string;
+      readonly loading: string;
+      readonly loadError: string;
+    };
     readonly loadingMessage: string;
     readonly loadError: string;
   };

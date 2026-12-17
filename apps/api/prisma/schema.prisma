@@ -99,6 +99,7 @@ model User {
   unpublishedCourses          Course[]             @relation("UnpublishedCourses")
   unpublishedLectures         Lecture[]            @relation("UnpublishedLectures")
   devices                     Device[]
+  ledgerAccounts              LedgerAccount[]
 
   @@map("users")
 }
@@ -559,4 +560,49 @@ model QuizImage {
   @@index([lectureId, status])
   @@index([storageKey])
   @@map("quiz_images")
+}
+
+enum LedgerAccountKind {
+  STUDENT_WALLET
+  TEACHER_PENDING
+  TEACHER_AVAILABLE
+  PLATFORM_REVENUE
+  PAYMOB_CLEARING
+  RECHARGE_CODE_LIABILITY
+  PAYOUT_CLEARING
+}
+
+model LedgerAccount {
+  id      String            @id @default(uuid()) @db.Uuid
+  kind    LedgerAccountKind
+  userId  String?           @map("user_id") @db.Uuid
+  user    User?             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  entries LedgerEntry[]
+
+  // NULLS NOT DISTINCT in PostgreSQL keeps each platform account a singleton.
+  @@unique([kind, userId])
+  @@map("ledger_accounts")
+}
+
+model LedgerTransaction {
+  entryCount    Int           @map("entry_count")
+  id            String        @id @default(uuid()) @db.Uuid
+  descriptionAr String        @map("description_ar")
+  postedAt      DateTime      @default(now()) @map("posted_at") @db.Timestamptz(6)
+  entries       LedgerEntry[]
+
+  @@map("ledger_transactions")
+}
+
+model LedgerEntry {
+  transactionId  String            @map("transaction_id") @db.Uuid
+  accountId      String            @map("account_id") @db.Uuid
+  /// Credits are positive and debits are negative.
+  amountPiasters Int               @map("amount_piasters")
+  transaction    LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  account        LedgerAccount     @relation(fields: [accountId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([transactionId, accountId])
+  @@index([accountId])
+  @@map("ledger_entries")
 }

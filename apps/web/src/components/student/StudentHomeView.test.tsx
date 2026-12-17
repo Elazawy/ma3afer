@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n';
 import type { CurrentSessionResult } from '@/lib/api/auth';
 import type { StudentHomeFetchResult } from '@/lib/api/onboarding';
@@ -24,6 +24,10 @@ vi.mock('@/lib/api/onboarding', () => ({
 
 describe('StudentHomeView', () => {
   const messages = getMessages('ar');
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   beforeEach(() => {
     mockReplace.mockReset();
@@ -66,6 +70,9 @@ describe('StudentHomeView', () => {
   });
 
   it('renders Student profile, unverified phone badge, Baccalaureate track, and devices link', async () => {
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ balancePiasters: 0, activity: [] }),
+    );
     mockFetchStudentHome.mockResolvedValueOnce({
       state: 'ok',
       data: {
@@ -116,6 +123,9 @@ describe('StudentHomeView', () => {
       screen.getByText(messages.studentHome.phoneUnverifiedBadge),
     ).toBeInTheDocument();
     expect(screen.getByText('+201012345678')).toHaveAttribute('dir', 'ltr');
+    expect(
+      await screen.findByText(messages.studentHome.wallet.empty),
+    ).toBeVisible();
     expect(
       screen.getByRole('link', {
         name: messages.studentHome.manageDevicesCta,

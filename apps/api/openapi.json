@@ -1469,6 +1469,19 @@
         ],
         "type": "object"
       },
+      "ConfirmPhoneDto": {
+        "properties": {
+          "code": {
+            "maxLength": 6,
+            "minLength": 6,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
       "CourseLectureDto": {
         "properties": {
           "createdAt": {
@@ -2873,6 +2886,45 @@
           "subject",
           "grade",
           "track"
+        ],
+        "type": "object"
+      },
+      "PhoneVerificationDto": {
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "phoneVerified": {
+            "type": "boolean"
+          },
+          "profileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profileId",
+          "phone",
+          "phoneVerified"
+        ],
+        "type": "object"
+      },
+      "PhoneVerificationErrorDto": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "statusCode": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message"
         ],
         "type": "object"
       },
@@ -7353,6 +7405,112 @@
           }
         },
         "summary": "Return the authenticated, onboarded Student home payload and profile",
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/phone-verification/confirm": {
+      "post": {
+        "operationId": "confirmPhoneVerification",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmPhoneDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneVerificationDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneVerificationErrorDto"
+                }
+              }
+            },
+            "description": "Invalid or expired code"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Onboarded Student and trusted origin required"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneVerificationErrorDto"
+                }
+              }
+            },
+            "description": "Phone already verified by another Student"
+          }
+        },
+        "summary": "Claim the challenged phone with a one-time code",
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/phone-verification/request": {
+      "post": {
+        "operationId": "requestPhoneVerification",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneVerificationDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Onboarded Student and trusted origin required"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneVerificationErrorDto"
+                }
+              }
+            },
+            "description": "Wait before requesting another code"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneVerificationErrorDto"
+                }
+              }
+            },
+            "description": "WhatsApp delivery unavailable"
+          }
+        },
+        "summary": "Send a WhatsApp code unless the Student already has a Verified Phone",
         "tags": [
           "student"
         ]

@@ -21,6 +21,7 @@ import {
   BUNNY_STREAM_CLIENT,
   type BunnyStreamClient,
 } from '../../src/bunny-stream/bunny-stream.client';
+import { WhatsAppClient } from '../../src/phone-verification/whatsapp.client';
 import { configureApp } from '../../src/configure-app';
 import {
   DB_POOL_CONFIG,
@@ -38,6 +39,7 @@ export interface CreateTestAppOptions {
   authConfig?: Partial<AuthConfig>;
   googleOAuthClient?: GoogleOAuthClient;
   clock?: AuthClock;
+  whatsapp?: WhatsAppClient;
   privateEvidenceStorage?: PrivateEvidenceStorage;
   bunnyStorageClient?: BunnyStorageClient;
   bunnyStreamClient?: BunnyStreamClient;
@@ -79,6 +81,12 @@ export async function createTestApp(
     builder = builder
       .overrideProvider(GOOGLE_OAUTH_CLIENT)
       .useValue(options.googleOAuthClient);
+  }
+
+  if (options.whatsapp) {
+    builder = builder
+      .overrideProvider(WhatsAppClient)
+      .useValue(options.whatsapp);
   }
 
   if (options.clock) {

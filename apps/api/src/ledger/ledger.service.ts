@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { asPiasters, type Piasters, type StudentWallet } from '@ma3afer/shared';
+import { requireVerifiedPhone } from '../phone-verification/require-verified-phone';
 import { PrismaService } from '../prisma/prisma.service';
 
 type Posting = { amountPiasters: Piasters } & (
@@ -28,6 +29,11 @@ export class LedgerService {
     }));
     const accounts = legs.map((leg) => leg.account);
     return this.prisma.$transaction(async (tx) => {
+      for (const account of accounts) {
+        if (account.kind === 'STUDENT_WALLET' && account.userId) {
+          await requireVerifiedPhone(tx, account.userId);
+        }
+      }
       await tx.ledgerAccount.createMany({
         data: accounts,
         skipDuplicates: true,

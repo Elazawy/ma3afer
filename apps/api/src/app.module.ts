@@ -8,6 +8,7 @@ import { DevicesModule } from './devices/devices.module';
 import { HealthModule } from './health/health.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
+import { PhoneVerificationModule } from './phone-verification/phone-verification.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { StorageModule } from './storage/storage.module';
 import { TeacherApplicationModule } from './teacher-applications/teacher-application.module';
@@ -24,6 +25,7 @@ import { TeacherApplicationModule } from './teacher-applications/teacher-applica
     CoursesModule,
     DevicesModule,
     OnboardingModule,
+    PhoneVerificationModule,
     TeacherApplicationModule,
     HealthModule,
   ],

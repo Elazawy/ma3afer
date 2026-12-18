@@ -3,30 +3,33 @@ import { join } from 'node:path';
 import {
   asPiasters,
   type Piasters,
-  studentHomeResponseSchema,
   teacherOnboardingResponseSchema,
 } from '@ma3afer/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { GRADE_IDS, TRACK_IDS } from '../src/catalog/academic-catalog.seed';
 import { LedgerService } from '../src/ledger/ledger.service';
 import type { Prisma } from '../src/generated/prisma/client';
 import { PrismaService } from '../src/prisma/prisma.service';
-import {
-  FakeGoogleOAuthClient,
-  completeGoogleSignInFlow,
-} from './helpers/auth-test-helpers';
+import { FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
 import { createTestApp } from './helpers/create-test-app';
+import { studentClient } from './helpers/student-client';
 import { resetTestDatabase } from './helpers/test-database';
 
 describe('Student Wallet and Ledger (PostgreSQL)', () => {
   let app: INestApplication<App>;
+  let client: ReturnType<typeof studentClient>;
   let prisma: PrismaService;
   const google = new FakeGoogleOAuthClient();
+  const whatsapp = {
+    sendCode: jest
+      .fn<Promise<void>, [string, string]>()
+      .mockResolvedValue(undefined),
+  };
 
   beforeAll(async () => {
-    app = await createTestApp({ googleOAuthClient: google });
+    app = await createTestApp({ googleOAuthClient: google, whatsapp });
+    client = studentClient(app, google);
     prisma = app.get(PrismaService);
   });
   beforeEach(async () => {
@@ -36,54 +39,27 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
     await app.close();
   });
 
-  async function signIn(name: string) {
-    const login = await completeGoogleSignInFlow(app, google, name, {
-      providerId: name,
-      email: name + '@mo3afer.com',
-      emailVerified: true,
-      displayName: 'يوسف خالد',
-      avatarUrl: null,
-    });
-    return 'ma3afer_access=' + login.accessCookie.value;
-  }
-
-  async function student(name: string) {
-    const cookie = await signIn(name);
-    const response = await request(app.getHttpServer())
-      .post('/onboarding/student')
-      .set('Cookie', cookie)
-      .send({
-        fullNameAr: 'يوسف خالد',
-        phone: '01012345678',
-        parentPhone: '01555551234',
-        gradeId: GRADE_IDS.SECONDARY_2,
-        trackId: TRACK_IDS.BACCALAUREATE_ENGINEERING_CS,
-        governorate: 'ALEXANDRIA',
-      })
-      .expect(201);
-    return {
-      cookie,
-      id: studentHomeResponseSchema.parse(response.body).user.id,
-    };
-  }
-
-  function wallet(cookie: string) {
-    return request(app.getHttpServer())
-      .get('/student/wallet')
-      .set('Cookie', cookie);
+  async function verifiedStudent(name: string) {
+    const owner = await client.student(name);
+    await client.requestCode(owner.cookie).expect(200);
+    await client
+      .confirm(owner.cookie, whatsapp.sendCode.mock.calls.at(-1)![1])
+      .expect(200);
+    return owner;
   }
 
   it('shows a new Student an empty Wallet and requires completed Student onboarding', async () => {
     await request(app.getHttpServer()).get('/student/wallet').expect(401);
-    const teacher = await signIn('teacher');
-    await wallet(teacher).expect(403);
+    const teacher = await client.signIn('teacher');
+    await client.wallet(teacher).expect(403);
     await request(app.getHttpServer())
       .post('/onboarding/teacher')
       .set('Cookie', teacher)
       .expect(200);
-    await wallet(teacher).expect(403);
-    const owner = await student('new');
-    await wallet(owner.cookie)
+    await client.wallet(teacher).expect(403);
+    const owner = await client.student('new');
+    await client
+      .wallet(owner.cookie)
       .expect('Cache-Control', 'no-store')
       .expect(200, { balancePiasters: 0, activity: [] });
   });
@@ -104,7 +80,7 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
   if (process.env.WALLET_BROWSER === '1') {
     it('shows the PostgreSQL balance on Student home after a browser reload', async () => {
       const { chromium } = await import('playwright-core');
-      const owner = await student('browser');
+      const owner = await verifiedStudent('browser');
       await app.listen(3000, '127.0.0.1');
       const browser = await chromium.launch({ channel: 'chrome' });
       try {
@@ -134,8 +110,8 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
   }
 
   it('reloads only the signed-in Student’s credits and debits even with a forged owner', async () => {
-    const owner = await student('owner');
-    const other = await student('other');
+    const owner = await verifiedStudent('owner');
+    const other = await client.student('other');
     const { topUp, purchase } = await fundAndSpend(owner.id);
     const expected = {
       balancePiasters: 9525,
@@ -154,17 +130,19 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
         },
       ],
     };
-    await wallet(owner.cookie).expect(200, expected);
-    await wallet(other.cookie)
+    await client.wallet(owner.cookie).expect(200, expected);
+    await client
+      .wallet(other.cookie)
       .query({ userId: owner.id, studentId: owner.id })
       .expect(200, { balancePiasters: 0, activity: [] });
-    await wallet(owner.cookie)
+    await client
+      .wallet(owner.cookie)
       .query({ userId: other.id })
       .expect(200, expected);
   });
 
   it('rolls back the entire posting on a mismatch, missing leg, or invalid entry', async () => {
-    const owner = await student('rollback');
+    const owner = await verifiedStudent('rollback');
     const ledger = app.get(LedgerService);
     // Include malformed input from an untyped caller.
     for (const credit of [999, 0, 1000.5]) {
@@ -185,7 +163,7 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
         { kind: 'PAYMOB_CLEARING', amountPiasters: asPiasters(-1000) },
       ]),
     ).rejects.toThrow();
-    await wallet(owner.cookie).expect(200, {
+    await client.wallet(owner.cookie).expect(200, {
       balancePiasters: 0,
       activity: [],
     });
@@ -195,8 +173,8 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
   });
 
   it('rejects direct changes to posted entries, their owner, and the original event', async () => {
-    const owner = await student('original');
-    const other = await student('other');
+    const owner = await verifiedStudent('original');
+    const other = await client.student('other');
     const posting = await app.get(LedgerService).post('شحن المحفظة', [
       { kind: 'PAYMOB_CLEARING', amountPiasters: asPiasters(-5000) },
       {
@@ -240,7 +218,7 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
       }),
     ).rejects.toThrow();
     await expect(prisma.$executeRaw`TRUNCATE ledger_entries`).rejects.toThrow();
-    const response = await wallet(owner.cookie).expect(200);
+    const response = await client.wallet(owner.cookie).expect(200);
     expect(response.body).toMatchObject({
       balancePiasters: 5000,
       activity: [{ amountPiasters: 5000 }],
@@ -248,7 +226,7 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
   });
 
   it('keeps personal Ledger Accounts tied to the right role and clearing accounts ownerless', async () => {
-    const owner = await student('wrong-role');
+    const owner = await client.student('wrong-role');
     for (const data of [
       { kind: 'STUDENT_WALLET' },
       { kind: 'TEACHER_PENDING', userId: owner.id },
@@ -289,10 +267,10 @@ describe('Student Wallet and Ledger (PostgreSQL)', () => {
   });
 
   it('reconciles every transaction and the whole Ledger without netting away individual balances', async () => {
-    const owner = await student('buyer');
+    const owner = await verifiedStudent('buyer');
     const teacher = await request(app.getHttpServer())
       .post('/onboarding/teacher')
-      .set('Cookie', await signIn('seller'))
+      .set('Cookie', await client.signIn('seller'))
       .expect(200);
     const teacherId = teacherOnboardingResponseSchema.parse(teacher.body).user
       .id;

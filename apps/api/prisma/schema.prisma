@@ -240,8 +240,21 @@ model StudentProfile {
   track         Track      @relation(fields: [trackId], references: [id], onDelete: Restrict)
   gradeTrack    GradeTrack @relation(fields: [gradeId, trackId], references: [gradeId, trackId], onDelete: Restrict)
 
+  phoneChallenge PhoneChallenge?
+
   @@index([gradeId, trackId])
   @@map("student_profiles")
+}
+
+model PhoneChallenge {
+  userId      String         @id @map("user_id") @db.Uuid
+  student     StudentProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  phone       String
+  digest      String?
+  requestedAt DateTime       @map("requested_at")
+  attempts    Int            @default(0)
+
+  @@map("phone_challenges")
 }
 
 model Device {

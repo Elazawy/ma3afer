@@ -226,6 +226,20 @@ export interface AppMessages {
     };
   };
   readonly studentHome: {
+    readonly phoneVerification: {
+      readonly title: string;
+      readonly intro: string;
+      readonly sent: string;
+      readonly label: string;
+      readonly send: string;
+      readonly resend: string;
+      readonly confirm: string;
+      readonly cancel: string;
+      readonly invalid: string;
+      readonly error: string;
+      readonly claimed: string;
+      readonly cooldown: string;
+    };
     readonly pageTitle: string;
     readonly welcomePrefix: string;
     readonly profileHeading: string;

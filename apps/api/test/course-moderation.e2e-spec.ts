@@ -56,6 +56,7 @@ function sha256Base64(bytes: Buffer): string {
 describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  const whatsapp = { sendCode: jest.fn<Promise<void>, [string, string]>() };
   let fakeClock: FakeClock;
   let fakeGoogle: FakeGoogleOAuthClient;
   let fakeStorage: FakePrivateEvidenceStorage;
@@ -71,6 +72,7 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
 
     app = await createTestApp({
       clock: fakeClock,
+      whatsapp,
       googleOAuthClient: fakeGoogle,
       privateEvidenceStorage: fakeStorage,
       bunnyStreamClient: fakeBunnyStream,
@@ -82,6 +84,7 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
   beforeEach(async () => {
     await resetTestDatabase(prisma);
     fakeGoogle.profilesByCode.clear();
+    whatsapp.sendCode.mockClear();
     fakeStorage.clear();
     fakeBunnyStream.clear();
     fakeBunnyStorage.clear();
@@ -1545,6 +1548,12 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
     const video = preview.items.find((item) => item.video?.isReady)!;
     const path = playbackPath(outline.course.id, preview.id, video.id);
     const response = await server.post(path).expect(200);
+    const viewer = await signInAsStudent('preview');
+    await server
+      .post(path)
+      .set('Cookie', 'ma3afer_access=' + viewer.accessCookie)
+      .expect(200);
+    expect(whatsapp.sendCode).not.toHaveBeenCalled();
     expect(response.headers['cache-control']).toBe('no-store');
     const playback = freePreviewPlaybackResponseSchema
       .strict()

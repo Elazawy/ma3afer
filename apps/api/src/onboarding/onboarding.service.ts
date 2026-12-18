@@ -27,6 +27,7 @@ import {
   type StudentProfile as PrismaStudentProfile,
   type Track,
 } from '../generated/prisma/client';
+import { studentPhone } from '../phone-verification/require-verified-phone';
 import { PrismaService } from '../prisma/prisma.service';
 
 function toStudentProfile(params: {
@@ -41,8 +42,7 @@ function toStudentProfile(params: {
   return {
     id: params.profile.id,
     fullNameAr: params.profile.fullNameAr,
-    phone: params.profile.phone,
-    phoneVerified: params.profile.phoneVerified,
+    ...studentPhone(params.profile),
     parentPhone: params.profile.parentPhone,
     governorate,
     governorateNameAr: getGovernorateNameAr(governorate),

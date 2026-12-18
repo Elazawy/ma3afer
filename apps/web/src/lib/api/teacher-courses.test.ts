@@ -408,6 +408,7 @@ describe('OpenAPI teacher courses contract alignment', () => {
       course: sampleCourse,
       permittedOfferings: [sampleOffering],
       sections: [sampleSection],
+      packages: [],
       minLecturePricePiasters: 1000,
       approvedCoursesCount: 2,
     };

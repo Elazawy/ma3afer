@@ -35,6 +35,8 @@ import {
 } from './courses-db.helpers';
 import {
   COURSE_DETAIL_INCLUDE,
+  COURSE_PACKAGES,
+  toCoursePackage,
   COURSE_INCLUDE,
   PERMITTED_SUBJECT_OFFERING_INCLUDE,
   PERMITTED_SUBJECT_OFFERING_ORDER_BY,
@@ -201,7 +203,7 @@ export class TeacherCoursesService {
       assertApprovedTeacherInDb(this.prisma, teacherId),
       this.prisma.course.findFirst({
         where: { id: courseId, teacherId },
-        include: COURSE_DETAIL_INCLUDE,
+        include: { ...COURSE_DETAIL_INCLUDE, packages: COURSE_PACKAGES },
       }),
       this.findPermittedOfferings(this.prisma, teacherId),
       getMinLecturePricePiasters(this.prisma),
@@ -221,6 +223,7 @@ export class TeacherCoursesService {
       course: toTeacherCourse(course),
       permittedOfferings,
       sections: course.sections.map(toCourseSection),
+      packages: course.packages.map(toCoursePackage),
       minLecturePricePiasters,
       approvedCoursesCount,
     };

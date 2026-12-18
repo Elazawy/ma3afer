@@ -3,7 +3,10 @@ import {
   TEACHER_APPLICATION_ERROR_CODES,
   courseLectureMutationResponseSchema,
   courseOutlineResponseSchema,
+  coursePackageSchema,
   courseSectionMutationResponseSchema,
+  type SaveCoursePackageInput,
+  type CoursePackage,
   lectureAttachmentUploadResponseSchema,
   lectureItemMutationResponseSchema,
   lectureQuizImageCompleteResponseSchema,
@@ -435,6 +438,32 @@ export function republishTeacherCourse(
         ...buildJsonRequestInit(options),
       }),
     teacherCourseMutationResponseSchema,
+  );
+}
+
+export function saveCoursePackage(
+  courseId: string,
+  packageId: string | undefined,
+  body: SaveCoursePackageInput,
+  options: AuthRequestOptions = {},
+): Promise<
+  StructuredApiResult<CoursePackage, CourseLectureMinPriceErrorExtra>
+> {
+  const client = buildBrowserApiClient(options);
+  const init = { body, ...buildJsonRequestInit(options) };
+  return executeStructuredJsonRequest(
+    () =>
+      packageId
+        ? client.PUT('/teacher/courses/{courseId}/packages/{packageId}', {
+            ...init,
+            params: { path: { courseId, packageId } },
+          })
+        : client.POST('/teacher/courses/{courseId}/packages', {
+            ...init,
+            params: { path: { courseId } },
+          }),
+    coursePackageSchema,
+    parseLectureErrorExtra,
   );
 }
 

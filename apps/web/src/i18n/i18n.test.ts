@@ -428,6 +428,20 @@ describe('i18n catalog', () => {
         nextStepsBody: 'You can create and edit course drafts here.',
       },
       teacherCourses: {
+        packages: {
+          heading: 'Course packages',
+          add: 'Add package',
+          edit: 'Edit',
+          name: 'Package name',
+          price: 'Package price in EGP',
+          minimum: 'Minimum price',
+          lectures: 'Included lectures',
+          save: 'Save package',
+          saved: 'Package saved.',
+          failed: 'Could not save the package. Try again.',
+          noLectures: 'Add a lecture to create a package.',
+          hint: 'Choose lectures and set one price. Visitors see only published lectures.',
+        },
         sectionHeading: 'Courses & Drafts',
         sectionSubtitle: 'Create and manage permitted course drafts.',
         coursesCountLabel: 'Courses',
@@ -865,6 +879,7 @@ describe('i18n catalog', () => {
         retry: 'Reload the page to try again.',
       },
       publicCourse: {
+        packagesHeading: 'Course packages',
         metadataFallbackTitle: 'Course — Ma3afer',
         metadataFallbackDescription: 'Course outline on Ma3afer.',
         homeLink: 'Home',

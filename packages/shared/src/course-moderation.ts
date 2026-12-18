@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { userRoleSchema } from './auth.js';
 import {
+  coursePackageSchema,
   courseSectionSchema,
   lecturePricePiastersSchema,
   validateLecturePricingConsistency,
@@ -232,6 +233,7 @@ export type PublicCourse = z.infer<typeof publicCourseSchema>;
 export const publicCourseDetailResponseSchema = z.object({
   course: publicCourseSchema,
   sections: z.array(publicCourseSectionSchema),
+  packages: z.array(coursePackageSchema),
 });
 export type PublicCourseDetailResponse = z.infer<
   typeof publicCourseDetailResponseSchema

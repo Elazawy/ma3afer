@@ -190,6 +190,32 @@ export const lecturePricePiastersSchema = z
   .min(1, { error: LECTURE_PRICE_POSITIVE_ERROR_AR })
   .max(MAX_LECTURE_PRICE_PIASTERS, { error: LECTURE_PRICE_MAX_ERROR_AR });
 
+export const MAX_PACKAGE_NAME_LENGTH = 160;
+export const saveCoursePackageInputSchema = z.object({
+  name: createNormalizedTitleSchema(
+    1,
+    MAX_PACKAGE_NAME_LENGTH,
+    'أدخل اسم الباقة في حدود ١٦٠ حرفًا.',
+  ),
+  pricePiasters: z
+    .int({ error: 'أدخل سعر الباقة بالقروش دون كسور.' })
+    .min(1, { error: 'يجب أن يكون سعر الباقة أكبر من صفر.' })
+    .max(MAX_LECTURE_PRICE_PIASTERS, {
+      error: 'سعر الباقة أكبر من المسموح به.',
+    }),
+  lectureIds: z
+    .array(lectureIdSchema.toLowerCase(), { error: 'اختر محاضرات الباقة.' })
+    .min(1, { error: 'اختر محاضرة واحدة على الأقل.' })
+    .refine(hasUniqueIds, { message: 'لا يمكن تكرار المحاضرة في الباقة.' }),
+});
+export type SaveCoursePackageInput = z.infer<
+  typeof saveCoursePackageInputSchema
+>;
+export const coursePackageSchema = saveCoursePackageInputSchema.extend({
+  id: z.uuid(),
+});
+export type CoursePackage = z.infer<typeof coursePackageSchema>;
+
 export const courseLectureSchema = z
   .object({
     id: z.uuid(),

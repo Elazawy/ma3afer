@@ -604,6 +604,74 @@ describe('TeacherCourseEditorView', () => {
     });
   });
 
+  it('creates a Package with Arabic EGP input, reopens it, and changes the included Lectures', async () => {
+    mockFetchTeacherCourse.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        course: SAMPLE_COURSE,
+        permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+        sections: SAMPLE_SECTIONS,
+        packages: [],
+        minLecturePricePiasters: 1000,
+        approvedCoursesCount: 0,
+      },
+    });
+    const path = `/teacher/courses/${COURSE_ID}/packages`;
+    const id = 'c0000000-0000-4000-8000-000000000001';
+    const requests: unknown[] = [];
+    vi.stubGlobal('fetch', async (request: Request) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      requests.push([request.method, new URL(request.url).pathname, body]);
+      return Response.json({ id, ...body });
+    });
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+    const panel = within(
+      await screen.findByRole('region', { name: 'باقات الكورس' }),
+    );
+    const click = (name: string) =>
+      fireEvent.click(panel.getByRole('button', { name }));
+    const select = (name: string) =>
+      fireEvent.click(panel.getByRole('checkbox', { name }));
+    const change = (label: string, value: string) =>
+      fireEvent.change(panel.getByLabelText(label), { target: { value } });
+    click('إضافة باقة');
+    change('اسم الباقة', 'باقة نوفمبر');
+    change('سعر الباقة بالجنيه المصري', '٢٥٫٥٠');
+    select(SAMPLE_FREE_LECTURE.title);
+    click('حفظ الباقة');
+    expect(await panel.findByText('باقة نوفمبر')).toBeInTheDocument();
+    expect(requests).toEqual([
+      [
+        'POST',
+        path,
+        {
+          name: 'باقة نوفمبر',
+          pricePiasters: 2550,
+          lectureIds: [LECTURE_1_ID],
+        },
+      ],
+    ]);
+    click('تعديل باقة نوفمبر');
+    expect(panel.getByDisplayValue('25.50')).toBeInTheDocument();
+    expect(
+      panel.getByRole('checkbox', { name: SAMPLE_FREE_LECTURE.title }),
+    ).toBeChecked();
+    select(SAMPLE_FREE_LECTURE.title);
+    select(SAMPLE_PAID_LECTURE.title);
+    change('اسم الباقة', 'باقة ديسمبر');
+    change('سعر الباقة بالجنيه المصري', '33');
+    click('حفظ الباقة');
+    expect(await panel.findByText('باقة ديسمبر')).toBeInTheDocument();
+    expect(panel.queryByText('باقة نوفمبر')).toBeNull();
+    expect(requests[1]).toEqual([
+      'PUT',
+      path + '/' + id,
+      { name: 'باقة ديسمبر', pricePiasters: 3300, lectureIds: [LECTURE_2_ID] },
+    ]);
+  });
+
   it('opens the new draft after selecting another Academic Year on a published Course', async () => {
     const courses = await vi.importActual<
       typeof import('@/lib/api/teacher-courses')
@@ -623,6 +691,7 @@ describe('TeacherCourseEditorView', () => {
           course: { ...SAMPLE_COURSE, status: 'PUBLISHED' },
           permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
           sections: SAMPLE_SECTIONS,
+          packages: [],
           minLecturePricePiasters: 1000,
           approvedCoursesCount: 1,
         });
@@ -667,6 +736,7 @@ describe('TeacherCourseEditorView', () => {
         course: SAMPLE_COURSE,
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING, PHYSICS_MATH_OFFERING],
         sections: [],
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 0,
       },
@@ -731,6 +801,7 @@ describe('TeacherCourseEditorView', () => {
         course: SAMPLE_COURSE,
         permittedOfferings: [],
         sections: [],
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 0,
       },
@@ -836,6 +907,7 @@ describe('TeacherCourseEditorView', () => {
           course: { ...SAMPLE_COURSE, status: 'IN_REVIEW' },
           permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
           sections: SAMPLE_SECTIONS,
+          packages: [],
           minLecturePricePiasters: 1000,
           approvedCoursesCount: 0,
         },
@@ -905,6 +977,7 @@ describe('TeacherCourseEditorView', () => {
         course: SAMPLE_COURSE,
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: SAMPLE_SECTIONS,
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 0,
       },
@@ -1069,6 +1142,7 @@ describe('TeacherCourseEditorView', () => {
         course: SAMPLE_COURSE,
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: SAMPLE_SECTIONS,
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 0,
       },
@@ -1269,6 +1343,7 @@ describe('TeacherCourseEditorView', () => {
         course: SAMPLE_COURSE,
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: initialSections,
+        packages: [],
         minLecturePricePiasters: 2500,
         approvedCoursesCount: 0,
       },
@@ -1373,6 +1448,7 @@ describe('TeacherCourseEditorView', () => {
         course: SAMPLE_COURSE,
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: makeSections([]),
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 0,
       },
@@ -1621,6 +1697,7 @@ describe('TeacherCourseEditorView', () => {
         course: SAMPLE_COURSE,
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: makeSections(initialItems),
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 0,
       },
@@ -1895,6 +1972,7 @@ describe('TeacherCourseEditorView', () => {
         course: SAMPLE_COURSE,
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: makeSections([]),
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 0,
       },
@@ -2065,6 +2143,7 @@ describe('TeacherCourseEditorView', () => {
         course: SAMPLE_COURSE,
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: makeSections([]),
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 0,
       },
@@ -2331,6 +2410,7 @@ describe('TeacherCourseEditorView', () => {
         course: SAMPLE_COURSE,
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: makeSections([videoItem]),
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 0,
       },
@@ -2572,6 +2652,7 @@ describe('TeacherCourseEditorView', () => {
           course: SAMPLE_COURSE,
           permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
           sections: makeSections([]),
+          packages: [],
           minLecturePricePiasters: 1000,
           approvedCoursesCount: 0,
         },
@@ -2582,6 +2663,7 @@ describe('TeacherCourseEditorView', () => {
           course: SAMPLE_COURSE,
           permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
           sections: makeSections([failedPdfItem]),
+          packages: [],
           minLecturePricePiasters: 1000,
           approvedCoursesCount: 0,
         },
@@ -2687,6 +2769,7 @@ describe('TeacherCourseEditorView', () => {
         course: SAMPLE_COURSE,
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: SAMPLE_SECTIONS,
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 2,
       },
@@ -2730,6 +2813,7 @@ describe('TeacherCourseEditorView', () => {
         course: SAMPLE_COURSE,
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: SAMPLE_SECTIONS,
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 3,
       },
@@ -2781,6 +2865,7 @@ describe('TeacherCourseEditorView', () => {
         course: rejectedCourse,
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: SAMPLE_SECTIONS,
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 1,
       },
@@ -2877,6 +2962,7 @@ describe('TeacherCourseEditorView', () => {
         course: publishedCourse,
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: SAMPLE_SECTIONS,
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 1,
       },
@@ -3031,6 +3117,7 @@ describe('TeacherCourseEditorView', () => {
         course: adminUnpublishedCourse,
         permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
         sections: unpublishedLectureSections,
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 1,
       },

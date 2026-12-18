@@ -3,6 +3,9 @@ import {
   MAX_LECTURE_PRICE_PIASTERS,
   MAX_LECTURE_TITLE_LENGTH,
   MAX_SECTION_TITLE_LENGTH,
+  MAX_PACKAGE_NAME_LENGTH,
+  type CoursePackage,
+  type SaveCoursePackageInput,
   MIN_LECTURE_TITLE_LENGTH,
   MIN_SECTION_TITLE_LENGTH,
   type CourseLecture,
@@ -19,6 +22,39 @@ import {
 } from '@ma3afer/shared';
 
 import { CourseLectureItemDto } from './lecture-item.dto';
+
+export class SaveCoursePackageDto implements SaveCoursePackageInput {
+  @ApiProperty({
+    minLength: 1,
+    maxLength: MAX_PACKAGE_NAME_LENGTH,
+    example: 'باقة نوفمبر',
+  })
+  name!: string;
+
+  @ApiProperty({
+    type: 'integer',
+    minimum: 1,
+    maximum: MAX_LECTURE_PRICE_PIASTERS,
+    example: 5000,
+  })
+  pricePiasters!: number;
+
+  @ApiProperty({
+    type: 'array',
+    items: { type: 'string', format: 'uuid' },
+    minItems: 1,
+    uniqueItems: true,
+  })
+  lectureIds!: string[];
+}
+
+export class CoursePackageDto
+  extends SaveCoursePackageDto
+  implements CoursePackage
+{
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+}
 
 export class CourseLectureDto implements CourseLecture {
   @ApiProperty({ format: 'uuid' })

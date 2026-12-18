@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   updateCourseDraftInputSchema,
+  type CoursePackage,
   type CourseSection,
   type CurrentUser,
   type PermittedSubjectOfferingItem,
@@ -31,6 +32,7 @@ import {
   updateTeacherCourseDraft,
 } from '@/lib/api/teacher-courses';
 import { CloneCourseForm } from './CloneCourseForm';
+import { CoursePackages } from './CoursePackages';
 import { CourseDraftFormFields } from './CourseDraftFormFields';
 import { TeacherCourseModerationPanel } from './TeacherCourseModerationPanel';
 import { TeacherCourseOutlineSection } from './TeacherCourseOutlineSection';
@@ -64,6 +66,7 @@ type EditorState =
       course: TeacherCourse;
       permittedOfferings: PermittedSubjectOfferingItem[];
       sections: CourseSection[];
+      packages: CoursePackage[];
       minLecturePricePiasters: number;
       approvedCoursesCount: number;
     };
@@ -91,6 +94,13 @@ export function TeacherCourseEditorView({
   const [fieldErrors, setFieldErrors] = useState<CourseFormFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
+
+  const updateMinimum = (nextMinPrice: number) =>
+    setState((prev) =>
+      prev.kind === 'ready'
+        ? { ...prev, minLecturePricePiasters: nextMinPrice }
+        : prev,
+    );
 
   const hydrateFormFromCourse = useCallback((course: TeacherCourse) => {
     setFormValues({
@@ -138,6 +148,7 @@ export function TeacherCourseEditorView({
       course: courseResult.data.course,
       permittedOfferings: courseResult.data.permittedOfferings,
       sections: courseResult.data.sections,
+      packages: courseResult.data.packages,
       minLecturePricePiasters: courseResult.data.minLecturePricePiasters,
       approvedCoursesCount: courseResult.data.approvedCoursesCount,
     };
@@ -621,6 +632,31 @@ export function TeacherCourseEditorView({
             </aside>
           </div>
 
+          <CoursePackages
+            key={state.course.id}
+            course={state.course}
+            sections={state.sections}
+            packages={state.packages}
+            minimum={state.minLecturePricePiasters}
+            onMinPriceUpdated={updateMinimum}
+            copy={copy}
+            apiBaseUrl={apiBaseUrl}
+            onSave={(saved) =>
+              setState((prev) => {
+                if (prev.kind !== 'ready' || prev.course.id !== state.course.id)
+                  return prev;
+                const packages = prev.packages.some(
+                  (pkg) => pkg.id === saved.id,
+                )
+                  ? prev.packages.map((pkg) =>
+                      pkg.id === saved.id ? saved : pkg,
+                    )
+                  : [...prev.packages, saved];
+                return { ...prev, packages };
+              })
+            }
+          />
+
           <TeacherCourseOutlineSection
             courseId={state.course.id}
             isDraft={state.course.status === 'DRAFT'}
@@ -646,13 +682,7 @@ export function TeacherCourseEditorView({
                   : { ...prev, sections: nextSections };
               })
             }
-            onMinPriceUpdated={(nextMinPrice) =>
-              setState((prev) =>
-                prev.kind === 'ready'
-                  ? { ...prev, minLecturePricePiasters: nextMinPrice }
-                  : prev,
-              )
-            }
+            onMinPriceUpdated={updateMinimum}
           />
         </div>
       ) : null}

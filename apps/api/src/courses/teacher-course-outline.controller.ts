@@ -23,6 +23,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
+  catalogEntityIdSchema,
   courseIdSchema,
   lectureIdSchema,
   sectionIdSchema,
@@ -37,6 +38,8 @@ import { UserRole } from '../generated/prisma/client';
 import {
   CourseLectureMutationResponseDto,
   CourseOutlineResponseDto,
+  CoursePackageDto,
+  SaveCoursePackageDto,
   CourseSectionMutationResponseDto,
   CreateCourseSectionDto,
   CreateSectionLectureDto,
@@ -56,6 +59,75 @@ export class TeacherCourseOutlineController {
     private readonly outlineService: TeacherCourseOutlineService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
+
+  @Post(':courseId/packages')
+  @ApiOperation({
+    operationId: 'createCoursePackage',
+    summary: 'Create a Package in an owned draft or published Course',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiBody({ type: SaveCoursePackageDto })
+  @ApiCreatedResponse({ type: CoursePackageDto })
+  @ApiBadRequestResponse({
+    description: 'Invalid Package, price or Lecture selection',
+  })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Approved Teacher required or untrusted origin',
+  })
+  @ApiNotFoundResponse({ description: 'Owned Course not found' })
+  @ApiConflictResponse({ description: 'Course is not editable' })
+  createCoursePackage(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<CoursePackageDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
+    return this.outlineService.savePackage(
+      user.id,
+      parseWithZod(courseIdSchema, rawCourseId),
+      body,
+    );
+  }
+
+  @Put(':courseId/packages/:packageId')
+  @ApiOperation({
+    operationId: 'updateCoursePackage',
+    summary: 'Replace a Package in an owned draft or published Course',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'packageId', type: String, format: 'uuid' })
+  @ApiBody({ type: SaveCoursePackageDto })
+  @ApiOkResponse({ type: CoursePackageDto })
+  @ApiBadRequestResponse({
+    description: 'Invalid Package, price or Lecture selection',
+  })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Approved Teacher required or untrusted origin',
+  })
+  @ApiNotFoundResponse({ description: 'Owned Course or Package not found' })
+  @ApiConflictResponse({ description: 'Course is not editable' })
+  updateCoursePackage(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Param('packageId') rawPackageId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<CoursePackageDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    assertAllowedOrigin(req, this.config);
+    return this.outlineService.savePackage(
+      user.id,
+      parseWithZod(courseIdSchema, rawCourseId),
+      body,
+      parseWithZod(catalogEntityIdSchema, rawPackageId),
+    );
+  }
 
   @Post(':courseId/sections')
   @ApiOperation({

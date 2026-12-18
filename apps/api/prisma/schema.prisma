@@ -373,6 +373,7 @@ model Course {
   unpublishedBy     User?           @relation("UnpublishedCourses", fields: [unpublishedById], references: [id], onDelete: SetNull)
   subjectOffering   SubjectOffering @relation(fields: [subjectOfferingId], references: [id], onDelete: Restrict)
   sections          Section[]
+  packages          Package[]
 
   @@index([teacherId, updatedAt])
   @@index([teacherId, adminApprovedAt])
@@ -425,11 +426,37 @@ model Lecture {
   unpublishedBy   User?         @relation("UnpublishedLectures", fields: [unpublishedById], references: [id], onDelete: SetNull)
   items           LectureItem[]
   quizImages      QuizImage[]
+  packages        PackageLecture[]
 
   @@unique([sectionId, sortOrder])
   @@index([sectionId, isPublished, sortOrder])
   @@index([unpublishedById])
   @@map("lectures")
+}
+
+model Package {
+  id            String           @id @default(uuid()) @db.Uuid
+  courseId      String           @map("course_id") @db.Uuid
+  name          String
+  pricePiasters Int              @map("price_piasters")
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+  course        Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lectures      PackageLecture[]
+
+  @@index([courseId, createdAt])
+  @@map("packages")
+}
+
+model PackageLecture {
+  packageId String  @map("package_id") @db.Uuid
+  lectureId String  @map("lecture_id") @db.Uuid
+  package   Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  lecture   Lecture @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+
+  @@id([packageId, lectureId])
+  @@index([lectureId])
+  @@map("package_lectures")
 }
 
 model LectureItem {

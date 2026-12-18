@@ -795,6 +795,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/student/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the signed-in Student’s Wallet and activity, newest first */
+        get: operations["getStudentWallet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/application": {
         parameters: {
             query?: never;
@@ -2820,6 +2837,10 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        StudentWalletDto: {
+            activity: components["schemas"]["WalletActivityDto"][];
+            balancePiasters: number;
+        };
         SubjectItemDto: {
             /** Format: uuid */
             id: string;
@@ -3120,6 +3141,15 @@ export interface components {
              * @enum {string}
              */
             system?: "GENERAL_SECONDARY" | "BACCALAUREATE";
+        };
+        WalletActivityDto: {
+            /** @description Positive credit or negative debit in EGP piasters */
+            amountPiasters: number;
+            descriptionAr: string;
+            /** Format: date-time */
+            postedAt: string;
+            /** Format: uuid */
+            transactionId: string;
         };
     };
     responses: never;
@@ -5591,6 +5621,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudentHomeResponseDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Onboarding incomplete or Student role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getStudentWallet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentWalletDto"];
                 };
             };
             /** @description Authentication required */

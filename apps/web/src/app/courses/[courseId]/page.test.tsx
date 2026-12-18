@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { PublicCourseDetailResponse } from '@ma3afer/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -121,6 +121,7 @@ function buildSampleCourseDetail(
         hasPublicProfile: true,
       },
     },
+    packages: [],
     sections: [
       {
         id: SECTION_ID_1,
@@ -142,6 +143,37 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('shows the Package price in EGP and links only included Lectures to the public outline', async () => {
+    const detail = buildSampleCourseDetail();
+    detail.packages = [
+      {
+        id: 'c0000000-0000-4000-8000-000000000001',
+        name: 'باقة المراجعة',
+        pricePiasters: 2025,
+        lectureIds: [LECTURE_ID_2],
+      },
+    ];
+    const courses = await vi.importActual<
+      typeof import('@/lib/api/public-courses')
+    >('@/lib/api/public-courses');
+    mockFetchPublicCourse.mockImplementationOnce(courses.fetchPublicCourse);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(detail));
+    const { default: PublicCoursePage } = await import('./page');
+    render(
+      await PublicCoursePage({
+        params: Promise.resolve({ courseId: COURSE_ID }),
+      }),
+    );
+    const packages = screen.getByRole('region', { name: 'باقات الكورس' });
+    expect(packages).toHaveTextContent('باقة المراجعة');
+    expect(packages).toHaveTextContent('20.25 ج.م');
+    expect(
+      within(packages).getByRole('link', { name: 'قانون أوم للدائرة المغلقة' }),
+    ).toHaveAttribute('href', '#lecture-' + LECTURE_ID_2);
+    expect(packages).not.toHaveTextContent('مقدمة التيار الكهربي');
+    expect(packages).not.toHaveTextContent('شرح التمهيد');
   });
 
   it('opens only a READY Free Preview on demand and requests fresh authorization after closing', async () => {

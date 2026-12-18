@@ -1004,6 +1004,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/courses/{courseId}/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a Package in an owned draft or published Course */
+        post: operations["createCoursePackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/packages/{packageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a Package in an owned draft or published Course */
+        put: operations["updateCoursePackage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/courses/{courseId}/republish": {
         parameters: {
             query?: never;
@@ -2076,6 +2110,15 @@ export interface components {
         CourseOutlineResponseDto: {
             sections: components["schemas"]["CourseSectionDto"][];
         };
+        CoursePackageDto: {
+            /** Format: uuid */
+            id: string;
+            lectureIds: string[];
+            /** @example باقة نوفمبر */
+            name: string;
+            /** @example 5000 */
+            pricePiasters: number;
+        };
         CourseSectionDto: {
             /** Format: uuid */
             courseId: string;
@@ -2532,6 +2575,7 @@ export interface components {
         };
         PublicCourseDetailResponseDto: {
             course: components["schemas"]["PublicCourseDto"];
+            packages: components["schemas"]["CoursePackageDto"][];
             sections: components["schemas"]["PublicCourseSectionDto"][];
         };
         PublicCourseDto: {
@@ -2791,6 +2835,13 @@ export interface components {
             /** Format: uuid */
             revokedPermissionId: string;
         };
+        SaveCoursePackageDto: {
+            lectureIds: string[];
+            /** @example باقة نوفمبر */
+            name: string;
+            /** @example 5000 */
+            pricePiasters: number;
+        };
         SaveLectureQuizItemDto: {
             /** @example 60 */
             passingScorePercent: number;
@@ -2981,6 +3032,7 @@ export interface components {
             course: components["schemas"]["TeacherCourseDto"];
             /** @example 1000 */
             minLecturePricePiasters: number;
+            packages: components["schemas"]["CoursePackageDto"][];
             permittedOfferings: components["schemas"]["PermittedSubjectOfferingItemDto"][];
             sections: components["schemas"]["CourseSectionDto"][];
         };
@@ -6491,6 +6543,127 @@ export interface operations {
             };
             /** @description Owned Course not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createCoursePackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCoursePackageDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoursePackageDto"];
+                };
+            };
+            /** @description Invalid Package, price or Lecture selection */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not editable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateCoursePackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                packageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCoursePackageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoursePackageDto"];
+                };
+            };
+            /** @description Invalid Package, price or Lecture selection */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher required or untrusted origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course or Package not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not editable */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

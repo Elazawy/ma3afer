@@ -5,6 +5,7 @@ import type {
   CourseLecture,
   CourseLectureItem,
   CourseSection,
+  CoursePackage,
   LectureAttachment,
   LectureQuizDetail,
   LectureQuizSummary,
@@ -100,6 +101,31 @@ export const COURSE_SECTION_INCLUDE = {
   },
 } satisfies Prisma.SectionInclude;
 
+export const COURSE_PACKAGE_SELECT = {
+  id: true,
+  name: true,
+  pricePiasters: true,
+  lectures: {
+    select: { lectureId: true },
+    orderBy: [
+      { lecture: { section: { sortOrder: 'asc' } } },
+      { lecture: { sortOrder: 'asc' } },
+    ],
+  },
+} satisfies Prisma.PackageSelect;
+
+export const COURSE_PACKAGES = {
+  select: COURSE_PACKAGE_SELECT,
+  orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+} satisfies Prisma.PackageFindManyArgs;
+
+export function toCoursePackage(
+  record: Prisma.PackageGetPayload<{ select: typeof COURSE_PACKAGE_SELECT }>,
+): CoursePackage {
+  const { lectures, ...details } = record;
+  return { ...details, lectureIds: lectures.map(({ lectureId }) => lectureId) };
+}
+
 export const COURSE_DETAIL_INCLUDE = {
   ...COURSE_INCLUDE,
   sections: {
@@ -179,6 +205,7 @@ export const PUBLIC_COURSE_LECTURE_INCLUDE = {
 } satisfies Prisma.LectureInclude;
 
 export const PUBLIC_COURSE_DETAIL_INCLUDE = {
+  packages: COURSE_PACKAGES,
   ...COURSE_INCLUDE,
   teacher: { select: PUBLIC_COURSE_TEACHER_SELECT },
   sections: {
@@ -650,7 +677,20 @@ export function toPublicCourseSection(
 export function toPublicCourseDetail(
   record: PublicCourseDetailRecord,
 ): PublicCourseDetailResponse {
+  const visibleIds = new Set(
+    record.sections.flatMap((section) =>
+      section.lectures.map((lecture) => lecture.id),
+    ),
+  );
+  const packages = record.packages
+    .map(toCoursePackage)
+    .map((pkg) => ({
+      ...pkg,
+      lectureIds: pkg.lectureIds.filter((id) => visibleIds.has(id)),
+    }))
+    .filter((pkg) => pkg.lectureIds.length > 0);
   return {
+    packages,
     course: {
       id: record.id,
       title: record.title,

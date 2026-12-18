@@ -222,6 +222,7 @@ describe('Course domain contracts & Academic Year helpers', () => {
         course: sampleCourse,
         permittedOfferings: [sampleOffering],
         sections: [],
+        packages: [],
         minLecturePricePiasters: 1000,
         approvedCoursesCount: 2,
       }),
@@ -229,6 +230,7 @@ describe('Course domain contracts & Academic Year helpers', () => {
       course: sampleCourse,
       permittedOfferings: [sampleOffering],
       sections: [],
+      packages: [],
       minLecturePricePiasters: 1000,
       approvedCoursesCount: 2,
     });

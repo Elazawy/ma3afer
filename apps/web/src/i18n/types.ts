@@ -403,6 +403,23 @@ export interface AppMessages {
     readonly nextStepsBody: string;
   };
   readonly teacherCourses: {
+    readonly packages: {
+      readonly heading: string;
+      readonly add: string;
+      readonly edit: string;
+      readonly name: string;
+      readonly price: string;
+      readonly minimum: string;
+      readonly lectures: string;
+      readonly save: string;
+      readonly saved: string;
+      readonly failed: string;
+      readonly invalidName: string;
+      readonly invalidLectures: string;
+      readonly separator: string;
+      readonly noLectures: string;
+      readonly hint: string;
+    };
     readonly sectionHeading: string;
     readonly sectionSubtitle: string;
     readonly coursesCountLabel: string;
@@ -838,6 +855,7 @@ export interface AppMessages {
     readonly retry: string;
   };
   readonly publicCourse: {
+    readonly packagesHeading: string;
     readonly metadataFallbackTitle: string;
     readonly metadataFallbackDescription: string;
     readonly homeLink: string;

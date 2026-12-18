@@ -97,6 +97,7 @@ const samplePublicCourseDetail: PublicCourseDetailResponse = {
       avatarUrl: null,
     },
   },
+  packages: [],
   sections: [
     {
       id: SECTION_ID,

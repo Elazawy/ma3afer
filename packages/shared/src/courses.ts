@@ -7,7 +7,7 @@ import {
   subjectItemSchema,
   trackItemSchema,
 } from './catalog.js';
-import { courseSectionSchema } from './course-outline.js';
+import { coursePackageSchema, courseSectionSchema } from './course-outline.js';
 
 export const COURSE_STATUSES = [
   'DRAFT',
@@ -231,6 +231,7 @@ export const teacherCourseDetailResponseSchema = z.object({
   course: teacherCourseSchema,
   permittedOfferings: z.array(permittedSubjectOfferingItemSchema),
   sections: z.array(courseSectionSchema),
+  packages: z.array(coursePackageSchema),
   minLecturePricePiasters: z.int().min(1),
   approvedCoursesCount: z.int().min(0),
 });

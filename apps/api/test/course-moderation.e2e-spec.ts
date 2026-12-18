@@ -9,6 +9,7 @@ import {
   adminCourseDetailResponseSchema,
   adminCourseListResponseSchema,
   courseLectureMutationResponseSchema,
+  coursePackageSchema,
   courseSectionMutationResponseSchema,
   freePreviewPlaybackResponseSchema,
   lectureAttachmentUploadResponseSchema,
@@ -373,6 +374,38 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
       title: 'محاضرة تمهيدية',
       isFree: true,
     });
+
+    const packages = `/teacher/courses/${courseId}/packages`;
+    const input = {
+      name: 'باقة المراجعة',
+      pricePiasters: 3000,
+      lectureIds: [lecture.id],
+    };
+    const ownerCookie = 'ma3afer_access=' + owner.accessCookie;
+    const otherCookie = 'ma3afer_access=' + otherTeacher.accessCookie;
+    const created = await server
+      .post(packages)
+      .set('Cookie', ownerCookie)
+      .send(input)
+      .expect(201);
+    const packageId = coursePackageSchema.parse(created.body).id;
+    await server
+      .post(packages)
+      .set('Cookie', otherCookie)
+      .send(input)
+      .expect(404);
+    await server
+      .put(packages + '/' + packageId)
+      .set('Cookie', otherCookie)
+      .send({ ...input, name: 'تعديل مرفوض' })
+      .expect(404);
+    const reopened = await server
+      .get(`/teacher/courses/${courseId}`)
+      .set('Cookie', ownerCookie)
+      .expect(200);
+    expect(
+      teacherCourseDetailResponseSchema.parse(reopened.body).packages,
+    ).toEqual([{ ...input, id: packageId }]);
 
     // Anonymous -> 401 on Teacher and Admin endpoints
     await request(app.getHttpServer())
@@ -835,7 +868,7 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
     expect(pub4.sections[0]?.lectures[0]?.title).toBe('محاضرة الانطلاق');
   });
 
-  async function rolloverSource() {
+  async function setupCourse() {
     const { admin, subjectId, gradeId, offeringId } =
       await seedPhysicsOffering();
     const teacher = await approveTeacher({
@@ -892,9 +925,188 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
     };
   }
 
+  it('reopens a named Package with its price and selected Lectures in the Teacher Course', async () => {
+    const { id, teacherCookie, cookie, free, server, open } =
+      await setupCourse();
+    const section = await addSection(teacherCookie, id, 'التيار');
+    const paid = await addLecture(teacherCookie, id, section.id, {
+      title: 'قانون أوم',
+      isFree: false,
+      pricePiasters: 3000,
+    });
+    const input = {
+      name: 'باقة نوفمبر',
+      pricePiasters: 2050,
+      lectureIds: [free.id, paid.id],
+    };
+    const created = await server
+      .post(`/teacher/courses/${id}/packages`)
+      .set('Cookie', cookie)
+      .send(input)
+      .expect(201);
+    const saved = coursePackageSchema.parse(created.body);
+    expect(saved).toEqual({ ...input, id: saved.id });
+    expect((await open(id)).packages).toEqual([saved]);
+  });
+
+  it('edits a Package in place, replacing its name, price and membership', async () => {
+    const { id, section, free, teacherCookie, cookie, server, open } =
+      await setupCourse();
+    const second = await addLecture(teacherCookie, id, section.id, {
+      title: 'انعكاس الضوء',
+      isFree: false,
+      pricePiasters: 4000,
+    });
+    const path = `/teacher/courses/${id}/packages`;
+    await server
+      .post(path)
+      .set('Cookie', cookie)
+      .send({ name: 'باقة الضوء', pricePiasters: 1050, lectureIds: [free.id] })
+      .expect(201);
+    const [saved] = (await open(id)).packages;
+    const edit = {
+      name: 'باقة المراجعة',
+      pricePiasters: 3250,
+      lectureIds: [second.id],
+    };
+    await server
+      .put(path + '/' + saved.id)
+      .set('Cookie', cookie)
+      .send(edit)
+      .expect(200);
+    expect((await open(id)).packages).toEqual([{ id: saved.id, ...edit }]);
+  });
+
+  it('uses the configured paid Lecture minimum for Packages and preserves saved data after invalid edits', async () => {
+    const { id, free, server, cookie, open } = await setupCourse();
+    await prisma.platformSetting.update({
+      where: { id: 'default' },
+      data: { minPricePiasters: 2351 },
+    });
+    const path = `/teacher/courses/${id}/packages`;
+    const valid = {
+      name: 'باقة الموجات',
+      pricePiasters: 2351,
+      lectureIds: [free.id],
+    };
+    await server.post(path).set('Cookie', cookie).send(valid).expect(201);
+    const [saved] = (await open(id)).packages;
+    await server
+      .put(path + '/' + saved.id)
+      .set('Cookie', cookie)
+      .send({ ...valid, name: '   ', pricePiasters: 3000 })
+      .expect(400);
+    for (const pricePiasters of [2350, 2351.5, '2351', 0, -1, 2147483648]) {
+      const invalid = { ...valid, name: 'باقة أخرى', pricePiasters };
+      await server
+        .put(path + '/' + saved.id)
+        .set('Cookie', cookie)
+        .send(invalid)
+        .expect(400);
+      await server.post(path).set('Cookie', cookie).send(invalid).expect(400);
+    }
+    expect((await open(id)).packages).toEqual([{ ...valid, id: saved.id }]);
+  });
+
+  it('rejects duplicate, empty and cross-Course Package memberships without changing the saved Package', async () => {
+    const { id, free, server, cookie, open, clone } = await setupCourse();
+    const other = await clone();
+    const foreign = (await open(other.id)).sections[0].lectures[0];
+    const path = `/teacher/courses/${id}/packages`;
+    const valid = {
+      name: 'باقة الضوء',
+      pricePiasters: 3500,
+      lectureIds: [free.id],
+    };
+    await server.post(path).set('Cookie', cookie).send(valid).expect(201);
+    const [saved] = (await open(id)).packages;
+    for (const lectureIds of [[], [free.id, free.id], [free.id, foreign.id]]) {
+      const invalid = { ...valid, name: 'اسم بديل', lectureIds };
+      await server.post(path).set('Cookie', cookie).send(invalid).expect(400);
+      await server
+        .put(path + '/' + saved.id)
+        .set('Cookie', cookie)
+        .send(invalid)
+        .expect(400);
+    }
+    await server
+      .put(`/teacher/courses/${other.id}/packages/${saved.id}`)
+      .set('Cookie', cookie)
+      .send({ ...valid, lectureIds: [foreign.id] })
+      .expect(404);
+    expect((await open(id)).packages).toEqual([saved]);
+  });
+
+  it('publishes only public Package members and hides empty Packages and unpublished Courses', async () => {
+    const { id, free, admin, section, server, teacherCookie, cookie, open } =
+      await setupCourse();
+    const paid = await addLecture(teacherCookie, id, section.id, {
+      title: 'الانكسار',
+      isFree: false,
+      pricePiasters: 3500,
+    });
+    await uploadVideo(teacherCookie, id, section.id, paid.id);
+    const adminCookie = 'ma3afer_access=' + admin.accessCookie;
+    const path = `/teacher/courses/${id}`;
+    const landing = `/courses/${id}`;
+    const input = {
+      name: 'باقة البصريات',
+      pricePiasters: 3300,
+      lectureIds: [free.id, paid.id],
+    };
+    await server
+      .post(path + '/packages')
+      .set('Cookie', cookie)
+      .send(input)
+      .expect(201);
+    await server.get(landing).expect(404);
+    await server
+      .post(path + '/submit')
+      .set('Cookie', cookie)
+      .expect(200);
+    await server
+      .post('/admin' + landing + '/approve')
+      .set('Cookie', adminCookie)
+      .expect(200);
+    const [saved] = (await open(id)).packages;
+    const edit = { ...input, pricePiasters: 3299 };
+    await server
+      .put(path + '/packages/' + saved.id)
+      .set('Cookie', cookie)
+      .send(edit)
+      .expect(200);
+    const published = await server.get(landing).expect(200);
+    expect(published.body).toMatchObject({
+      packages: [{ id: saved.id, ...edit }],
+    });
+    const hide = (lectureId: string) =>
+      server
+        .post(`/admin/courses/${id}/lectures/${lectureId}/unpublish`)
+        .set('Cookie', adminCookie)
+        .send({ reason: 'مراجعة المحتوى' })
+        .expect(200);
+    await hide(free.id);
+    const visible = await server.get(landing).expect(200);
+    expect(visible.body).toHaveProperty('packages', [
+      { ...edit, id: saved.id, lectureIds: [paid.id] },
+    ]);
+    expect(JSON.stringify(visible.body)).not.toContain(free.id);
+    await hide(paid.id);
+    expect((await server.get(landing).expect(200)).body).toHaveProperty(
+      'packages',
+      [],
+    );
+    expect((await open(id)).packages).toEqual([{ id: saved.id, ...edit }]);
+    await server
+      .post(path + '/unpublish')
+      .set('Cookie', cookie)
+      .expect(200);
+    await server.get(landing).expect(404);
+  });
+
   it('clones a published Course into an independently editable DRAFT for a different Academic Year and submits normally', async () => {
     const { admin, teacherCookie, cookie, id, section, server, open, clone } =
-      await rolloverSource();
+      await setupCourse();
     await addLecture(teacherCookie, id, section.id, {
       title: 'الصوت',
       isFree: false,
@@ -955,7 +1167,7 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
 
   it('reports a failed PDF attempt to its clone and keeps a subsequent retry independent', async () => {
     const { cookie, id, section, free, server, open, clone } =
-      await rolloverSource();
+      await setupCourse();
     const items = `/teacher/courses/${id}/sections/${section.id}/lectures/${free.id}/items`;
     const file = {
       fileName: 'notes.pdf',
@@ -993,7 +1205,7 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
 
   it('keeps mixed Lecture Items and rich Quiz content independent when cloning', async () => {
     const { teacherCookie, cookie, id, section, free, server, open, clone } =
-      await rolloverSource();
+      await setupCourse();
     const path = `/teacher/courses/${id}/sections/${section.id}/lectures/${free.id}`;
     await uploadVideo(teacherCookie, id, section.id, free.id);
     const pdf = lectureAttachmentUploadResponseSchema.parse(
@@ -1151,7 +1363,7 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
 
   it('finishes processing a Video in both the original Course and its clone', async () => {
     const { teacherCookie, id, section, free, server, open, clone } =
-      await rolloverSource();
+      await setupCourse();
     const { bunnyVideoId } = await uploadVideo(
       teacherCookie,
       id,

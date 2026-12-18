@@ -28,7 +28,7 @@ import {
   type RejectCourseInput,
   type UserRole,
 } from '@ma3afer/shared';
-import { CourseSectionDto } from './course-outline.dto';
+import { CoursePackageDto, CourseSectionDto } from './course-outline.dto';
 import { PermittedSubjectOfferingItemDto } from './courses.dto';
 
 export class RejectCourseDto implements RejectCourseInput {
@@ -321,6 +321,9 @@ export class PublicCourseDetailResponseDto implements PublicCourseDetailResponse
 
   @ApiProperty({ type: [PublicCourseSectionDto] })
   sections!: PublicCourseSectionDto[];
+
+  @ApiProperty({ type: [CoursePackageDto] })
+  packages!: CoursePackageDto[];
 }
 
 export class PublicCourseSectionSummaryDto implements PublicCourseSectionSummary {

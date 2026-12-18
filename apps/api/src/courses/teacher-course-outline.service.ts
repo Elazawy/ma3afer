@@ -11,8 +11,11 @@ import {
   FREE_PREVIEW_PRICE_FORBIDDEN_ERROR_AR,
   PAID_LECTURE_PRICE_REQUIRED_ERROR_AR,
   createCourseSectionInputSchema,
+  saveCoursePackageInputSchema,
+  type CoursePackage,
   createSectionLectureInputSchema,
   formatMinLecturePriceErrorAr,
+  formatPiastersToEgpString,
   reorderCourseSectionsInputSchema,
   reorderSectionLecturesInputSchema,
   updateCourseSectionInputSchema,
@@ -31,6 +34,8 @@ import {
 } from './courses-db.helpers';
 import {
   COURSE_LECTURE_INCLUDE,
+  COURSE_PACKAGE_SELECT,
+  toCoursePackage,
   COURSE_SECTION_INCLUDE,
   loadOrderedCourseSections,
   toCourseLecture,
@@ -81,6 +86,71 @@ export class TeacherCourseOutlineService {
         message: notEditableMessage,
       });
     }
+  }
+
+  async savePackage(
+    teacherId: string,
+    courseId: string,
+    rawBody: unknown,
+    packageId?: string,
+  ): Promise<CoursePackage> {
+    const { name, pricePiasters, lectureIds } = parseWithZod(
+      saveCoursePackageInputSchema,
+      rawBody,
+    );
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockAndAssertCourseStatus(
+        tx,
+        teacherId,
+        courseId,
+        [CourseStatus.DRAFT, CourseStatus.PUBLISHED],
+        'يمكن تعديل الباقات في الكورسات المنشورة أو المسودات فقط.',
+      );
+      const minPricePiasters = await getMinLecturePricePiasters(tx);
+      if (pricePiasters < minPricePiasters) {
+        const message = `الحد الأدنى لسعر الباقة هو ${formatPiastersToEgpString(minPricePiasters)} ج.م.`;
+        throw new BadRequestException({
+          statusCode: 400,
+          code: 'PACKAGE_PRICE_BELOW_MINIMUM',
+          message,
+          minPricePiasters,
+          fieldErrors: { pricePiasters: message },
+        });
+      }
+      const count = await tx.lecture.count({
+        where: { id: { in: lectureIds }, section: { courseId } },
+      });
+      if (count !== lectureIds.length) {
+        throw new BadRequestException('اختر محاضرات من هذا الكورس فقط.');
+      }
+      const create = lectureIds.map((lectureId) => ({ lectureId }));
+      if (packageId) {
+        const where = { id: packageId, courseId };
+        if (!(await tx.package.findUnique({ where, select: { id: true } }))) {
+          throw new NotFoundException(
+            'الباقة المطلوبة غير موجودة في هذا الكورس.',
+          );
+        }
+        const updated = await tx.package.update({
+          where,
+          data: {
+            name,
+            pricePiasters,
+            lectures: {
+              deleteMany: { lectureId: { notIn: lectureIds } },
+              createMany: { data: create, skipDuplicates: true },
+            },
+          },
+          select: COURSE_PACKAGE_SELECT,
+        });
+        return toCoursePackage(updated);
+      }
+      const saved = await tx.package.create({
+        data: { courseId, name, pricePiasters, lectures: { create } },
+        select: COURSE_PACKAGE_SELECT,
+      });
+      return toCoursePackage(saved);
+    });
   }
 
   private async assertOwnedCourseSection(

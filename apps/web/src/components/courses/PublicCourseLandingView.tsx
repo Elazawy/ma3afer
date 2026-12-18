@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import {
-  formatPiastersToEgpString,
   type PublicCourseDetailResponse,
   type PublicCourseLectureItem,
 } from '@ma3afer/shared';
@@ -18,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
 import { cn } from '@/lib/utils';
+import { EgpPrice, indexLectureTitles } from './course-display';
 import { FreePreviewPlayer } from './FreePreviewPlayer';
 
 interface PublicCourseLandingViewProps {
@@ -137,7 +137,8 @@ export function PublicCourseLandingView({
   data,
   messages,
 }: PublicCourseLandingViewProps): React.JSX.Element {
-  const { course, sections } = data;
+  const { course, sections, packages } = data;
+  const lectureTitles = indexLectureTitles(sections);
   const copy = messages.publicCourse;
   const offering = course.subjectOffering;
   const teacherName = (
@@ -235,6 +236,47 @@ export function PublicCourseLandingView({
           </div>
         </section>
 
+        {packages.length > 0 && (
+          <section
+            aria-labelledby="packages-heading"
+            className="rounded-2xl border border-line bg-canvas p-5 sm:p-8"
+          >
+            <h2 id="packages-heading" className="text-xl font-extrabold">
+              {copy.packagesHeading}
+            </h2>
+            <div className="mt-5 grid gap-4 md:grid-cols-2">
+              {packages.map((pkg) => (
+                <article
+                  key={pkg.id}
+                  className="min-w-0 rounded-xl bg-subtle p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="font-extrabold wrap-anywhere">{pkg.name}</h3>
+                    <Badge variant="ink">
+                      <EgpPrice
+                        piasters={pkg.pricePiasters}
+                        unit={copy.currencyUnit}
+                      />
+                    </Badge>
+                  </div>
+                  <ul className="mt-3 list-disc space-y-2 ps-5 text-sm font-semibold">
+                    {pkg.lectureIds.map((id) => (
+                      <li key={id}>
+                        <a
+                          className="wrap-anywhere underline underline-offset-4 hover:text-accent"
+                          href={`#lecture-${id}`}
+                        >
+                          {lectureTitles.get(id)}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
         <section
           aria-labelledby="public-course-outline-heading"
           className="rounded-2xl border border-line bg-canvas p-5 sm:p-8"
@@ -323,12 +365,10 @@ export function PublicCourseLandingView({
                                 </Badge>
                               ) : lecture.pricePiasters !== null ? (
                                 <Badge variant="ink">
-                                  <bdi dir="ltr" className="tabular-nums">
-                                    {formatPiastersToEgpString(
-                                      lecture.pricePiasters,
-                                    )}
-                                  </bdi>{' '}
-                                  {copy.currencyUnit}
+                                  <EgpPrice
+                                    piasters={lecture.pricePiasters}
+                                    unit={copy.currencyUnit}
+                                  />
                                 </Badge>
                               ) : null}
                             </div>

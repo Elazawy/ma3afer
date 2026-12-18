@@ -218,6 +218,7 @@ describe('Course moderation & public Course domain contracts', () => {
 
   it('validates public Course and Lecture payloads and enforces pricing invariants', () => {
     const publicDetail = {
+      packages: [],
       course: {
         id: COURSE_ID,
         title: 'الفيزياء الحديثة',

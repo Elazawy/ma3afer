@@ -183,7 +183,7 @@ export type TeacherCourseDetailFetchResult =
 export type TeacherCourseMutationApiResult =
   StructuredApiResult<TeacherCourseMutationResponse>;
 
-export interface CourseLectureMinPriceErrorExtra {
+export interface CourseMinPriceErrorExtra {
   minPricePiasters?: number;
 }
 
@@ -191,7 +191,7 @@ export type CourseSectionMutationApiResult =
   StructuredApiResult<CourseSectionMutationResponse>;
 export type CourseLectureMutationApiResult = StructuredApiResult<
   CourseLectureMutationResponse,
-  CourseLectureMinPriceErrorExtra
+  CourseMinPriceErrorExtra
 >;
 export type CourseOutlineMutationApiResult =
   StructuredApiResult<CourseOutlineResponse>;
@@ -216,9 +216,7 @@ export type LectureQuizImageCompleteApiResult =
 export type LectureQuizImageFailApiResult =
   StructuredApiResult<LectureQuizImageFailResponse>;
 
-function parseLectureErrorExtra(
-  raw: unknown,
-): Partial<CourseLectureMinPriceErrorExtra> {
+function parseMinPriceError(raw: unknown): Partial<CourseMinPriceErrorExtra> {
   if (!raw || typeof raw !== 'object') {
     return {};
   }
@@ -446,9 +444,7 @@ export function saveCoursePackage(
   packageId: string | undefined,
   body: SaveCoursePackageInput,
   options: AuthRequestOptions = {},
-): Promise<
-  StructuredApiResult<CoursePackage, CourseLectureMinPriceErrorExtra>
-> {
+): Promise<StructuredApiResult<CoursePackage, CourseMinPriceErrorExtra>> {
   const client = buildBrowserApiClient(options);
   const init = { body, ...buildJsonRequestInit(options) };
   return executeStructuredJsonRequest(
@@ -463,7 +459,7 @@ export function saveCoursePackage(
             params: { path: { courseId } },
           }),
     coursePackageSchema,
-    parseLectureErrorExtra,
+    parseMinPriceError,
   );
 }
 
@@ -546,7 +542,7 @@ export function createSectionLecture(
         ...buildJsonRequestInit(options),
       }),
     courseLectureMutationResponseSchema,
-    parseLectureErrorExtra,
+    parseMinPriceError,
   );
 }
 
@@ -572,7 +568,7 @@ export function updateSectionLecture(
         },
       ),
     courseLectureMutationResponseSchema,
-    parseLectureErrorExtra,
+    parseMinPriceError,
   );
 }
 

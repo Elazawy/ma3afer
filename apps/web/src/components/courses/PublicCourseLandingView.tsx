@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import {
-  formatPiastersToEgpString,
   type PublicCourseDetailResponse,
   type PublicCourseLectureItem,
 } from '@ma3afer/shared';
@@ -18,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
 import { cn } from '@/lib/utils';
+import { EgpPrice, indexLectureTitles } from './course-display';
 import { FreePreviewPlayer } from './FreePreviewPlayer';
 
 interface PublicCourseLandingViewProps {
@@ -138,11 +138,7 @@ export function PublicCourseLandingView({
   messages,
 }: PublicCourseLandingViewProps): React.JSX.Element {
   const { course, sections, packages } = data;
-  const lectureTitles = new Map(
-    sections.flatMap((section) =>
-      section.lectures.map((lecture) => [lecture.id, lecture.title] as const),
-    ),
-  );
+  const lectureTitles = indexLectureTitles(sections);
   const copy = messages.publicCourse;
   const offering = course.subjectOffering;
   const teacherName = (
@@ -257,10 +253,10 @@ export function PublicCourseLandingView({
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h3 className="font-extrabold wrap-anywhere">{pkg.name}</h3>
                     <Badge variant="ink">
-                      <bdi dir="ltr" className="tabular-nums">
-                        {formatPiastersToEgpString(pkg.pricePiasters)}
-                      </bdi>{' '}
-                      {copy.currencyUnit}
+                      <EgpPrice
+                        piasters={pkg.pricePiasters}
+                        unit={copy.currencyUnit}
+                      />
                     </Badge>
                   </div>
                   <ul className="mt-3 list-disc space-y-2 ps-5 text-sm font-semibold">
@@ -369,12 +365,10 @@ export function PublicCourseLandingView({
                                 </Badge>
                               ) : lecture.pricePiasters !== null ? (
                                 <Badge variant="ink">
-                                  <bdi dir="ltr" className="tabular-nums">
-                                    {formatPiastersToEgpString(
-                                      lecture.pricePiasters,
-                                    )}
-                                  </bdi>{' '}
-                                  {copy.currencyUnit}
+                                  <EgpPrice
+                                    piasters={lecture.pricePiasters}
+                                    unit={copy.currencyUnit}
+                                  />
                                 </Badge>
                               ) : null}
                             </div>

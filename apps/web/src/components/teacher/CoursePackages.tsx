@@ -8,6 +8,10 @@ import {
   type CourseSection,
   type TeacherCourse,
 } from '@ma3afer/shared';
+import {
+  EgpPrice,
+  indexLectureTitles,
+} from '@/components/courses/course-display';
 import { Button } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
 import { saveCoursePackage } from '@/lib/api/teacher-courses';
@@ -16,18 +20,18 @@ interface CoursePackagesProps {
   course: TeacherCourse;
   sections: CourseSection[];
   packages: CoursePackage[];
-  minimum: number;
+  minPricePiasters: number;
   copy: AppMessages['teacherCourses'];
   apiBaseUrl?: string;
   onSave: (saved: CoursePackage) => void;
-  onMinPriceUpdated: (minimum: number) => void;
+  onMinPriceUpdated: (minPricePiasters: number) => void;
 }
 
 export function CoursePackages({
   course,
   sections,
   packages,
-  minimum,
+  minPricePiasters,
   copy: { packages: copy, outline },
   apiBaseUrl,
   onSave,
@@ -39,11 +43,8 @@ export function CoursePackages({
   const [saved, setSaved] = useState(false);
   const current = editing === 'new' ? null : editing;
   const editable = course.status === 'DRAFT' || course.status === 'PUBLISHED';
-  const lectures = sections.flatMap((section) => section.lectures);
-  const lectureTitles = new Map(
-    lectures.map((lecture) => [lecture.id, lecture.title]),
-  );
-  const minimumLabel = `${formatPiastersToEgpString(minimum)} ${outline.currencyUnit}`;
+  const lectureTitles = indexLectureTitles(sections);
+  const minimumLabel = `${formatPiastersToEgpString(minPricePiasters)} ${outline.currencyUnit}`;
 
   function open(value: CoursePackage | 'new' | null) {
     setEditing(value);
@@ -57,18 +58,17 @@ export function CoursePackages({
     const form = new FormData(event.currentTarget);
     const price = parseEgpInputToPiasters(String(form.get('price')));
     if (!price.ok) return setError(outline.errors.invalidPriceFormat);
-    if (price.piasters < minimum) {
-      return setError(
-        `${outline.errors.priceBelowMinimumPrefix} ${minimumLabel}`,
-      );
-    }
     const input = saveCoursePackageInputSchema.safeParse({
       name: form.get('name'),
       pricePiasters: price.piasters,
       lectureIds: form.getAll('lectureIds'),
     });
-    if (!input.success)
-      return setError(input.error.issues[0]?.message ?? copy.failed);
+    if (!input.success) {
+      const field = input.error.issues[0]?.path[0];
+      return setError(
+        field === 'name' ? copy.invalidName : copy.invalidLectures,
+      );
+    }
     setError(null);
     setPending(true);
     const result = await saveCoursePackage(course.id, current?.id, input.data, {
@@ -76,8 +76,15 @@ export function CoursePackages({
     });
     setPending(false);
     if (!result.ok) {
-      if (result.minPricePiasters) onMinPriceUpdated(result.minPricePiasters);
-      return setError(result.message ?? copy.failed);
+      if (result.minPricePiasters) {
+        onMinPriceUpdated(result.minPricePiasters);
+        return setError(
+          `${outline.errors.priceBelowMinimumPrefix} ${formatPiastersToEgpString(result.minPricePiasters)} ${outline.currencyUnit}`,
+        );
+      }
+      return setError(
+        result.status === 0 ? outline.errors.networkError : copy.failed,
+      );
     }
     onSave(result.data);
     setEditing(null);
@@ -97,11 +104,11 @@ export function CoursePackages({
           </h2>
           {editable && (
             <p className="mt-2 text-sm font-medium leading-loose text-muted">
-              {lectures.length ? copy.hint : copy.noLectures}
+              {lectureTitles.size ? copy.hint : copy.noLectures}
             </p>
           )}
         </div>
-        {editable && lectures.length > 0 && !editing && (
+        {editable && lectureTitles.size > 0 && !editing && (
           <Button variant="outline" onClick={() => open('new')}>
             {copy.add}
           </Button>
@@ -120,15 +127,17 @@ export function CoursePackages({
           <div className="min-w-0">
             <h3 className="font-extrabold wrap-anywhere">{pkg.name}</h3>
             <p className="mt-1 text-sm font-semibold wrap-anywhere text-muted">
-              {pkg.lectureIds.map((id) => lectureTitles.get(id)).join('، ')}
+              {pkg.lectureIds
+                .map((id) => lectureTitles.get(id))
+                .join(copy.separator)}
             </p>
           </div>
           <div className="flex items-center gap-3">
             <span className="font-bold">
-              <bdi dir="ltr">
-                {formatPiastersToEgpString(pkg.pricePiasters)}
-              </bdi>{' '}
-              {outline.currencyUnit}
+              <EgpPrice
+                piasters={pkg.pricePiasters}
+                unit={outline.currencyUnit}
+              />
             </span>
             {editable && !editing && (
               <Button

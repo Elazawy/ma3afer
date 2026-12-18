@@ -414,6 +414,9 @@ export interface AppMessages {
       readonly save: string;
       readonly saved: string;
       readonly failed: string;
+      readonly invalidName: string;
+      readonly invalidLectures: string;
+      readonly separator: string;
       readonly noLectures: string;
       readonly hint: string;
     };

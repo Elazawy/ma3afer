@@ -155,7 +155,11 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
         lectureIds: [LECTURE_ID_2],
       },
     ];
-    mockFetchPublicCourse.mockResolvedValueOnce({ state: 'ok', data: detail });
+    const courses = await vi.importActual<
+      typeof import('@/lib/api/public-courses')
+    >('@/lib/api/public-courses');
+    mockFetchPublicCourse.mockImplementationOnce(courses.fetchPublicCourse);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(detail));
     const { default: PublicCoursePage } = await import('./page');
     render(
       await PublicCoursePage({

@@ -12,6 +12,7 @@ import type {
   BunnyDirectUploadAuthorization,
   BunnyStorageDirectUploadAuthorization,
   CourseLectureItem,
+  CoursePackage,
   CourseSection,
   CurrentUser,
   PermittedSubjectOfferingItem,
@@ -604,26 +605,57 @@ describe('TeacherCourseEditorView', () => {
     });
   });
 
-  it('creates a Package with Arabic EGP input, reopens it, and changes the included Lectures', async () => {
-    mockFetchTeacherCourse.mockResolvedValueOnce({
-      state: 'ok',
-      data: {
-        course: SAMPLE_COURSE,
-        permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
-        sections: SAMPLE_SECTIONS,
-        packages: [],
-        minLecturePricePiasters: 1000,
-        approvedCoursesCount: 0,
-      },
+  async function stubCourseEditorApi(
+    mutation: (request: Request) => Response | Promise<Response>,
+    {
+      course = SAMPLE_COURSE,
+      packages = [],
+      minLecturePricePiasters = 1000,
+    }: {
+      course?: TeacherCourse;
+      packages?: CoursePackage[];
+      minLecturePricePiasters?: number;
+    } = {},
+  ) {
+    const courses = await vi.importActual<
+      typeof import('@/lib/api/teacher-courses')
+    >('@/lib/api/teacher-courses');
+    const auth =
+      await vi.importActual<typeof import('@/lib/api/auth')>('@/lib/api/auth');
+    mockFetchTeacherCourse.mockImplementationOnce(courses.fetchTeacherCourse);
+    mockFetchCurrentSession.mockImplementationOnce(auth.fetchCurrentSession);
+    vi.stubGlobal('fetch', (request: Request) => {
+      const path = new URL(request.url).pathname;
+      if (path === '/auth/me')
+        return Promise.resolve(Response.json(APPROVED_TEACHER));
+      if (path === '/teacher/courses/' + COURSE_ID) {
+        return Promise.resolve(
+          Response.json({
+            course,
+            permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
+            sections: SAMPLE_SECTIONS,
+            packages,
+            minLecturePricePiasters,
+            approvedCoursesCount: course.status === 'PUBLISHED' ? 1 : 0,
+          }),
+        );
+      }
+      return Promise.resolve(mutation(request));
     });
+  }
+
+  it('creates a Package with Arabic EGP input, reopens it, and changes the included Lectures', async () => {
     const path = `/teacher/courses/${COURSE_ID}/packages`;
     const id = 'c0000000-0000-4000-8000-000000000001';
     const requests: unknown[] = [];
-    vi.stubGlobal('fetch', async (request: Request) => {
-      const body = (await request.json()) as Record<string, unknown>;
-      requests.push([request.method, new URL(request.url).pathname, body]);
-      return Response.json({ id, ...body });
-    });
+    await stubCourseEditorApi(
+      async (request) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        requests.push([request.method, new URL(request.url).pathname, body]);
+        return Response.json({ id, ...body });
+      },
+      { minLecturePricePiasters: 3000 },
+    );
     render(
       <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
     );
@@ -638,6 +670,7 @@ describe('TeacherCourseEditorView', () => {
       fireEvent.change(panel.getByLabelText(label), { target: { value } });
     click('إضافة باقة');
     change('اسم الباقة', 'باقة نوفمبر');
+    // The platform minimum has fallen since the editor loaded.
     change('سعر الباقة بالجنيه المصري', '٢٥٫٥٠');
     select(SAMPLE_FREE_LECTURE.title);
     click('حفظ الباقة');
@@ -672,35 +705,57 @@ describe('TeacherCourseEditorView', () => {
     ]);
   });
 
+  it('keeps the saved Package and draft edits visible when the minimum price increases', async () => {
+    const saved = {
+      id: 'c0000000-0000-4000-8000-000000000001',
+      name: 'باقة نوفمبر',
+      pricePiasters: 2550,
+      lectureIds: [LECTURE_1_ID],
+    };
+    await stubCourseEditorApi(
+      () =>
+        Response.json(
+          {
+            code: 'PACKAGE_PRICE_BELOW_MINIMUM',
+            minPricePiasters: 3000,
+            message: 'Price too low',
+          },
+          { status: 400 },
+        ),
+      { course: { ...SAMPLE_COURSE, status: 'PUBLISHED' }, packages: [saved] },
+    );
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+    const panel = within(
+      await screen.findByRole('region', { name: 'باقات الكورس' }),
+    );
+    fireEvent.click(panel.getByRole('button', { name: 'تعديل باقة نوفمبر' }));
+    fireEvent.change(panel.getByLabelText('اسم الباقة'), {
+      target: { value: 'باقة ديسمبر' },
+    });
+    fireEvent.click(panel.getByRole('button', { name: 'حفظ الباقة' }));
+    expect(await panel.findByRole('alert')).toHaveTextContent(
+      'السعر أقل من الحد الأدنى المسموح به للمنصة: 30 ج.م',
+    );
+    expect(panel.getByText('باقة نوفمبر')).toBeInTheDocument();
+    expect(panel.getByDisplayValue('باقة ديسمبر')).toBeInTheDocument();
+  });
+
   it('opens the new draft after selecting another Academic Year on a published Course', async () => {
-    const courses = await vi.importActual<
-      typeof import('@/lib/api/teacher-courses')
-    >('@/lib/api/teacher-courses');
-    const auth =
-      await vi.importActual<typeof import('@/lib/api/auth')>('@/lib/api/auth');
-    mockFetchTeacherCourse.mockImplementationOnce(courses.fetchTeacherCourse);
-    mockFetchCurrentSession.mockImplementationOnce(auth.fetchCurrentSession);
     const id = '70000000-0000-4000-8000-000000000002';
     const academicYear = '2028/2029';
     const requests: Request[] = [];
-    vi.stubGlobal('fetch', async (req: Request) => {
-      const path = new URL(req.url).pathname;
-      if (path === '/auth/me') return Response.json(APPROVED_TEACHER);
-      if (path === '/teacher/courses/' + COURSE_ID)
-        return Response.json({
-          course: { ...SAMPLE_COURSE, status: 'PUBLISHED' },
-          permittedOfferings: [PHYSICS_SCIENCE_OFFERING],
-          sections: SAMPLE_SECTIONS,
-          packages: [],
-          minLecturePricePiasters: 1000,
-          approvedCoursesCount: 1,
-        });
-      requests.push(req);
-      return Response.json(
-        { course: { ...SAMPLE_COURSE, id, academicYear } },
-        { status: 201 },
-      );
-    });
+    await stubCourseEditorApi(
+      (req) => {
+        requests.push(req);
+        return Response.json(
+          { course: { ...SAMPLE_COURSE, id, academicYear } },
+          { status: 201 },
+        );
+      },
+      { course: { ...SAMPLE_COURSE, status: 'PUBLISHED' } },
+    );
     render(
       <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
     );

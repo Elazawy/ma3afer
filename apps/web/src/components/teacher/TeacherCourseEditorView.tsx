@@ -637,7 +637,7 @@ export function TeacherCourseEditorView({
             course={state.course}
             sections={state.sections}
             packages={state.packages}
-            minimum={state.minLecturePricePiasters}
+            minPricePiasters={state.minLecturePricePiasters}
             onMinPriceUpdated={updateMinimum}
             copy={copy}
             apiBaseUrl={apiBaseUrl}

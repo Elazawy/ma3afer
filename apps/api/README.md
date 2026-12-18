@@ -32,6 +32,14 @@ Copy [`.env.example`](./.env.example) to `.env` (and `.env.test.local` for integ
 | `ENABLE_OPENAPI_DOCS` | Set to `true` to expose `/docs` and `/openapi.json` when `NODE_ENV=production` (exposed by default in non-production environments only). |
 | `PORT` | HTTP listen port (default `3000`). |
 
+## Student phone verification
+
+Set `WHATSAPP_PHONE_NUMBER_ID` to the Meta sender ID and `WHATSAPP_ACCESS_TOKEN` to an API-only token with permission to send messages. Set `WHATSAPP_AUTH_TEMPLATE` to the name of the approved Arabic (`ar`) authentication template with a copy-code button and a five-minute expiry. Missing configuration disables sending. Keep the token and codes out of logs.
+
+Use `VerifiedPhoneAction` with the Student profile and a callback for the selected Top-Up, Purchase or redemption. The prompt sends only on explicit request. Codes expire after five minutes or five incorrect attempts. The Student can request a replacement after one minute.
+
+Call `await requireVerifiedPhone(tx, user.id)` at the start of the server transaction, before creating a payment, consuming a Recharge or Content Code, or granting an Entitlement. Use the signed-in Student ID. The check holds a shared lock on the profile until commit and rejects unverified attempts with `403 VERIFIED_PHONE_REQUIRED`. The Ledger also checks every Student Wallet posting. Viewing a Wallet and playing Free Previews need no verification.
+
 ## Lecture PDF Attachments
 
 Use a separate S3-compatible Bunny Storage zone for PDFs. Set the `BUNNY_ATTACHMENTS_*` variables in the API environment example. Match the regional S3 endpoint to the zone. Browser uploads need HTTPS and cross-origin PUT support for `Content-Type` and `x-amz-checksum-sha256`. Each PDF is limited to 50 MiB. The browser sends only metadata and the Base64 SHA-256 checksum to the API.

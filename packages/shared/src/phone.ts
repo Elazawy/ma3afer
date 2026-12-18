@@ -6,7 +6,7 @@ const ARABIC_INDIC_ZERO = 0x0660;
 const EXTENDED_ARABIC_INDIC_ZERO = 0x06f0;
 const EGYPTIAN_MOBILE_PATTERN = /^(?:\+20|0020|20|0)(1[0125]\d{8})$/;
 
-function toAsciiDigits(input: string): string {
+export function toAsciiDigits(input: string): string {
   return input.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (char) => {
     const code = char.charCodeAt(0);
     const offset =
@@ -73,3 +73,21 @@ export const egyptianPhoneSchema = createEgyptianPhoneSchema(
 export const egyptianPhoneArSchema = createEgyptianPhoneSchema(
   EGYPTIAN_PHONE_ERROR_AR,
 );
+
+export const PHONE_CODE_LENGTH = 6;
+
+export const phoneVerificationSchema = z.object({
+  profileId: z.uuid(),
+  phone: egyptianPhoneArSchema,
+  phoneVerified: z.boolean(),
+});
+
+export const confirmPhoneSchema = z.object({
+  code: z
+    .string()
+    .transform(toAsciiDigits)
+    .refine(
+      (value) => value.length === PHONE_CODE_LENGTH && /^[0-9]+$/.test(value),
+      'أدخل رمز التحقق المكوّن من ٦ أرقام.',
+    ),
+});

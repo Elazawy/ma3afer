@@ -1,0 +1,61 @@
+import { studentHomeResponseSchema } from '@ma3afer/shared';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { GRADE_IDS, TRACK_IDS } from '../../src/catalog/academic-catalog.seed';
+import {
+  type FakeGoogleOAuthClient,
+  completeGoogleSignInFlow,
+} from './auth-test-helpers';
+
+export function studentClient(
+  app: INestApplication<App>,
+  google: FakeGoogleOAuthClient,
+) {
+  async function signIn(name: string) {
+    const login = await completeGoogleSignInFlow(app, google, name, {
+      providerId: name,
+      email: name + '@mo3afer.com',
+      emailVerified: true,
+      displayName: 'يوسف خالد',
+      avatarUrl: null,
+    });
+    return 'ma3afer_access=' + login.accessCookie.value;
+  }
+
+  async function student(name: string, phone = '01012345678') {
+    const cookie = await signIn(name);
+    const response = await request(app.getHttpServer())
+      .post('/onboarding/student')
+      .set('Cookie', cookie)
+      .send({
+        fullNameAr: 'يوسف خالد',
+        phone,
+        parentPhone: '01555551234',
+        gradeId: GRADE_IDS.SECONDARY_2,
+        trackId: TRACK_IDS.BACCALAUREATE_ENGINEERING_CS,
+        governorate: 'ALEXANDRIA',
+      })
+      .expect(201);
+    const home = studentHomeResponseSchema.parse(response.body);
+    return { cookie, id: home.user.id, profileId: home.profile.id };
+  }
+
+  const requestCode = (cookie: string) =>
+    request(app.getHttpServer())
+      .post('/student/phone-verification/request')
+      .set('Cookie', cookie);
+  const confirm = (cookie: string, code: string) =>
+    request(app.getHttpServer())
+      .post('/student/phone-verification/confirm')
+      .set('Cookie', cookie)
+      .send({ code });
+
+  function wallet(cookie: string) {
+    return request(app.getHttpServer())
+      .get('/student/wallet')
+      .set('Cookie', cookie);
+  }
+
+  return { signIn, student, requestCode, confirm, wallet };
+}

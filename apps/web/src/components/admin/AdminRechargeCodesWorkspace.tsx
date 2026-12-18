@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   issueRechargeCodeBatchSchema,
+  MAX_RECHARGE_CODES_PER_BATCH,
+  rechargeDateInCairo,
   parseEgpInputToPiasters,
   formatPiastersToEgpString,
   type RechargeCodeBatchSummary,
@@ -34,8 +36,12 @@ export function AdminRechargeCodesWorkspace({ messages, apiBaseUrl }: Props) {
   const [teachers, setTeachers] = useState<
     AdminApprovedTeacherSummary[] | null
   >(null);
+  const [selectedTeacher, setSelectedTeacher] = useState('');
   const [teacherError, setTeacherError] = useState(false);
-  const [invalidValue, setInvalidValue] = useState(false);
+  const [invalidField, setInvalidField] = useState<
+    'teacherId' | 'expiresOn' | 'value' | null
+  >(null);
+  const invalidValue = invalidField === 'value';
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [batch, setBatch] = useState<RechargeCodeBatch | null>(null);
@@ -65,10 +71,18 @@ export function AdminRechargeCodesWorkspace({ messages, apiBaseUrl }: Props) {
     setRevision((value) => value + 1);
   }
 
+  const teacherLabels = new Map(
+    teachers?.map(({ id, displayName, email }) => [
+      id,
+      displayName ? displayName + ' · ' + (email || id) : email || id,
+    ]),
+  );
+  const unavailable =
+    invalidField === 'teacherId' ||
+    Boolean(teachers && selectedTeacher && !teacherLabels.has(selectedTeacher));
+
   function teacherName(id: string | null) {
-    if (!id) return copy.untagged;
-    const teacher = teachers?.find((t) => t.id === id);
-    return teacher?.displayName || teacher?.email || id;
+    return id ? teacherLabels.get(id) || id : copy.untagged;
   }
 
   async function open(id: string) {
@@ -96,11 +110,11 @@ export function AdminRechargeCodesWorkspace({ messages, apiBaseUrl }: Props) {
 
   async function issue(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || unavailable) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const price = parseEgpInputToPiasters(String(data.get('value')));
-    setInvalidValue(!price.ok);
+    setInvalidField(price.ok ? null : 'value');
     setError(null);
     if (!price.ok) return;
     const input = issueRechargeCodeBatchSchema.safeParse({
@@ -113,10 +127,11 @@ export function AdminRechargeCodesWorkspace({ messages, apiBaseUrl }: Props) {
     setPending(true);
     const result = await issueRechargeCodeBatch(input.data, apiBaseUrl);
     setPending(false);
-    if (!result.ok)
-      return setError(
-        result.status === 400 ? result.message || copy.invalid : copy.error,
-      );
+    if (!result.ok) {
+      if (result.fieldErrors?.expiresOn) return setInvalidField('expiresOn');
+      if (result.fieldErrors?.teacherId) return setInvalidField('teacherId');
+      return setError(result.status === 400 ? copy.invalid : copy.error);
+    }
     const { id, teacherId, valuePiasters, quantity, expiresOn, createdAt } =
       result.data;
     setSummaries((current) => [
@@ -125,6 +140,7 @@ export function AdminRechargeCodesWorkspace({ messages, apiBaseUrl }: Props) {
     ]);
     setBatch(result.data);
     setConfirming(false);
+    setSelectedTeacher('');
     form.reset();
   }
 
@@ -135,10 +151,12 @@ export function AdminRechargeCodesWorkspace({ messages, apiBaseUrl }: Props) {
         className="space-y-4 rounded-2xl border border-line bg-canvas p-4 sm:p-6"
       >
         <h2 className="studio-title text-xl font-extrabold">{copy.newBatch}</h2>
-        <p className="text-base text-muted">{copy.help}</p>
+        <p className="text-base text-muted">
+          {copy.help} {copy.limit} {MAX_RECHARGE_CODES_PER_BATCH}
+        </p>
         <fieldset
           disabled={pending || !teachers}
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
           <div className="space-y-2">
             <label className="font-bold" htmlFor="recharge-value">
@@ -154,7 +172,7 @@ export function AdminRechargeCodesWorkspace({ messages, apiBaseUrl }: Props) {
               placeholder="100.00"
               aria-invalid={invalidValue}
               aria-describedby={invalidValue ? 'value-error' : undefined}
-              onChange={() => setInvalidValue(false)}
+              onChange={() => setInvalidField(null)}
             />
             {invalidValue && (
               <p id="value-error" role="alert" className="text-sm text-accent">
@@ -170,37 +188,75 @@ export function AdminRechargeCodesWorkspace({ messages, apiBaseUrl }: Props) {
               dir="ltr"
               type="number"
               min={1}
-              max={1000}
+              max={MAX_RECHARGE_CODES_PER_BATCH}
               required
             />
           </label>
-          <label className="space-y-2 font-bold">
-            {copy.expires}
+          <div className="space-y-2">
+            <label className="font-bold" htmlFor="recharge-expiry">
+              {copy.expires}
+            </label>
             <input
               className="studio-field"
+              id="recharge-expiry"
               name="expiresOn"
-              min={new Date().toLocaleDateString('en-CA', {
-                timeZone: 'Africa/Cairo',
-              })}
+              min={rechargeDateInCairo(new Date())}
               dir="ltr"
               type="date"
               required
+              onChange={() => setInvalidField(null)}
+              aria-invalid={invalidField === 'expiresOn'}
+              aria-describedby={
+                invalidField === 'expiresOn' ? 'expiry-error' : undefined
+              }
             />
-          </label>
-          <label className="space-y-2 font-bold">
-            {copy.teacher}
-            <select className="studio-field" name="teacherId">
+            {invalidField === 'expiresOn' && (
+              <p role="alert" className="text-sm text-accent" id="expiry-error">
+                {copy.expiredDate}
+              </p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="recharge-teacher" className="font-bold">
+              {copy.teacher}
+            </label>
+            <select
+              className="studio-field"
+              id="recharge-teacher"
+              name="teacherId"
+              value={selectedTeacher}
+              onChange={(event) => {
+                setSelectedTeacher(event.target.value);
+                setInvalidField(null);
+              }}
+              aria-invalid={unavailable}
+              aria-describedby={unavailable ? 'teacher-error' : undefined}
+            >
               <option value="">{copy.untagged}</option>
-              {teachers?.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.displayName || t.email || t.id}
+              {selectedTeacher && !teacherLabels.has(selectedTeacher) && (
+                <option disabled value={selectedTeacher}>
+                  {selectedTeacher}
+                </option>
+              )}
+              {Array.from(teacherLabels, ([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
                 </option>
               ))}
             </select>
-          </label>
+            {unavailable && (
+              <p
+                role="alert"
+                id="teacher-error"
+                className="text-sm text-accent"
+              >
+                {copy.unavailable}
+              </p>
+            )}
+          </div>
         </fieldset>
         {teacherError && <p role="alert">{copy.teacherError}</p>}
-        <Button type="submit" disabled={pending || !teachers}>
+        <Button type="submit" disabled={pending || !teachers || unavailable}>
           {copy.issue}
         </Button>
       </form>
@@ -210,7 +266,7 @@ export function AdminRechargeCodesWorkspace({ messages, apiBaseUrl }: Props) {
         </p>
       )}
       <section className="space-y-4 rounded-2xl border border-line bg-canvas p-4 sm:p-6">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2
             className="studio-title text-xl font-extrabold"
             id="issued-batches"
@@ -250,7 +306,9 @@ export function AdminRechargeCodesWorkspace({ messages, apiBaseUrl }: Props) {
         {batch && (
           <>
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold">
-              <bdi>{teacherName(batch.teacherId)}</bdi>
+              <bdi className="min-w-0 wrap-anywhere">
+                {teacherName(batch.teacherId)}
+              </bdi>
               <span>
                 {copy.count} {batch.quantity}
               </span>

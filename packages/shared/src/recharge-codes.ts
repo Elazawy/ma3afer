@@ -1,8 +1,15 @@
 import { z } from 'zod';
 
+// Bound the amount of work in one issuance or printable download.
+export const MAX_RECHARGE_CODES_PER_BATCH = 1000;
+
+export function rechargeDateInCairo(now: Date): string {
+  return now.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+}
+
 export const issueRechargeCodeBatchSchema = z.strictObject({
   valuePiasters: z.int32().positive(),
-  quantity: z.int().positive().max(1000),
+  quantity: z.int().positive().max(MAX_RECHARGE_CODES_PER_BATCH),
   expiresOn: z.iso.date(),
   teacherId: z.uuid().optional(),
 });

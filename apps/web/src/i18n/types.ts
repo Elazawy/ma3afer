@@ -914,6 +914,9 @@ export interface AppMessages {
     };
   };
   readonly rechargeCodes: {
+    readonly unavailable: string;
+    readonly expiredDate: string;
+    readonly limit: string;
     readonly newBatch: string;
     readonly invalidValue: string;
     readonly loading: string;

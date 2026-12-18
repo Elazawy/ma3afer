@@ -55,3 +55,9 @@ The PostgreSQL suite covers postings and direct Wallet requests. For the browser
 ```bash
 WALLET_BROWSER=1 pnpm --filter @ma3afer/api test:e2e wallet.e2e-spec.ts
 ```
+
+## Recharge Code batches
+
+Admins can issue and reopen batches at `/admin/recharge-codes`. Each batch contains 1–1,000 codes to bound the cost of synchronous PDF generation. The API accepts an integer value in piasters. Codes remain valid through the selected date in Cairo. Only approved Teachers may be tagged, and attribution gives them no access to the batch.
+
+Re-exporting includes every original code and its current status. Distribute only active cards. The database stores recoverable codes for reprints, so protect database dumps and downloaded files like prepaid cards. Revocation affects only unredeemed, unexpired codes.

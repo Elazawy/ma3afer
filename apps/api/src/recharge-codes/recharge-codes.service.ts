@@ -5,10 +5,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type {
-  IssueRechargeCodeBatch,
-  RechargeCodeBatch,
-  RechargeCodeBatchSummary,
+import {
+  rechargeDateInCairo,
+  type IssueRechargeCodeBatch,
+  type RechargeCodeBatch,
+  type RechargeCodeBatchSummary,
 } from '@ma3afer/shared';
 import type { RechargeCodeBatch as BatchRow } from '../generated/prisma/client';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
@@ -43,9 +44,7 @@ export class RechargeCodesService {
   ) {}
 
   private today() {
-    return this.clock
-      .now()
-      .toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+    return rechargeDateInCairo(this.clock.now());
   }
 
   async list() {
@@ -58,7 +57,9 @@ export class RechargeCodesService {
 
   async issue(input: IssueRechargeCodeBatch) {
     if (input.expiresOn < this.today())
-      throw new BadRequestException('تاريخ الصلاحية انتهى.');
+      throw new BadRequestException({
+        fieldErrors: { expiresOn: 'تاريخ الصلاحية انتهى.' },
+      });
     if (input.teacherId) {
       const teacher = await this.prisma.user.findFirst({
         where: {
@@ -68,7 +69,10 @@ export class RechargeCodesService {
         },
         select: { id: true },
       });
-      if (!teacher) throw new BadRequestException('اختر معلمًا معتمدًا.');
+      if (!teacher)
+        throw new BadRequestException({
+          fieldErrors: { teacherId: 'اختر معلمًا معتمدًا.' },
+        });
     }
     const batch = await this.prisma.rechargeCodeBatch.create({
       data: {

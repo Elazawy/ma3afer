@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import type { RechargeCodeBatch } from '@ma3afer/shared';
+import { rechargeCodeBatchSchema } from '@ma3afer/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -44,7 +44,7 @@ describe('Admin Recharge Code batches (PostgreSQL)', () => {
     const response = await issue()
       .expect('Cache-Control', 'no-store')
       .expect(201);
-    const batch = response.body as RechargeCodeBatch;
+    const batch = rechargeCodeBatchSchema.parse(response.body);
     expect(batch).toMatchObject({ ...input, teacherId: null });
     expect(batch.codes).toHaveLength(3);
     expect(new Set(batch.codes.map((item) => item.code)).size).toBe(3);
@@ -64,7 +64,7 @@ describe('Admin Recharge Code batches (PostgreSQL)', () => {
           ...input,
           teacherId: null,
           id: batch.id,
-          createdAt: expect.any(String),
+          createdAt: batch.createdAt,
         },
       ],
     });
@@ -92,10 +92,10 @@ describe('Admin Recharge Code batches (PostgreSQL)', () => {
   });
 
   it('revokes only active codes, leaving previous redemptions intact even after expiry', async () => {
-    const { body } = await issue({ ...input, expiresOn: '2026-12-18' }).expect(
+    const response = await issue({ ...input, expiresOn: '2026-12-18' }).expect(
       201,
     );
-    const batch = body as RechargeCodeBatch;
+    const batch = rechargeCodeBatchSchema.parse(response.body);
     const url = path + '/' + batch.id;
     const revoke = () =>
       http()
@@ -121,10 +121,10 @@ describe('Admin Recharge Code batches (PostgreSQL)', () => {
   });
 
   it('expires unused codes at Cairo midnight and never revokes expired codes', async () => {
-    const { body } = await issue({ ...input, expiresOn: '2026-12-18' }).expect(
+    const response = await issue({ ...input, expiresOn: '2026-12-18' }).expect(
       201,
     );
-    const batch = body as RechargeCodeBatch;
+    const batch = rechargeCodeBatchSchema.parse(response.body);
     const url = path + '/' + batch.id;
     await http().get(url).set('Cookie', admin).expect(200, batch);
     clock.advanceMs(1000);
@@ -151,9 +151,9 @@ describe('Admin Recharge Code batches (PostgreSQL)', () => {
     await prisma.teacherApplication.create({
       data: { userId: teacherId, status: 'APPROVED' },
     });
-    const { body } = await issue(tagged).expect(201);
-    expect(body).toMatchObject(tagged);
-    const batch = body as RechargeCodeBatch;
+    const response = await issue(tagged).expect(201);
+    expect(response.body).toMatchObject(tagged);
+    const batch = rechargeCodeBatchSchema.parse(response.body);
     const url = path + '/' + batch.id;
     const student = await client.student('student');
     for (const cookie of [undefined, student.cookie, teacher]) {
@@ -180,8 +180,8 @@ describe('Admin Recharge Code batches (PostgreSQL)', () => {
   });
 
   it('re-exports the issued codes, EGP values and dates as CSV and a printable multi-page PDF', async () => {
-    const { body } = await issue({ ...input, quantity: 17 }).expect(201);
-    const batch = body as RechargeCodeBatch;
+    const response = await issue({ ...input, quantity: 17 }).expect(201);
+    const batch = rechargeCodeBatchSchema.parse(response.body);
     const url = path + '/' + batch.id;
     const download = (extension: string) =>
       http()
@@ -205,6 +205,7 @@ describe('Admin Recharge Code batches (PostgreSQL)', () => {
       );
       const { text, totalPages } = readPdf(pdf.body as Buffer);
       expect(totalPages).toBeGreaterThan(1);
+      expect(text).toMatch(/\p{Script=Arabic}/u);
       expect(text.match(/RC-[A-Z2-9-]+/g)).toEqual(
         batch.codes.map(({ code }) => code),
       );

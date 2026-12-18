@@ -1,11 +1,18 @@
-import { RECHARGE_CODE_STATUSES } from '@ma3afer/shared';
+import {
+  RECHARGE_CODE_STATUSES,
+  MAX_RECHARGE_CODES_PER_BATCH,
+} from '@ma3afer/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 class BatchFields {
   @ApiProperty({ type: 'integer', minimum: 1 })
   valuePiasters!: number;
 
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: 1000 })
+  @ApiProperty({
+    type: 'integer',
+    minimum: 1,
+    maximum: MAX_RECHARGE_CODES_PER_BATCH,
+  })
   quantity!: number;
 
   @ApiProperty({

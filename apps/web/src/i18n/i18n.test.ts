@@ -941,6 +941,9 @@ describe('i18n catalog', () => {
         },
       },
       rechargeCodes: {
+        unavailable: 'Select another Teacher or choose No Teacher.',
+        expiredDate: 'Choose today or a later date.',
+        limit: 'Maximum codes per batch',
         newBatch: 'New batch',
         invalidValue: 'Enter a positive amount with up to two decimal places.',
         loading: 'Loading batches...',

@@ -1,5 +1,22 @@
+import { readFileSync } from 'node:fs';
+import fontkit from '@pdf-lib/fontkit';
 import { PIASTERS_PER_EGP, type RechargeCodeBatch } from '@ma3afer/shared';
 import { PDFDocument, PageSizes, StandardFonts, grayscale } from 'pdf-lib';
+
+const arabicFont = readFileSync(
+  require.resolve('@fontsource/alexandria/files/alexandria-arabic-700-normal.woff'),
+);
+
+const labels = {
+  title: 'معافر   كود شحن',
+  expires: 'صالح حتى',
+  statuses: {
+    ACTIVE: 'نشط',
+    REVOKED: 'ملغى',
+    EXPIRED: 'منتهي الصلاحية',
+    REDEEMED: 'مستخدم',
+  },
+};
 
 function valueEgp(batch: RechargeCodeBatch) {
   return (batch.valuePiasters / PIASTERS_PER_EGP).toFixed(2);
@@ -16,6 +33,8 @@ export function rechargeCsv(batch: RechargeCodeBatch) {
 
 export async function rechargePdf(batch: RechargeCodeBatch) {
   const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  const arabic = await doc.embedFont(arabicFont, { subset: true });
   const heading = await doc.embedFont(StandardFonts.HelveticaBold);
   const mono = await doc.embedFont(StandardFonts.CourierBold);
   const [width, height] = PageSizes.A4;
@@ -42,17 +61,18 @@ export async function rechargePdf(batch: RechargeCodeBatch) {
           borderColor: grayscale(0.55),
           borderDashArray: [3, 3],
         });
-        page.drawText('MA3AFER   /   RECHARGE', {
+        const right = x + cardWidth - 13;
+        page.drawText(labels.title, {
+          x: right - arabic.widthOfTextAtSize(labels.title, 12),
+          y: y + 72,
+          size: 12,
+          font: arabic,
+        });
+        page.drawText(labels.statuses[status], {
           x: x + 13,
           y: y + 72,
           size: 10,
-          font: heading,
-        });
-        page.drawText(status, {
-          x: x + 195,
-          y: y + 72,
-          size: 10,
-          font: heading,
+          font: arabic,
         });
         page.drawText(code, { x: x + 13, y: y + 43, size: 15, font: mono });
         page.drawText(valueEgp(batch) + ' EGP', {
@@ -61,8 +81,15 @@ export async function rechargePdf(batch: RechargeCodeBatch) {
           size: 12,
           font: heading,
         });
-        page.drawText('Valid through ' + batch.expiresOn, {
-          x: x + 134,
+        const expiryX = right - arabic.widthOfTextAtSize(labels.expires, 10);
+        page.drawText(labels.expires, {
+          x: expiryX,
+          y: y + 16,
+          size: 10,
+          font: arabic,
+        });
+        page.drawText(batch.expiresOn, {
+          x: expiryX - 58,
           y: y + 16,
           size: 10,
         });

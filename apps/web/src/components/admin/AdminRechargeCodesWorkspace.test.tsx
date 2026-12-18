@@ -36,6 +36,7 @@ afterEach(() => {
 
 function openWorkspace(
   handle: (req: Request, route: string) => Response | Promise<Response>,
+  getTeachers: () => unknown[] = () => [teacher],
 ) {
   vi.stubGlobal('fetch', (req: Request) => {
     const route = new URL(req.url).pathname;
@@ -52,7 +53,7 @@ function openWorkspace(
         }),
       );
     if (route === '/admin/teachers')
-      return Promise.resolve(Response.json({ teachers: [teacher] }));
+      return Promise.resolve(Response.json({ teachers: getTeachers() }));
     return Promise.resolve(handle(req, route));
   });
   render(
@@ -76,7 +77,7 @@ it('issues a tagged batch from the RTL Admin tab, converts EGP and links to both
   expect(
     await screen.findByRole('tab', { name: 'أكواد الشحن' }),
   ).toHaveAttribute('aria-selected', 'true');
-  await screen.findByRole('option', { name: 'عمر علي' });
+  await screen.findByRole('option', { name: /عمر علي/ });
   const change = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   change('قيمة الكود بالجنيه', '125.50');
@@ -176,4 +177,59 @@ it('rejects sub-piaster values beside the field and lets the Admin correct them 
   expect(requests).toEqual([
     { valuePiasters: 12550, quantity: 2, expiresOn: summary.expiresOn },
   ]);
+});
+
+it('distinguishes namesakes and keeps a draft Teacher tag when refreshing batches', async () => {
+  const namesakes = [
+    { ...teacher, email: 'first@example.org' },
+    {
+      ...teacher,
+      id: 'b0000000-0000-4000-8000-000000000003',
+      email: 'second@example.org',
+    },
+  ];
+  openWorkspace(
+    () => Response.json({ batches: [] }),
+    () => namesakes,
+  );
+  const picker = await screen.findByLabelText('المعلم (اختياري)');
+  await screen.findByRole('option', { name: /عمر علي.*first@example.org/ });
+  fireEvent.change(picker, { target: { value: teacher.id } });
+  const refresh = screen.getByRole('button', { name: 'تحديث' });
+  fireEvent.click(refresh);
+  await screen.findByText('لم تصدر أي دفعات بعد.');
+  expect(picker).toHaveValue(teacher.id);
+  namesakes.shift();
+  fireEvent.click(refresh);
+  await screen.findByText('لم تصدر أي دفعات بعد.');
+  expect(picker).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByRole('button', { name: 'إصدار الدفعة' })).toBeDisabled();
+});
+
+it('marks a date rejected by the server at midnight using Arabic copy beside the field', async () => {
+  openWorkspace((req) =>
+    req.method === 'POST'
+      ? Response.json(
+          {
+            message: 'Date expired',
+            fieldErrors: { expiresOn: 'Date expired' },
+          },
+          { status: 400 },
+        )
+      : Response.json({ batches: [] }),
+  );
+  await screen.findByText('لم تصدر أي دفعات بعد.');
+  fireEvent.change(screen.getByLabelText('قيمة الكود بالجنيه'), {
+    target: { value: '125.50' },
+  });
+  fireEvent.change(screen.getByLabelText('عدد الأكواد'), {
+    target: { value: '2' },
+  });
+  const date = screen.getByLabelText('صالح حتى');
+  fireEvent.change(date, { target: { value: summary.expiresOn } });
+  fireEvent.click(screen.getByRole('button', { name: 'إصدار الدفعة' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'اختر تاريخ اليوم أو تاريخًا لاحقًا.',
+  );
+  expect(date).toHaveAccessibleDescription('اختر تاريخ اليوم أو تاريخًا لاحقًا.');
 });

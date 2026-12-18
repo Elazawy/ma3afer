@@ -1144,6 +1144,20 @@
         ],
         "type": "object"
       },
+      "BatchListDto": {
+        "properties": {
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/RechargeCodeBatchSummaryDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "batches"
+        ],
+        "type": "object"
+      },
       "BunnyDirectUploadAuthorizationDto": {
         "properties": {
           "authorizationExpire": {
@@ -2443,6 +2457,34 @@
         ],
         "type": "object"
       },
+      "IssueBatchDto": {
+        "properties": {
+          "expiresOn": {
+            "description": "Valid through this date in Cairo",
+            "format": "date",
+            "type": "string"
+          },
+          "quantity": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "teacherId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "valuePiasters": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "valuePiasters",
+          "quantity",
+          "expiresOn"
+        ],
+        "type": "object"
+      },
       "LectureAttachmentDto": {
         "properties": {
           "createdAt": {
@@ -3614,6 +3656,114 @@
           "options",
           "createdAt",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "RechargeCodeBatchDto": {
+        "properties": {
+          "codes": {
+            "items": {
+              "$ref": "#/components/schemas/RechargeCodeDto"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresOn": {
+            "description": "Valid through this date in Cairo",
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quantity": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "teacherId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "valuePiasters": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "valuePiasters",
+          "quantity",
+          "expiresOn",
+          "id",
+          "createdAt",
+          "teacherId",
+          "codes"
+        ],
+        "type": "object"
+      },
+      "RechargeCodeBatchSummaryDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresOn": {
+            "description": "Valid through this date in Cairo",
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quantity": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "teacherId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "valuePiasters": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "valuePiasters",
+          "quantity",
+          "expiresOn",
+          "id",
+          "createdAt",
+          "teacherId"
+        ],
+        "type": "object"
+      },
+      "RechargeCodeDto": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "REDEEMED",
+              "REVOKED",
+              "EXPIRED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "status"
         ],
         "type": "object"
       },
@@ -6314,6 +6464,214 @@
         "summary": "Unpublish any PUBLISHED Course as an Admin override",
         "tags": [
           "admin-courses"
+        ]
+      }
+    },
+    "/admin/recharge-code-batches": {
+      "get": {
+        "operationId": "RechargeCodesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchListDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "tags": [
+          "admin-recharge-codes"
+        ]
+      },
+      "post": {
+        "operationId": "RechargeCodesController_issue",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueBatchDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechargeCodeBatchDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "tags": [
+          "admin-recharge-codes"
+        ]
+      }
+    },
+    "/admin/recharge-code-batches/{id}": {
+      "get": {
+        "operationId": "RechargeCodesController_detail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechargeCodeBatchDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "tags": [
+          "admin-recharge-codes"
+        ]
+      }
+    },
+    "/admin/recharge-code-batches/{id}/csv": {
+      "get": {
+        "operationId": "RechargeCodesController_csv",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "tags": [
+          "admin-recharge-codes"
+        ]
+      }
+    },
+    "/admin/recharge-code-batches/{id}/pdf": {
+      "get": {
+        "operationId": "RechargeCodesController_pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "tags": [
+          "admin-recharge-codes"
+        ]
+      }
+    },
+    "/admin/recharge-code-batches/{id}/revoke": {
+      "post": {
+        "operationId": "RechargeCodesController_revoke",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechargeCodeBatchDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "tags": [
+          "admin-recharge-codes"
         ]
       }
     },

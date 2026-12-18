@@ -909,8 +909,40 @@ export interface AppMessages {
       readonly catalog: string;
       readonly teacherApplications: string;
       readonly teachingPermissions: string;
+      readonly rechargeCodes: string;
       readonly courses: string;
     };
+  };
+  readonly rechargeCodes: {
+    readonly newBatch: string;
+    readonly invalidValue: string;
+    readonly loading: string;
+    readonly value: string;
+    readonly quantity: string;
+    readonly expires: string;
+    readonly teacher: string;
+    readonly untagged: string;
+    readonly issue: string;
+    readonly invalid: string;
+    readonly error: string;
+    readonly teacherError: string;
+    readonly csv: string;
+    readonly pdf: string;
+    readonly help: string;
+    readonly batches: string;
+    readonly choose: string;
+    readonly empty: string;
+    readonly refresh: string;
+    readonly currency: string;
+    readonly count: string;
+    readonly revoke: string;
+    readonly confirm: string;
+    readonly cancel: string;
+    readonly warning: string;
+    readonly statuses: Record<
+      'ACTIVE' | 'REDEEMED' | 'EXPIRED' | 'REVOKED',
+      string
+    >;
   };
   readonly adminCourses: {
     readonly sectionTitle: string;

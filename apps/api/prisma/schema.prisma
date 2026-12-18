@@ -100,6 +100,7 @@ model User {
   unpublishedLectures         Lecture[]            @relation("UnpublishedLectures")
   devices                     Device[]
   ledgerAccounts              LedgerAccount[]
+  rechargeCodeBatches         RechargeCodeBatch[]
 
   @@map("users")
 }
@@ -645,4 +646,27 @@ model LedgerEntry {
   @@id([transactionId, accountId])
   @@index([accountId])
   @@map("ledger_entries")
+}
+
+model RechargeCodeBatch {
+  id            String         @id @default(uuid()) @db.Uuid
+  valuePiasters Int            @map("value_piasters")
+  expiresOn     DateTime       @map("expires_on") @db.Date
+  createdAt     DateTime       @default(now()) @map("created_at")
+  teacherId     String?        @map("teacher_id") @db.Uuid
+  teacher       User?          @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  codes         RechargeCode[]
+
+  @@map("recharge_code_batches")
+}
+
+model RechargeCode {
+  code       String            @id
+  revokedAt  DateTime?         @map("revoked_at")
+  redeemedAt DateTime?         @map("redeemed_at")
+  batchId    String            @map("batch_id") @db.Uuid
+  batch      RechargeCodeBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([batchId])
+  @@map("recharge_codes")
 }

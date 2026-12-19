@@ -17,3 +17,4 @@ export * from './lecture-attachments.js';
 export * from './lecture-quizzes.js';
 export * from './lecture-videos.js';
 export * from './wallet.js';
+export * from './recharge-codes.js';

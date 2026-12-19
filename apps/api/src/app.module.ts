@@ -10,12 +10,14 @@ import { LedgerModule } from './ledger/ledger.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { PhoneVerificationModule } from './phone-verification/phone-verification.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { RechargeCodesModule } from './recharge-codes/recharge-codes.module';
 import { StorageModule } from './storage/storage.module';
 import { TeacherApplicationModule } from './teacher-applications/teacher-application.module';
 
 @Module({
   imports: [
     PrismaModule,
+    RechargeCodesModule,
     LedgerModule,
     StorageModule,
     BunnyStorageModule,

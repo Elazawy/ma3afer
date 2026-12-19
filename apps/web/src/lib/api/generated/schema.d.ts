@@ -318,6 +318,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/recharge-code-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RechargeCodesController_list"];
+        put?: never;
+        post: operations["RechargeCodesController_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/recharge-code-batches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RechargeCodesController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/recharge-code-batches/{id}/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RechargeCodesController_csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/recharge-code-batches/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RechargeCodesController_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/recharge-code-batches/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RechargeCodesController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/teacher-applications": {
         parameters: {
             query?: never;
@@ -1928,6 +2008,9 @@ export interface components {
             /** Format: uuid */
             attemptId: string;
         };
+        BatchListDto: {
+            batches: components["schemas"]["RechargeCodeBatchSummaryDto"][];
+        };
         BunnyDirectUploadAuthorizationDto: {
             /** @example 1797250000 */
             authorizationExpire: number;
@@ -2393,6 +2476,17 @@ export interface components {
              */
             timestamp: string;
         };
+        IssueBatchDto: {
+            /**
+             * Format: date
+             * @description Valid through this date in Cairo
+             */
+            expiresOn: string;
+            quantity: number;
+            /** Format: uuid */
+            teacherId?: string;
+            valuePiasters: number;
+        };
         LectureAttachmentDto: {
             /** Format: date-time */
             createdAt: string;
@@ -2766,6 +2860,42 @@ export interface components {
             type: "MCQ" | "TRUE_FALSE";
             /** Format: date-time */
             updatedAt: string;
+        };
+        RechargeCodeBatchDto: {
+            codes: components["schemas"]["RechargeCodeDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date
+             * @description Valid through this date in Cairo
+             */
+            expiresOn: string;
+            /** Format: uuid */
+            id: string;
+            quantity: number;
+            /** Format: uuid */
+            teacherId: string | null;
+            valuePiasters: number;
+        };
+        RechargeCodeBatchSummaryDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date
+             * @description Valid through this date in Cairo
+             */
+            expiresOn: string;
+            /** Format: uuid */
+            id: string;
+            quantity: number;
+            /** Format: uuid */
+            teacherId: string | null;
+            valuePiasters: number;
+        };
+        RechargeCodeDto: {
+            code: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "REDEEMED" | "REVOKED" | "EXPIRED";
         };
         RegisteredDeviceDto: {
             /** Format: date-time */
@@ -4622,6 +4752,216 @@ export interface operations {
             };
             /** @description Course is not in PUBLISHED status */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RechargeCodesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchListDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RechargeCodesController_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueBatchDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RechargeCodeBatchDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RechargeCodesController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RechargeCodeBatchDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RechargeCodesController_csv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RechargeCodesController_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RechargeCodesController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RechargeCodeBatchDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

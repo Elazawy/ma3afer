@@ -14,16 +14,22 @@ import type { AppMessages } from '@/i18n';
 import { fetchCurrentSession } from '@/lib/api/auth';
 import { cn } from '@/lib/utils';
 import { AdminCatalogWorkspace } from './AdminCatalogWorkspace';
+import { AdminRechargeCodesWorkspace } from './AdminRechargeCodesWorkspace';
 import { AdminCoursesWorkspace } from './AdminCoursesWorkspace';
 import { AdminTeacherApplicationsWorkspace } from './AdminTeacherApplicationsWorkspace';
 import { AdminTeachingPermissionsWorkspace } from './AdminTeachingPermissionsWorkspace';
 
 export type AdminSection =
-  'catalog' | 'courses' | 'teacherApplications' | 'teachingPermissions';
+  | 'catalog'
+  | 'courses'
+  | 'rechargeCodes'
+  | 'teacherApplications'
+  | 'teachingPermissions';
 
 const TAB_ID_BY_SECTION: Record<AdminSection, string> = {
   catalog: 'admin-section-tab-catalog',
   courses: 'admin-section-tab-courses',
+  rechargeCodes: 'admin-section-tab-recharge-codes',
   teacherApplications: 'admin-section-tab-teacher-applications',
   teachingPermissions: 'admin-section-tab-teaching-permissions',
 };
@@ -205,6 +211,17 @@ export function AdminShellView({
             >
               {copy.tabs.courses}
             </button>
+            <button
+              type="button"
+              id={TAB_ID_BY_SECTION.rechargeCodes}
+              role="tab"
+              aria-selected={activeSection === 'rechargeCodes'}
+              aria-controls="admin-section-panel"
+              onClick={() => setActiveSection('rechargeCodes')}
+              className="studio-tab"
+            >
+              {copy.tabs.rechargeCodes}
+            </button>
           </div>
 
           <div
@@ -214,6 +231,11 @@ export function AdminShellView({
           >
             {activeSection === 'catalog' ? (
               <AdminCatalogWorkspace
+                messages={messages}
+                apiBaseUrl={apiBaseUrl}
+              />
+            ) : activeSection === 'rechargeCodes' ? (
+              <AdminRechargeCodesWorkspace
                 messages={messages}
                 apiBaseUrl={apiBaseUrl}
               />

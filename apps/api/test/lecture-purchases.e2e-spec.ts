@@ -129,6 +129,15 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
     >(readFileSync(join(__dirname, '../prisma/reconcile-ledger.sql'), 'utf8'));
   }
 
+  async function reconciledLedger(transactionCount: number) {
+    const rows = await reconcile();
+    expect(rows.filter((row) => row.valid === false)).toEqual([]);
+    expect(rows.filter((row) => row.scope === 'transaction')).toHaveLength(
+      transactionCount,
+    );
+    return rows;
+  }
+
   async function createPackage(courseId: string, lectureIds: string[]) {
     const { id } = await prisma.package.create({
       data: {
@@ -172,9 +181,7 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
     expect(await reconcile()).toEqual(before);
     await settlement.run(new Date(due));
     await client.wallet(student.cookie).expect(200, receipt.body);
-    const rows = await reconcile();
-    expect(rows.filter((row) => row.valid === false)).toEqual([]);
-    expect(rows.filter((row) => row.scope === 'transaction')).toHaveLength(3);
+    const rows = await reconciledLedger(3);
     expect(
       rows
         .filter((row) => row.scope === 'account')
@@ -188,44 +195,53 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
     ]);
   });
 
+  it('rejects a hold shorter than the three-day Refund window', async () => {
+    await expect(
+      prisma.platformSetting.update({
+        where: { id: 'default' },
+        data: { earningHoldDays: 2 },
+      }),
+    ).rejects.toThrow();
+  });
+
   it('catches up overdue Lecture and Package Earnings for multiple Teachers once under a custom window', async () => {
-    const a = await publishedLectures();
-    const b = await publishedLectures('other');
-    const offer = await createPackage(b.course.id, [b.first.id]);
+    const lectureSeller = await publishedLectures();
+    const packageSeller = await publishedLectures('other');
+    const offer = await createPackage(packageSeller.course.id, [
+      packageSeller.first.id,
+    ]);
     const student = await fundedStudent(10015);
     const settlement = app.get(EarningsSettlementService);
     await prisma.platformSetting.update({
       where: { id: 'default' },
       data: { earningHoldDays: 4 },
     });
-    const receipt = await buy(student, a.first.id).expect(200);
+    const receipt = await buy(student, lectureSeller.first.id).expect(200);
     const sale = studentWalletSchema.parse(receipt.body).activity[0];
     await buyPackage(student, offer).expect(200);
-    await buy(student, a.second.id).expect(200);
+    await buy(student, lectureSeller.second.id).expect(200);
     await settlement.run(new Date(Date.parse(sale.postedAt) + 4 * 86_400_000));
     expect(await reconcile()).toContainEqual(
       expect.objectContaining({
         kind: 'TEACHER_PENDING',
-        user_id: a.teacher.id,
+        user_id: lectureSeller.teacher.id,
         net_piasters: 2704n,
       }),
     );
 
     const overdue = new Date(Date.parse(sale.postedAt) + 5 * 86_400_000);
     await settlement.run(overdue);
-    const rows = await reconcile();
-    expect(rows.filter((row) => row.valid === false)).toEqual([]);
-    expect(rows.filter((row) => row.scope === 'transaction')).toHaveLength(7);
+    const rows = await reconciledLedger(7);
     expect(rows).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           kind: 'TEACHER_AVAILABLE',
-          user_id: a.teacher.id,
+          user_id: lectureSeller.teacher.id,
           net_piasters: 5408n,
         }),
         expect.objectContaining({
           kind: 'TEACHER_AVAILABLE',
-          user_id: b.teacher.id,
+          user_id: packageSeller.teacher.id,
           net_piasters: 3604n,
         }),
       ]),
@@ -276,8 +292,7 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
       await prisma.$executeRaw`ALTER TABLE purchases DROP CONSTRAINT fail_settlement`;
     }
     await Promise.all([settlement.run(overdue), settlement.run(overdue)]);
-    const rows = await reconcile();
-    expect(rows.filter((row) => row.scope === 'transaction')).toHaveLength(3);
+    const rows = await reconciledLedger(3);
     expect(rows).toContainEqual(
       expect.objectContaining({
         kind: 'TEACHER_AVAILABLE',
@@ -285,7 +300,42 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
         net_piasters: 2704n,
       }),
     );
-    expect(rows.filter((row) => row.valid === false)).toEqual([]);
+  });
+
+  it('continues settling other Teachers when an earlier transfer fails', async () => {
+    const student = await fundedStudent(6010);
+    const sales: { purchaseId: string; teacherId: string }[] = [];
+    for (const name of ['teacher', 'other']) {
+      const { first, teacher } = await publishedLectures(name);
+      const receipt = await buy(student, first.id).expect(200);
+      const sale = studentWalletSchema.parse(receipt.body).activity[0];
+      sales.push({ purchaseId: sale.purchase!.id, teacherId: teacher.id });
+    }
+    const [blocked, eligible] = sales.sort((a, b) =>
+      a.purchaseId.localeCompare(b.purchaseId),
+    );
+    // The ledger rejects new Teacher accounts after a role change.
+    await prisma.user.update({
+      where: { id: blocked.teacherId },
+      data: { role: 'ADMIN' },
+    });
+    const settlement = app.get(EarningsSettlementService);
+    const overdue = new Date(Date.now() + 8 * 86_400_000);
+    await expect(settlement.run(overdue)).rejects.toThrow();
+    expect(await reconciledLedger(4)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'TEACHER_PENDING',
+          user_id: blocked.teacherId,
+          net_piasters: 2704n,
+        }),
+        expect.objectContaining({
+          kind: 'TEACHER_AVAILABLE',
+          user_id: eligible.teacherId,
+          net_piasters: 2704n,
+        }),
+      ]),
+    );
   });
 
   it('flags a balanced settlement that does not match the Purchase Earning during reconciliation', async () => {

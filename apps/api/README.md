@@ -70,7 +70,7 @@ The initial `platform_settings.commission_rate_bps` is 1,000 (10%). A non-null `
 
 The API runs the `settle-teacher-earnings` pg-boss job at the top of each hour. The database role needs permission to create the `pgboss` schema on first startup. The worker uses the API database and TLS settings with up to two additional connections per process.
 
-Set `platform_settings.earning_hold_days` to a nonnegative number of whole 24-hour periods (default 7). The current setting applies to all pending Earnings, measured from the original Ledger Transaction's posting time. Each run includes overdue Purchases, so missed runs require no manual replay.
+Set `platform_settings.earning_hold_days` in whole 24-hour periods. It defaults to seven days and must cover the three-day Refund window. The current setting applies to all pending Earnings, measured from the original Ledger Transaction's posting time. Each run includes overdue Purchases, so missed runs require no manual replay. A failed transfer rolls back independently, and the job retries it after processing the other Purchases.
 
 Only completed Purchases with unrevoked access and a matching positive pending credit qualify. Each transfer debits pending and credits available for the same Teacher. The Purchase links to that transfer through `settlement_transaction_id`. The reconciliation report checks both amounts against the recorded Earning.
 

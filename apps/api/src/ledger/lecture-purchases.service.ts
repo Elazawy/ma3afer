@@ -21,15 +21,15 @@ export class LecturePurchasesService {
         // Serialize spends per Wallet. The balance query must use a fresh
         // READ COMMITTED snapshot after any previous spender releases this lock.
         const [wallet] = await tx.$queryRaw<{ id: string }[]>`
-        SELECT id FROM ledger_accounts
-        WHERE kind='STUDENT_WALLET' AND user_id=${studentId}::uuid
-        FOR NO KEY UPDATE
-      `;
-        const owned = await tx.entitlement.findUnique({
+          SELECT id FROM ledger_accounts
+          WHERE kind = 'STUDENT_WALLET' AND user_id = ${studentId}::uuid
+          FOR NO KEY UPDATE
+        `;
+        const existingEntitlement = await tx.entitlement.findUnique({
           where: { studentId_lectureId: { studentId, lectureId } },
           select: { id: true },
         });
-        if (owned) return;
+        if (existingEntitlement) return;
 
         const [lecture] = await tx.$queryRaw<
           {
@@ -39,18 +39,18 @@ export class LecturePurchasesService {
             commissionRateBps: number;
           }[]
         >`
-        SELECT l.title, c.teacher_id AS "teacherId", l.price_piasters AS price,
-               coalesce(tp.commission_rate_bps, settings.commission_rate_bps) AS "commissionRateBps"
-        FROM lectures l
-        JOIN sections s ON s.id=l.section_id
-        JOIN courses c ON c.id=s.course_id
-        LEFT JOIN teacher_profiles tp ON tp.user_id=c.teacher_id
-        CROSS JOIN platform_settings settings
-        WHERE l.id=${lectureId}::uuid
-          AND c.status='PUBLISHED' AND l.is_published AND NOT l.is_free
-          AND l.price_piasters > 0
-        FOR SHARE OF l,s,c
-      `;
+          SELECT l.title, c.teacher_id AS "teacherId", l.price_piasters AS price,
+                 coalesce(tp.commission_rate_bps, settings.commission_rate_bps) AS "commissionRateBps"
+          FROM lectures l
+          JOIN sections s ON s.id = l.section_id
+          JOIN courses c ON c.id = s.course_id
+          LEFT JOIN teacher_profiles tp ON tp.user_id = c.teacher_id
+          CROSS JOIN platform_settings settings
+          WHERE l.id = ${lectureId}::uuid
+            AND c.status = 'PUBLISHED' AND l.is_published AND NOT l.is_free
+            AND l.price_piasters >= settings.min_price_piasters
+          FOR SHARE OF l, s, c
+        `;
         if (!lecture)
           throw new ConflictException({
             code: 'LECTURE_UNAVAILABLE',
@@ -97,7 +97,7 @@ export class LecturePurchasesService {
         ] as const;
         const transaction = await this.ledger.postInTransaction(
           tx,
-          'شراء محاضرة ' + lecture.title,
+          lecture.title,
           entries.filter((entry) => entry.amountPiasters !== 0),
         );
         await tx.entitlement.create({

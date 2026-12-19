@@ -927,6 +927,10 @@ describe('i18n catalog', () => {
       publicCourse: {
         purchase: {
           buy: 'Buy Lecture',
+          close: 'Close purchase details',
+          description: 'Lecture purchase',
+          accountChanged:
+            'Your account changed. Reload and review your details.',
           confirm: 'Confirm Wallet payment',
           paying: 'Paying…',
           receipt: 'Purchase receipt',

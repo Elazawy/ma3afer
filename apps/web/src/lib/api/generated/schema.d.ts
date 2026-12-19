@@ -2595,6 +2595,11 @@ export interface components {
             sections: components["schemas"]["CourseSectionDto"][];
         };
         LecturePurchaseDto: {
+            /**
+             * Format: uuid
+             * @description Signed-in Student at price review. Must match the authenticated session.
+             */
+            expectedUserId: string;
             /** Format: uuid */
             lectureId: string;
             pricePiasters: number;
@@ -6237,7 +6242,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Unavailable Lecture, changed price or insufficient Wallet balance */
+            /** @description Changed account or price, unavailable Lecture or insufficient Wallet balance */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -177,7 +177,7 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
   });
 
   it('confirms the displayed price in Arabic, waits for a Verified Phone and shows the Entitlement and receipt', async () => {
-    const detail = buildSampleCourseDetail();
+    const detail = buildSampleCourseDetail(true);
     mockFetchPublicCourse.mockResolvedValueOnce({ state: 'ok', data: detail });
     const profileId = '550e8400-e29b-41d4-a716-446655440001';
     const phone = '+201012345678';
@@ -215,7 +215,7 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
         {
           transactionId,
           postedAt: '2026-12-19T10:00:00.000Z',
-          descriptionAr: 'شراء محاضرة قانون أوم للدائرة المغلقة',
+          descriptionAr: 'قانون أوم للدائرة المغلقة',
           amountPiasters: -3500,
           purchase: {
             id: '550e8400-e29b-41d4-a716-446655440003',
@@ -238,6 +238,8 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
       .mockResolvedValueOnce(
         Response.json({ profileId, phone, phoneVerified: true }),
       )
+      .mockResolvedValueOnce(Response.json(receipt))
+      .mockResolvedValueOnce(Response.json(home))
       .mockResolvedValueOnce(Response.json(receipt));
     const { default: PublicCoursePage } = await import('./page');
     render(
@@ -245,7 +247,9 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
         params: Promise.resolve({ courseId: COURSE_ID }),
       }),
     );
-    fireEvent.click(screen.getByRole('button', { name: /شراء المحاضرة/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /شراء المحاضرة قانون أوم/ }),
+    );
     const confirm = await screen.findByRole('button', {
       name: /تأكيد الدفع.*35 ج.م/,
     });
@@ -264,7 +268,7 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
     expect(screen.getByText('15.50')).toHaveAttribute('dir', 'ltr');
     expect(screen.getByText(transactionId)).toHaveAttribute('dir', 'ltr');
     expect(
-      screen.queryByRole('button', { name: /شراء المحاضرة/ }),
+      screen.queryByRole('button', { name: /شراء المحاضرة قانون أوم/ }),
     ).not.toBeInTheDocument();
     const purchase = api.mock.calls[4]![0] as Request;
     expect(purchase).toMatchObject({
@@ -275,8 +279,16 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
     expect(new URL(purchase.url).pathname).toBe('/student/lecture-purchases');
     expect(await purchase.json()).toEqual({
       lectureId: LECTURE_ID_2,
+      expectedUserId: home.user.id,
       pricePiasters: 3500,
     });
+    fireEvent.click(
+      screen.getByRole('button', { name: /شراء المحاضرة محاضرة مضافة/ }),
+    );
+    expect(
+      await screen.findByRole('button', { name: /تأكيد الدفع.*40 ج.م/ }),
+    ).toBeVisible();
+    expect(screen.getAllByText('15.50')).toHaveLength(1);
   });
 
   it('opens only a READY Free Preview on demand and requests fresh authorization after closing', async () => {

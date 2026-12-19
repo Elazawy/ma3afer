@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   formatPiastersToEgpString,
@@ -17,6 +17,14 @@ import { fetchStudentHome } from '@/lib/api/onboarding';
 import { fetchStudentWallet, purchaseLecture } from '@/lib/api/wallet';
 import { EgpPrice } from './course-display';
 
+type Review = {
+  profile: StudentProfile;
+  expectedUserId: string;
+  wallet: StudentWallet;
+};
+type PurchaseError = { error: string; refresh?: boolean };
+type Price = Omit<LecturePurchase, 'expectedUserId'>;
+
 type State =
   | 'idle'
   | 'loading'
@@ -24,19 +32,44 @@ type State =
   | 'onboarding_required'
   | 'forbidden'
   | { signIn: string }
-  | { error: string; refresh?: boolean }
-  | { profile: StudentProfile; wallet: StudentWallet };
+  | PurchaseError
+  | Review;
+
+type ActivePurchase = Price & { state: State };
+
+const PurchaseContext = createContext<{
+  active: ActivePurchase | null;
+  select: (purchase: ActivePurchase) => void;
+} | null>(null);
+
+// The outline has a single confirmation and current balance, even when
+// switching between Lectures. Never load a Wallet just to watch a preview.
+export function CoursePurchases({ children }: { children: ReactNode }) {
+  const [active, select] = useState<ActivePurchase | null>(null);
+  return (
+    <PurchaseContext.Provider value={{ active, select }}>
+      {children}
+    </PurchaseContext.Provider>
+  );
+}
 
 export function LecturePurchasePanel({
   lectureId,
   pricePiasters,
   title,
   messages,
-}: LecturePurchase & { title: string; messages: AppMessages }) {
-  const [state, setState] = useState<State>('idle');
+}: Price & { title: string; messages: AppMessages }) {
+  const context = useContext(PurchaseContext);
+  if (!context) throw new Error('Missing CoursePurchases');
+  const { active, select } = context;
+  const state =
+    active?.lectureId === lectureId && active.pricePiasters === pricePiasters
+      ? active.state
+      : 'idle';
+  const setState = (state: State) =>
+    select({ lectureId, pricePiasters, state });
   const copy = messages.publicCourse.purchase;
   const walletCopy = messages.studentHome.wallet;
-  const cancel = messages.studentHome.phoneVerification.cancel;
 
   async function review() {
     setState('loading');
@@ -58,31 +91,35 @@ export function LecturePurchasePanel({
     }
     try {
       const wallet = await fetchStudentWallet();
-      setState({ profile: home.data.profile, wallet });
+      setState({
+        profile: home.data.profile,
+        expectedUserId: home.data.user.id,
+        wallet,
+      });
     } catch {
       setState({ error: walletCopy.loadError });
     }
   }
 
-  async function pay(profile: StudentProfile) {
+  async function pay({ profile, expectedUserId }: Review) {
     setState('paying');
-    const result = await purchaseLecture({ lectureId, pricePiasters });
+    const result = await purchaseLecture({
+      lectureId,
+      pricePiasters,
+      expectedUserId,
+    });
     if (result.ok) {
-      setState({ profile, wallet: result.data });
+      setState({ profile, expectedUserId, wallet: result.data });
       return;
     }
-    const errors: Record<string, string> = {
-      INSUFFICIENT_BALANCE: copy.insufficient,
-      PRICE_CHANGED: copy.changed,
-      LECTURE_UNAVAILABLE: copy.unavailable,
-      VERIFIED_PHONE_REQUIRED: walletCopy.verificationRequired,
+    const errors: Record<string, PurchaseError> = {
+      INSUFFICIENT_BALANCE: { error: copy.insufficient },
+      PRICE_CHANGED: { error: copy.changed, refresh: true },
+      ACCOUNT_CHANGED: { error: copy.accountChanged, refresh: true },
+      LECTURE_UNAVAILABLE: { error: copy.unavailable, refresh: true },
+      VERIFIED_PHONE_REQUIRED: { error: walletCopy.verificationRequired },
     };
-    setState({
-      error: errors[result.code ?? ''] ?? copy.error,
-      refresh:
-        result.code === 'PRICE_CHANGED' ||
-        result.code === 'LECTURE_UNAVAILABLE',
-    });
+    setState(errors[result.code ?? ''] ?? { error: copy.error });
   }
 
   function content() {
@@ -96,6 +133,7 @@ export function LecturePurchasePanel({
       return (
         <Button
           size="sm"
+          disabled={active?.state === 'paying' || active?.state === 'loading'}
           onClick={() => void review()}
           aria-label={copy.buy + ' ' + title}
         >
@@ -174,7 +212,7 @@ export function LecturePurchasePanel({
             <VerifiedPhoneAction
               profile={profile}
               messages={messages}
-              onContinue={() => void pay(profile)}
+              onContinue={() => void pay(state)}
             >
               {copy.confirm +
                 ' · ' +
@@ -187,7 +225,7 @@ export function LecturePurchasePanel({
               variant="outline"
               onClick={() => setState('idle')}
             >
-              {cancel}
+              {copy.close}
             </Button>
           </div>
         )}

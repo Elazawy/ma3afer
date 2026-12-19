@@ -1,5 +1,6 @@
 import {
   Body,
+  ConflictException,
   Controller,
   Header,
   HttpCode,
@@ -32,6 +33,13 @@ import { StudentWalletDto } from './wallet.controller';
 import { LecturePurchasesService } from './lecture-purchases.service';
 
 class LecturePurchaseDto {
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'Signed-in Student at price review. Must match the authenticated session.',
+  })
+  expectedUserId!: string;
+
   @ApiProperty({ format: 'uuid' })
   lectureId!: string;
 
@@ -61,7 +69,7 @@ export class LecturePurchasesController {
   @ApiBadRequestResponse({ description: 'Invalid Lecture or price' })
   @ApiConflictResponse({
     description:
-      'Unavailable Lecture, changed price or insufficient Wallet balance',
+      'Changed account or price, unavailable Lecture or insufficient Wallet balance',
   })
   @ApiUnauthorizedResponse({ description: 'Authentication required' })
   @ApiForbiddenResponse({
@@ -73,9 +81,13 @@ export class LecturePurchasesController {
     @Req() req: Request,
   ) {
     assertAllowedOrigin(req, this.config);
-    return this.purchases.purchase(
-      user.id,
-      parseWithZod(lecturePurchaseSchema, body),
-    );
+    const confirmation = parseWithZod(lecturePurchaseSchema, body);
+    if (confirmation.expectedUserId !== user.id) {
+      throw new ConflictException({
+        code: 'ACCOUNT_CHANGED',
+        message: 'تغيّر الحساب. راجع الشراء مجددًا.',
+      });
+    }
+    return this.purchases.purchase(user.id, confirmation);
   }
 }

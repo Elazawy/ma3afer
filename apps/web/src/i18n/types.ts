@@ -885,6 +885,9 @@ export interface AppMessages {
   };
   readonly publicCourse: {
     readonly purchase: {
+      readonly close: string;
+      readonly description: string;
+      readonly accountChanged: string;
       readonly buy: string;
       readonly confirm: string;
       readonly paying: string;

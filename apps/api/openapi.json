@@ -2601,6 +2601,11 @@
       },
       "LecturePurchaseDto": {
         "properties": {
+          "expectedUserId": {
+            "description": "Signed-in Student at price review. Must match the authenticated session.",
+            "format": "uuid",
+            "type": "string"
+          },
           "lectureId": {
             "format": "uuid",
             "type": "string"
@@ -2612,6 +2617,7 @@
           }
         },
         "required": [
+          "expectedUserId",
           "lectureId",
           "pricePiasters"
         ],
@@ -8060,7 +8066,7 @@
             "description": "Verified Phone, Student role and trusted origin required"
           },
           "409": {
-            "description": "Unavailable Lecture, changed price or insufficient Wallet balance"
+            "description": "Changed account or price, unavailable Lecture or insufficient Wallet balance"
           }
         },
         "summary": "Confirm the displayed Lecture price and return the Wallet with receipt",

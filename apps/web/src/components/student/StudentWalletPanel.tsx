@@ -240,6 +240,8 @@ export function StudentWalletPanel(props: WalletProps) {
                     >
                       <div className="min-w-0">
                         <p className="font-bold wrap-anywhere">
+                          {entry.purchase &&
+                            messages.publicCourse.purchase.description + ' '}
                           {method
                             ? copy.online.description
                             : entry.descriptionAr}

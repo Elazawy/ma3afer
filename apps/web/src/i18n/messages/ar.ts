@@ -1056,6 +1056,9 @@ export const arMessages: AppMessages = {
   publicCourse: {
     purchase: {
       buy: 'شراء المحاضرة',
+      close: 'إغلاق تفاصيل الشراء',
+      description: 'شراء محاضرة',
+      accountChanged: 'تغيّر الحساب. حدّث الصفحة وراجع بياناتك قبل الشراء.',
       confirm: 'تأكيد الدفع من المحفظة',
       paying: 'جارٍ إتمام الشراء…',
       receipt: 'إيصال الشراء',

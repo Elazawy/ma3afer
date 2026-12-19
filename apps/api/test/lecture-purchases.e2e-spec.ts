@@ -35,7 +35,7 @@ describe('Lecture Purchases (PostgreSQL)', () => {
   });
 
   async function fundedStudent(amount = 5000) {
-    const student = await client.student('buyer');
+    const student = await client.student('student');
     await client.requestCode(student.cookie).expect(200);
     await client
       .confirm(student.cookie, whatsapp.sendCode.mock.calls.at(-1)![1])
@@ -93,11 +93,14 @@ describe('Lecture Purchases (PostgreSQL)', () => {
     };
   }
 
-  function buy(cookie: string, lectureId: string, pricePiasters = 3005) {
+  function buy(
+    { cookie, id }: { cookie: string; id: string },
+    lectureId: string,
+  ) {
     return request(app.getHttpServer())
       .post('/student/lecture-purchases')
       .set('Cookie', cookie)
-      .send({ lectureId, pricePiasters });
+      .send({ lectureId, pricePiasters: 3005, expectedUserId: id });
   }
 
   function reconcile() {
@@ -115,14 +118,14 @@ describe('Lecture Purchases (PostgreSQL)', () => {
   it('grants direct access, reloads the private receipt and reconciles the Wallet, revenue and pending Earning', async () => {
     const { teacher, first } = await publishedLectures();
     const student = await fundedStudent();
-    const receipt = await buy(student.cookie, first.id)
+    const receipt = await buy(student, first.id)
       .expect('Cache-Control', 'no-store')
       .expect(200);
     const wallet = studentWalletSchema.parse(receipt.body);
     expect(wallet.balancePiasters).toBe(1995);
     expect(wallet.activity[0]).toMatchObject({
       amountPiasters: -3005,
-      descriptionAr: 'شراء محاضرة السرعة',
+      descriptionAr: 'السرعة',
       purchase: { status: 'COMPLETED', lectureId: first.id },
     });
     await client.wallet(student.cookie).expect(200, receipt.body);
@@ -147,13 +150,13 @@ describe('Lecture Purchases (PostgreSQL)', () => {
 
   it('rechecks the published Course, paid Lecture and displayed price without spending on a stale confirmation', async () => {
     const { first, course } = await publishedLectures();
-    const { cookie } = await fundedStudent();
+    const student = await fundedStudent();
     const before = studentWalletSchema.parse(
-      (await client.wallet(cookie)).body,
+      (await client.wallet(student.cookie)).body,
     );
     const where = { id: first.id };
     await prisma.lecture.update({ where, data: { pricePiasters: 3500 } });
-    await buy(cookie, first.id)
+    await buy(student, first.id)
       .expect(409)
       .expect(({ body }) =>
         expect(body).toMatchObject({ code: 'PRICE_CHANGED' }),
@@ -162,59 +165,59 @@ describe('Lecture Purchases (PostgreSQL)', () => {
       where,
       data: { isFree: true, pricePiasters: null },
     });
-    await buy(cookie, first.id).expect(409);
+    await buy(student, first.id).expect(409);
     await prisma.lecture.update({
       where,
       data: { isFree: false, pricePiasters: 3005, isPublished: false },
     });
-    await buy(cookie, first.id).expect(409);
+    await buy(student, first.id).expect(409);
     await prisma.lecture.update({ where, data: { isPublished: true } });
     await prisma.course.update({
       where: { id: course.id },
       data: { status: 'UNPUBLISHED' },
     });
-    await buy(cookie, first.id).expect(409);
-    await client.wallet(cookie).expect(200, before);
+    await buy(student, first.id).expect(409);
+    await client.wallet(student.cookie).expect(200, before);
   });
 
   it('serializes competing spending and never overdraws the Wallet', async () => {
     const { first, second } = await publishedLectures();
-    const { cookie } = await fundedStudent(3005);
+    const student = await fundedStudent(3005);
     const attempts = await Promise.all([
-      buy(cookie, first.id),
-      buy(cookie, second.id),
+      buy(student, first.id),
+      buy(student, second.id),
     ]);
     expect(attempts.map((r) => r.status).sort()).toEqual([200, 409]);
     expect(attempts.find((r) => r.status === 409)?.body).toMatchObject({
       code: 'INSUFFICIENT_BALANCE',
     });
-    const wallet = await client.wallet(cookie).expect(200);
+    const wallet = await client.wallet(student.cookie).expect(200);
     expect(wallet.body).toMatchObject({ balancePiasters: 0 });
     expect(studentWalletSchema.parse(wallet.body).activity).toHaveLength(2);
   });
 
   it('returns the original receipt for simultaneous confirmations and later retries, even after spending the entire balance', async () => {
     const { first } = await publishedLectures();
-    const { cookie } = await fundedStudent(3005);
+    const student = await fundedStudent(3005);
     const [a, b] = await Promise.all([
-      buy(cookie, first.id),
-      buy(cookie, first.id),
+      buy(student, first.id),
+      buy(student, first.id),
     ]);
     expect([a.status, b.status]).toEqual([200, 200]);
     expect(b.body).toEqual(a.body);
-    await buy(cookie, first.id).expect(200, a.body);
+    await buy(student, first.id).expect(200, a.body);
     expect(a.body).toMatchObject({ balancePiasters: 0 });
     expect(studentWalletSchema.parse(a.body).activity).toHaveLength(2);
   });
 
   it('keeps the global rate at sale and applies a Teacher override only to subsequent Purchases', async () => {
     const { teacher, first, second } = await publishedLectures();
-    const { cookie } = await fundedStudent(6010);
+    const student = await fundedStudent(6010);
     await prisma.platformSetting.update({
       where: { id: 'default' },
       data: { commissionRateBps: 1250 },
     });
-    await buy(cookie, first.id).expect(200);
+    await buy(student, first.id).expect(200);
     await prisma.platformSetting.update({
       where: { id: 'default' },
       data: { commissionRateBps: 500 },
@@ -223,7 +226,7 @@ describe('Lecture Purchases (PostgreSQL)', () => {
       where: { userId: teacher.id },
       data: { commissionRateBps: 3333 },
     });
-    await buy(cookie, second.id).expect(200);
+    await buy(student, second.id).expect(200);
     await prisma.teacherProfile.update({
       where: { userId: teacher.id },
       data: { commissionRateBps: null },
@@ -256,17 +259,17 @@ describe('Lecture Purchases (PostgreSQL)', () => {
 
   it('honors zero and full commission without posting a zero-value Ledger Entry', async () => {
     const { teacher, first, second } = await publishedLectures();
-    const { cookie } = await fundedStudent(6010);
+    const student = await fundedStudent(6010);
     await prisma.teacherProfile.update({
       where: { userId: teacher.id },
       data: { commissionRateBps: 0 },
     });
-    await buy(cookie, first.id).expect(200);
+    await buy(student, first.id).expect(200);
     await prisma.teacherProfile.update({
       where: { userId: teacher.id },
       data: { commissionRateBps: 10000 },
     });
-    await buy(cookie, second.id).expect(200);
+    await buy(student, second.id).expect(200);
     expect(await reconcile()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ commission_rate_bps: 0, valid: true }),
@@ -285,20 +288,20 @@ describe('Lecture Purchases (PostgreSQL)', () => {
 
   it('rolls back the posting and Entitlement when the Purchase write fails, allowing a clean retry', async () => {
     const { first } = await publishedLectures();
-    const { cookie } = await fundedStudent();
+    const student = await fundedStudent();
     const before = studentWalletSchema.parse(
-      (await client.wallet(cookie)).body,
+      (await client.wallet(student.cookie)).body,
     );
     const report = await reconcile();
     await prisma.$executeRaw`ALTER TABLE purchases ADD CONSTRAINT fail_purchase CHECK (false) NOT VALID`;
     try {
-      await buy(cookie, first.id).expect(500);
-      await client.wallet(cookie).expect(200, before);
+      await buy(student, first.id).expect(500);
+      await client.wallet(student.cookie).expect(200, before);
       expect(await reconcile()).toEqual(report);
     } finally {
       await prisma.$executeRaw`ALTER TABLE purchases DROP CONSTRAINT fail_purchase`;
     }
-    const retry = await buy(cookie, first.id).expect(200);
+    const retry = await buy(student, first.id).expect(200);
     expect(retry.body).toMatchObject({ balancePiasters: 1995 });
   });
 
@@ -308,23 +311,53 @@ describe('Lecture Purchases (PostgreSQL)', () => {
     const before = studentWalletSchema.parse(
       (await client.wallet(student.cookie)).body,
     );
-    await buy(student.cookie, first.id)
+    await buy(student, first.id)
       .set('Origin', 'https://untrusted.example')
       .expect(403);
     await request(app.getHttpServer())
       .post('/student/lecture-purchases')
       .set('Cookie', student.cookie)
-      .send({ lectureId: first.id, pricePiasters: 3005, studentId: student.id })
+      .send({
+        lectureId: first.id,
+        pricePiasters: 3005,
+        studentId: student.id,
+        expectedUserId: student.id,
+      })
       .expect(400);
     await prisma.studentProfile.update({
       where: { userId: student.id },
       data: { phoneVerified: false, verifiedPhone: null },
     });
-    await buy(student.cookie, first.id)
+    await buy(student, first.id)
       .expect(403)
       .expect(({ body }) =>
         expect(body).toMatchObject({ code: 'VERIFIED_PHONE_REQUIRED' }),
       );
     await client.wallet(student.cookie).expect(200, before);
+  });
+
+  it('does not sell below a minimum raised since publication', async () => {
+    const { first } = await publishedLectures();
+    const student = await fundedStudent();
+    await prisma.platformSetting.update({
+      where: { id: 'default' },
+      data: { minPricePiasters: 4000 },
+    });
+    await buy(student, first.id).expect(409);
+    const wallet = await client.wallet(student.cookie).expect(200);
+    expect(wallet.body).toMatchObject({ balancePiasters: 5000 });
+  });
+
+  it('rejects a confirmation reviewed under another account without debiting the current Student', async () => {
+    const { first } = await publishedLectures();
+    const student = await fundedStudent();
+    const other = await client.student('other');
+    await buy({ cookie: student.cookie, id: other.id }, first.id)
+      .expect(409)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({ code: 'ACCOUNT_CHANGED' }),
+      );
+    const wallet = await client.wallet(student.cookie);
+    expect(wallet.body).toMatchObject({ balancePiasters: 5000 });
   });
 });

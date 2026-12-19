@@ -27,6 +27,7 @@ export const topUpSchema = startTopUpSchema.extend({
 export type WalletTopUp = z.infer<typeof topUpSchema>;
 
 export const lecturePurchaseSchema = z.strictObject({
+  expectedUserId: z.uuid(),
   lectureId: z.uuid(),
   pricePiasters: z.int32().positive(),
 });

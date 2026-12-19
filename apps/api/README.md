@@ -40,6 +40,22 @@ Use `VerifiedPhoneAction` with the Student profile and a callback for the select
 
 Call `await requireVerifiedPhone(tx, user.id)` at the start of the server transaction, before creating a payment, consuming a Recharge or Content Code, or granting an Entitlement. Use the signed-in Student ID. The check holds a shared lock on the profile until commit and rejects unverified attempts with `403 VERIFIED_PHONE_REQUIRED`. The Ledger also checks every Student Wallet posting. Viewing a Wallet and playing Free Previews need no verification.
 
+## Paid Video playback
+
+In the [Bunny Stream library security settings](https://github.com/BunnyWay/documentation/blob/main/stream/security-options.mdx), enable MediaCage Basic DRM and Embed View Token Authentication. Restrict allowed domains to the web app and block direct access. Configure the API with the matching `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY`, `BUNNY_STREAM_WEBHOOK_SECRET` and `BUNNY_STREAM_TOKEN_AUTH_KEY`. Use the library's token key for playback. Verify the library settings independently since a ready database record alone cannot guarantee that MediaCage is enabled.
+
+`POST /student/courses/:courseId/lectures/:lectureId/items/:itemId/video/playback` checks the signed-in Student's Verified Phone, current Lecture or Package access, publication and Video readiness on each request. Keep the private response, signed URLs and phone numbers out of logs. The embed URL expires at the earlier of access expiry and `BUNNY_STREAM_PLAYBACK_TTL_SECONDS` (default 300 seconds). Issued URLs can remain valid until that deadline.
+
+The [embed token protects loading the iframe](https://github.com/BunnyWay/documentation/blob/main/stream/security.mdx). The web player rechecks access ten seconds before expiry and keeps the same loaded Video playing on success. It removes the iframe on denial or if renewal misses the deadline. Revocation blocks new grants immediately. The moving overlay is a deterrent in the app and is not burned into the stream.
+
+### Real Bunny smoke check
+
+1. Use an isolated test deployment with a real Bunny library and a test Student with a Verified Phone and access to a published paid Lecture. Prepare two ready Videos and a separate published Free Preview. Set the playback TTL to 30 seconds for this check and restart the API.
+2. Open the Arabic Lecture and choose the second Video. In the network panel check that only its playback request returns a private, non-cacheable signed URL. Verify the phone is absent from the URL and public data. Start the protected stream and confirm seeking and audio work. Check that an unsigned embed and an expired signed embed fail to load from the allowed domain.
+3. Watch for several four-second moves. Only the test phone should appear, semi-transparent and within the picture. Use **ملء الشاشة** on desktop and a supported mobile browser, rotate the device and exit fullscreen. Check that controls remain usable and the watermark stays visible. The app uses wrapper fullscreen where available and disables iframe fullscreen and picture-in-picture. Test inline playback on browsers without wrapper fullscreen.
+4. Watch past two renewals and check for new signed responses without a restart. Unpublish the Lecture or revoke the last Entitlement. The next authorization must fail, the player and phone must disappear and an Arabic explanation must appear. Repeat with a near-expiry Entitlement to check the access deadline.
+5. Confirm a signed-out visitor can play the Free Preview and the owning Teacher can use their editor preview, both without a Student watermark. Restore the original TTL.
+
 ## Lecture PDF Attachments
 
 Use a separate S3-compatible Bunny Storage zone for PDFs. Set the `BUNNY_ATTACHMENTS_*` variables in the API environment example. Match the regional S3 endpoint to the zone. Browser uploads need HTTPS and cross-origin PUT support for `Content-Type` and `x-amz-checksum-sha256`. Each PDF is limited to 50 MiB. The browser sends only metadata and the Base64 SHA-256 checksum to the API.

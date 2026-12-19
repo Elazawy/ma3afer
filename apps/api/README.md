@@ -74,6 +74,14 @@ Set `platform_settings.earning_hold_days` in whole 24-hour periods. It defaults 
 
 Only completed Purchases with unrevoked access and a matching positive pending credit qualify. Each transfer debits pending and credits available for the same Teacher. The Purchase links to that transfer through `settlement_transaction_id`. The reconciliation report checks both amounts against the recorded Earning.
 
+## Teacher Content Codes
+
+Approved Teachers open أكواد المحتوى on `/teacher`. `GET /teacher/content-code-batches` lists eligible published content, available Earnings, the effective commission rate and the Teacher's batch history. Review the unit price, quantity (1–1,000), rate and inclusive Cairo expiry before issuing. Send the reviewed terms and a fresh UUID as `requestId` to `POST /teacher/content-code-batches`. Reuse that UUID for retries of the same confirmation.
+
+Issuance rounds the total commission once to the nearest piaster, with ties rounded up. The batch stores the unit price, rate and amount. A zero charge needs no ledger posting. Otherwise the transaction moves available Earnings to Platform Revenue. Reconciliation checks the batch size and both postings.
+
+Reopen a batch to see each code's status and download active codes as plain text. Treat the file as private. Revoking an active code is permanent and leaves the original commission in place.
+
 ## Recharge Code batches
 
 Admins can issue and reopen batches at `/admin/recharge-codes`. Each batch contains 1–1,000 codes to bound the cost of synchronous PDF generation. The API accepts an integer value in piasters. Codes remain valid through the selected date in Cairo. Only approved Teachers may be tagged, and attribution gives them no access to the batch.

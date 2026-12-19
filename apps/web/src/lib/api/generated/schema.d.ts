@@ -1098,6 +1098,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/content-code-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ContentCodesController_list"];
+        put?: never;
+        post: operations["ContentCodesController_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/content-code-batches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ContentCodesController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/content-code-batches/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ContentCodesController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/courses": {
         parameters: {
             query?: never;
@@ -2224,6 +2272,67 @@ export interface components {
         ConfirmPhoneDto: {
             code: string;
         };
+        ContentCodeBatchDto: {
+            codes: components["schemas"]["ContentCodeDto"][];
+            commissionPiasters: number;
+            commissionRateBps: number;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date
+             * @description Valid through this date in Cairo
+             */
+            expiresOn: string;
+            /** Format: uuid */
+            id: string;
+            pricePiasters: number;
+            quantity: number;
+            /** Format: uuid */
+            targetId: string;
+            /** @enum {string} */
+            targetType: "LECTURE" | "PACKAGE";
+            title: string;
+        };
+        ContentCodeDto: {
+            code: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "REDEEMED" | "REVOKED" | "EXPIRED";
+        };
+        ContentCodeOfferDto: {
+            courseTitle: string;
+            pricePiasters: number;
+            /** Format: uuid */
+            targetId: string;
+            /** @enum {string} */
+            targetType: "LECTURE" | "PACKAGE";
+            title: string;
+        };
+        ContentCodeSummaryDto: {
+            commissionPiasters: number;
+            commissionRateBps: number;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date
+             * @description Valid through this date in Cairo
+             */
+            expiresOn: string;
+            /** Format: uuid */
+            id: string;
+            pricePiasters: number;
+            quantity: number;
+            /** Format: uuid */
+            targetId: string;
+            /** @enum {string} */
+            targetType: "LECTURE" | "PACKAGE";
+            title: string;
+        };
+        ContentCodeWorkspaceDto: {
+            availablePiasters: number;
+            batches: components["schemas"]["ContentCodeSummaryDto"][];
+            commissionRateBps: number;
+            targets: components["schemas"]["ContentCodeOfferDto"][];
+        };
         CourseLectureDto: {
             /** Format: date-time */
             createdAt: string;
@@ -2570,6 +2679,25 @@ export interface components {
             /** Format: uuid */
             teacherId?: string;
             valuePiasters: number;
+        };
+        IssueContentCodeBatchDto: {
+            commissionRateBps: number;
+            /**
+             * Format: date
+             * @description Valid through this date in Cairo
+             */
+            expiresOn: string;
+            pricePiasters: number;
+            quantity: number;
+            /**
+             * Format: uuid
+             * @description Keep the same ID when retrying this confirmation.
+             */
+            requestId: string;
+            /** Format: uuid */
+            targetId: string;
+            /** @enum {string} */
+            targetType: "LECTURE" | "PACKAGE";
         };
         LectureAttachmentDto: {
             /** Format: date-time */
@@ -3086,6 +3214,9 @@ export interface components {
              * @enum {string}
              */
             mimeType?: "video/mp4" | "video/webm" | "video/quicktime" | "video/x-matroska" | "video/x-msvideo" | "video/mpeg" | "video/mp2t";
+        };
+        RevokeContentCodeDto: {
+            code: string;
         };
         RevokeTeachingPermissionResponseDto: {
             permissions: components["schemas"]["TeachingPermissionItemDto"][];
@@ -7013,6 +7144,178 @@ export interface operations {
                 content?: never;
             };
             /** @description Application or document not found or not owned by caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ContentCodesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCodeWorkspaceDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ContentCodesController_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueContentCodeBatchDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCodeBatchDto"];
+                };
+            };
+            /** @description Invalid batch terms or expiry */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Offer changed, insufficient available Earnings or conflicting retry */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ContentCodesController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCodeBatchDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Batch not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ContentCodesController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeContentCodeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCodeBatchDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No matching active code */
             404: {
                 headers: {
                     [name: string]: unknown;

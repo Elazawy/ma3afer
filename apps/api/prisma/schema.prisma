@@ -101,6 +101,7 @@ model User {
   devices                     Device[]
   ledgerAccounts              LedgerAccount[]
   rechargeCodeBatches         RechargeCodeBatch[]
+  contentCodeBatches          ContentCodeBatch[]
   topUps                      TopUp[]
   sales                       Purchase[]
 
@@ -436,6 +437,7 @@ model Lecture {
   quizImages      QuizImage[]
   packages        PackageLecture[]
   entitlements    Entitlement[]
+  contentCodeBatches ContentCodeBatch[]
 
   @@unique([sectionId, sortOrder])
   @@index([sectionId, isPublished, sortOrder])
@@ -453,6 +455,7 @@ model Package {
   course        Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
   lectures      PackageLecture[]
   entitlements  Entitlement[]
+  contentCodeBatches ContentCodeBatch[]
 
   @@index([courseId, createdAt])
   @@map("packages")
@@ -641,6 +644,7 @@ model LedgerTransaction {
   postedAt      DateTime      @default(now()) @map("posted_at") @db.Timestamptz(6)
   entries       LedgerEntry[]
   rechargeCode  RechargeCode?
+  contentCodeBatch ContentCodeBatch?
   topUp         TopUp?
   purchase      Purchase? @relation("PurchasePosting")
   settledPurchase Purchase? @relation("EarningSettlement")
@@ -771,4 +775,40 @@ model PaymobAttempt {
   topUp         TopUp  @relation(fields: [topUpId], references: [id], onDelete: Restrict)
 
   @@map("paymob_attempts")
+}
+
+model ContentCodeBatch {
+  id                 String             @id @default(uuid()) @db.Uuid
+  requestId          String             @map("request_id") @db.Uuid
+  teacherId          String             @map("teacher_id") @db.Uuid
+  lectureId          String?            @map("lecture_id") @db.Uuid
+  packageId          String?            @map("package_id") @db.Uuid
+  title              String
+  pricePiasters      Int                @map("price_piasters")
+  quantity           Int
+  commissionRateBps  Int                @map("commission_rate_bps")
+  commissionPiasters Int                @map("commission_piasters")
+  transactionId      String?            @unique @map("transaction_id") @db.Uuid
+  expiresOn          DateTime           @map("expires_on") @db.Date
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  teacher            User               @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  lecture            Lecture?           @relation(fields: [lectureId], references: [id], onDelete: Restrict)
+  package            Package?           @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  transaction        LedgerTransaction? @relation(fields: [transactionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  codes              ContentCode[]
+
+  @@unique([teacherId, requestId])
+  @@index([teacherId, createdAt])
+  @@map("content_code_batches")
+}
+
+model ContentCode {
+  code       String           @id
+  batchId    String           @map("batch_id") @db.Uuid
+  revokedAt  DateTime?        @map("revoked_at") @db.Timestamptz(3)
+  redeemedAt DateTime?        @map("redeemed_at") @db.Timestamptz(3)
+  batch      ContentCodeBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([batchId])
+  @@map("content_codes")
 }

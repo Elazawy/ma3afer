@@ -42,3 +42,9 @@ export const rechargeCodeBatchSchema = rechargeCodeBatchSummarySchema.extend({
   ),
 });
 export type RechargeCodeBatch = z.infer<typeof rechargeCodeBatchSchema>;
+
+export const MAX_RECHARGE_CODE_LENGTH = 64;
+
+export const redeemRechargeCodeSchema = z.strictObject({
+  code: z.string().trim().min(1).max(MAX_RECHARGE_CODE_LENGTH).toUpperCase(),
+});

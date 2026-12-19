@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   PHONE_CODE_LENGTH,
   toAsciiDigits,
@@ -19,6 +19,8 @@ interface Props {
   profile: Pick<StudentProfile, 'id' | 'phone' | 'phoneVerified'>;
   onContinue: () => void;
   children: string;
+  fields?: ReactNode;
+  disabled?: boolean;
 }
 
 export function VerifiedPhoneAction(props: Props) {
@@ -37,6 +39,8 @@ function PhoneAction({
   profile,
   onContinue,
   children,
+  fields,
+  disabled,
 }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const [resume, setResume] = useState<(() => void) | null>(null);
@@ -95,21 +99,38 @@ function PhoneAction({
   }
 
   if (!resume) {
+    function start() {
+      if (disabled) return;
+      if (profile.phoneVerified || verified) onContinue();
+      else setResume(() => onContinue);
+    }
+    if (!fields) {
+      return (
+        <Button variant="outline" disabled={disabled} onClick={start}>
+          {children}
+        </Button>
+      );
+    }
     return (
-      <Button
-        variant="outline"
-        onClick={() => {
-          if (profile.phoneVerified || verified) onContinue();
-          else setResume(() => onContinue);
+      <form
+        key="action"
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          start();
         }}
       >
-        {children}
-      </Button>
+        {fields}
+        <Button className="grow" type="submit" disabled={disabled}>
+          {children}
+        </Button>
+      </form>
     );
   }
 
   return (
     <form
+      key="verification"
       ref={formRef}
       dir="rtl"
       aria-label={copy.title}

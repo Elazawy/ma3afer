@@ -3767,6 +3767,33 @@
         ],
         "type": "object"
       },
+      "RechargeCodeErrorDto": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "type": "object"
+      },
+      "RedeemRechargeCodeDto": {
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
       "RegisteredDeviceDto": {
         "properties": {
           "createdAt": {
@@ -5190,6 +5217,12 @@
           },
           "postedAt": {
             "format": "date-time",
+            "type": "string"
+          },
+          "topUpMethod": {
+            "enum": [
+              "RECHARGE_CODE"
+            ],
             "type": "string"
           },
           "transactionId": {
@@ -7950,6 +7983,71 @@
           }
         },
         "summary": "Send a WhatsApp code unless the Student already has a Verified Phone",
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/recharge-codes/redeem": {
+      "post": {
+        "operationId": "redeemRechargeCode",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemRechargeCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentWalletDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechargeCodeErrorDto"
+                }
+              }
+            },
+            "description": "Invalid Recharge Code or request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechargeCodeErrorDto"
+                }
+              }
+            },
+            "description": "Onboarded Student, trusted origin and Verified Phone required"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechargeCodeErrorDto"
+                }
+              }
+            },
+            "description": "Already redeemed, revoked or expired Recharge Code"
+          }
+        },
+        "summary": "",
         "tags": [
           "student"
         ]

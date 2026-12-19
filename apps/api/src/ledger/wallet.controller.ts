@@ -4,6 +4,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiProperty,
+  ApiPropertyOptional,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -19,6 +20,9 @@ class WalletActivityDto {
   @ApiProperty({ format: 'date-time' })
   postedAt!: string;
 
+  @ApiPropertyOptional({ enum: ['RECHARGE_CODE'] })
+  topUpMethod?: 'RECHARGE_CODE';
+
   @ApiProperty()
   descriptionAr!: string;
 
@@ -29,7 +33,7 @@ class WalletActivityDto {
   amountPiasters!: number;
 }
 
-class StudentWalletDto {
+export class StudentWalletDto {
   @ApiProperty({ type: 'integer' })
   balancePiasters!: number;
 

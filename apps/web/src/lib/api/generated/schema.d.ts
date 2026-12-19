@@ -909,6 +909,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/student/recharge-codes/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["redeemRechargeCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/student/wallet": {
         parameters: {
             query?: never;
@@ -2897,6 +2913,13 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "REDEEMED" | "REVOKED" | "EXPIRED";
         };
+        RechargeCodeErrorDto: {
+            code?: string;
+            message: string;
+        };
+        RedeemRechargeCodeDto: {
+            code: string;
+        };
         RegisteredDeviceDto: {
             /** Format: date-time */
             createdAt: string;
@@ -3378,6 +3401,8 @@ export interface components {
             descriptionAr: string;
             /** Format: date-time */
             postedAt: string;
+            /** @enum {string} */
+            topUpMethod?: "RECHARGE_CODE";
             /** Format: uuid */
             transactionId: string;
         };
@@ -6181,6 +6206,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PhoneVerificationErrorDto"];
+                };
+            };
+        };
+    };
+    redeemRechargeCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemRechargeCodeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentWalletDto"];
+                };
+            };
+            /** @description Invalid Recharge Code or request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RechargeCodeErrorDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Onboarded Student, trusted origin and Verified Phone required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RechargeCodeErrorDto"];
+                };
+            };
+            /** @description Already redeemed, revoked or expired Recharge Code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RechargeCodeErrorDto"];
                 };
             };
         };

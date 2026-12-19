@@ -7,6 +7,7 @@ export const studentWalletSchema = z.object({
     z.object({
       transactionId: z.uuid(),
       postedAt: z.iso.datetime(),
+      topUpMethod: z.literal('RECHARGE_CODE').optional(),
       descriptionAr: z.string().min(1),
       amountPiasters: piastersSchema,
     }),

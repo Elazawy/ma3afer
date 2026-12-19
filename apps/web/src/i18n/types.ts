@@ -260,6 +260,24 @@ export interface AppMessages {
     readonly governorateLabel: string;
     readonly devicesCountLabel: string;
     readonly manageDevicesCta: string;
+    readonly contentCode: {
+      readonly heading: string;
+      readonly hint: string;
+      readonly label: string;
+      readonly submit: string;
+      readonly pending: string;
+      readonly lecture: string;
+      readonly package: string;
+      readonly open: string;
+      readonly accountChanged: string;
+      readonly invalid: string;
+      readonly used: string;
+      readonly expired: string;
+      readonly revoked: string;
+      readonly existing: string;
+      readonly unavailable: string;
+      readonly error: string;
+    };
     readonly wallet: {
       readonly online: {
         readonly description: string;

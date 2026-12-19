@@ -82,6 +82,10 @@ Issuance rounds the total commission once to the nearest piaster, with ties roun
 
 Reopen a batch to see each code's status and download active codes as plain text. Treat the file as private. Revoking an active code is permanent and leaves the original commission in place.
 
+## Student Content Codes
+
+Students enter a Teacher's code on `/student`. With a Verified Phone, send `{ "code": "…" }` to `POST /student/content-codes/redeem`. Student Home also sends the displayed Student’s ID as `expectedUserId` to prevent redemption after an account switch. A successful response identifies the Lecture or Package by type, ID, current title and Course ID. The code and Entitlement are linked in one transaction. Redemption creates no Purchase or Ledger Transaction. If the target is unavailable or the Student already has a valid direct Entitlement for that target, the code stays unused. A new code can replace an expired or revoked Entitlement while preserving the earlier Purchase or code history.
+
 ## Recharge Code batches
 
 Admins can issue and reopen batches at `/admin/recharge-codes`. Each batch contains 1–1,000 codes to bound the cost of synchronous PDF generation. The API accepts an integer value in piasters. Codes remain valid through the selected date in Cairo. Only approved Teachers may be tagged, and attribution gives them no access to the batch.

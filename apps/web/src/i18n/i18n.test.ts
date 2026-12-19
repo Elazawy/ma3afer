@@ -283,6 +283,25 @@ describe('i18n catalog', () => {
         governorateLabel: 'Governorate',
         devicesCountLabel: 'Active devices',
         manageDevicesCta: 'Manage devices',
+        contentCode: {
+          heading: 'Redeem a Content Code',
+          hint: 'Use your Teacher’s code without spending Wallet funds.',
+          label: 'Lecture or Package code',
+          submit: 'Redeem code',
+          pending: 'Redeeming…',
+          lecture: 'You can now watch the Lecture',
+          package: 'You can now open the Package',
+          open: 'Open Course',
+          accountChanged: 'Your account changed. Refresh before redeeming.',
+          invalid: 'Invalid Content Code.',
+          used: 'Content Code already redeemed.',
+          expired: 'Expired Content Code.',
+          revoked: 'Revoked Content Code.',
+          existing:
+            'You already received this content. The code remains unused.',
+          unavailable: 'Content unavailable. The code remains unused.',
+          error: 'Could not confirm redemption. Please try again.',
+        },
         wallet: {
           online: {
             description: 'Paymob Wallet Top-Up',

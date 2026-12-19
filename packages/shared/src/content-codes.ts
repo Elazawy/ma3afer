@@ -59,3 +59,17 @@ export const contentCodeBatchSchema = summary.extend({
   ),
 });
 export type ContentCodeBatch = z.infer<typeof contentCodeBatchSchema>;
+
+export const MAX_CONTENT_CODE_LENGTH = 64;
+export const redeemContentCodeSchema = z.strictObject({
+  expectedUserId: z.uuid().optional(),
+  code: z.string().trim().min(1).max(MAX_CONTENT_CODE_LENGTH).toUpperCase(),
+});
+
+export const contentCodeRedemptionSchema = target
+  .omit({ pricePiasters: true })
+  .extend({
+    title: z.string(),
+    courseId: z.uuid(),
+  });
+export type ContentCodeRedemption = z.infer<typeof contentCodeRedemptionSchema>;

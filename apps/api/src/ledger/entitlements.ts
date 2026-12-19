@@ -7,6 +7,7 @@ export function validEntitlement(
   return {
     studentId,
     revokedAt: null,
+    supersededAt: null,
     OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
   };
 }

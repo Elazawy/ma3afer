@@ -4226,6 +4226,28 @@
         ],
         "type": "object"
       },
+      "StartTopUpDto": {
+        "properties": {
+          "amountPiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "method": {
+            "enum": [
+              "CARD",
+              "MOBILE_WALLET",
+              "KIOSK"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "amountPiasters"
+        ],
+        "type": "object"
+      },
       "StudentHomeResponseDto": {
         "properties": {
           "maxRegisteredDevices": {
@@ -4350,6 +4372,23 @@
           },
           "balancePiasters": {
             "type": "integer"
+          },
+          "topUpMethods": {
+            "items": {
+              "enum": [
+                "CARD",
+                "MOBILE_WALLET",
+                "KIOSK"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "topUps": {
+            "items": {
+              "$ref": "#/components/schemas/TopUpDto"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -5029,6 +5068,60 @@
           "subject",
           "grade",
           "grantedAt"
+        ],
+        "type": "object"
+      },
+      "TopUpDto": {
+        "properties": {
+          "amountPiasters": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "checkoutUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "CARD",
+              "MOBILE_WALLET",
+              "KIOSK"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "PAID",
+              "FAILED",
+              "EXPIRED"
+            ],
+            "type": "string"
+          },
+          "transactionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "amountPiasters",
+          "method",
+          "status",
+          "createdAt",
+          "expiresAt"
         ],
         "type": "object"
       },
@@ -8053,6 +8146,50 @@
         ]
       }
     },
+    "/student/top-ups": {
+      "post": {
+        "operationId": "startTopUp",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTopUpDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopUpDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid amount or method"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Verified Phone, Student role and trusted origin required"
+          },
+          "503": {
+            "description": "Sandbox checkout unavailable"
+          }
+        },
+        "summary": "Create a pending Paymob sandbox Top-Up",
+        "tags": [
+          "student"
+        ]
+      }
+    },
     "/student/wallet": {
       "get": {
         "operationId": "getStudentWallet",
@@ -10991,6 +11128,186 @@
         "summary": "Receive HMAC-signed Bunny Stream processing status webhook updates idempotently",
         "tags": [
           "webhooks"
+        ]
+      }
+    },
+    "/webhooks/paymob": {
+      "post": {
+        "operationId": "processPaymobWebhook",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "hmac",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "obj": {
+                    "properties": {
+                      "amount_cents": {
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "created_at": {
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+                        "type": "string"
+                      },
+                      "currency": {
+                        "type": "string"
+                      },
+                      "error_occured": {
+                        "type": "boolean"
+                      },
+                      "has_parent_transaction": {
+                        "type": "boolean"
+                      },
+                      "id": {
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "integration_id": {
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "is_3d_secure": {
+                        "type": "boolean"
+                      },
+                      "is_auth": {
+                        "type": "boolean"
+                      },
+                      "is_capture": {
+                        "type": "boolean"
+                      },
+                      "is_refunded": {
+                        "type": "boolean"
+                      },
+                      "is_standalone_payment": {
+                        "type": "boolean"
+                      },
+                      "is_voided": {
+                        "type": "boolean"
+                      },
+                      "order": {
+                        "properties": {
+                          "id": {
+                            "exclusiveMinimum": true,
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "merchant_order_id": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id"
+                        ],
+                        "type": "object"
+                      },
+                      "owner": {
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "pending": {
+                        "type": "boolean"
+                      },
+                      "source_data": {
+                        "properties": {
+                          "pan": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "sub_type": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pan",
+                          "sub_type",
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      "success": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "amount_cents",
+                      "created_at",
+                      "currency",
+                      "error_occured",
+                      "has_parent_transaction",
+                      "id",
+                      "integration_id",
+                      "is_3d_secure",
+                      "is_auth",
+                      "is_capture",
+                      "is_refunded",
+                      "is_standalone_payment",
+                      "is_voided",
+                      "order",
+                      "owner",
+                      "pending",
+                      "source_data",
+                      "success"
+                    ],
+                    "type": "object"
+                  },
+                  "type": {
+                    "enum": [
+                      "TRANSACTION"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "obj"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Callback processed or already handled"
+          },
+          "400": {
+            "description": "Invalid or mismatched transaction"
+          },
+          "401": {
+            "description": "Invalid signature"
+          },
+          "409": {
+            "description": "Transaction ID belongs to another Top-Up"
+          }
+        },
+        "summary": "Process a signed Paymob transaction callback",
+        "tags": [
+          "student"
         ]
       }
     }

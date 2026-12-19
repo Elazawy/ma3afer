@@ -101,6 +101,7 @@ model User {
   devices                     Device[]
   ledgerAccounts              LedgerAccount[]
   rechargeCodeBatches         RechargeCodeBatch[]
+  topUps                      TopUp[]
 
   @@map("users")
 }
@@ -633,6 +634,7 @@ model LedgerTransaction {
   postedAt      DateTime      @default(now()) @map("posted_at") @db.Timestamptz(6)
   entries       LedgerEntry[]
   rechargeCode  RechargeCode?
+  topUp         TopUp?
 
   @@map("ledger_transactions")
 }
@@ -675,4 +677,46 @@ model RechargeCode {
 
   @@index([batchId])
   @@map("recharge_codes")
+}
+
+enum TopUpMethod {
+  CARD
+  MOBILE_WALLET
+  KIOSK
+}
+
+enum TopUpStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+}
+
+model TopUp {
+  id                  String             @id @db.Uuid
+  userId              String             @map("user_id") @db.Uuid
+  user                User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  method              TopUpMethod
+  amountPiasters      Int                @map("amount_piasters")
+  status              TopUpStatus        @default(PENDING)
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt           DateTime           @map("expires_at") @db.Timestamptz(3)
+  checkoutUrl         String?            @map("checkout_url")
+  attempts            PaymobAttempt[]
+  paymobOrderId       String             @unique @map("paymob_order_id")
+  integrationId       Int                @map("integration_id")
+  paymobTransactionId String?            @unique @map("paymob_transaction_id")
+  transactionId       String?            @unique @map("transaction_id") @db.Uuid
+  transaction         LedgerTransaction? @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@map("top_ups")
+}
+
+model PaymobAttempt {
+  transactionId String @id @map("transaction_id")
+  topUpId       String @map("top_up_id") @db.Uuid
+  topUp         TopUp  @relation(fields: [topUpId], references: [id], onDelete: Restrict)
+
+  @@map("paymob_attempts")
 }

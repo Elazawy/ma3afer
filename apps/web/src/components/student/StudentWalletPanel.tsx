@@ -12,6 +12,7 @@ import { ChevronDown, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
 import { fetchStudentWallet, redeemRechargeCode } from '@/lib/api/wallet';
+import { OnlineTopUps } from './OnlineTopUps';
 import { VerifiedPhoneAction } from './VerifiedPhoneAction';
 
 function amount(piasters: Piasters, signed = false) {
@@ -24,7 +25,7 @@ function amount(piasters: Piasters, signed = false) {
   );
 }
 
-interface WalletProps {
+export interface WalletProps {
   messages: AppMessages;
   apiBaseUrl?: string;
   profile: Pick<StudentProfile, 'id' | 'phone' | 'phoneVerified'>;
@@ -132,6 +133,13 @@ export function StudentWalletPanel(props: WalletProps) {
   const [wallet, setWallet] = useState<StudentWallet | 'loading' | 'error'>(
     'loading',
   );
+  const receipts = new Map(
+    typeof wallet === 'object'
+      ? wallet.topUps
+          ?.filter((row) => row.status === 'PAID')
+          .map((row) => [row.transactionId, row.method])
+      : [],
+  );
   function refresh() {
     setWallet('loading');
     setAttempt((value) => value + 1);
@@ -189,6 +197,19 @@ export function StudentWalletPanel(props: WalletProps) {
               <span className="text-base">{copy.currency}</span>
             </strong>
           </div>
+          <OnlineTopUps
+            {...props}
+            methods={wallet.topUpMethods ?? []}
+            topUps={wallet.topUps}
+            onRefresh={refresh}
+            onStarted={(row) =>
+              setWallet((current) =>
+                typeof current === 'object'
+                  ? { ...current, topUps: [row, ...(current.topUps ?? [])] }
+                  : current,
+              )
+            }
+          />
           <RechargeCodeForm
             {...props}
             onRedeemed={setWallet}
@@ -210,42 +231,53 @@ export function StudentWalletPanel(props: WalletProps) {
               <p className="pb-5 text-base text-muted">{copy.empty}</p>
             ) : (
               <ol className="max-h-80 divide-y divide-line overflow-y-auto">
-                {wallet.activity.map((entry) => (
-                  <li
-                    key={entry.transactionId}
-                    className="flex flex-wrap items-center justify-between gap-2 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-bold wrap-anywhere">
-                        {entry.descriptionAr}
-                      </p>
-                      <time
-                        className="text-xs text-muted"
-                        dateTime={entry.postedAt}
-                      >
-                        {formatLocalizedTimestamp(entry.postedAt)}
-                      </time>
-                    </div>
-                    <strong className="tabular-nums">
-                      {amount(entry.amountPiasters, true)}{' '}
-                      <span className="text-sm">{copy.currency}</span>
-                    </strong>
-                    {entry.topUpMethod === 'RECHARGE_CODE' && (
-                      <div className="w-full rounded-xl bg-subtle px-3 py-2 text-sm">
-                        <p className="font-bold">{copy.receipt}</p>
-                        <p className="text-xs text-muted">
-                          {copy.transactionId}{' '}
-                          <bdi
-                            className="block wrap-anywhere tabular-nums"
-                            dir="ltr"
-                          >
-                            {entry.transactionId}
-                          </bdi>
+                {wallet.activity.map((entry) => {
+                  const method = receipts.get(entry.transactionId);
+                  return (
+                    <li
+                      key={entry.transactionId}
+                      className="flex flex-wrap items-center justify-between gap-2 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold wrap-anywhere">
+                          {method
+                            ? copy.online.description
+                            : entry.descriptionAr}
                         </p>
+                        <time
+                          className="text-xs text-muted"
+                          dateTime={entry.postedAt}
+                        >
+                          {formatLocalizedTimestamp(entry.postedAt)}
+                        </time>
                       </div>
-                    )}
-                  </li>
-                ))}
+                      <strong className="tabular-nums">
+                        {amount(entry.amountPiasters, true)}{' '}
+                        <span className="text-sm">{copy.currency}</span>
+                      </strong>
+                      {(entry.topUpMethod === 'RECHARGE_CODE' || method) && (
+                        <div className="w-full rounded-xl bg-subtle px-3 py-2 text-sm">
+                          <p className="font-bold">{copy.receipt}</p>
+                          {method && (
+                            <p>
+                              {copy.online.methods[method]} ·{' '}
+                              <span>{copy.online.status.PAID}</span>
+                            </p>
+                          )}
+                          <p className="text-xs text-muted">
+                            {copy.transactionId}{' '}
+                            <bdi
+                              className="block wrap-anywhere tabular-nums"
+                              dir="ltr"
+                            >
+                              {entry.transactionId}
+                            </bdi>
+                          </p>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
             )}
           </details>

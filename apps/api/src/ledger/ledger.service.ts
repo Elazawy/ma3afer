@@ -1,8 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { asPiasters, type Piasters, type StudentWallet } from '@ma3afer/shared';
+import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import type { Prisma } from '../generated/prisma/client';
 import { requireVerifiedPhone } from '../phone-verification/require-verified-phone';
 import { PrismaService } from '../prisma/prisma.service';
+import { availableTopUpMethods } from './paymob.client';
+import { walletTopUp } from './wallet-top-up';
 
 type Posting = { amountPiasters: Piasters } & (
   | {
@@ -21,7 +24,10 @@ type Posting = { amountPiasters: Piasters } & (
 
 @Injectable()
 export class LedgerService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
+  ) {}
 
   async post(descriptionAr: string, entries: readonly Posting[]) {
     return this.prisma.$transaction((tx) =>
@@ -68,33 +74,47 @@ export class LedgerService {
     });
   }
 
-  async wallet(
-    userId: string,
-    tx: Prisma.TransactionClient = this.prisma,
-  ): Promise<StudentWallet> {
-    const entries = await tx.ledgerEntry.findMany({
-      where: { account: { kind: 'STUDENT_WALLET', userId } },
-      select: {
-        amountPiasters: true,
-        transaction: {
+  async wallet(userId: string): Promise<StudentWallet> {
+    // A callback can commit between independent queries. Read receipts,
+    // activity and balance from the same snapshot on every Wallet response.
+    const [topUps, entries] = await this.prisma.$transaction(
+      [
+        this.prisma.topUp.findMany({
+          where: { userId },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        }),
+        this.prisma.ledgerEntry.findMany({
+          where: { account: { kind: 'STUDENT_WALLET', userId } },
           select: {
-            id: true,
-            postedAt: true,
-            descriptionAr: true,
-            rechargeCode: { select: { transactionId: true } },
+            amountPiasters: true,
+            transaction: {
+              select: {
+                id: true,
+                postedAt: true,
+                descriptionAr: true,
+                rechargeCode: { select: { transactionId: true } },
+              },
+            },
           },
-        },
-      },
-      orderBy: [
-        { transaction: { postedAt: 'desc' } },
-        { transactionId: 'desc' },
+          orderBy: [
+            { transaction: { postedAt: 'desc' } },
+            { transactionId: 'desc' },
+          ],
+        }),
       ],
-    });
+      { isolationLevel: 'RepeatableRead' },
+    );
+    const topUpMethods = availableTopUpMethods();
+    const now = this.clock.now();
     const total = entries.reduce(
       (sum, entry) => sum + BigInt(entry.amountPiasters),
       0n,
     );
     return {
+      ...(topUpMethods.length > 0 && { topUpMethods }),
+      ...(topUps.length > 0 && {
+        topUps: topUps.map((row) => walletTopUp(row, now)),
+      }),
       balancePiasters: asPiasters(Number(total)),
       activity: entries.map(({ transaction, amountPiasters }) => ({
         transactionId: transaction.id,

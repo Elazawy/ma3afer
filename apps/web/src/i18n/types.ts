@@ -1,3 +1,5 @@
+import type { WalletTopUp } from '@ma3afer/shared';
+
 export interface CatalogGradePreview {
   readonly label: string;
   readonly tracks: string;
@@ -259,6 +261,20 @@ export interface AppMessages {
     readonly devicesCountLabel: string;
     readonly manageDevicesCta: string;
     readonly wallet: {
+      readonly online: {
+        readonly description: string;
+        readonly amount: string;
+        readonly invalidAmount: string;
+        readonly method: string;
+        readonly start: string;
+        readonly starting: string;
+        readonly unavailable: string;
+        readonly continue: string;
+        readonly expires: string;
+        readonly methods: Readonly<Record<WalletTopUp['method'], string>>;
+        readonly instructions: Readonly<Record<WalletTopUp['method'], string>>;
+        readonly status: Readonly<Record<WalletTopUp['status'], string>>;
+      };
       readonly refresh: string;
       readonly invalidCode: string;
       readonly usedCode: string;

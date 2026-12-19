@@ -274,3 +274,101 @@ it('lets the Student reload the receipt after a lost response without retrying t
     api.mock.calls.map(([request]) => (request as Request).method),
   ).toEqual(['GET', 'POST', 'GET']);
 });
+
+it('starts a kiosk Top-Up in piasters after verification, then reads payment status and the receipt from the Wallet', async () => {
+  const checkoutUrl =
+    'https://accept.paymob.com/unifiedcheckout/?publicKey=pk_test_public&clientSecret=csk_test_checkout';
+  const topUp = {
+    id: '550e8400-e29b-41d4-a716-446655440003',
+    createdAt: '2026-12-19T09:00:00.000Z',
+    expiresAt: '2026-12-22T09:00:00.000Z',
+    amountPiasters: 12550,
+    method: 'KIOSK',
+  };
+  const pending = { ...topUp, status: 'PENDING', checkoutUrl };
+  const api = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ ...emptyWallet, topUpMethods: ['CARD', 'KIOSK'] }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({ ...verification, phoneVerified: true }),
+    )
+    .mockResolvedValueOnce(Response.json(pending, { status: 201 }))
+    .mockResolvedValueOnce(Response.json({ ...emptyWallet, topUps: [pending] }))
+    .mockResolvedValueOnce(
+      Response.json({
+        balancePiasters: 12550,
+        activity: [
+          {
+            transactionId,
+            postedAt: '2026-12-19T10:00:00.000Z',
+            amountPiasters: 12550,
+            descriptionAr: 'شحن المحفظة عبر باي موب',
+          },
+        ],
+        topUps: [
+          { ...topUp, status: 'PAID', transactionId },
+          {
+            ...topUp,
+            id: '550e8400-e29b-41d4-a716-446655440004',
+            method: 'CARD',
+            status: 'FAILED',
+          },
+          {
+            ...topUp,
+            id: '550e8400-e29b-41d4-a716-446655440005',
+            method: 'MOBILE_WALLET',
+            status: 'EXPIRED',
+          },
+        ],
+      }),
+    );
+  vi.stubGlobal('fetch', api);
+  const first = render(
+    <StudentWalletPanel messages={messages} profile={profile} />,
+  );
+  const amount = await screen.findByLabelText('المبلغ بالجنيه');
+  expect(screen.queryByRole('option', { name: 'محفظة هاتف محمول' })).toBeNull();
+  const start = screen.getByRole('button', { name: 'ابدأ الشحن' });
+  for (const value of ['0', '-1', '1.005']) {
+    fireEvent.change(amount, { target: { value } });
+    expect(start).toBeDisabled();
+  }
+  fireEvent.change(amount, { target: { value: '١٢٥٫٥٠' } });
+  fireEvent.change(screen.getByRole('combobox', { name: 'طريقة الدفع' }), {
+    target: { value: 'KIOSK' },
+  });
+  fireEvent.click(start);
+  expect(api).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByText('إرسال الرمز عبر واتساب'));
+  expect(await screen.findByText('بانتظار الدفع')).toBeVisible();
+  const request = api.mock.calls[2]![0] as Request;
+  expect(request.url).toMatch(/\/student\/top-ups$/);
+  expect(await request.json()).toEqual({
+    method: 'KIOSK',
+    amountPiasters: 12550,
+  });
+  expect(screen.getByText(/رقم الدفع/)).toBeVisible();
+  expect(screen.getByRole('link', { name: 'متابعة الدفع' })).toHaveAttribute(
+    'href',
+    checkoutUrl,
+  );
+  expect(screen.getByText('0')).toBeVisible();
+  first.unmount();
+  render(
+    <StudentWalletPanel
+      messages={messages}
+      profile={{ ...profile, phoneVerified: true }}
+    />,
+  );
+  expect(await screen.findByText('بانتظار الدفع')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'تحديث المحفظة' }));
+  expect(await screen.findByText('تم الدفع')).toBeVisible();
+  expect(screen.getByText('فشل الدفع')).toBeVisible();
+  expect(screen.getByText('انتهت مهلة الدفع')).toBeVisible();
+  expect(screen.getByText('إيصال الشحن')).toBeVisible();
+  expect(screen.getByText(transactionId)).toHaveAttribute('dir', 'ltr');
+  expect(screen.getByText('+125.50')).toBeVisible();
+  expect(screen.queryByRole('link', { name: 'متابعة الدفع' })).toBeNull();
+});

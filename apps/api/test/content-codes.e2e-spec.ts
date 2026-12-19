@@ -1,3 +1,4 @@
+import { publishedCourse } from './helpers/published-course';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,6 +22,15 @@ import { studentClient } from './helpers/student-client';
 import { resetTestDatabase } from './helpers/test-database';
 
 const path = '/teacher/content-code-batches';
+function yearAccess(lectureIds: string[], packageIds: string[] = []) {
+  const expiry = '2027-06-30T21:00:00.000Z';
+  return {
+    lectureIds,
+    packageIds,
+    lectureExpiresAt: Object.fromEntries(lectureIds.map((id) => [id, expiry])),
+    packageExpiresAt: Object.fromEntries(packageIds.map((id) => [id, expiry])),
+  };
+}
 
 describe('Content Codes (PostgreSQL)', () => {
   let app: INestApplication<App>;
@@ -50,64 +60,7 @@ describe('Content Codes (PostgreSQL)', () => {
     await app.close();
   });
 
-  async function seller(name = 'teacher') {
-    const cookie = await client.signIn(name);
-    const { id } = await prisma.user.update({
-      where: { email: name + '@mo3afer.com' },
-      data: {
-        role: 'TEACHER',
-        onboardingCompletedAt: new Date(),
-        teacherProfile: { create: {} },
-        teacherApplication: { create: { status: 'APPROVED' } },
-      },
-    });
-    const { gradeId, trackId } = await prisma.gradeTrack.findFirstOrThrow();
-    const course = await prisma.course.create({
-      data: {
-        teacher: { connect: { id } },
-        academicYear: '2026/2027',
-        title: 'الفيزياء',
-        status: 'PUBLISHED',
-        subjectOffering: {
-          create: {
-            gradeId,
-            trackId,
-            sortOrder: 1,
-            subjectId: (
-              await prisma.subject.create({
-                data: { slug: name, nameAr: 'الفيزياء', sortOrder: 1 },
-              })
-            ).id,
-          },
-        },
-        sections: {
-          create: {
-            title: 'الحركة',
-            sortOrder: 1,
-            lectures: {
-              create: [
-                { title: 'السرعة', sortOrder: 1, pricePiasters: 3005 },
-                { title: 'مقدمة', sortOrder: 2, isFree: true },
-              ],
-            },
-          },
-        },
-      },
-      include: {
-        sections: { include: { lectures: { orderBy: { sortOrder: 'asc' } } } },
-      },
-    });
-    const [lecture, free] = course.sections[0].lectures;
-    const coursePackage = await prisma.package.create({
-      data: {
-        courseId: course.id,
-        name: 'باقة الحركة',
-        pricePiasters: 4005,
-        lectures: { create: { lectureId: lecture.id } },
-      },
-    });
-    return { id, cookie, lecture, free, coursePackage };
-  }
+  const seller = (name?: string) => publishedCourse(prisma, client, name);
 
   it('offers only the signed-in Teacher’s paid content with the effective rate', async () => {
     const { cookie, lecture, coursePackage } = await seller();
@@ -469,11 +422,12 @@ describe('Content Codes (PostgreSQL)', () => {
       targetId: lecture.id,
       title: 'السرعة',
       courseId: coursePackage.courseId,
+      expiresAt: '2027-06-30T21:00:00.000Z',
     });
     await client.wallet(student.cookie).expect(200, {
       balancePiasters: 0,
       activity: [],
-      access: { lectureIds: [lecture.id], packageIds: [] },
+      access: yearAccess([lecture.id]),
     });
     expect(await reconcile()).toEqual(before);
     await revoke(cookie, batch.id, code).expect(404);
@@ -525,12 +479,13 @@ describe('Content Codes (PostgreSQL)', () => {
       targetId: coursePackage.id,
       title: 'باقة المراجعة',
       courseId: coursePackage.courseId,
+      expiresAt: '2027-06-30T21:00:00.000Z',
     });
     const checkAccess = (lectureIds: string[]) =>
       client.wallet(student.cookie).expect(200, {
         balancePiasters: 0,
         activity: [],
-        access: { lectureIds, packageIds: [coursePackage.id] },
+        access: yearAccess(lectureIds, [coursePackage.id]),
       });
     await checkAccess([second.id]);
     await edit([lecture.id])
@@ -627,7 +582,7 @@ describe('Content Codes (PostgreSQL)', () => {
         balancePiasters: 0,
         activity: [],
         ...(attempts[index].status === 201 && {
-          access: { lectureIds: [teacher.lecture.id], packageIds: [] },
+          access: yearAccess([teacher.lecture.id]),
         }),
       });
     }
@@ -721,7 +676,7 @@ describe('Content Codes (PostgreSQL)', () => {
     await client.wallet(recipient.cookie).expect(200, {
       balancePiasters: 0,
       activity: [],
-      access: { lectureIds: [teacher.lecture.id], packageIds: [] },
+      access: yearAccess([teacher.lecture.id]),
     });
     const rows = await reconcile();
     expect(rows).toEqual(before);
@@ -765,7 +720,7 @@ describe('Content Codes (PostgreSQL)', () => {
       const access = {
         balancePiasters: 0,
         activity: [],
-        access: { lectureIds: [teacher.lecture.id], packageIds: [] },
+        access: yearAccess([teacher.lecture.id]),
       };
       await client.wallet(student.cookie).expect(200, access);
       await http()

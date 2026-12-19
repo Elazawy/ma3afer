@@ -55,16 +55,19 @@ export class ContentCodesService {
     minimum: number,
     input?: IssueContentCodeBatch,
   ) {
+    const now = this.clock.now();
     const lectures = Prisma.sql`
       SELECT 'LECTURE' AS "targetType", l.id AS "targetId", l.title, c.title AS "courseTitle", l.price_piasters AS "pricePiasters"
       FROM lectures l JOIN sections s ON s.id=l.section_id JOIN courses c ON c.id=s.course_id
       WHERE c.teacher_id=${teacherId}::uuid AND c.status='PUBLISHED'
+        AND access_expiry(c.academic_year, l.access_end_offset_days) > ${now}
         AND l.is_published AND NOT l.is_free AND l.price_piasters >= ${minimum}
     `;
     const packages = Prisma.sql`
       SELECT 'PACKAGE' AS "targetType", p.id AS "targetId", p.name AS title, c.title AS "courseTitle", p.price_piasters AS "pricePiasters"
       FROM packages p JOIN courses c ON c.id=p.course_id
       WHERE c.teacher_id=${teacherId}::uuid AND c.status='PUBLISHED'
+        AND access_expiry(c.academic_year, p.access_end_offset_days) > ${now}
         AND p.price_piasters >= ${minimum}
         AND EXISTS (SELECT 1 FROM package_lectures pl JOIN lectures l ON l.id=pl.lecture_id WHERE pl.package_id=p.id AND l.is_published)
     `;

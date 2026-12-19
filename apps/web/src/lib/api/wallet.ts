@@ -24,6 +24,16 @@ export function hasCurrentAccess(
     : !!target.lectureId && access.lectureIds.includes(target.lectureId);
 }
 
+export function currentAccessExpiry(
+  wallet: StudentWallet,
+  target: { lectureId?: string; packageId?: string },
+): string | undefined {
+  if (target.packageId)
+    return wallet.access?.packageExpiresAt?.[target.packageId];
+  if (target.lectureId)
+    return wallet.access?.lectureExpiresAt?.[target.lectureId];
+}
+
 export async function fetchStudentWallet(
   baseUrl = getBrowserApiBaseUrl(),
 ): Promise<StudentWallet> {

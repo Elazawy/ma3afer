@@ -8,6 +8,7 @@ import {
   type ContentCodeRedemption,
 } from '@ma3afer/shared';
 import { redeemContentCode } from '@/lib/api/student-content-codes';
+import { AccessDeadline } from './AccessDeadline';
 import type { WalletProps } from './StudentWalletPanel';
 import { VerifiedPhoneAction } from './VerifiedPhoneAction';
 
@@ -108,6 +109,7 @@ export function StudentContentCodes({
               {status.targetType === 'LECTURE' ? copy.lecture : copy.package} «
               <bdi>{status.title}</bdi>»
             </p>
+            <AccessDeadline expiresAt={status.expiresAt} messages={messages} />
             <Link
               className="inline-block text-accent underline underline-offset-4"
               href={`/courses/${status.courseId}#${status.targetType.toLowerCase()}-${status.targetId}`}

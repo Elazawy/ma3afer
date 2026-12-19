@@ -61,7 +61,7 @@ async function review() {
   const option = await screen.findByRole('option', { name: /باقة الحركة/ });
   change('المحاضرة أو الباقة', (option as HTMLOptionElement).value);
   change('عدد الأكواد', '2');
-  change('صالح حتى', '2099-01-01');
+  change('آخر يوم لتفعيل الكود', '2099-01-01');
   click('مراجعة العمولة');
 }
 
@@ -162,10 +162,10 @@ it('restores the expiry field if the date passes during review', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'اختر تاريخ اليوم',
   );
-  expect(screen.getByLabelText('صالح حتى')).toHaveAccessibleDescription(
-    'اختر تاريخ اليوم أو تاريخًا لاحقًا.',
-  );
-  expect(screen.getByLabelText('صالح حتى')).toBeEnabled();
+  expect(
+    screen.getByLabelText('آخر يوم لتفعيل الكود'),
+  ).toHaveAccessibleDescription('اختر تاريخ اليوم أو تاريخًا لاحقًا.');
+  expect(screen.getByLabelText('آخر يوم لتفعيل الكود')).toBeEnabled();
 });
 
 it('keeps the affected code in view if revocation fails', async () => {

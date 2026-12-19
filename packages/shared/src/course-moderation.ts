@@ -203,6 +203,7 @@ export const publicCourseLectureSchema = z
     title: z.string(),
     isFree: z.boolean(),
     pricePiasters: lecturePricePiastersSchema.nullable(),
+    accessEndOffsetDays: z.int().optional(),
     sortOrder: z.int().min(1),
     items: z.array(publicCourseLectureItemSchema),
   })

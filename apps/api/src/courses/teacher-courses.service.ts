@@ -14,7 +14,6 @@ import {
   updateCourseDraftInputSchema,
   type CreateCourseDraftInput,
   type PermittedSubjectOfferingItem,
-  type TeacherCourseDetailResponse,
   type TeacherCourseMutationResponse,
   type TeacherCoursesResponse,
 } from '@ma3afer/shared';
@@ -45,7 +44,6 @@ import {
   toTeacherCourse,
 } from './courses.mapper';
 import { cloneCourseOutline } from './clone-course-outline';
-import { getMinLecturePricePiasters } from './platform-settings';
 
 @Injectable()
 export class TeacherCoursesService {
@@ -189,15 +187,12 @@ export class TeacherCoursesService {
    * Loads a single owned Course alongside its ordered outline, minimum Lecture price setting,
    * and the Teacher's currently permitted Subject Offerings.
    */
-  async getCourse(
-    teacherId: string,
-    courseId: string,
-  ): Promise<TeacherCourseDetailResponse> {
+  async getCourse(teacherId: string, courseId: string) {
     const [
       ,
       course,
       permittedOfferings,
-      minLecturePricePiasters,
+      { minPricePiasters: minLecturePricePiasters, ...accessExpiryBounds },
       approvedCoursesCount,
     ] = await Promise.all([
       assertApprovedTeacherInDb(this.prisma, teacherId),
@@ -206,7 +201,14 @@ export class TeacherCoursesService {
         include: { ...COURSE_DETAIL_INCLUDE, packages: COURSE_PACKAGES },
       }),
       this.findPermittedOfferings(this.prisma, teacherId),
-      getMinLecturePricePiasters(this.prisma),
+      this.prisma.platformSetting.findUniqueOrThrow({
+        where: { id: 'default' },
+        select: {
+          minPricePiasters: true,
+          maxEarlyExpiryDays: true,
+          maxLateExpiryDays: true,
+        },
+      }),
       countDistinctAdminApprovedCourses(this.prisma, teacherId),
     ]);
 
@@ -224,6 +226,7 @@ export class TeacherCoursesService {
       permittedOfferings,
       sections: course.sections.map(toCourseSection),
       packages: course.packages.map(toCoursePackage),
+      accessExpiryBounds,
       minLecturePricePiasters,
       approvedCoursesCount,
     };

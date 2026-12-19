@@ -5,7 +5,12 @@ import type { Prisma } from '../generated/prisma/client';
 import { requireVerifiedPhone } from '../phone-verification/require-verified-phone';
 import { PrismaService } from '../prisma/prisma.service';
 import { availableTopUpMethods } from './paymob.client';
-import { entitledLectures, validEntitlement } from './entitlements';
+import {
+  accessExpiry,
+  lectureGrants,
+  entitledLectures,
+  validEntitlement,
+} from './entitlements';
 import { walletTopUp } from './wallet-top-up';
 
 type Posting = { amountPiasters: Piasters } & (
@@ -120,7 +125,7 @@ export class LedgerService {
               isPublished: true,
               section: { course: { status: 'PUBLISHED' } },
             },
-            select: { id: true },
+            select: { id: true, ...lectureGrants(userId, now) },
             orderBy: { id: 'asc' },
           }),
           this.prisma.package.findMany({
@@ -128,7 +133,13 @@ export class LedgerService {
               entitlements: { some: validEntitlement(userId, now) },
               course: { status: 'PUBLISHED' },
             },
-            select: { id: true },
+            select: {
+              id: true,
+              entitlements: {
+                where: validEntitlement(userId, now),
+                select: { expiresAt: true },
+              },
+            },
             orderBy: { id: 'asc' },
           }),
         ],
@@ -142,6 +153,18 @@ export class LedgerService {
     return {
       ...((lectures.length || packages.length) && {
         access: {
+          lectureExpiresAt: Object.fromEntries(
+            lectures.map((lecture) => [
+              lecture.id,
+              accessExpiry(lecture)!.toISOString(),
+            ]),
+          ),
+          packageExpiresAt: Object.fromEntries(
+            packages.map((pkg) => [
+              pkg.id,
+              pkg.entitlements[0].expiresAt.toISOString(),
+            ]),
+          ),
           lectureIds: lectures.map(({ id }) => id),
           packageIds: packages.map(({ id }) => id),
         },

@@ -1,5 +1,6 @@
 import {
   Body,
+  Header,
   Controller,
   Inject,
   Param,
@@ -19,6 +20,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiProperty,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -27,6 +29,7 @@ import {
   courseIdSchema,
   lectureIdSchema,
   sectionIdSchema,
+  setAccessExpirySchema,
   type CurrentUser as SharedCurrentUser,
 } from '@ma3afer/shared';
 import type { Request, Response } from 'express';
@@ -50,6 +53,25 @@ import {
 } from './course-outline.dto';
 import { TeacherCourseOutlineService } from './teacher-course-outline.service';
 
+class SetAccessExpiryDto {
+  @ApiProperty({ enum: ['LECTURE', 'PACKAGE'] })
+  targetType!: 'LECTURE' | 'PACKAGE';
+  @ApiProperty({ format: 'uuid' })
+  targetId!: string;
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'Last day in Cairo, null restores the Academic Year default',
+  })
+  accessEndsOn!: string | null;
+}
+
+class AccessExpiryDto {
+  @ApiProperty({ type: 'integer' })
+  accessEndOffsetDays!: number;
+}
+
 @ApiTags('teacher-courses')
 @Roles(UserRole.TEACHER)
 @RequireApprovedTeacher()
@@ -59,6 +81,38 @@ export class TeacherCourseOutlineController {
     private readonly outlineService: TeacherCourseOutlineService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
+
+  @Put(':courseId/access-expiry')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({
+    operationId: 'setAccessExpiry',
+    summary: 'Set expiry for future Lecture or Package Entitlements',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiBody({ type: SetAccessExpiryDto })
+  @ApiOkResponse({ type: AccessExpiryDto })
+  @ApiBadRequestResponse({
+    description: 'Invalid target or expiry outside Admin bounds',
+  })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Approved Teacher and trusted origin required',
+  })
+  @ApiNotFoundResponse({ description: 'Owned Course or paid target not found' })
+  @ApiConflictResponse({ description: 'Course is not editable' })
+  setAccessExpiry(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') courseId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+  ) {
+    assertAllowedOrigin(req, this.config);
+    return this.outlineService.setAccessExpiry(
+      user.id,
+      parseWithZod(courseIdSchema, courseId),
+      parseWithZod(setAccessExpirySchema, body),
+    );
+  }
 
   @Post(':courseId/packages')
   @ApiOperation({

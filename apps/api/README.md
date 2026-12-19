@@ -46,6 +46,18 @@ Use a separate S3-compatible Bunny Storage zone for PDFs. Set the `BUNNY_ATTACHM
 
 Connect the storage zone to a Bunny CDN Pull Zone with Advanced Token Authentication enabled and IP validation disabled. Use the matching token key and CDN base URL, without a query or fragment. If the URL includes a path prefix, configure the CDN to map that prefix to the storage root. Verify that unsigned URLs are denied and no public Pull Zone exposes the same objects.
 
+For paid PDFs, configure the Pull Zone to return `Content-Disposition: attachment` for PDF downloads. The client requests `GET /student/courses/:courseId/lectures/:lectureId` after navigation, then `GET /student/courses/:courseId/lectures/:lectureId/items/:itemId/attachment` when the Student requests a file. Both recheck current access and publication. A signed Bunny link lasts at most the configured TTL or the remaining access time, whichever is shorter. Unpublishing or revoking access blocks new links immediately. Already issued links can work until their signed deadline.
+
+## Access expiry
+
+An Academic Year ends after June 30 in Cairo. For example, access for 2026/2027 ends at the start of July 1, 2027. Admins can read or replace the bounds with `GET` or `PUT /admin/access-expiry-bounds`. The default body is `{"maxEarlyExpiryDays":365,"maxLateExpiryDays":0}`. Both limits count calendar days relative to June 30 and apply to new edits.
+
+In **مدة الوصول**, the owning Teacher selects a paid Lecture or Package and sets its last accessible day. `PUT /teacher/courses/:courseId/access-expiry` accepts `targetType`, `targetId` and `accessEndsOn` (YYYY-MM-DD or null for the default). The saved offset follows changes to a draft's Academic Year. Each Wallet Purchase or Content Code redemption records the applicable deadline at grant time. The code batch's `expiresOn` is the last day to redeem. Changing the offer leaves existing Entitlements intact. Migration assigns the Academic Year default to grants with no expiry.
+
+Send the reviewed `accessEndsOn` at checkout to detect a changed deadline. Wallet `access.lectureExpiresAt` and `access.packageExpiresAt` give each accessible ID's exclusive deadline. For overlapping access the latest valid deadline applies.
+
+Run `STUDY_BROWSER=1 pnpm --filter @ma3afer/api test:e2e study.e2e-spec.ts` with an isolated test database, Chrome, port 3000 free and the web dev server running on 3001. The tests use a fake Bunny adapter.
+
 ## Student Wallet
 
 Run `psql "$DATABASE_URL" -f apps/api/prisma/reconcile-ledger.sql` from the repository root to check the ledger. A transaction or total with `valid = false` needs investigation. Account balances are signed integer piasters.

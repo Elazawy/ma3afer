@@ -545,6 +545,7 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
         {
           studentId: student.id,
           packageId: previous.packageId,
+          expiresAt: new Date('2027-06-30T21:00:00Z'),
           revokedAt: new Date(),
         },
       ],

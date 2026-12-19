@@ -8,7 +8,7 @@ export function validEntitlement(
     studentId,
     revokedAt: null,
     supersededAt: null,
-    OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+    expiresAt: { gt: now },
   };
 }
 
@@ -25,4 +25,33 @@ export function entitledLectures(
       { packages: { some: { package: { entitlements } } } },
     ],
   };
+}
+
+// Read these alongside a published Lecture in the same snapshot as its items.
+// The longest surviving route determines how long the Student can study.
+export function lectureGrants(studentId: string, now: Date, courseId?: string) {
+  const where = validEntitlement(studentId, now);
+  const entitlements = { where, select: { expiresAt: true } };
+  return {
+    entitlements,
+    packages: {
+      where: { package: { courseId, entitlements: { some: where } } },
+      select: { package: { select: { entitlements } } },
+    },
+  } satisfies Prisma.LectureSelect;
+}
+
+export function accessExpiry(
+  lecture: Prisma.LectureGetPayload<{
+    select: ReturnType<typeof lectureGrants>;
+  }>,
+) {
+  const grants = [
+    ...lecture.entitlements,
+    ...lecture.packages.flatMap(({ package: pkg }) => pkg.entitlements),
+  ];
+  if (!grants.length) return undefined;
+  return new Date(
+    Math.max(...grants.map(({ expiresAt }) => expiresAt.getTime())),
+  );
 }

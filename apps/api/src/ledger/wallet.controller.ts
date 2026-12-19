@@ -86,6 +86,18 @@ export class TopUpDto {
 }
 
 class StudentAccessDto {
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string', format: 'date-time' },
+  })
+  lectureExpiresAt?: Record<string, string>;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string', format: 'date-time' },
+  })
+  packageExpiresAt?: Record<string, string>;
+
   @ApiProperty({ type: [String] })
   lectureIds!: string[];
 

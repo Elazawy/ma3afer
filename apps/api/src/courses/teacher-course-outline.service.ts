@@ -6,6 +6,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  accessEndDate,
+  rechargeDateInCairo,
+  type SetAccessExpiry,
   COURSE_ERROR_CODES,
   COURSE_OUTLINE_ERROR_CODES,
   FREE_PREVIEW_PRICE_FORBIDDEN_ERROR_AR,
@@ -60,13 +63,13 @@ export class TeacherCourseOutlineService {
     courseId: string,
     allowedStatuses: readonly CourseStatus[] = [CourseStatus.DRAFT],
     notEditableMessage = 'لا يمكن تعديل هيكل الكورس بعد خروجه من حالة المسودة.',
-  ): Promise<void> {
+  ) {
     await assertApprovedTeacherInDb(tx, teacherId);
     await lockOwnedCourseForUpdate(tx, courseId, teacherId);
 
     const course = await tx.course.findFirst({
       where: { id: courseId, teacherId },
-      select: { id: true, status: true },
+      select: { id: true, status: true, academicYear: true },
     });
 
     if (!course) {
@@ -86,6 +89,58 @@ export class TeacherCourseOutlineService {
         message: notEditableMessage,
       });
     }
+    return course;
+  }
+
+  async setAccessExpiry(
+    teacherId: string,
+    courseId: string,
+    input: SetAccessExpiry,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const course = await this.lockAndAssertCourseStatus(
+        tx,
+        teacherId,
+        courseId,
+        [CourseStatus.DRAFT, CourseStatus.PUBLISHED],
+        'يمكن تعديل مدة الوصول في المسودات والكورسات المنشورة فقط.',
+      );
+      const { targetType, targetId, accessEndsOn } = input;
+      const [bounds] = await tx.$queryRaw<{ early: number; late: number }[]>`
+        SELECT max_early_expiry_days AS early, max_late_expiry_days AS late
+        FROM platform_settings WHERE id = 'default' FOR SHARE
+      `;
+      const yearEnd = accessEndDate(course.academicYear);
+      const accessEndOffsetDays =
+        accessEndsOn === null
+          ? 0
+          : (Date.parse(accessEndsOn) - Date.parse(yearEnd)) / 86_400_000;
+      if (
+        accessEndOffsetDays < -bounds.early ||
+        accessEndOffsetDays > bounds.late ||
+        (accessEndsOn && accessEndsOn < rechargeDateInCairo(this.clock.now()))
+      ) {
+        throw new BadRequestException(
+          'اختر تاريخًا ضمن المدة المسموحة لم ينتهِ بعد.',
+        );
+      }
+      const data = { accessEndOffsetDays };
+      const result =
+        targetType === 'LECTURE'
+          ? await tx.lecture.updateMany({
+              where: { id: targetId, isFree: false, section: { courseId } },
+              data,
+            })
+          : await tx.package.updateMany({
+              where: { id: targetId, courseId },
+              data,
+            });
+      if (!result.count)
+        throw new NotFoundException(
+          'المحاضرة أو الباقة غير متاحة في هذا الكورس.',
+        );
+      return data;
+    });
   }
 
   async savePackage(
@@ -509,6 +564,7 @@ export class TeacherCourseOutlineService {
         data: {
           ...(input.title !== undefined ? { title: input.title } : {}),
           isFree: resolvedPricing.isFree,
+          ...(resolvedPricing.isFree && { accessEndOffsetDays: 0 }),
           pricePiasters: resolvedPricing.pricePiasters,
           updatedAt: now,
         },

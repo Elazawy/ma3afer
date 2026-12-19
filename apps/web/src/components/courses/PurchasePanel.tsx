@@ -7,6 +7,7 @@ import {
   type StudentProfile,
   type StudentWallet,
 } from '@ma3afer/shared';
+import { AccessDeadline } from '@/components/student/AccessDeadline';
 import { VerifiedPhoneAction } from '@/components/student/VerifiedPhoneAction';
 import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
@@ -14,6 +15,7 @@ import { getGoogleSignInUrl } from '@/lib/api/auth';
 import { getOrCreateBrowserDeviceId } from '@/lib/api/device-id';
 import { fetchStudentHome } from '@/lib/api/onboarding';
 import {
+  currentAccessExpiry,
   fetchStudentWallet,
   hasCurrentAccess,
   purchaseLecture,
@@ -88,12 +90,14 @@ export function PurchasePanel({
   id,
   lectures,
   pricePiasters,
+  accessEndsOn,
   title,
   messages,
 }: {
   id: string;
   lectures?: Member[];
   pricePiasters: number;
+  accessEndsOn: string;
   title: string;
   messages: AppMessages;
 }) {
@@ -101,7 +105,9 @@ export function PurchasePanel({
   if (!context) throw new Error('Missing CoursePurchases');
   const { active, select } = context;
   const lectureIds = lectures?.map(({ id }) => id);
-  const key = [id, pricePiasters, ...(lectureIds ?? [])].join('/');
+  const key = [id, pricePiasters, accessEndsOn, ...(lectureIds ?? [])].join(
+    '/',
+  );
   const state = active?.key === key ? active.state : 'idle';
   const setState = (state: State) => select({ key, state });
   const copy = messages.publicCourse.purchase;
@@ -154,12 +160,18 @@ export function PurchasePanel({
     const result = lectureIds
       ? await purchasePackage({
           packageId: id,
+          accessEndsOn,
           lectureIds,
           pricePiasters,
           expectedUserId,
           overlapLectureIds: overlap.map(({ id }) => id),
         })
-      : await purchaseLecture({ lectureId: id, pricePiasters, expectedUserId });
+      : await purchaseLecture({
+          lectureId: id,
+          accessEndsOn,
+          pricePiasters,
+          expectedUserId,
+        });
     if (result.ok) {
       setState({ profile, expectedUserId, wallet: result.data });
       return;
@@ -169,6 +181,10 @@ export function PurchasePanel({
       ENTITLEMENT_INACTIVE: { error: copy.inactive, refresh: true },
       PACKAGE_CHANGED: { error: copy.packageChanged, refresh: true },
       PACKAGE_UNAVAILABLE: { error: copy.packageUnavailable, refresh: true },
+      ACCESS_TERMS_CHANGED: {
+        error: messages.accessExpiry.changed,
+        refresh: true,
+      },
       PRICE_CHANGED: { error: copy.changed, refresh: true },
       ACCOUNT_CHANGED: { error: copy.accountChanged, refresh: true },
       LECTURE_UNAVAILABLE: { error: copy.unavailable, refresh: true },
@@ -232,6 +248,12 @@ export function PurchasePanel({
           <p role="status" className="font-extrabold">
             {lectures ? copy.packageAccess : copy.access}
           </p>
+        )}
+        {accessible && (
+          <AccessDeadline
+            expiresAt={currentAccessExpiry(wallet, target)}
+            messages={messages}
+          />
         )}
         {receipt && (
           <div role="status" className="space-y-1">
@@ -314,6 +336,17 @@ export function PurchasePanel({
         ) : (
           <LectureList lectures={lectures} />
         ))}
+      {!accessible && !receipt && (
+        <p className="text-muted">
+          {messages.accessExpiry.lastDay}{' '}
+          <time dateTime={accessEndsOn} className="font-bold text-ink">
+            {new Intl.DateTimeFormat('ar-EG', {
+              dateStyle: 'long',
+              timeZone: 'UTC',
+            }).format(new Date(accessEndsOn))}
+          </time>
+        </p>
+      )}
       {content()}
       {typeof state === 'object' && !('signIn' in state) && (
         <Link

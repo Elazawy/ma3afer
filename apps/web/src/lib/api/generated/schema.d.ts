@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/admin/access-expiry-bounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAccessExpiryBounds"];
+        /** Limit future Teacher edits relative to the end of the Academic Year */
+        put: operations["setAccessExpiryBounds"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/catalog/grades": {
         parameters: {
             query?: never;
@@ -874,6 +891,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/student/courses/{courseId}/lectures/{lectureId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the ordered items of an accessible Lecture */
+        get: operations["studyLecture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student/courses/{courseId}/lectures/{lectureId}/items/{itemId}/attachment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Authorize a short-lived Bunny download for one ready PDF */
+        get: operations["downloadLectureAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/student/home": {
         parameters: {
             query?: never;
@@ -1196,6 +1247,23 @@ export interface paths {
         head?: never;
         /** Update an owned DRAFT Course metadata, Academic Year, or Offering */
         patch: operations["updateTeacherCourse"];
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/access-expiry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set expiry for future Lecture or Package Entitlements */
+        put: operations["setAccessExpiry"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/teacher/courses/{courseId}/clone": {
@@ -1801,6 +1869,13 @@ export interface components {
         AcademicCatalogResponseDto: {
             grades: components["schemas"]["GradeWithTracksDto"][];
         };
+        AccessExpiryBoundsDto: {
+            maxEarlyExpiryDays: number;
+            maxLateExpiryDays: number;
+        };
+        AccessExpiryDto: {
+            accessEndOffsetDays: number;
+        };
         AdminApprovedTeacherListResponseDto: {
             teachers: components["schemas"]["AdminApprovedTeacherSummaryDto"][];
         };
@@ -2152,6 +2227,12 @@ export interface components {
             /** Format: uuid */
             trackId: string;
         };
+        AttachmentLinkDto: {
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uri */
+            url: string;
+        };
         AttachmentUploadAttemptDto: {
             /** Format: uuid */
             attemptId: string;
@@ -2330,6 +2411,8 @@ export interface components {
         ContentCodeRedemptionDto: {
             /** Format: uuid */
             courseId: string;
+            /** Format: date-time */
+            expiresAt: string;
             /** Format: uuid */
             targetId: string;
             /** @enum {string} */
@@ -2363,6 +2446,7 @@ export interface components {
             targets: components["schemas"]["ContentCodeOfferDto"][];
         };
         CourseLectureDto: {
+            accessEndOffsetDays?: number;
             /** Format: date-time */
             createdAt: string;
             /** Format: uuid */
@@ -2416,6 +2500,7 @@ export interface components {
             sections: components["schemas"]["CourseSectionDto"][];
         };
         CoursePackageDto: {
+            accessEndOffsetDays?: number;
             /** Format: uuid */
             id: string;
             lectureIds: string[];
@@ -2770,6 +2855,11 @@ export interface components {
         };
         LecturePurchaseDto: {
             /**
+             * Format: date
+             * @description Last day of access reviewed in Cairo
+             */
+            accessEndsOn?: string;
+            /**
              * Format: uuid
              * @description Signed-in Student at price review. Must match the authenticated session.
              */
@@ -2885,6 +2975,11 @@ export interface components {
         };
         PackagePurchaseDto: {
             /**
+             * Format: date
+             * @description Last day of access reviewed in Cairo
+             */
+            accessEndsOn?: string;
+            /**
              * Format: uuid
              * @description Signed-in Student at price review. Must match the authenticated session.
              */
@@ -2961,6 +3056,7 @@ export interface components {
             section: components["schemas"]["PublicCourseSectionSummaryDto"];
         };
         PublicCourseLectureDto: {
+            accessEndOffsetDays?: number;
             /** Format: uuid */
             id: string;
             /** @example true */
@@ -3328,13 +3424,30 @@ export interface components {
             /** Format: uuid */
             removedDeviceId: string;
         };
+        SetAccessExpiryDto: {
+            /**
+             * Format: date
+             * @description Last day in Cairo, null restores the Academic Year default
+             */
+            accessEndsOn: string | null;
+            /** Format: uuid */
+            targetId: string;
+            /** @enum {string} */
+            targetType: "LECTURE" | "PACKAGE";
+        };
         StartTopUpDto: {
             amountPiasters: number;
             /** @enum {string} */
             method: "CARD" | "MOBILE_WALLET" | "KIOSK";
         };
         StudentAccessDto: {
+            lectureExpiresAt?: {
+                [key: string]: string;
+            };
             lectureIds: string[];
+            packageExpiresAt?: {
+                [key: string]: string;
+            };
             packageIds: string[];
         };
         StudentHomeResponseDto: {
@@ -3377,6 +3490,21 @@ export interface components {
             balancePiasters: number;
             topUpMethods?: ("CARD" | "MOBILE_WALLET" | "KIOSK")[];
             topUps?: components["schemas"]["TopUpDto"][];
+        };
+        StudyItemDto: {
+            /** @description Only available on a ready PDF Attachment */
+            fileName?: string;
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            type: "VIDEO" | "ATTACHMENT" | "QUIZ";
+        };
+        StudyLectureDto: {
+            /** Format: date-time */
+            expiresAt: string;
+            items: components["schemas"]["StudyItemDto"][];
+            title: string;
         };
         SubjectItemDto: {
             /** Format: uuid */
@@ -3465,6 +3593,7 @@ export interface components {
             url: string;
         };
         TeacherCourseDetailResponseDto: {
+            accessExpiryBounds?: components["schemas"]["AccessExpiryBoundsDto"];
             /** @example 1 */
             approvedCoursesCount: number;
             course: components["schemas"]["TeacherCourseDto"];
@@ -3718,6 +3847,81 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getAccessExpiryBounds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setAccessExpiryBounds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessExpiryBoundsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessExpiryBoundsDto"];
+                };
+            };
+            /** @description Invalid number of days */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listAdminGrades: {
         parameters: {
             query?: never;
@@ -6433,6 +6637,107 @@ export interface operations {
             };
         };
     };
+    studyLecture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                lectureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyLectureDto"];
+                };
+            };
+            /** @description Invalid identifier */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Student role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Content unavailable or no current access */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadLectureAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentLinkDto"];
+                };
+            };
+            /** @description Invalid identifier */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Student role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Content unavailable or no current access */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getStudentHome: {
         parameters: {
             query?: never;
@@ -7598,6 +7903,66 @@ export interface operations {
                 content?: never;
             };
             /** @description Course is no longer in DRAFT status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setAccessExpiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAccessExpiryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessExpiryDto"];
+                };
+            };
+            /** @description Invalid target or expiry outside Admin bounds */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher and trusted origin required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course or paid target not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not editable */
             409: {
                 headers: {
                     [name: string]: unknown;

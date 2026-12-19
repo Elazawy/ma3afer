@@ -924,6 +924,31 @@ export interface AppMessages {
     readonly error: string;
     readonly retry: string;
   };
+  readonly accessExpiry: {
+    readonly heading: string;
+    readonly target: string;
+    readonly lastDay: string;
+    readonly hint: string;
+    readonly defaultDate: string;
+    readonly save: string;
+    readonly saved: string;
+    readonly failed: string;
+    readonly changed: string;
+    readonly deadline: string;
+  };
+  readonly study: {
+    readonly open: string;
+    readonly back: string;
+    readonly loading: string;
+    readonly unavailable: string;
+    readonly signIn: string;
+    readonly error: string;
+    readonly empty: string;
+    readonly download: string;
+    readonly preparing: string;
+    readonly missing: string;
+    readonly ends: string;
+  };
   readonly publicCourse: {
     readonly purchase: {
       readonly buyPackage: string;

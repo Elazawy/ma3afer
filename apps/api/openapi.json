@@ -15,6 +15,36 @@
         ],
         "type": "object"
       },
+      "AccessExpiryBoundsDto": {
+        "properties": {
+          "maxEarlyExpiryDays": {
+            "maximum": 3650,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxLateExpiryDays": {
+            "maximum": 3650,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "maxEarlyExpiryDays",
+          "maxLateExpiryDays"
+        ],
+        "type": "object"
+      },
+      "AccessExpiryDto": {
+        "properties": {
+          "accessEndOffsetDays": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accessEndOffsetDays"
+        ],
+        "type": "object"
+      },
       "AdminApprovedTeacherListResponseDto": {
         "properties": {
           "teachers": {
@@ -1132,6 +1162,23 @@
         ],
         "type": "object"
       },
+      "AttachmentLinkDto": {
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
       "AttachmentUploadAttemptDto": {
         "properties": {
           "attemptId": {
@@ -1643,6 +1690,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "targetId": {
             "format": "uuid",
             "type": "string"
@@ -1662,7 +1713,8 @@
           "targetType",
           "targetId",
           "title",
-          "courseId"
+          "courseId",
+          "expiresAt"
         ],
         "type": "object"
       },
@@ -1762,6 +1814,9 @@
       },
       "CourseLectureDto": {
         "properties": {
+          "accessEndOffsetDays": {
+            "type": "integer"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -1942,6 +1997,9 @@
       },
       "CoursePackageDto": {
         "properties": {
+          "accessEndOffsetDays": {
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -2915,6 +2973,11 @@
       },
       "LecturePurchaseDto": {
         "properties": {
+          "accessEndsOn": {
+            "description": "Last day of access reviewed in Cairo",
+            "format": "date",
+            "type": "string"
+          },
           "expectedUserId": {
             "description": "Signed-in Student at price review. Must match the authenticated session.",
             "format": "uuid",
@@ -3268,6 +3331,11 @@
       },
       "PackagePurchaseDto": {
         "properties": {
+          "accessEndsOn": {
+            "description": "Last day of access reviewed in Cairo",
+            "format": "date",
+            "type": "string"
+          },
           "expectedUserId": {
             "description": "Signed-in Student at price review. Must match the authenticated session.",
             "format": "uuid",
@@ -3524,6 +3592,9 @@
       },
       "PublicCourseLectureDto": {
         "properties": {
+          "accessEndOffsetDays": {
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -4668,6 +4739,33 @@
         ],
         "type": "object"
       },
+      "SetAccessExpiryDto": {
+        "properties": {
+          "accessEndsOn": {
+            "description": "Last day in Cairo, null restores the Academic Year default",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetType": {
+            "enum": [
+              "LECTURE",
+              "PACKAGE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetType",
+          "targetId",
+          "accessEndsOn"
+        ],
+        "type": "object"
+      },
       "StartTopUpDto": {
         "properties": {
           "amountPiasters": {
@@ -4692,11 +4790,25 @@
       },
       "StudentAccessDto": {
         "properties": {
+          "lectureExpiresAt": {
+            "additionalProperties": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "type": "object"
+          },
           "lectureIds": {
             "items": {
               "type": "string"
             },
             "type": "array"
+          },
+          "packageExpiresAt": {
+            "additionalProperties": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "type": "object"
           },
           "packageIds": {
             "items": {
@@ -4865,6 +4977,58 @@
         "required": [
           "balancePiasters",
           "activity"
+        ],
+        "type": "object"
+      },
+      "StudyItemDto": {
+        "properties": {
+          "fileName": {
+            "description": "Only available on a ready PDF Attachment",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "VIDEO",
+              "ATTACHMENT",
+              "QUIZ"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "type"
+        ],
+        "type": "object"
+      },
+      "StudyLectureDto": {
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StudyItemDto"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expiresAt",
+          "title",
+          "items"
         ],
         "type": "object"
       },
@@ -5107,6 +5271,9 @@
       },
       "TeacherCourseDetailResponseDto": {
         "properties": {
+          "accessExpiryBounds": {
+            "$ref": "#/components/schemas/AccessExpiryBoundsDto"
+          },
           "approvedCoursesCount": {
             "example": 1,
             "minimum": 0,
@@ -5815,6 +5982,66 @@
   },
   "openapi": "3.0.0",
   "paths": {
+    "/admin/access-expiry-bounds": {
+      "get": {
+        "operationId": "getAccessExpiryBounds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-courses"
+        ]
+      },
+      "put": {
+        "operationId": "setAccessExpiryBounds",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessExpiryBoundsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessExpiryBoundsDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid number of days"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Limit future Teacher edits relative to the end of the Academic Year",
+        "tags": [
+          "admin-courses"
+        ]
+      }
+    },
     "/admin/catalog/grades": {
       "get": {
         "operationId": "listAdminGrades",
@@ -8493,6 +8720,121 @@
         ]
       }
     },
+    "/student/courses/{courseId}/lectures/{lectureId}": {
+      "get": {
+        "operationId": "studyLecture",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyLectureDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Student role required"
+          },
+          "404": {
+            "description": "Content unavailable or no current access"
+          }
+        },
+        "summary": "Read the ordered items of an accessible Lecture",
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/courses/{courseId}/lectures/{lectureId}/items/{itemId}/attachment": {
+      "get": {
+        "operationId": "downloadLectureAttachment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentLinkDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Student role required"
+          },
+          "404": {
+            "description": "Content unavailable or no current access"
+          }
+        },
+        "summary": "Authorize a short-lived Bunny download for one ready PDF",
+        "tags": [
+          "student"
+        ]
+      }
+    },
     "/student/home": {
       "get": {
         "operationId": "getStudentHome",
@@ -9570,6 +9912,63 @@
           }
         },
         "summary": "Update an owned DRAFT Course metadata, Academic Year, or Offering",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/access-expiry": {
+      "put": {
+        "operationId": "setAccessExpiry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAccessExpiryDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessExpiryDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid target or expiry outside Admin bounds"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher and trusted origin required"
+          },
+          "404": {
+            "description": "Owned Course or paid target not found"
+          },
+          "409": {
+            "description": "Course is not editable"
+          }
+        },
+        "summary": "Set expiry for future Lecture or Package Entitlements",
         "tags": [
           "teacher-courses"
         ]

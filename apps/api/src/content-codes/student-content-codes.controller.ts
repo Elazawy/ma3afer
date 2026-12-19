@@ -62,6 +62,8 @@ class ContentCodeRedemptionDto {
   title!: string;
   @ApiProperty({ format: 'uuid' })
   courseId!: string;
+  @ApiProperty({ format: 'date-time' })
+  expiresAt!: string;
 }
 
 @ApiTags('student')

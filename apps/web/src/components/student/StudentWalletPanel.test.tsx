@@ -106,6 +106,9 @@ it('shows the Lecture Entitlement and receipt in Wallet activity after the Stude
       balancePiasters: 1995,
       access: {
         lectureIds: ['550e8400-e29b-41d4-a716-446655440004'],
+        lectureExpiresAt: {
+          '550e8400-e29b-41d4-a716-446655440004': '2027-06-30T21:00:00.000Z',
+        },
         packageIds: [],
       },
       activity: [
@@ -128,6 +131,9 @@ it('shows the Lecture Entitlement and receipt in Wallet activity after the Stude
   expect(await screen.findByText('شراء محاضرة السرعة')).toBeVisible();
   expect(screen.getByText('-30.05')).toHaveAttribute('dir', 'ltr');
   expect(screen.getByText('إيصال الشراء')).toBeVisible();
+  expect(
+    screen.getByText(/ينتهي الوصول/).querySelector('time'),
+  ).toHaveAttribute('datetime', '2027-06-30T21:00:00.000Z');
   expect(
     screen.getByText('لديك صلاحية الوصول إلى هذه المحاضرة.'),
   ).toBeVisible();

@@ -1,6 +1,7 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import {
   asPiasters,
+  rechargeDateInCairo,
   type LecturePurchase,
   type PackagePurchase,
 } from '@ma3afer/shared';
@@ -13,6 +14,7 @@ import { LedgerService } from './ledger.service';
 
 type Offer = {
   title: string;
+  expiresAt: Date;
   teacherId: string;
   price: number;
   commissionRateBps: number;
@@ -38,7 +40,7 @@ export class PurchasesService {
     content: Prisma.Sql,
   ): Promise<Offer | undefined> {
     const [offer] = await tx.$queryRaw<Offer[]>`
-      SELECT item.title, item.teacher_id AS "teacherId", item.price_piasters AS price,
+      SELECT item.title, access_expiry(item.academic_year, item.access_end_offset_days) AS "expiresAt", item.teacher_id AS "teacherId", item.price_piasters AS price,
              coalesce(tp.commission_rate_bps, settings.commission_rate_bps) AS "commissionRateBps"
       FROM (${content}) item
       LEFT JOIN teacher_profiles tp ON tp.user_id = item.teacher_id
@@ -52,7 +54,7 @@ export class PurchasesService {
     const lecture = await this.pricedOffer(
       tx,
       Prisma.sql`
-      SELECT l.title, c.teacher_id, l.price_piasters
+      SELECT l.title, c.teacher_id, l.price_piasters, c.academic_year, l.access_end_offset_days
       FROM lectures l
       JOIN sections s ON s.id = l.section_id
       JOIN courses c ON c.id = s.course_id
@@ -83,7 +85,7 @@ export class PurchasesService {
     const offer = await this.pricedOffer(
       tx,
       Prisma.sql`
-      SELECT p.name AS title, c.teacher_id, p.price_piasters
+      SELECT p.name AS title, c.teacher_id, p.price_piasters, c.academic_year, p.access_end_offset_days
       FROM packages p
       JOIN courses c ON c.id = p.course_id
       WHERE p.id = ${packageId}::uuid AND c.status = 'PUBLISHED'
@@ -160,11 +162,7 @@ export class PurchasesService {
         // A past grant without a receipt must never look like a successful payment.
         if (existingEntitlement) {
           const { purchase, revokedAt, expiresAt } = existingEntitlement;
-          if (
-            purchase ||
-            (!revokedAt && (!expiresAt || expiresAt > this.clock.now()))
-          )
-            return;
+          if (purchase || (!revokedAt && expiresAt > this.clock.now())) return;
           throw new ConflictException({
             code: 'ENTITLEMENT_INACTIVE',
             message: 'انتهت صلاحية الوصول السابقة. لم يُخصم أي مبلغ.',
@@ -186,6 +184,18 @@ export class PurchasesService {
           }))
         )
           return;
+        if (
+          offer.expiresAt <= this.clock.now() ||
+          (input.accessEndsOn &&
+            input.accessEndsOn !==
+              rechargeDateInCairo(new Date(offer.expiresAt.getTime() - 1)))
+        ) {
+          throw new ConflictException({
+            code: 'ACCESS_TERMS_CHANGED',
+            message:
+              'انتهت مدة الوصول أو تغيّرت. راجع تاريخ الانتهاء قبل الشراء.',
+          });
+        }
         if (offer.price !== pricePiasters)
           throw new ConflictException({
             code: 'PRICE_CHANGED',
@@ -234,6 +244,7 @@ export class PurchasesService {
           data: {
             studentId,
             ...target,
+            expiresAt: offer.expiresAt,
             purchase: {
               create: {
                 teacherId,

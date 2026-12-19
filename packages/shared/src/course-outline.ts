@@ -212,12 +212,14 @@ export type SaveCoursePackageInput = z.infer<
   typeof saveCoursePackageInputSchema
 >;
 export const coursePackageSchema = saveCoursePackageInputSchema.extend({
+  accessEndOffsetDays: z.int().optional(),
   id: z.uuid(),
 });
 export type CoursePackage = z.infer<typeof coursePackageSchema>;
 
 export const courseLectureSchema = z
   .object({
+    accessEndOffsetDays: z.int().optional(),
     id: z.uuid(),
     sectionId: z.uuid(),
     title: z.string(),

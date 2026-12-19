@@ -140,6 +140,7 @@ describe('StudentHomeView', () => {
           Response.json(
             {
               targetType,
+              expiresAt: '2027-06-30T21:00:00.000Z',
               title,
               courseId,
               targetId,
@@ -176,6 +177,10 @@ describe('StudentHomeView', () => {
       );
       const result = link.closest('[role="status"]');
       expect(result).toHaveAttribute('dir', 'rtl');
+      expect(result?.querySelector('time')).toHaveAttribute(
+        'datetime',
+        '2027-06-30T21:00:00.000Z',
+      );
       expect(result).toHaveTextContent(kind + ' «' + title + '»');
       expect(
         screen.getByText(messages.studentHome.phoneVerifiedBadge),

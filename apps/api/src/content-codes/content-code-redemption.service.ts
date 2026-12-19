@@ -17,6 +17,8 @@ import type {
 import { requireVerifiedPhone } from '../phone-verification/require-verified-phone';
 import { PrismaService } from '../prisma/prisma.service';
 
+type Target = Omit<ContentCodeRedemption, 'expiresAt'> & { expiresAt: Date };
+
 type Claim = Pick<ContentCode, 'redeemedAt' | 'revokedAt'> &
   Pick<ContentCodeBatch, 'lectureId' | 'packageId' | 'expiresOn'>;
 
@@ -59,12 +61,12 @@ export class ContentCodeRedemptionService {
       const target = lectureId
         ? await this.lecture(tx, lectureId)
         : await this.package(tx, packageId!);
-      if (!target)
+      const redeemedAt = this.clock.now();
+      if (!target || target.expiresAt <= redeemedAt)
         throw new ConflictException({
           code: 'CONTENT_UNAVAILABLE',
           message: 'المحتوى غير متاح حاليًا.',
         });
-      const redeemedAt = this.clock.now();
       if (claim.expiresOn < new Date(rechargeDateInCairo(redeemedAt))) {
         throw new ConflictException({
           code: 'CONTENT_CODE_EXPIRED',
@@ -87,7 +89,7 @@ export class ContentCodeRedemptionService {
         data: { supersededAt: redeemedAt },
       });
       const grant = await tx.entitlement.createMany({
-        data: [{ ...access, contentCode: code }],
+        data: [{ ...access, contentCode: code, expiresAt: target.expiresAt }],
         skipDuplicates: true,
       });
       if (!grant.count)
@@ -95,13 +97,14 @@ export class ContentCodeRedemptionService {
           code: 'EXISTING_ENTITLEMENT',
           message: 'سبق منحك هذا المحتوى. لم يُستخدم الكود.',
         });
-      return target;
+      return { ...target, expiresAt: target.expiresAt.toISOString() };
     });
   }
 
   private async lecture(tx: Prisma.TransactionClient, lectureId: string) {
-    const [lecture] = await tx.$queryRaw<ContentCodeRedemption[]>`
-      SELECT 'LECTURE' AS "targetType", l.id AS "targetId", l.title, c.id AS "courseId"
+    const [lecture] = await tx.$queryRaw<Target[]>`
+      SELECT 'LECTURE' AS "targetType", l.id AS "targetId", l.title, c.id AS "courseId",
+             access_expiry(c.academic_year, l.access_end_offset_days) AS "expiresAt"
       FROM lectures l JOIN sections s ON s.id = l.section_id JOIN courses c ON c.id = s.course_id
       WHERE l.id = ${lectureId}::uuid AND c.status = 'PUBLISHED' AND l.is_published
       FOR SHARE OF c, s, l
@@ -115,8 +118,9 @@ export class ContentCodeRedemptionService {
       SELECT c.id FROM courses c JOIN packages p ON p.course_id = c.id
       WHERE p.id = ${packageId}::uuid FOR SHARE OF c
     `;
-    const [target] = await tx.$queryRaw<ContentCodeRedemption[]>`
-      SELECT 'PACKAGE' AS "targetType", p.id AS "targetId", p.name AS title, c.id AS "courseId"
+    const [target] = await tx.$queryRaw<Target[]>`
+      SELECT 'PACKAGE' AS "targetType", p.id AS "targetId", p.name AS title, c.id AS "courseId",
+             access_expiry(c.academic_year, p.access_end_offset_days) AS "expiresAt"
       FROM packages p JOIN courses c ON c.id = p.course_id
       WHERE p.id = ${packageId}::uuid AND c.status = 'PUBLISHED'
         AND EXISTS (SELECT 1 FROM package_lectures pl JOIN lectures l ON l.id = pl.lecture_id

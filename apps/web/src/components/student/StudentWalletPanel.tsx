@@ -12,10 +12,12 @@ import { ChevronDown, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
 import {
+  currentAccessExpiry,
   fetchStudentWallet,
   hasCurrentAccess,
   redeemRechargeCode,
 } from '@/lib/api/wallet';
+import { AccessDeadline } from './AccessDeadline';
 import { OnlineTopUps } from './OnlineTopUps';
 import { VerifiedPhoneAction } from './VerifiedPhoneAction';
 
@@ -283,6 +285,12 @@ export function StudentWalletPanel(props: WalletProps) {
                                 ? purchaseCopy.packageAccess
                                 : purchaseCopy.access}
                             </p>
+                          )}
+                          {accessible && purchase && (
+                            <AccessDeadline
+                              expiresAt={currentAccessExpiry(wallet, purchase)}
+                              messages={messages}
+                            />
                           )}
                           {method && (
                             <p>

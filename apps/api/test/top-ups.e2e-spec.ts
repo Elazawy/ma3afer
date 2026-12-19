@@ -1,0 +1,348 @@
+import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { studentWalletSchema, topUpSchema } from '@ma3afer/shared';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { FakeClock, FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
+import { createTestApp } from './helpers/create-test-app';
+import { studentClient } from './helpers/student-client';
+import { resetTestDatabase } from './helpers/test-database';
+
+describe('Paymob Top-Ups (PostgreSQL)', () => {
+  let app: INestApplication<App>;
+  let client: ReturnType<typeof studentClient>;
+  const google = new FakeGoogleOAuthClient();
+  const clock = new FakeClock();
+  const whatsapp = { sendCode: jest.fn<Promise<void>, [string, string]>() };
+  const card = { method: 'CARD', amountPiasters: 12550 };
+  const paymob = jest.fn<Promise<Response>, Parameters<typeof fetch>>();
+  const originalEnv = process.env;
+
+  beforeAll(async () => {
+    process.env = {
+      ...originalEnv,
+      API_PUBLIC_URL: 'http://localhost:3000',
+      WEB_BASE_URL: 'http://localhost:3001',
+      PAYMOB_SECRET_KEY: 'sk_test_private',
+      PAYMOB_PUBLIC_KEY: 'pk_test_public',
+      PAYMOB_HMAC_SECRET: 'sandbox-secret',
+      PAYMOB_CARD_INTEGRATION_ID: '71',
+      PAYMOB_MOBILE_WALLET_INTEGRATION_ID: '72',
+      PAYMOB_KIOSK_INTEGRATION_ID: '73',
+    };
+    jest.spyOn(global, 'fetch').mockImplementation(paymob);
+    app = await createTestApp({ googleOAuthClient: google, clock, whatsapp });
+    client = studentClient(app, google);
+  });
+  beforeEach(async () => {
+    await resetTestDatabase(app.get(PrismaService));
+    paymob.mockReset().mockImplementation(() =>
+      Promise.resolve(
+        Response.json(
+          {
+            intention_order_id: 9000 + paymob.mock.calls.length,
+            client_secret: 'csk_test_checkout',
+          },
+          { status: 201 },
+        ),
+      ),
+    );
+    whatsapp.sendCode.mockClear().mockResolvedValue(undefined);
+  });
+  afterAll(async () => {
+    await app.close();
+    jest.restoreAllMocks();
+    process.env = originalEnv;
+  });
+
+  const start = (cookie: string, body: object = card) =>
+    request(app.getHttpServer())
+      .post('/student/top-ups')
+      .set('Cookie', cookie)
+      .send(body);
+
+  it('requires an onboarded Student with a Verified Phone, trusted origin, whole positive piasters and supported method', async () => {
+    await start('').expect(401);
+    await start(await client.signIn('incomplete')).expect(403);
+    const { cookie } = await client.student('owner');
+    expect((await start(cookie).expect(403)).body).toMatchObject({
+      code: 'VERIFIED_PHONE_REQUIRED',
+    });
+    await start(cookie).set('Origin', 'https://untrusted.test').expect(403);
+    for (const amountPiasters of [0, -1, 0.5, '100', 2147483648]) {
+      await start(cookie, { ...card, amountPiasters }).expect(400);
+    }
+    await start(cookie, { ...card, method: 'CASH' }).expect(400);
+    await start(cookie, { ...card, currency: 'USD' }).expect(400);
+    expect(paymob).not.toHaveBeenCalled();
+    await client
+      .wallet(cookie)
+      .expect(200, { balancePiasters: 0, activity: [] });
+  });
+
+  async function verifiedStudent(name = 'owner', phone?: string) {
+    const student = await client.student(name, phone);
+    await client.requestCode(student.cookie).expect(200);
+    await client
+      .confirm(student.cookie, whatsapp.sendCode.mock.calls.at(-1)![1])
+      .expect(200);
+    return student;
+  }
+
+  it.each([
+    ['CARD', 71],
+    ['MOBILE_WALLET', 72],
+    ['KIOSK', 73],
+  ] as const)(
+    'opens a sandbox %s checkout only for its owner, without posting funds',
+    async (method, integration) => {
+      const { cookie } = await verifiedStudent();
+      const other = await client.student('other', '01111111111');
+      const input = { amountPiasters: 1, method };
+      const response = await start(cookie, input)
+        .expect('Cache-Control', 'no-store')
+        .expect(201);
+      expect(response.body).toMatchObject({
+        ...input,
+        status: 'PENDING',
+        checkoutUrl:
+          'https://accept.paymob.com/unifiedcheckout/?publicKey=pk_test_public&clientSecret=csk_test_checkout',
+      });
+      const [url, init] = paymob.mock.calls[0];
+      expect(url).toBe('https://accept.paymob.com/v1/intention/');
+      if (typeof init?.body !== 'string')
+        throw new Error('Expected JSON request');
+      expect(JSON.parse(init.body)).toMatchObject({
+        amount: 1,
+        currency: 'EGP',
+        payment_methods: [integration],
+        special_reference: (response.body as { id: string }).id,
+        billing_data: {
+          phone_number: '+201012345678',
+          email: 'owner@mo3afer.com',
+        },
+        notification_url: 'http://localhost:3000/webhooks/paymob',
+      });
+      await client.wallet(cookie).expect(200, {
+        balancePiasters: 0,
+        activity: [],
+        topUps: [response.body],
+      });
+      await client
+        .wallet(other.cookie)
+        .expect(200, { balancePiasters: 0, activity: [] });
+    },
+  );
+
+  const event = {
+    amount_cents: 12550,
+    created_at: '2026-12-08T10:00:10.123456',
+    currency: 'EGP',
+    error_occured: false,
+    has_parent_transaction: false,
+    id: 3001,
+    integration_id: 71,
+    is_3d_secure: true,
+    is_auth: false,
+    is_capture: false,
+    is_refunded: false,
+    is_standalone_payment: true,
+    is_voided: false,
+    order: { id: 9001 },
+    owner: 101,
+    pending: false,
+    source_data: { pan: '2346', sub_type: 'MasterCard', type: 'card' },
+    success: true,
+  };
+
+  // Sign the fixture in Paymob's documented field order, independently of the API.
+  function signature(obj: typeof event) {
+    const data = Object.values({
+      ...obj,
+      order: obj.order.id,
+      source_data: Object.values(obj.source_data).join(''),
+    }).join('');
+    return createHmac('sha512', 'sandbox-secret').update(data).digest('hex');
+  }
+
+  function notify(obj = event, hmac = signature(obj)) {
+    return request(app.getHttpServer())
+      .post('/webhooks/paymob')
+      .query({ hmac })
+      .send({ type: 'TRANSACTION', obj });
+  }
+
+  it('settles concurrent successful callbacks exactly once and reconciles the receipt to Paymob Clearing', async () => {
+    const { cookie, id } = await verifiedStudent();
+    const pending = topUpSchema.parse((await start(cookie).expect(201)).body);
+    const obj = {
+      ...event,
+      order: { id: 9001, merchant_order_id: pending.id },
+    };
+    await Promise.all(Array.from({ length: 5 }, () => notify(obj).expect(200)));
+    await notify(obj).expect(200);
+    const wallet = studentWalletSchema.parse(
+      (await client.wallet(cookie).expect(200)).body,
+    );
+    expect(wallet.balancePiasters).toBe(12550);
+    expect(wallet.activity).toHaveLength(1);
+    const { transactionId } = wallet.activity[0];
+    expect(wallet.topUps).toEqual([
+      { ...pending, checkoutUrl: undefined, status: 'PAID', transactionId },
+    ]);
+    const report = await app
+      .get(PrismaService)
+      .$queryRawUnsafe<unknown[]>(
+        readFileSync(join(__dirname, '../prisma/reconcile-ledger.sql'), 'utf8'),
+      );
+    expect(report).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          scope: 'account',
+          kind: 'STUDENT_WALLET',
+          user_id: id,
+          net_piasters: 12550n,
+        }),
+        expect.objectContaining({
+          scope: 'account',
+          kind: 'PAYMOB_CLEARING',
+          user_id: null,
+          net_piasters: -12550n,
+        }),
+        expect.objectContaining({
+          scope: 'transaction',
+          transaction_id: transactionId,
+          valid: true,
+        }),
+        expect.objectContaining({
+          scope: 'total',
+          net_piasters: 0n,
+          valid: true,
+        }),
+      ]),
+    );
+  });
+
+  it('ignores browser returns, pending events and non-sale events and rejects invalid or mismatched callbacks', async () => {
+    const { cookie } = await verifiedStudent();
+    const pending = topUpSchema.parse((await start(cookie).expect(201)).body);
+    await client
+      .wallet(cookie)
+      .query({ success: true, id: event.id, hmac: signature(event) })
+      .expect(200);
+    await request(app.getHttpServer())
+      .get('/webhooks/paymob')
+      .query({ success: true })
+      .expect(404);
+    await notify(event, '00').expect(401);
+    await notify({ ...event, id: 999 }, signature(event)).expect(401);
+    await notify(
+      { ...event, success: 'true' as unknown as boolean },
+      signature(event),
+    ).expect(400);
+    await notify({ ...event, amount_cents: 12551 }).expect(400);
+    await notify({ ...event, currency: 'USD' }).expect(400);
+    await notify({ ...event, integration_id: 72 }).expect(400);
+    await notify({ ...event, order: { id: 9999 } }).expect(400);
+    const wrongReference = {
+      ...event,
+      order: { id: 9001, merchant_order_id: 'another' },
+    };
+    await notify(wrongReference, signature(event)).expect(400);
+    await notify({ ...event, pending: true, success: false }).expect(200);
+    await notify({ ...event, is_auth: true }).expect(200);
+    await notify({ ...event, is_capture: true }).expect(200);
+    await notify({ ...event, is_refunded: true }).expect(200);
+    await notify({ ...event, is_voided: true }).expect(200);
+    await client
+      .wallet(cookie)
+      .expect(200, { balancePiasters: 0, activity: [], topUps: [pending] });
+  });
+
+  it('keeps failed and expired Top-Ups terminal, even if a success arrives before the next Wallet read', async () => {
+    const { cookie } = await verifiedStudent();
+    const first = topUpSchema.parse((await start(cookie).expect(201)).body);
+    await notify({ ...event, success: false, error_occured: true }).expect(200);
+    await notify(event).expect(200);
+    clock.advanceMs(1);
+    const second = topUpSchema.parse((await start(cookie).expect(201)).body);
+    clock.advanceMs(1);
+    await start(cookie).expect(201);
+    clock.advanceMs(3600000);
+    await notify({ ...event, id: 3002, order: { id: 9002 } }).expect(200);
+    const session = await client.signIn('owner');
+    const wallet = studentWalletSchema.parse(
+      (await client.wallet(session).expect(200)).body,
+    );
+    expect(wallet).toMatchObject({
+      balancePiasters: 0,
+      activity: [],
+      topUps: [
+        { status: 'EXPIRED' },
+        { id: second.id, status: 'EXPIRED' },
+        { id: first.id, status: 'FAILED' },
+      ],
+    });
+    for (const topUp of wallet.topUps!) {
+      expect(topUp.checkoutUrl).toBeUndefined();
+      expect(topUp.transactionId).toBeUndefined();
+    }
+  });
+
+  it('rolls back the losing ledger posting when two students receive the same Paymob transaction ID', async () => {
+    const a = await verifiedStudent();
+    const b = await verifiedStudent('other', '01111111111');
+    await start(a.cookie, { ...card, method: 'MOBILE_WALLET' }).expect(201);
+    await start(b.cookie, { ...card, method: 'KIOSK' }).expect(201);
+    const walletEvent = { ...event, integration_id: 72 };
+    const kioskEvent = { ...event, order: { id: 9002 }, integration_id: 73 };
+    const responses = await Promise.all([
+      notify(walletEvent),
+      notify(kioskEvent),
+    ]);
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
+    for (const [index, student] of [a, b].entries()) {
+      const won = responses[index].status === 200;
+      const wallet = studentWalletSchema.parse(
+        (await client.wallet(student.cookie).expect(200)).body,
+      );
+      expect(wallet.balancePiasters).toBe(won ? 12550 : 0);
+      expect(wallet.activity).toHaveLength(won ? 1 : 0);
+      expect(wallet.topUps?.[0].status).toBe(won ? 'PAID' : 'PENDING');
+      if (!won)
+        await notify({ ...[walletEvent, kioskEvent][index], id: 3002 }).expect(
+          200,
+        );
+    }
+  });
+
+  it('fails closed on live credentials, provider failure or a checkout for the wrong reference', async () => {
+    const { cookie } = await verifiedStudent();
+    const key = process.env.PAYMOB_SECRET_KEY;
+    try {
+      process.env.PAYMOB_SECRET_KEY = 'sk_live_private';
+      await start(cookie).expect(503);
+      expect(paymob).not.toHaveBeenCalled();
+    } finally {
+      process.env.PAYMOB_SECRET_KEY = key;
+    }
+    paymob.mockRejectedValueOnce(new Error('private details'));
+    expect((await start(cookie).expect(503)).text).not.toContain(
+      'private details',
+    );
+    paymob.mockResolvedValueOnce(
+      Response.json({
+        intention_order_id: 9001,
+        client_secret: 'csk_test_checkout',
+        special_reference: 'wrong',
+      }),
+    );
+    await start(cookie).expect(503);
+    await client
+      .wallet(cookie)
+      .expect(200, { balancePiasters: 0, activity: [] });
+  });
+});

@@ -8,7 +8,13 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { type CurrentUser as User, type StudentWallet } from '@ma3afer/shared';
+import {
+  TOP_UP_STATUSES,
+  TOP_UP_METHODS,
+  type WalletTopUp,
+  type CurrentUser as User,
+  type StudentWallet,
+} from '@ma3afer/shared';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { UserRole } from '../generated/prisma/client';
 import { LedgerService } from './ledger.service';
@@ -33,7 +39,36 @@ class WalletActivityDto {
   amountPiasters!: number;
 }
 
+export class TopUpDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  amountPiasters!: number;
+
+  @ApiProperty({ enum: TOP_UP_METHODS })
+  method!: WalletTopUp['method'];
+
+  @ApiProperty({ enum: TOP_UP_STATUSES })
+  status!: WalletTopUp['status'];
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  expiresAt!: string;
+
+  @ApiPropertyOptional({ format: 'uri' })
+  checkoutUrl?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  transactionId?: string;
+}
+
 export class StudentWalletDto {
+  @ApiPropertyOptional({ type: [TopUpDto] })
+  topUps?: TopUpDto[];
+
   @ApiProperty({ type: 'integer' })
   balancePiasters!: number;
 

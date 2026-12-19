@@ -284,6 +284,34 @@ describe('i18n catalog', () => {
         devicesCountLabel: 'Active devices',
         manageDevicesCta: 'Manage devices',
         wallet: {
+          online: {
+            amount: 'Amount in EGP',
+            invalidAmount:
+              'Enter a positive amount with up to two decimal places.',
+            method: 'Payment method',
+            start: 'Start Top-Up',
+            starting: 'Preparing checkout…',
+            unavailable: 'Could not start checkout. Refresh before retrying.',
+            continue: 'Continue to payment',
+            expires: 'Pay before',
+            methods: {
+              CARD: 'Card',
+              MOBILE_WALLET: 'Mobile wallet',
+              KIOSK: 'Fawry or Aman',
+            },
+            instructions: {
+              CARD: 'Enter card details on Paymob.',
+              MOBILE_WALLET:
+                'Enter your wallet number on Paymob and confirm by phone.',
+              KIOSK: 'Save your Paymob reference and pay at a supported kiosk.',
+            },
+            status: {
+              PENDING: 'Pending',
+              PAID: 'Paid',
+              FAILED: 'Failed',
+              EXPIRED: 'Expired',
+            },
+          },
           refresh: 'Refresh Wallet',
           invalidCode: 'Invalid Recharge Code.',
           usedCode: 'This code has already been used.',

@@ -1,8 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { asPiasters, type Piasters, type StudentWallet } from '@ma3afer/shared';
+import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import type { Prisma } from '../generated/prisma/client';
 import { requireVerifiedPhone } from '../phone-verification/require-verified-phone';
 import { PrismaService } from '../prisma/prisma.service';
+import { walletTopUp } from './wallet-top-up';
 
 type Posting = { amountPiasters: Piasters } & (
   | {
@@ -21,7 +23,10 @@ type Posting = { amountPiasters: Piasters } & (
 
 @Injectable()
 export class LedgerService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
+  ) {}
 
   async post(descriptionAr: string, entries: readonly Posting[]) {
     return this.prisma.$transaction((tx) =>
@@ -70,8 +75,19 @@ export class LedgerService {
 
   async wallet(
     userId: string,
-    tx: Prisma.TransactionClient = this.prisma,
+    tx?: Prisma.TransactionClient,
   ): Promise<StudentWallet> {
+    if (!tx) {
+      // Read the receipt, activity and balance from a single snapshot.
+      return this.prisma.$transaction((client) => this.wallet(userId, client), {
+        isolationLevel: 'RepeatableRead',
+      });
+    }
+    const now = this.clock.now();
+    const topUps = await tx.topUp.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
     const entries = await tx.ledgerEntry.findMany({
       where: { account: { kind: 'STUDENT_WALLET', userId } },
       select: {
@@ -95,6 +111,9 @@ export class LedgerService {
       0n,
     );
     return {
+      ...(topUps.length > 0 && {
+        topUps: topUps.map((row) => walletTopUp(row, now)),
+      }),
       balancePiasters: asPiasters(Number(total)),
       activity: entries.map(({ transaction, amountPiasters }) => ({
         transactionId: transaction.id,

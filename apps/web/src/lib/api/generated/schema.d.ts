@@ -925,6 +925,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/student/top-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a pending Paymob sandbox Top-Up */
+        post: operations["startTopUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/student/wallet": {
         parameters: {
             query?: never;
@@ -1656,6 +1673,23 @@ export interface paths {
         put?: never;
         /** Receive HMAC-signed Bunny Stream processing status webhook updates idempotently */
         post: operations["handleBunnyStreamWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/paymob": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Process a signed Paymob transaction callback */
+        post: operations["processPaymobWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3056,6 +3090,11 @@ export interface components {
             /** Format: uuid */
             removedDeviceId: string;
         };
+        StartTopUpDto: {
+            amountPiasters: number;
+            /** @enum {string} */
+            method: "CARD" | "MOBILE_WALLET" | "KIOSK";
+        };
         StudentHomeResponseDto: {
             /** @example 2 */
             maxRegisteredDevices: number;
@@ -3092,6 +3131,7 @@ export interface components {
         StudentWalletDto: {
             activity: components["schemas"]["WalletActivityDto"][];
             balancePiasters: number;
+            topUps?: components["schemas"]["TopUpDto"][];
         };
         SubjectItemDto: {
             /** Format: uuid */
@@ -3318,6 +3358,23 @@ export interface components {
             subject: components["schemas"]["SubjectItemDto"];
             /** Format: uuid */
             subjectId: string;
+        };
+        TopUpDto: {
+            amountPiasters: number;
+            /** Format: uri */
+            checkoutUrl?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "CARD" | "MOBILE_WALLET" | "KIOSK";
+            /** @enum {string} */
+            status: "PENDING" | "PAID" | "FAILED" | "EXPIRED";
+            /** Format: uuid */
+            transactionId?: string;
         };
         TrackItemDto: {
             /** Format: uuid */
@@ -6267,6 +6324,57 @@ export interface operations {
             };
         };
     };
+    startTopUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartTopUpDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopUpDto"];
+                };
+            };
+            /** @description Invalid amount or method */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Verified Phone, Student role and trusted origin required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sandbox checkout unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getStudentWallet: {
         parameters: {
             query?: never;
@@ -8992,6 +9100,50 @@ export interface operations {
             };
             /** @description Missing or invalid Bunny Stream webhook signature */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    processPaymobWebhook: {
+        parameters: {
+            query: {
+                hmac: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    obj: {
+                        [key: string]: unknown;
+                    };
+                    /** @enum {string} */
+                    type: "TRANSACTION";
+                };
+            };
+        };
+        responses: {
+            /** @description Invalid or mismatched transaction */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Transaction ID belongs to another Top-Up */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

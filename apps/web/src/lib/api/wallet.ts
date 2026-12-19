@@ -1,4 +1,9 @@
-import { studentWalletSchema, type StudentWallet } from '@ma3afer/shared';
+import {
+  studentWalletSchema,
+  topUpSchema,
+  type StartTopUp,
+  type StudentWallet,
+} from '@ma3afer/shared';
 import { createApiClient, getBrowserApiBaseUrl } from './client';
 import {
   buildBrowserApiClient,
@@ -26,5 +31,17 @@ export function redeemRechargeCode(code: string, baseUrl?: string) {
         ...buildJsonRequestInit(),
       }),
     studentWalletSchema,
+  );
+}
+
+export function startTopUp(input: StartTopUp, baseUrl?: string) {
+  const client = buildBrowserApiClient({ baseUrl });
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST('/student/top-ups', {
+        body: input,
+        ...buildJsonRequestInit(),
+      }),
+    topUpSchema,
   );
 }

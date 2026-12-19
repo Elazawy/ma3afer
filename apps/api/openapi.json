@@ -4226,6 +4226,28 @@
         ],
         "type": "object"
       },
+      "StartTopUpDto": {
+        "properties": {
+          "amountPiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "method": {
+            "enum": [
+              "CARD",
+              "MOBILE_WALLET",
+              "KIOSK"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "amountPiasters"
+        ],
+        "type": "object"
+      },
       "StudentHomeResponseDto": {
         "properties": {
           "maxRegisteredDevices": {
@@ -4350,6 +4372,12 @@
           },
           "balancePiasters": {
             "type": "integer"
+          },
+          "topUps": {
+            "items": {
+              "$ref": "#/components/schemas/TopUpDto"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -5029,6 +5057,60 @@
           "subject",
           "grade",
           "grantedAt"
+        ],
+        "type": "object"
+      },
+      "TopUpDto": {
+        "properties": {
+          "amountPiasters": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "checkoutUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "CARD",
+              "MOBILE_WALLET",
+              "KIOSK"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "PAID",
+              "FAILED",
+              "EXPIRED"
+            ],
+            "type": "string"
+          },
+          "transactionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "amountPiasters",
+          "method",
+          "status",
+          "createdAt",
+          "expiresAt"
         ],
         "type": "object"
       },
@@ -8053,6 +8135,50 @@
         ]
       }
     },
+    "/student/top-ups": {
+      "post": {
+        "operationId": "startTopUp",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTopUpDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopUpDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid amount or method"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Verified Phone, Student role and trusted origin required"
+          },
+          "503": {
+            "description": "Sandbox checkout unavailable"
+          }
+        },
+        "summary": "Create a pending Paymob sandbox Top-Up",
+        "tags": [
+          "student"
+        ]
+      }
+    },
     "/student/wallet": {
       "get": {
         "operationId": "getStudentWallet",
@@ -10991,6 +11117,62 @@
         "summary": "Receive HMAC-signed Bunny Stream processing status webhook updates idempotently",
         "tags": [
           "webhooks"
+        ]
+      }
+    },
+    "/webhooks/paymob": {
+      "post": {
+        "operationId": "processPaymobWebhook",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "hmac",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "obj": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": {
+                    "enum": [
+                      "TRANSACTION"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "obj"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid or mismatched transaction"
+          },
+          "401": {
+            "description": "Invalid signature"
+          },
+          "409": {
+            "description": "Transaction ID belongs to another Top-Up"
+          }
+        },
+        "summary": "Process a signed Paymob transaction callback",
+        "tags": [
+          "student"
         ]
       }
     }

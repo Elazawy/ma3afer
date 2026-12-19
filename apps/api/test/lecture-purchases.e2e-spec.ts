@@ -4,6 +4,7 @@ import { asPiasters, studentWalletSchema } from '@ma3afer/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { EarningsSettlementService } from '../src/ledger/earnings-settlement.service';
 import { LedgerService } from '../src/ledger/ledger.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
@@ -51,10 +52,10 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
     return student;
   }
 
-  async function publishedLectures() {
-    const teacherCookie = await client.signIn('teacher');
+  async function publishedLectures(name = 'teacher') {
+    const teacherCookie = await client.signIn(name);
     const teacher = await prisma.user.update({
-      where: { email: 'teacher@mo3afer.com' },
+      where: { email: name + '@mo3afer.com' },
       data: {
         role: 'TEACHER',
         onboardingCompletedAt: new Date(),
@@ -63,7 +64,7 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
       },
     });
     const subject = await prisma.subject.create({
-      data: { slug: 'physics', nameAr: 'الفيزياء', sortOrder: 1 },
+      data: { slug: 'physics-' + name, nameAr: 'الفيزياء', sortOrder: 1 },
     });
     const { gradeId, trackId } = await prisma.gradeTrack.findFirstOrThrow();
     const offering = await prisma.subjectOffering.create({
@@ -154,6 +155,166 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
       .set('Cookie', student.cookie)
       .send({ ...offer, expectedUserId: student.id });
   }
+
+  it('moves only the recorded Earning at exactly seven days and preserves the Wallet and Platform Revenue', async () => {
+    const { teacher, first } = await publishedLectures();
+    const student = await fundedStudent();
+    const settlement = app.get(EarningsSettlementService);
+    const receipt = await buy(student, first.id).expect(200);
+    const sale = studentWalletSchema.parse(receipt.body).activity[0];
+    const due = Date.parse(sale.postedAt) + 7 * 86_400_000;
+    await prisma.platformSetting.update({
+      where: { id: 'default' },
+      data: { commissionRateBps: 5000 },
+    });
+    const before = await reconcile();
+    await settlement.run(new Date(due - 1));
+    expect(await reconcile()).toEqual(before);
+    await settlement.run(new Date(due));
+    await client.wallet(student.cookie).expect(200, receipt.body);
+    const rows = await reconcile();
+    expect(rows.filter((row) => row.valid === false)).toEqual([]);
+    expect(rows.filter((row) => row.scope === 'transaction')).toHaveLength(3);
+    expect(
+      rows
+        .filter((row) => row.scope === 'account')
+        .map((row) => [row.kind, row.user_id, row.net_piasters]),
+    ).toEqual([
+      ['PLATFORM_REVENUE', null, 301n],
+      ['RECHARGE_CODE_LIABILITY', null, -5000n],
+      ['STUDENT_WALLET', student.id, 1995n],
+      ['TEACHER_AVAILABLE', teacher.id, 2704n],
+      ['TEACHER_PENDING', teacher.id, 0n],
+    ]);
+  });
+
+  it('catches up overdue Lecture and Package Earnings for multiple Teachers once under a custom window', async () => {
+    const a = await publishedLectures();
+    const b = await publishedLectures('other');
+    const offer = await createPackage(b.course.id, [b.first.id]);
+    const student = await fundedStudent(10015);
+    const settlement = app.get(EarningsSettlementService);
+    await prisma.platformSetting.update({
+      where: { id: 'default' },
+      data: { earningHoldDays: 4 },
+    });
+    const receipt = await buy(student, a.first.id).expect(200);
+    const sale = studentWalletSchema.parse(receipt.body).activity[0];
+    await buyPackage(student, offer).expect(200);
+    await buy(student, a.second.id).expect(200);
+    await settlement.run(new Date(Date.parse(sale.postedAt) + 4 * 86_400_000));
+    expect(await reconcile()).toContainEqual(
+      expect.objectContaining({
+        kind: 'TEACHER_PENDING',
+        user_id: a.teacher.id,
+        net_piasters: 2704n,
+      }),
+    );
+
+    const overdue = new Date(Date.parse(sale.postedAt) + 5 * 86_400_000);
+    await settlement.run(overdue);
+    const rows = await reconcile();
+    expect(rows.filter((row) => row.valid === false)).toEqual([]);
+    expect(rows.filter((row) => row.scope === 'transaction')).toHaveLength(7);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'TEACHER_AVAILABLE',
+          user_id: a.teacher.id,
+          net_piasters: 5408n,
+        }),
+        expect.objectContaining({
+          kind: 'TEACHER_AVAILABLE',
+          user_id: b.teacher.id,
+          net_piasters: 3604n,
+        }),
+      ]),
+    );
+    await settlement.run(overdue);
+    expect(await reconcile()).toEqual(rows);
+  });
+
+  it('leaves revoked sales and Purchases without a matching pending Earning untouched', async () => {
+    const { first, second, course } = await publishedLectures();
+    const student = await fundedStudent(10015);
+    await buy(student, first.id).expect(200);
+    await buy(student, second.id).expect(200);
+    await prisma.entitlement.updateMany({
+      where: { lectureId: first.id },
+      data: { revokedAt: new Date() },
+    });
+    // Simulate a damaged receipt. The immutable ledger still credits 2704.
+    await prisma.purchase.updateMany({
+      where: { entitlement: { lectureId: second.id } },
+      data: { earningPiasters: 2705, commissionPiasters: 300 },
+    });
+    await prisma.platformSetting.update({
+      where: { id: 'default' },
+      data: { commissionRateBps: 10000 },
+    });
+    const offer = await createPackage(course.id, [first.id]);
+    await buyPackage(student, offer).expect(200);
+    const before = await reconcile();
+    await app
+      .get(EarningsSettlementService)
+      .run(new Date(Date.now() + 8 * 86_400_000));
+    expect(await reconcile()).toEqual(before);
+  });
+
+  it('rolls back a failed transfer and settles it just once when workers retry concurrently', async () => {
+    const { first, teacher } = await publishedLectures();
+    const student = await fundedStudent();
+    await buy(student, first.id).expect(200);
+    const settlement = app.get(EarningsSettlementService);
+    const overdue = new Date(Date.now() + 8 * 86_400_000);
+    const before = await reconcile();
+    await prisma.$executeRaw`ALTER TABLE purchases ADD CONSTRAINT fail_settlement CHECK (settlement_transaction_id IS NULL) NOT VALID`;
+    try {
+      await expect(settlement.run(overdue)).rejects.toThrow();
+      expect(await reconcile()).toEqual(before);
+    } finally {
+      await prisma.$executeRaw`ALTER TABLE purchases DROP CONSTRAINT fail_settlement`;
+    }
+    await Promise.all([settlement.run(overdue), settlement.run(overdue)]);
+    const rows = await reconcile();
+    expect(rows.filter((row) => row.scope === 'transaction')).toHaveLength(3);
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        kind: 'TEACHER_AVAILABLE',
+        user_id: teacher.id,
+        net_piasters: 2704n,
+      }),
+    );
+    expect(rows.filter((row) => row.valid === false)).toEqual([]);
+  });
+
+  it('flags a balanced settlement that does not match the Purchase Earning during reconciliation', async () => {
+    const { first, teacher } = await publishedLectures();
+    const student = await fundedStudent();
+    await buy(student, first.id).expect(200);
+    const wrong = await app.get(LedgerService).post('تسوية غير صحيحة', [
+      {
+        kind: 'TEACHER_PENDING',
+        userId: teacher.id,
+        amountPiasters: asPiasters(-1),
+      },
+      {
+        kind: 'TEACHER_AVAILABLE',
+        userId: teacher.id,
+        amountPiasters: asPiasters(1),
+      },
+    ]);
+    await prisma.purchase.updateMany({
+      data: { settlementTransactionId: wrong.id },
+    });
+    expect(await reconcile()).toContainEqual(
+      expect.objectContaining({
+        transaction_id: wrong.id,
+        net_piasters: 0n,
+        valid: false,
+      }),
+    );
+  });
 
   it('charges the full Package price once despite direct overlap and reconciles the receipt and pending Earning', async () => {
     const { course, first, second, teacher } = await publishedLectures();

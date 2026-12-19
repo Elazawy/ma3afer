@@ -17,13 +17,23 @@ SELECT 'transaction' AS scope, t.id AS transaction_id, NULL::uuid AS account_id,
            AND coalesce(sum(e.amount_piasters) FILTER (
                WHERE a.kind = 'PLATFORM_REVENUE'
            ), 0) = p.commission_piasters
+       ))
+       AND (settled.id IS NULL OR (
+           t.entry_count = 2
+           AND sum(e.amount_piasters) FILTER (
+               WHERE a.kind = 'TEACHER_PENDING' AND a.user_id = settled.teacher_id
+           ) IS NOT DISTINCT FROM -settled.earning_piasters
+           AND sum(e.amount_piasters) FILTER (
+               WHERE a.kind = 'TEACHER_AVAILABLE' AND a.user_id = settled.teacher_id
+           ) IS NOT DISTINCT FROM settled.earning_piasters
        )) AS valid, p.commission_rate_bps
 FROM ledger_transactions t
 LEFT JOIN ledger_entries e ON e.transaction_id = t.id
 LEFT JOIN ledger_accounts a ON a.id = e.account_id
 LEFT JOIN purchases p ON p.transaction_id = t.id
+LEFT JOIN purchases settled ON settled.settlement_transaction_id = t.id
 LEFT JOIN entitlements access ON access.id = p.entitlement_id
-GROUP BY t.id, p.id, access.student_id
+GROUP BY t.id, p.id, settled.id, access.student_id
 UNION ALL
 SELECT 'account', NULL, a.id, a.kind::text, a.user_id,
        coalesce(sum(e.amount_piasters), 0), NULL, NULL

@@ -14,6 +14,7 @@ import {
   ApiTags,
   ApiCreatedResponse,
   ApiOperation,
+  ApiOkResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
   ApiBadRequestResponse,
@@ -32,6 +33,7 @@ import { CurrentUser, Public, Roles } from '../auth/decorators';
 import { assertAllowedOrigin } from '../auth/origin-check';
 import { parseWithZod } from '../common/zod-validation';
 import { UserRole } from '../generated/prisma/client';
+import { paymobWebhookSchema } from './paymob-webhook';
 import { TopUpDto } from './wallet.controller';
 import { TopUpsService } from './top-ups.service';
 
@@ -85,16 +87,8 @@ export class TopUpsController {
   @ApiConflictResponse({
     description: 'Transaction ID belongs to another Top-Up',
   })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['type', 'obj'],
-      properties: {
-        type: { type: 'string', enum: ['TRANSACTION'] },
-        obj: { type: 'object', additionalProperties: true },
-      },
-    },
-  })
+  @ApiOkResponse({ description: 'Callback processed or already handled' })
+  @ApiBody({ schema: paymobWebhookSchema as { type: 'object' } })
   webhook(@Body() body: unknown, @Query('hmac') hmac: string) {
     return this.topUps.process(body, hmac);
   }

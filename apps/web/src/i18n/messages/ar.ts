@@ -327,6 +327,7 @@ export const arMessages: AppMessages = {
     manageDevicesCta: 'إدارة الأجهزة المسجّلة',
     wallet: {
       online: {
+        description: 'شحن المحفظة عبر باي موب',
         amount: 'المبلغ بالجنيه',
         invalidAmount: 'أدخل مبلغًا أكبر من صفر حتى منزلتين عشريتين.',
         method: 'طريقة الدفع',

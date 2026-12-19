@@ -199,6 +199,7 @@ export function StudentWalletPanel(props: WalletProps) {
           </div>
           <OnlineTopUps
             {...props}
+            methods={wallet.topUpMethods ?? []}
             topUps={wallet.topUps}
             onRefresh={refresh}
             onStarted={(row) =>
@@ -239,7 +240,9 @@ export function StudentWalletPanel(props: WalletProps) {
                     >
                       <div className="min-w-0">
                         <p className="font-bold wrap-anywhere">
-                          {entry.descriptionAr}
+                          {method
+                            ? copy.online.description
+                            : entry.descriptionAr}
                         </p>
                         <time
                           className="text-xs text-muted"

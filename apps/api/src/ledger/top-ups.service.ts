@@ -4,6 +4,7 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 import { asPiasters, type CurrentUser, type StartTopUp } from '@ma3afer/shared';
 import { Prisma } from '../generated/prisma/client';
@@ -13,10 +14,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService } from './ledger.service';
 import { verifyPaymobWebhook } from './paymob-webhook';
 import { PaymobClient } from './paymob.client';
-import { walletTopUp } from './wallet-top-up';
+import { paymentWindowClosed, walletTopUp } from './wallet-top-up';
 
 @Injectable()
 export class TopUpsService {
+  private readonly logger = new Logger(TopUpsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly ledger: LedgerService,
@@ -29,7 +32,6 @@ export class TopUpsService {
       requireVerifiedPhone(tx, user.id),
     );
     const id = randomUUID();
-    const createdAt = this.clock.now();
     // Never hold a database connection over checkout creation. The browser
     // receives the payment link only after the signed order binding commits.
     const { expiration, ...checkout } = await this.paymob.checkout({
@@ -39,6 +41,7 @@ export class TopUpsService {
       email: user.email,
       name: user.displayName,
     });
+    const createdAt = this.clock.now();
     const expiresAt = new Date(createdAt.getTime() + expiration * 1000);
     const topUp = await this.prisma.$transaction(async (tx) => {
       await requireVerifiedPhone(tx, user.id);
@@ -57,6 +60,7 @@ export class TopUpsService {
   }
 
   async process(body: unknown, hmac: string) {
+    const receivedAt = this.clock.now();
     const payment = verifyPaymobWebhook(body, hmac);
     const paymobOrderId = String(payment.order.id);
     try {
@@ -73,33 +77,43 @@ export class TopUpsService {
         ) {
           throw new BadRequestException();
         }
-        if (topUp.status !== 'PENDING') return;
+        if (topUp.status === 'PAID') return;
         const where = { id: topUp.id };
-        if (topUp.expiresAt <= this.clock.now()) {
-          await tx.topUp.update({
-            where,
-            data: { status: 'EXPIRED', checkoutUrl: null },
-          });
+        if (
+          topUp.status === 'EXPIRED' ||
+          paymentWindowClosed(topUp, receivedAt)
+        ) {
+          // A transaction's signed created_at may predate kiosk settlement.
+          // Flag late successes for reconciliation without reviving expired funds.
+          if (payment.outcome === 'PAID')
+            this.logger.warn('Late Paymob success for Top-Up ' + topUp.id);
+          if (topUp.status === 'PENDING')
+            await tx.topUp.update({
+              where,
+              data: { status: 'EXPIRED', checkoutUrl: null },
+            });
           return;
         }
-        if (
-          payment.pending ||
-          payment.is_voided ||
-          payment.is_refunded ||
-          payment.is_auth ||
-          payment.is_capture ||
-          payment.has_parent_transaction
-        )
-          return;
+        if (!payment.outcome) return;
+        // A retry in hosted checkout can have a new transaction ID. A final
+        // failure cannot turn into a success for the same attempt.
         const paymobTransactionId = String(payment.id);
-        if (!payment.success || payment.error_occured) {
+        const attempt = await tx.paymobAttempt.findUnique({
+          where: { transactionId: paymobTransactionId },
+        });
+        if (attempt?.topUpId === topUp.id) return;
+        if (attempt)
+          throw new ConflictException('Paymob transaction already recorded');
+        await tx.paymobAttempt.create({
+          data: { transactionId: paymobTransactionId, topUpId: topUp.id },
+        });
+        if (payment.outcome === 'FAILED') {
           await tx.topUp.update({
             where,
             data: { status: 'FAILED', checkoutUrl: null, paymobTransactionId },
           });
           return;
         }
-        if (!payment.is_standalone_payment) return;
         const receipt = await this.ledger.postInTransaction(
           tx,
           'شحن المحفظة عبر باي موب',

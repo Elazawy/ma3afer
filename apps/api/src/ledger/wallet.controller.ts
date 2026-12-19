@@ -66,6 +66,9 @@ export class TopUpDto {
 }
 
 export class StudentWalletDto {
+  @ApiPropertyOptional({ enum: TOP_UP_METHODS, isArray: true })
+  topUpMethods?: WalletTopUp['method'][];
+
   @ApiPropertyOptional({ type: [TopUpDto] })
   topUps?: TopUpDto[];
 

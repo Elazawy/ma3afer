@@ -5,7 +5,6 @@ import {
   asPiasters,
   formatPiastersToEgpString,
   parseEgpInputToPiasters,
-  TOP_UP_METHODS,
   type WalletTopUp,
 } from '@ma3afer/shared';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -15,6 +14,7 @@ import type { WalletProps } from './StudentWalletPanel';
 import { VerifiedPhoneAction } from './VerifiedPhoneAction';
 
 interface Props extends WalletProps {
+  methods: WalletTopUp['method'][];
   topUps?: WalletTopUp[];
   onStarted: (row: WalletTopUp) => void;
   onRefresh: () => void;
@@ -25,6 +25,7 @@ export function OnlineTopUps({
   apiBaseUrl,
   profile,
   onPhoneVerified,
+  methods,
   topUps = [],
   onStarted,
   onRefresh,
@@ -32,11 +33,15 @@ export function OnlineTopUps({
   const wallet = messages.studentHome.wallet;
   const copy = wallet.online;
   const [amount, setAmount] = useState('');
-  const [method, setMethod] = useState<WalletTopUp['method']>('CARD');
+  const [method, setMethod] = useState<WalletTopUp['method']>(
+    methods[0] ?? 'CARD',
+  );
   const [status, setStatus] = useState<'idle' | 'busy' | 'error'>('idle');
   const busy = status === 'busy';
   const price = parseEgpInputToPiasters(amount);
   const attempts = topUps.filter((row) => row.status !== 'PAID');
+
+  if (!methods.length && !attempts.length) return null;
 
   async function submit() {
     if (!price.ok || busy) return;
@@ -57,49 +62,51 @@ export function OnlineTopUps({
 
   return (
     <div className="mb-5 space-y-3 border-b border-line pb-5">
-      <VerifiedPhoneAction
-        messages={messages}
-        apiBaseUrl={apiBaseUrl}
-        profile={profile}
-        disabled={busy || !price.ok}
-        onContinue={() => void submit()}
-        fields={
-          <>
-            <label className="min-w-0 flex-[1_1_8rem] text-sm font-bold">
-              {copy.amount}
-              <input
-                dir="ltr"
-                className="studio-field mt-1.5 tabular-nums"
-                inputMode="decimal"
-                required
-                value={amount}
-                disabled={busy}
-                onChange={(e) => setAmount(e.target.value)}
-                aria-invalid={!!amount && !price.ok}
-              />
-            </label>
-            <label className="min-w-0 flex-[2_1_12rem] text-sm font-bold">
-              {copy.method}
-              <select
-                className="studio-field mt-1.5"
-                value={method}
-                disabled={busy}
-                onChange={(e) =>
-                  setMethod(e.target.value as WalletTopUp['method'])
-                }
-              >
-                {TOP_UP_METHODS.map((key) => (
-                  <option key={key} value={key}>
-                    {copy.methods[key]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </>
-        }
-      >
-        {busy ? copy.starting : copy.start}
-      </VerifiedPhoneAction>
+      {methods.length > 0 && (
+        <VerifiedPhoneAction
+          messages={messages}
+          apiBaseUrl={apiBaseUrl}
+          profile={profile}
+          disabled={busy || !price.ok}
+          onContinue={() => void submit()}
+          fields={
+            <>
+              <label className="min-w-0 flex-[1_1_8rem] text-sm font-bold">
+                {copy.amount}
+                <input
+                  dir="ltr"
+                  className="studio-field mt-1.5 tabular-nums"
+                  inputMode="decimal"
+                  required
+                  value={amount}
+                  disabled={busy}
+                  onChange={(e) => setAmount(e.target.value)}
+                  aria-invalid={!!amount && !price.ok}
+                />
+              </label>
+              <label className="min-w-0 flex-[2_1_12rem] text-sm font-bold">
+                {copy.method}
+                <select
+                  className="studio-field mt-1.5"
+                  value={method}
+                  disabled={busy}
+                  onChange={(e) =>
+                    setMethod(e.target.value as WalletTopUp['method'])
+                  }
+                >
+                  {methods.map((key) => (
+                    <option key={key} value={key}>
+                      {copy.methods[key]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          }
+        >
+          {busy ? copy.starting : copy.start}
+        </VerifiedPhoneAction>
+      )}
       {amount && !price.ok && (
         <p className="text-sm text-accent">{copy.invalidAmount}</p>
       )}

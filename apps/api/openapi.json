@@ -4373,6 +4373,17 @@
           "balancePiasters": {
             "type": "integer"
           },
+          "topUpMethods": {
+            "items": {
+              "enum": [
+                "CARD",
+                "MOBILE_WALLET",
+                "KIOSK"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
           "topUps": {
             "items": {
               "$ref": "#/components/schemas/TopUpDto"
@@ -11139,7 +11150,128 @@
               "schema": {
                 "properties": {
                   "obj": {
-                    "additionalProperties": true,
+                    "properties": {
+                      "amount_cents": {
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "created_at": {
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+                        "type": "string"
+                      },
+                      "currency": {
+                        "type": "string"
+                      },
+                      "error_occured": {
+                        "type": "boolean"
+                      },
+                      "has_parent_transaction": {
+                        "type": "boolean"
+                      },
+                      "id": {
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "integration_id": {
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "is_3d_secure": {
+                        "type": "boolean"
+                      },
+                      "is_auth": {
+                        "type": "boolean"
+                      },
+                      "is_capture": {
+                        "type": "boolean"
+                      },
+                      "is_refunded": {
+                        "type": "boolean"
+                      },
+                      "is_standalone_payment": {
+                        "type": "boolean"
+                      },
+                      "is_voided": {
+                        "type": "boolean"
+                      },
+                      "order": {
+                        "properties": {
+                          "id": {
+                            "exclusiveMinimum": true,
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "merchant_order_id": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id"
+                        ],
+                        "type": "object"
+                      },
+                      "owner": {
+                        "exclusiveMinimum": true,
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "pending": {
+                        "type": "boolean"
+                      },
+                      "source_data": {
+                        "properties": {
+                          "pan": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "sub_type": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pan",
+                          "sub_type",
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      "success": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "amount_cents",
+                      "created_at",
+                      "currency",
+                      "error_occured",
+                      "has_parent_transaction",
+                      "id",
+                      "integration_id",
+                      "is_3d_secure",
+                      "is_auth",
+                      "is_capture",
+                      "is_refunded",
+                      "is_standalone_payment",
+                      "is_voided",
+                      "order",
+                      "owner",
+                      "pending",
+                      "source_data",
+                      "success"
+                    ],
                     "type": "object"
                   },
                   "type": {
@@ -11160,6 +11292,9 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "description": "Callback processed or already handled"
+          },
           "400": {
             "description": "Invalid or mismatched transaction"
           },

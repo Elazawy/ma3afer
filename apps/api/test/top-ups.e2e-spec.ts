@@ -17,6 +17,7 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
   const google = new FakeGoogleOAuthClient();
   const clock = new FakeClock();
   const whatsapp = { sendCode: jest.fn<Promise<void>, [string, string]>() };
+  const topUpMethods = ['CARD', 'MOBILE_WALLET', 'KIOSK'];
   const card = { method: 'CARD', amountPiasters: 12550 };
   const paymob = jest.fn<Promise<Response>, Parameters<typeof fetch>>();
   const originalEnv = process.env;
@@ -80,7 +81,7 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
     expect(paymob).not.toHaveBeenCalled();
     await client
       .wallet(cookie)
-      .expect(200, { balancePiasters: 0, activity: [] });
+      .expect(200, { topUpMethods, balancePiasters: 0, activity: [] });
   });
 
   async function verifiedStudent(name = 'owner', phone?: string) {
@@ -127,13 +128,14 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
         notification_url: 'http://localhost:3000/webhooks/paymob',
       });
       await client.wallet(cookie).expect(200, {
+        topUpMethods,
         balancePiasters: 0,
         activity: [],
         topUps: [response.body],
       });
       await client
         .wallet(other.cookie)
-        .expect(200, { balancePiasters: 0, activity: [] });
+        .expect(200, { topUpMethods, balancePiasters: 0, activity: [] });
     },
   );
 
@@ -163,7 +165,11 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
     const data = Object.values({
       ...obj,
       order: obj.order.id,
-      source_data: Object.values(obj.source_data).join(''),
+      source_data: [
+        obj.source_data.pan,
+        obj.source_data.sub_type,
+        obj.source_data.type,
+      ].join(''),
     }).join('');
     return createHmac('sha512', 'sandbox-secret').update(data).digest('hex');
   }
@@ -174,6 +180,13 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
       .query({ hmac })
       .send({ type: 'TRANSACTION', obj });
   }
+
+  const reconcile = () =>
+    app
+      .get(PrismaService)
+      .$queryRawUnsafe<unknown[]>(
+        readFileSync(join(__dirname, '../prisma/reconcile-ledger.sql'), 'utf8'),
+      );
 
   it('settles concurrent successful callbacks exactly once and reconciles the receipt to Paymob Clearing', async () => {
     const { cookie, id } = await verifiedStudent();
@@ -193,11 +206,7 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
     expect(wallet.topUps).toEqual([
       { ...pending, checkoutUrl: undefined, status: 'PAID', transactionId },
     ]);
-    const report = await app
-      .get(PrismaService)
-      .$queryRawUnsafe<unknown[]>(
-        readFileSync(join(__dirname, '../prisma/reconcile-ledger.sql'), 'utf8'),
-      );
+    const report = await reconcile();
     expect(report).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -257,9 +266,12 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
     await notify({ ...event, is_capture: true }).expect(200);
     await notify({ ...event, is_refunded: true }).expect(200);
     await notify({ ...event, is_voided: true }).expect(200);
-    await client
-      .wallet(cookie)
-      .expect(200, { balancePiasters: 0, activity: [], topUps: [pending] });
+    await client.wallet(cookie).expect(200, {
+      topUpMethods,
+      balancePiasters: 0,
+      activity: [],
+      topUps: [pending],
+    });
   });
 
   it('keeps failed and expired Top-Ups terminal, even if a success arrives before the next Wallet read', async () => {
@@ -278,6 +290,7 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
       (await client.wallet(session).expect(200)).body,
     );
     expect(wallet).toMatchObject({
+      topUpMethods,
       balancePiasters: 0,
       activity: [],
       topUps: [
@@ -343,6 +356,135 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
     await start(cookie).expect(503);
     await client
       .wallet(cookie)
-      .expect(200, { balancePiasters: 0, activity: [] });
+      .expect(200, { topUpMethods, balancePiasters: 0, activity: [] });
+  });
+
+  it.each([true, false])(
+    'settles one successful wallet retry alongside a distinct failed attempt (failure first: %s)',
+    async (failureFirst) => {
+      const { cookie } = await verifiedStudent();
+      await start(cookie, { ...card, method: 'MOBILE_WALLET' }).expect(201);
+      const paid = {
+        ...event,
+        integration_id: 72,
+        is_3d_secure: false,
+        source_data: {
+          type: 'wallet',
+          pan: '01012345678',
+          sub_type: 'VodafoneCash',
+        },
+      };
+      const declined = { ...paid, id: 3002, success: false };
+      if (failureFirst) {
+        await notify(declined).expect(200);
+        await notify({ ...declined, success: true }).expect(200);
+        expect((await client.wallet(cookie)).body).toMatchObject({
+          balancePiasters: 0,
+          topUps: [{ status: 'FAILED' }],
+        });
+      }
+      await notify(paid).expect(200);
+      await notify(declined).expect(200);
+      await notify(paid).expect(200);
+      const wallet = studentWalletSchema.parse(
+        (await client.wallet(cookie)).body,
+      );
+      expect(wallet.balancePiasters).toBe(12550);
+      expect(wallet.activity).toHaveLength(1);
+      expect(wallet.topUps).toMatchObject([
+        { status: 'PAID', transactionId: wallet.activity[0].transactionId },
+      ]);
+    },
+  );
+
+  it('advertises only configured sandbox integrations and accepts Egyptian test keys', async () => {
+    const { cookie } = await verifiedStudent();
+    const previous = process.env;
+    try {
+      process.env = {
+        ...previous,
+        PAYMOB_SECRET_KEY: 'egy_sk_test_private',
+        PAYMOB_PUBLIC_KEY: 'egy_pk_test_public',
+        PAYMOB_KIOSK_INTEGRATION_ID: '',
+      };
+      expect((await client.wallet(cookie).expect(200)).body).toMatchObject({
+        topUpMethods: ['CARD', 'MOBILE_WALLET'],
+      });
+      await start(cookie, { ...card, method: 'KIOSK' }).expect(503);
+      await start(cookie).expect(201);
+    } finally {
+      process.env = previous;
+    }
+  });
+
+  it('waits for kiosk settlement after reference generation and reconciles the later receipt', async () => {
+    const { cookie } = await verifiedStudent();
+    const pending = topUpSchema.parse(
+      (await start(cookie, { ...card, method: 'KIOSK' }).expect(201)).body,
+    );
+    const kiosk = {
+      ...event,
+      integration_id: 73,
+      is_3d_secure: false,
+      source_data: { pan: '', sub_type: 'AMAN', type: 'kiosk' },
+    };
+    await notify({ ...kiosk, success: false, pending: true }).expect(200);
+    await client.wallet(cookie).expect(200, {
+      topUpMethods,
+      balancePiasters: 0,
+      activity: [],
+      topUps: [pending],
+    });
+    clock.advanceMs(48 * 3600000);
+    await notify(kiosk).expect(200);
+    const session = await client.signIn('owner');
+    const wallet = studentWalletSchema.parse(
+      (await client.wallet(session).expect(200)).body,
+    );
+    expect(wallet.balancePiasters).toBe(12550);
+    const { transactionId } = wallet.activity[0];
+    expect(wallet.topUps).toMatchObject([
+      { id: pending.id, method: 'KIOSK', status: 'PAID', transactionId },
+    ]);
+    expect(await reconcile()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          scope: 'transaction',
+          transaction_id: transactionId,
+          valid: true,
+        }),
+        expect.objectContaining({
+          scope: 'total',
+          net_piasters: 0n,
+          valid: true,
+        }),
+      ]),
+    );
+  });
+
+  it('rolls back the payment, transaction claim and credit together on a deferred ledger failure', async () => {
+    const { cookie } = await verifiedStudent();
+    const pending = topUpSchema.parse((await start(cookie).expect(201)).body);
+    const prisma = app.get(PrismaService);
+    await prisma.$executeRaw`
+      CREATE CONSTRAINT TRIGGER fail_paymob_credit AFTER INSERT ON ledger_entries
+      DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION reject_ledger_mutation()
+    `;
+    try {
+      await notify().expect(500);
+    } finally {
+      await prisma.$executeRaw`DROP TRIGGER fail_paymob_credit ON ledger_entries`;
+    }
+    await client.wallet(cookie).expect(200, {
+      topUpMethods,
+      balancePiasters: 0,
+      activity: [],
+      topUps: [pending],
+    });
+    await notify().expect(200);
+    expect((await client.wallet(cookie)).body).toMatchObject({
+      balancePiasters: 12550,
+      topUps: [{ status: 'PAID' }],
+    });
   });
 });

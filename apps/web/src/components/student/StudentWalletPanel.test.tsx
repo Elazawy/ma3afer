@@ -288,7 +288,9 @@ it('starts a kiosk Top-Up in piasters after verification, then reads payment sta
   const pending = { ...topUp, status: 'PENDING', checkoutUrl };
   const api = vi
     .fn()
-    .mockResolvedValueOnce(Response.json(emptyWallet))
+    .mockResolvedValueOnce(
+      Response.json({ ...emptyWallet, topUpMethods: ['CARD', 'KIOSK'] }),
+    )
     .mockResolvedValueOnce(
       Response.json({ ...verification, phoneVerified: true }),
     )
@@ -327,6 +329,7 @@ it('starts a kiosk Top-Up in piasters after verification, then reads payment sta
     <StudentWalletPanel messages={messages} profile={profile} />,
   );
   const amount = await screen.findByLabelText('المبلغ بالجنيه');
+  expect(screen.queryByRole('option', { name: 'محفظة هاتف محمول' })).toBeNull();
   const start = screen.getByRole('button', { name: 'ابدأ الشحن' });
   for (const value of ['0', '-1', '1.005']) {
     fireEvent.change(amount, { target: { value } });

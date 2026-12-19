@@ -38,33 +38,52 @@ export function verifyPaymobWebhook(body: unknown, hmac: unknown) {
   }
   const result = transaction.safeParse(body);
   if (!result.success) throw new BadRequestException();
-  const o = result.data.obj;
+  const payment = result.data.obj;
   // Paymob Transaction Processed HMAC order. Only order.id is signed
   // within order, so merchant_order_id must never select a Wallet.
   const message = [
-    o.amount_cents,
-    o.created_at,
-    o.currency,
-    o.error_occured,
-    o.has_parent_transaction,
-    o.id,
-    o.integration_id,
-    o.is_3d_secure,
-    o.is_auth,
-    o.is_capture,
-    o.is_refunded,
-    o.is_standalone_payment,
-    o.is_voided,
-    o.order.id,
-    o.owner,
-    o.pending,
-    o.source_data.pan,
-    o.source_data.sub_type,
-    o.source_data.type,
-    o.success,
+    payment.amount_cents,
+    payment.created_at,
+    payment.currency,
+    payment.error_occured,
+    payment.has_parent_transaction,
+    payment.id,
+    payment.integration_id,
+    payment.is_3d_secure,
+    payment.is_auth,
+    payment.is_capture,
+    payment.is_refunded,
+    payment.is_standalone_payment,
+    payment.is_voided,
+    payment.order.id,
+    payment.owner,
+    payment.pending,
+    payment.source_data.pan,
+    payment.source_data.sub_type,
+    payment.source_data.type,
+    payment.success,
   ].join('');
   const digest = createHmac('sha512', key).update(message).digest();
   if (!timingSafeEqual(digest, Buffer.from(hmac, 'hex')))
     throw new UnauthorizedException();
-  return o;
+  return { ...payment, outcome: outcome(payment) };
 }
+
+function outcome(payment: z.infer<typeof transaction>['obj']) {
+  if (
+    payment.pending ||
+    payment.is_voided ||
+    payment.is_refunded ||
+    payment.is_auth ||
+    payment.is_capture ||
+    payment.has_parent_transaction
+  )
+    return null;
+  if (!payment.success || payment.error_occured) return 'FAILED';
+  return payment.is_standalone_payment ? 'PAID' : null;
+}
+
+export const paymobWebhookSchema = z.toJSONSchema(transaction, {
+  target: 'openapi-3.0',
+  io: 'input',
+});

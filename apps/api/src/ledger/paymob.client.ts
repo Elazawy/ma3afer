@@ -3,7 +3,7 @@ import {
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import type { StartTopUp } from '@ma3afer/shared';
+import { TOP_UP_METHODS, type StartTopUp } from '@ma3afer/shared';
 import { z } from 'zod';
 import { AUTH_CONFIG, type AuthConfig } from '../auth/auth.config';
 
@@ -12,6 +12,28 @@ const intention = z.object({
   special_reference: z.string().nullish(),
   client_secret: z.string().min(1),
 });
+
+function sandboxSettings(method: StartTopUp['method']) {
+  const secret = process.env.PAYMOB_SECRET_KEY?.trim();
+  const publicKey = process.env.PAYMOB_PUBLIC_KEY?.trim();
+  const integrationId = Number(process.env[`PAYMOB_${method}_INTEGRATION_ID`]);
+  if (
+    !secret ||
+    !/^(egy_)?sk_test_.+/.test(secret) ||
+    !publicKey ||
+    !/^(egy_)?pk_test_.+/.test(publicKey) ||
+    !process.env.PAYMOB_HMAC_SECRET?.trim() ||
+    !Number.isSafeInteger(integrationId) ||
+    integrationId <= 0
+  ) {
+    return null;
+  }
+  return { secret, publicKey, integrationId };
+}
+
+export function availableTopUpMethods() {
+  return TOP_UP_METHODS.filter(sandboxSettings);
+}
 
 @Injectable()
 export class PaymobClient {
@@ -25,20 +47,9 @@ export class PaymobClient {
       name: string | null;
     },
   ) {
-    const secret = process.env.PAYMOB_SECRET_KEY?.trim();
-    const publicKey = process.env.PAYMOB_PUBLIC_KEY?.trim();
-    const integrationId = Number(
-      process.env[`PAYMOB_${input.method}_INTEGRATION_ID`],
-    );
-    if (
-      !secret?.startsWith('sk_test_') ||
-      !publicKey?.startsWith('pk_test_') ||
-      !process.env.PAYMOB_HMAC_SECRET?.trim() ||
-      !Number.isSafeInteger(integrationId) ||
-      integrationId <= 0
-    ) {
-      throw new ServiceUnavailableException();
-    }
+    const settings = sandboxSettings(input.method);
+    if (!settings) throw new ServiceUnavailableException();
+    const { secret, publicKey, integrationId } = settings;
     const [first, ...last] = input.name?.trim().split(/\s+/) ?? [];
     const expiration = input.method === 'KIOSK' ? 72 * 3600 : 3600;
     try {

@@ -28,6 +28,7 @@ export type WalletTopUp = z.infer<typeof topUpSchema>;
 
 export const studentWalletSchema = z.object({
   balancePiasters: piastersSchema,
+  topUpMethods: z.array(z.enum(TOP_UP_METHODS)).optional(),
   topUps: z.array(topUpSchema).optional(),
   activity: z.array(
     z.object({

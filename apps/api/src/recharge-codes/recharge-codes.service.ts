@@ -75,7 +75,7 @@ export class RechargeCodesService {
   }
 
   async redeem(userId: string, code: string) {
-    return this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx) => {
       await requireVerifiedPhone(tx, userId);
       // Serialize claims and Admin revocation before reading the code's status.
       const [row] = await tx.$queryRaw<
@@ -120,8 +120,8 @@ export class RechargeCodesService {
         where: { code },
         data: { redeemedAt, redeemedById: userId, transactionId: posting.id },
       });
-      return this.ledger.wallet(userId, tx);
     });
+    return this.ledger.wallet(userId);
   }
 
   async list() {

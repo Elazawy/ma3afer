@@ -1,8 +1,12 @@
 import { asPiasters, type WalletTopUp } from '@ma3afer/shared';
 import type { TopUp } from '../generated/prisma/client';
 
+export function paymentWindowClosed(row: TopUp, now: Date) {
+  return row.expiresAt <= now;
+}
+
 export function walletTopUp(row: TopUp, now: Date): WalletTopUp {
-  const expired = row.status === 'PENDING' && row.expiresAt <= now;
+  const expired = row.status === 'PENDING' && paymentWindowClosed(row, now);
   return {
     id: row.id,
     method: row.method,

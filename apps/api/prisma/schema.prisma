@@ -702,6 +702,7 @@ model TopUp {
   createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   expiresAt           DateTime           @map("expires_at") @db.Timestamptz(3)
   checkoutUrl         String?            @map("checkout_url")
+  attempts            PaymobAttempt[]
   paymobOrderId       String             @unique @map("paymob_order_id")
   integrationId       Int                @map("integration_id")
   paymobTransactionId String?            @unique @map("paymob_transaction_id")
@@ -710,4 +711,12 @@ model TopUp {
 
   @@index([userId, createdAt])
   @@map("top_ups")
+}
+
+model PaymobAttempt {
+  transactionId String @id @map("transaction_id")
+  topUpId       String @map("top_up_id") @db.Uuid
+  topUp         TopUp  @relation(fields: [topUpId], references: [id], onDelete: Restrict)
+
+  @@map("paymob_attempts")
 }

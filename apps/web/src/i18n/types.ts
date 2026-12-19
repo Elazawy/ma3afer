@@ -262,6 +262,7 @@ export interface AppMessages {
     readonly manageDevicesCta: string;
     readonly wallet: {
       readonly online: {
+        readonly description: string;
         readonly amount: string;
         readonly invalidAmount: string;
         readonly method: string;

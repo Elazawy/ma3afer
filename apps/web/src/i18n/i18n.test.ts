@@ -285,6 +285,7 @@ describe('i18n catalog', () => {
         manageDevicesCta: 'Manage devices',
         wallet: {
           online: {
+            description: 'Paymob Wallet Top-Up',
             amount: 'Amount in EGP',
             invalidAmount:
               'Enter a positive amount with up to two decimal places.',

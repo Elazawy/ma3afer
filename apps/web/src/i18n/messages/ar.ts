@@ -326,6 +326,12 @@ export const arMessages: AppMessages = {
     devicesCountLabel: 'الأجهزة النشطة المسجّلة',
     manageDevicesCta: 'إدارة الأجهزة المسجّلة',
     wallet: {
+      refresh: 'تحديث المحفظة',
+      invalidCode: 'كود الشحن غير صحيح.',
+      usedCode: 'استُخدم كود الشحن من قبل.',
+      expiredCode: 'انتهت صلاحية كود الشحن.',
+      revokedCode: 'أُلغي كود الشحن.',
+      verificationRequired: 'وثّق رقم هاتفك أولاً لإتمام هذه العملية.',
       redeemError: 'تعذّر تأكيد الشحن. راجع سجل الحركات قبل المحاولة مرة أخرى.',
       rechargeCode: 'كود الشحن',
       redeem: 'اشحن بالكود',

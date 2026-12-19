@@ -43,6 +43,10 @@ function summary(row: BatchRow, quantity: number): RechargeCodeBatchSummary {
   };
 }
 
+function isExpired(expiresOn: Date, now: Date) {
+  return expiresOn < new Date(rechargeDateInCairo(now));
+}
+
 function codeStatus(
   row: Pick<RechargeCode, 'redeemedAt' | 'revokedAt'>,
   expired: boolean,
@@ -90,10 +94,7 @@ export class RechargeCodesService {
           message: 'كود الشحن غير صحيح.',
         });
       const redeemedAt = this.clock.now();
-      const status = codeStatus(
-        row,
-        row.expiresOn < new Date(rechargeDateInCairo(redeemedAt)),
-      );
+      const status = codeStatus(row, isExpired(row.expiresOn, redeemedAt));
       if (status !== 'ACTIVE')
         throw new ConflictException({
           code: 'RECHARGE_CODE_' + status,
@@ -187,7 +188,7 @@ export class RechargeCodesService {
     });
     if (!row) throw new NotFoundException('دفعة أكواد الشحن غير موجودة.');
     const batch = summary(row, row.codes.length);
-    const expired = batch.expiresOn < this.today();
+    const expired = isExpired(row.expiresOn, this.clock.now());
     return {
       ...batch,
       codes: row.codes.map((item) => ({

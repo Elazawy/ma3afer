@@ -113,6 +113,7 @@ function PhoneAction({
     }
     return (
       <form
+        key="action"
         className="flex flex-wrap items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault();
@@ -129,6 +130,7 @@ function PhoneAction({
 
   return (
     <form
+      key="verification"
       ref={formRef}
       dir="rtl"
       aria-label={copy.title}

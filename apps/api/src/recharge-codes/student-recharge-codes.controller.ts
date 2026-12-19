@@ -7,10 +7,12 @@ import {
   ApiForbiddenResponse,
   ApiOperation,
   ApiProperty,
+  ApiPropertyOptional,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
+  MAX_RECHARGE_CODE_LENGTH,
   redeemRechargeCodeSchema,
   type CurrentUser as User,
 } from '@ma3afer/shared';
@@ -24,8 +26,16 @@ import { StudentWalletDto } from '../ledger/wallet.controller';
 import { RechargeCodesService } from './recharge-codes.service';
 
 class RedeemRechargeCodeDto {
-  @ApiProperty()
+  @ApiProperty({ minLength: 1, maxLength: MAX_RECHARGE_CODE_LENGTH })
   code!: string;
+}
+
+class RechargeCodeErrorDto {
+  @ApiPropertyOptional()
+  code?: string;
+
+  @ApiProperty()
+  message!: string;
 }
 
 @ApiTags('student')
@@ -41,13 +51,18 @@ export class StudentRechargeCodesController {
   @Header('Cache-Control', 'no-store')
   @ApiOperation({ operationId: 'redeemRechargeCode' })
   @ApiBody({ type: RedeemRechargeCodeDto })
-  @ApiBadRequestResponse({ description: 'Invalid Recharge Code or request' })
+  @ApiBadRequestResponse({
+    type: RechargeCodeErrorDto,
+    description: 'Invalid Recharge Code or request',
+  })
   @ApiConflictResponse({
+    type: RechargeCodeErrorDto,
     description: 'Already redeemed, revoked or expired Recharge Code',
   })
   @ApiCreatedResponse({ type: StudentWalletDto })
   @ApiUnauthorizedResponse({ description: 'Authentication required' })
   @ApiForbiddenResponse({
+    type: RechargeCodeErrorDto,
     description:
       'Onboarded Student, trusted origin and Verified Phone required',
   })

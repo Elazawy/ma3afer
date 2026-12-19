@@ -1,4 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n';
 import { StudentWalletPanel } from './StudentWalletPanel';
@@ -92,21 +98,22 @@ it('keeps a failed read distinct from zero and lets the Student retry', async ()
 const rechargeCode = 'RC-ABCDE-FGHJK-LMNPQ-RSTUV';
 const emptyWallet = { balancePiasters: 0, activity: [] };
 
+const transactionId = '550e8400-e29b-41d4-a716-446655440002';
+const toppedUpWallet = {
+  balancePiasters: 12550,
+  activity: [
+    {
+      transactionId,
+      postedAt: '2026-12-19T10:00:00.000Z',
+      descriptionAr: 'شحن المحفظة بكود شحن',
+      amountPiasters: 12550,
+      topUpMethod: 'RECHARGE_CODE',
+    },
+  ],
+};
+const verification = { profileId: profile.id, phone: profile.phone };
+
 it('resumes the entered Recharge Code once after WhatsApp verification and shows the RTL receipt on reload', async () => {
-  const transactionId = '550e8400-e29b-41d4-a716-446655440002';
-  const wallet = {
-    balancePiasters: 12550,
-    activity: [
-      {
-        transactionId,
-        postedAt: '2026-12-19T10:00:00.000Z',
-        descriptionAr: 'شحن المحفظة بكود شحن',
-        amountPiasters: 12550,
-        topUpMethod: 'RECHARGE_CODE',
-      },
-    ],
-  };
-  const verification = { profileId: profile.id, phone: profile.phone };
   const api = vi
     .fn()
     .mockResolvedValueOnce(Response.json(emptyWallet))
@@ -116,8 +123,8 @@ it('resumes the entered Recharge Code once after WhatsApp verification and shows
     .mockResolvedValueOnce(
       Response.json({ ...verification, phoneVerified: true }),
     )
-    .mockResolvedValueOnce(Response.json(wallet, { status: 201 }))
-    .mockResolvedValueOnce(Response.json(wallet));
+    .mockResolvedValueOnce(Response.json(toppedUpWallet, { status: 201 }))
+    .mockResolvedValueOnce(Response.json(toppedUpWallet));
   vi.stubGlobal('fetch', api);
   const onPhoneVerified = vi.fn();
   const view = render(
@@ -185,7 +192,7 @@ it('shows a rejected code without a second OTP or a change in balance', async ()
     .mockResolvedValueOnce(Response.json(emptyWallet))
     .mockResolvedValueOnce(
       Response.json(
-        { code: 'RECHARGE_CODE_REDEEMED', message },
+        { code: 'RECHARGE_CODE_REDEEMED', message: 'Already redeemed' },
         { status: 409 },
       ),
     );
@@ -205,4 +212,65 @@ it('shows a rejected code without a second OTP or a change in balance', async ()
   expect(screen.queryByRole('listitem')).toBeNull();
   expect(screen.getByLabelText('كود الشحن')).toHaveValue(rechargeCode);
   expect(api).toHaveBeenCalledTimes(2);
+});
+
+it('discards a late WhatsApp confirmation after cancelling and entering another Recharge Code', async () => {
+  const confirmation = Promise.withResolvers<Response>();
+  const api = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(emptyWallet))
+    .mockResolvedValueOnce(
+      Response.json({ ...verification, phoneVerified: false }),
+    )
+    .mockReturnValueOnce(confirmation.promise);
+  vi.stubGlobal('fetch', api);
+  render(<StudentWalletPanel messages={messages} profile={profile} />);
+  const start = async (value: string) => {
+    fireEvent.change(await screen.findByLabelText('كود الشحن'), {
+      target: { value },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'اشحن بالكود' }));
+  };
+  await start(rechargeCode);
+  fireEvent.click(screen.getByText('إرسال الرمز عبر واتساب'));
+  fireEvent.change(await screen.findByLabelText('رمز التحقق'), {
+    target: { value: '123456' },
+  });
+  fireEvent.click(screen.getByText('تأكيد ومتابعة'));
+  await waitFor(() => expect(api).toHaveBeenCalledTimes(3));
+  fireEvent.click(screen.getByText('إلغاء'));
+  await start('RC-ABCDE-FGHJK-LMNPQ-RT456');
+  await act(async () => {
+    confirmation.resolve(
+      Response.json({ ...verification, phoneVerified: true }),
+    );
+  });
+  expect(api).toHaveBeenCalledTimes(3);
+  expect(screen.getByText('إرسال الرمز عبر واتساب')).toBeVisible();
+  expect(screen.getByText('0')).toBeVisible();
+});
+
+it('lets the Student reload the receipt after a lost response without retrying the redemption', async () => {
+  const api = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(emptyWallet))
+    .mockRejectedValueOnce(new Error('connection lost'))
+    .mockResolvedValueOnce(Response.json(toppedUpWallet));
+  vi.stubGlobal('fetch', api);
+  render(
+    <StudentWalletPanel
+      messages={messages}
+      profile={{ ...profile, phoneVerified: true }}
+    />,
+  );
+  fireEvent.change(await screen.findByLabelText('كود الشحن'), {
+    target: { value: rechargeCode },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'اشحن بالكود' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'تحديث المحفظة' }));
+  expect(await screen.findByText('125.50')).toBeVisible();
+  expect(screen.getByText('إيصال الشحن')).toBeVisible();
+  expect(
+    api.mock.calls.map(([request]) => (request as Request).method),
+  ).toEqual(['GET', 'POST', 'GET']);
 });

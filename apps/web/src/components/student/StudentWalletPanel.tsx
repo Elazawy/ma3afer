@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
   formatPiastersToEgpString,
+  MAX_RECHARGE_CODE_LENGTH,
   type Piasters,
   type StudentWallet,
   type StudentProfile,
@@ -36,11 +37,15 @@ function RechargeCodeForm({
   profile,
   onPhoneVerified,
   onRedeemed,
-}: WalletProps & { onRedeemed: (wallet: StudentWallet) => void }) {
+  onRefresh,
+}: WalletProps & {
+  onRedeemed: (wallet: StudentWallet) => void;
+  onRefresh: () => void;
+}) {
   const copy = messages.studentHome.wallet;
   const [code, setCode] = useState('');
   const [status, setStatus] = useState<
-    'idle' | 'pending' | 'success' | { error: string }
+    'idle' | 'pending' | 'success' | { error: string; canRefresh: boolean }
   >('idle');
   const busy = status === 'pending';
 
@@ -53,15 +58,19 @@ function RechargeCodeForm({
       setStatus('success');
       onRedeemed(result.data);
     } else {
-      const hasStudentMessage =
-        result.code === 'INVALID_RECHARGE_CODE' ||
-        result.code?.startsWith('RECHARGE_CODE_') ||
-        result.code === 'VERIFIED_PHONE_REQUIRED';
+      const messagesByCode: Record<string, string> = {
+        INVALID_RECHARGE_CODE: copy.invalidCode,
+        RECHARGE_CODE_REDEEMED: copy.usedCode,
+        RECHARGE_CODE_EXPIRED: copy.expiredCode,
+        RECHARGE_CODE_REVOKED: copy.revokedCode,
+        VERIFIED_PHONE_REQUIRED: copy.verificationRequired,
+      };
       setStatus({
-        error:
-          hasStudentMessage && result.message
-            ? result.message
-            : copy.redeemError,
+        error: messagesByCode[result.code ?? ''] ?? copy.redeemError,
+        canRefresh:
+          result.status === 0 ||
+          result.status >= 500 ||
+          result.code === 'RECHARGE_CODE_REDEEMED',
       });
     }
   }
@@ -78,13 +87,13 @@ function RechargeCodeForm({
           <label className="min-w-0 flex-[2_1_16rem] text-sm font-bold">
             {copy.rechargeCode}
             <input
-              className="studio-field mt-1.5 font-mono uppercase"
+              className="studio-field mt-1.5 uppercase"
               dir="ltr"
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
               required
-              maxLength={64}
+              maxLength={MAX_RECHARGE_CODE_LENGTH}
               value={code}
               disabled={busy}
               onChange={(event) => {
@@ -102,6 +111,11 @@ function RechargeCodeForm({
           {status.error}
         </p>
       )}
+      {typeof status === 'object' && status.canRefresh && (
+        <Button variant="outline" size="sm" onClick={onRefresh}>
+          {copy.refresh}
+        </Button>
+      )}
       {status === 'success' && (
         <p role="status" className="text-sm font-bold">
           {copy.redeemed}
@@ -118,6 +132,11 @@ export function StudentWalletPanel(props: WalletProps) {
   const [wallet, setWallet] = useState<StudentWallet | 'loading' | 'error'>(
     'loading',
   );
+  function refresh() {
+    setWallet('loading');
+    setAttempt((value) => value + 1);
+  }
+
   useEffect(() => {
     let active = true;
     void fetchStudentWallet(apiBaseUrl).then(
@@ -157,13 +176,7 @@ export function StudentWalletPanel(props: WalletProps) {
           <p role="alert" className="font-bold text-accent">
             {copy.loadError}
           </p>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setWallet('loading');
-              setAttempt((value) => value + 1);
-            }}
-          >
+          <Button variant="outline" onClick={refresh}>
             {messages.workspace.retryCta}
           </Button>
         </div>
@@ -176,7 +189,11 @@ export function StudentWalletPanel(props: WalletProps) {
               <span className="text-base">{copy.currency}</span>
             </strong>
           </div>
-          <RechargeCodeForm {...props} onRedeemed={setWallet} />
+          <RechargeCodeForm
+            {...props}
+            onRedeemed={setWallet}
+            onRefresh={refresh}
+          />
           <details
             key={wallet.activity[0]?.transactionId}
             open
@@ -218,7 +235,10 @@ export function StudentWalletPanel(props: WalletProps) {
                         <p className="font-bold">{copy.receipt}</p>
                         <p className="text-xs text-muted">
                           {copy.transactionId}{' '}
-                          <bdi className="font-mono wrap-anywhere" dir="ltr">
+                          <bdi
+                            className="block wrap-anywhere tabular-nums"
+                            dir="ltr"
+                          >
                             {entry.transactionId}
                           </bdi>
                         </p>

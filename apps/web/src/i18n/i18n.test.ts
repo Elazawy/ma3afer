@@ -284,6 +284,12 @@ describe('i18n catalog', () => {
         devicesCountLabel: 'Active devices',
         manageDevicesCta: 'Manage devices',
         wallet: {
+          refresh: 'Refresh Wallet',
+          invalidCode: 'Invalid Recharge Code.',
+          usedCode: 'This code has already been used.',
+          expiredCode: 'This code has expired.',
+          revokedCode: 'This code has been revoked.',
+          verificationRequired: 'Verify your phone first.',
           redeemError:
             'Could not confirm the Top-Up. Check your activity before retrying.',
           rechargeCode: 'Recharge Code',

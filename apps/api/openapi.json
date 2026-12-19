@@ -3767,9 +3767,25 @@
         ],
         "type": "object"
       },
+      "RechargeCodeErrorDto": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "type": "object"
+      },
       "RedeemRechargeCodeDto": {
         "properties": {
           "code": {
+            "maxLength": 64,
+            "minLength": 1,
             "type": "string"
           }
         },
@@ -7998,15 +8014,36 @@
             "description": ""
           },
           "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechargeCodeErrorDto"
+                }
+              }
+            },
             "description": "Invalid Recharge Code or request"
           },
           "401": {
             "description": "Authentication required"
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechargeCodeErrorDto"
+                }
+              }
+            },
             "description": "Onboarded Student, trusted origin and Verified Phone required"
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechargeCodeErrorDto"
+                }
+              }
+            },
             "description": "Already redeemed, revoked or expired Recharge Code"
           }
         },

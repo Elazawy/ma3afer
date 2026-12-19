@@ -2913,6 +2913,10 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "REDEEMED" | "REVOKED" | "EXPIRED";
         };
+        RechargeCodeErrorDto: {
+            code?: string;
+            message: string;
+        };
         RedeemRechargeCodeDto: {
             code: string;
         };
@@ -6232,7 +6236,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["RechargeCodeErrorDto"];
+                };
             };
             /** @description Authentication required */
             401: {
@@ -6246,14 +6252,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["RechargeCodeErrorDto"];
+                };
             };
             /** @description Already redeemed, revoked or expired Recharge Code */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["RechargeCodeErrorDto"];
+                };
             };
         };
     };

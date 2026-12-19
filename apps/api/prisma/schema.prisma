@@ -242,6 +242,7 @@ model StudentProfile {
   gradeTrack    GradeTrack @relation(fields: [gradeId, trackId], references: [gradeId, trackId], onDelete: Restrict)
 
   phoneChallenge PhoneChallenge?
+  redeemedCodes  RechargeCode[]
 
   @@index([gradeId, trackId])
   @@map("student_profiles")
@@ -631,6 +632,7 @@ model LedgerTransaction {
   descriptionAr String        @map("description_ar")
   postedAt      DateTime      @default(now()) @map("posted_at") @db.Timestamptz(6)
   entries       LedgerEntry[]
+  rechargeCode  RechargeCode?
 
   @@map("ledger_transactions")
 }
@@ -661,11 +663,15 @@ model RechargeCodeBatch {
 }
 
 model RechargeCode {
-  code       String            @id
-  revokedAt  DateTime?         @map("revoked_at")
-  redeemedAt DateTime?         @map("redeemed_at")
-  batchId    String            @map("batch_id") @db.Uuid
-  batch      RechargeCodeBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  code          String             @id
+  revokedAt     DateTime?          @map("revoked_at")
+  redeemedAt    DateTime?          @map("redeemed_at")
+  redeemedById  String?            @map("redeemed_by_id") @db.Uuid
+  redeemedBy    StudentProfile?    @relation(fields: [redeemedById], references: [userId], onDelete: Restrict, onUpdate: Restrict)
+  transactionId String?            @unique @map("transaction_id") @db.Uuid
+  transaction   LedgerTransaction? @relation(fields: [transactionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  batchId       String             @map("batch_id") @db.Uuid
+  batch         RechargeCodeBatch  @relation(fields: [batchId], references: [id], onDelete: Restrict)
 
   @@index([batchId])
   @@map("recharge_codes")

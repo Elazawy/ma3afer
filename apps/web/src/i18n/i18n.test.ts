@@ -284,6 +284,14 @@ describe('i18n catalog', () => {
         devicesCountLabel: 'Active devices',
         manageDevicesCta: 'Manage devices',
         wallet: {
+          redeemError:
+            'Could not confirm the Top-Up. Check your activity before retrying.',
+          rechargeCode: 'Recharge Code',
+          redeem: 'Top up Wallet',
+          redeeming: 'Topping up…',
+          redeemed: 'Wallet topped up.',
+          receipt: 'Top-Up receipt',
+          transactionId: 'Transaction ID',
           heading: 'Wallet',
           balance: 'Current balance',
           currency: 'EGP',

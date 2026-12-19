@@ -5,11 +5,13 @@ import {
   formatPiastersToEgpString,
   type Piasters,
   type StudentWallet,
+  type StudentProfile,
 } from '@ma3afer/shared';
 import { ChevronDown, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
-import { fetchStudentWallet } from '@/lib/api/wallet';
+import { fetchStudentWallet, redeemRechargeCode } from '@/lib/api/wallet';
+import { VerifiedPhoneAction } from './VerifiedPhoneAction';
 
 function amount(piasters: Piasters, signed = false) {
   const sign = piasters < 0 ? '-' : signed ? '+' : '';
@@ -21,13 +23,96 @@ function amount(piasters: Piasters, signed = false) {
   );
 }
 
-export function StudentWalletPanel({
-  messages,
-  apiBaseUrl,
-}: {
+interface WalletProps {
   messages: AppMessages;
   apiBaseUrl?: string;
-}) {
+  profile: Pick<StudentProfile, 'id' | 'phone' | 'phoneVerified'>;
+  onPhoneVerified?: () => void;
+}
+
+function RechargeCodeForm({
+  messages,
+  apiBaseUrl,
+  profile,
+  onPhoneVerified,
+  onRedeemed,
+}: WalletProps & { onRedeemed: (wallet: StudentWallet) => void }) {
+  const copy = messages.studentHome.wallet;
+  const [code, setCode] = useState('');
+  const [status, setStatus] = useState<
+    'idle' | 'pending' | 'success' | { error: string }
+  >('idle');
+  const busy = status === 'pending';
+
+  async function redeem() {
+    if (!profile.phoneVerified) onPhoneVerified?.();
+    setStatus('pending');
+    const result = await redeemRechargeCode(code, apiBaseUrl);
+    if (result.ok) {
+      setCode('');
+      setStatus('success');
+      onRedeemed(result.data);
+    } else {
+      const hasStudentMessage =
+        result.code === 'INVALID_RECHARGE_CODE' ||
+        result.code?.startsWith('RECHARGE_CODE_') ||
+        result.code === 'VERIFIED_PHONE_REQUIRED';
+      setStatus({
+        error:
+          hasStudentMessage && result.message
+            ? result.message
+            : copy.redeemError,
+      });
+    }
+  }
+
+  return (
+    <div className="space-y-2 pb-5">
+      <VerifiedPhoneAction
+        messages={messages}
+        profile={profile}
+        apiBaseUrl={apiBaseUrl}
+        disabled={busy || !code.trim()}
+        onContinue={() => void redeem()}
+        fields={
+          <label className="min-w-0 flex-[2_1_16rem] text-sm font-bold">
+            {copy.rechargeCode}
+            <input
+              className="studio-field mt-1.5 font-mono uppercase"
+              dir="ltr"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              required
+              maxLength={64}
+              value={code}
+              disabled={busy}
+              onChange={(event) => {
+                setCode(event.target.value);
+                setStatus('idle');
+              }}
+            />
+          </label>
+        }
+      >
+        {busy ? copy.redeeming : copy.redeem}
+      </VerifiedPhoneAction>
+      {typeof status === 'object' && (
+        <p role="alert" className="text-sm font-bold text-accent">
+          {status.error}
+        </p>
+      )}
+      {status === 'success' && (
+        <p role="status" className="text-sm font-bold">
+          {copy.redeemed}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function StudentWalletPanel(props: WalletProps) {
+  const { messages, apiBaseUrl } = props;
   const copy = messages.studentHome.wallet;
   const [attempt, setAttempt] = useState(0);
   const [wallet, setWallet] = useState<StudentWallet | 'loading' | 'error'>(
@@ -50,6 +135,7 @@ export function StudentWalletPanel({
 
   return (
     <section
+      dir="rtl"
       aria-labelledby="wallet-heading"
       className="rounded-2xl border border-line bg-canvas px-4 sm:px-5"
     >
@@ -90,7 +176,12 @@ export function StudentWalletPanel({
               <span className="text-base">{copy.currency}</span>
             </strong>
           </div>
-          <details open className="group border-t border-line">
+          <RechargeCodeForm {...props} onRedeemed={setWallet} />
+          <details
+            key={wallet.activity[0]?.transactionId}
+            open
+            className="group border-t border-line"
+          >
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold hover:text-accent [&::-webkit-details-marker]:hidden">
               {copy.activity}
               <ChevronDown
@@ -122,6 +213,17 @@ export function StudentWalletPanel({
                       {amount(entry.amountPiasters, true)}{' '}
                       <span className="text-sm">{copy.currency}</span>
                     </strong>
+                    {entry.topUpMethod === 'RECHARGE_CODE' && (
+                      <div className="w-full rounded-xl bg-subtle px-3 py-2 text-sm">
+                        <p className="font-bold">{copy.receipt}</p>
+                        <p className="text-xs text-muted">
+                          {copy.transactionId}{' '}
+                          <bdi className="font-mono wrap-anywhere" dir="ltr">
+                            {entry.transactionId}
+                          </bdi>
+                        </p>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ol>

@@ -219,7 +219,21 @@ export function StudentHomeView({
           </section>
 
           <aside className="order-first min-w-0 space-y-6 lg:order-last lg:col-span-5">
-            <StudentWalletPanel messages={messages} apiBaseUrl={apiBaseUrl} />
+            <StudentWalletPanel
+              key={state.data.profile.id}
+              messages={messages}
+              apiBaseUrl={apiBaseUrl}
+              profile={state.data.profile}
+              onPhoneVerified={() =>
+                setState({
+                  ...state,
+                  data: {
+                    ...state.data,
+                    profile: { ...state.data.profile, phoneVerified: true },
+                  },
+                })
+              }
+            />
             <section
               aria-labelledby="student-devices-heading"
               className="rounded-2xl border border-line bg-canvas p-4 sm:p-5"

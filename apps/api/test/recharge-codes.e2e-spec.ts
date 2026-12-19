@@ -1,5 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { rechargeCodeBatchSchema } from '@ma3afer/shared';
+import {
+  rechargeCodeBatchSchema,
+  studentWalletSchema,
+  teacherOnboardingResponseSchema,
+} from '@ma3afer/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -13,7 +17,7 @@ import { resetTestDatabase } from './helpers/test-database';
 const path = '/admin/recharge-code-batches';
 const input = { valuePiasters: 12550, quantity: 3, expiresOn: '2027-01-31' };
 
-describe('Admin Recharge Code batches (PostgreSQL)', () => {
+describe('Recharge Codes (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let client: ReturnType<typeof studentClient>;
@@ -21,12 +25,17 @@ describe('Admin Recharge Code batches (PostgreSQL)', () => {
   const google = new FakeGoogleOAuthClient();
   const start = new Date('2026-12-18T21:59:59Z');
   const clock = new FakeClock(start);
+  const whatsapp = {
+    sendCode: jest
+      .fn<Promise<void>, [string, string]>()
+      .mockResolvedValue(undefined),
+  };
   const http = () => request(app.getHttpServer());
   const issue = (body: object = input) =>
     http().post(path).set('Cookie', admin).send(body);
 
   beforeAll(async () => {
-    app = await createTestApp({ googleOAuthClient: google, clock });
+    app = await createTestApp({ googleOAuthClient: google, clock, whatsapp });
     prisma = app.get(PrismaService);
     client = studentClient(app, google);
   });
@@ -38,6 +47,193 @@ describe('Admin Recharge Code batches (PostgreSQL)', () => {
   });
   afterAll(async () => {
     await app.close();
+  });
+
+  const redeemPath = '/student/recharge-codes/redeem';
+  const redeem = (cookie: string, code: string) =>
+    http().post(redeemPath).set('Cookie', cookie).send({ code });
+  const emptyWallet = { balancePiasters: 0, activity: [] };
+
+  async function issueBatch(overrides: object = {}) {
+    const response = await issue({ ...input, ...overrides }).expect(201);
+    return rechargeCodeBatchSchema.parse(response.body);
+  }
+
+  it('leaves the code and Wallet untouched before, during and after unsuccessful phone verification', async () => {
+    const { cookie } = await client.student('student');
+    const batch = await issueBatch();
+    const { code } = batch.codes[0];
+    await http().post(redeemPath).send({ code }).expect(401);
+    await redeem(admin, code).expect(403);
+    const blocked = async () => {
+      const response = await redeem(cookie, code).expect(403);
+      expect(response.body).toMatchObject({ code: 'VERIFIED_PHONE_REQUIRED' });
+    };
+    await blocked();
+    await client.requestCode(cookie).expect(200);
+    await blocked();
+    const otp = whatsapp.sendCode.mock.calls.at(-1)![1];
+    await client
+      .confirm(cookie, otp === '000000' ? '111111' : '000000')
+      .expect(400);
+    await blocked();
+    await client.wallet(cookie).expect(200, emptyWallet);
+    await http()
+      .get(path + '/' + batch.id)
+      .set('Cookie', admin)
+      .expect(200, batch);
+  });
+
+  async function verifiedStudent(name: string, phone?: string) {
+    const student = await client.student(name, phone);
+    await client.requestCode(student.cookie).expect(200);
+    await client
+      .confirm(student.cookie, whatsapp.sendCode.mock.calls.at(-1)![1])
+      .expect(200);
+    return student;
+  }
+
+  async function onboardTeacher() {
+    const teacher = await client.signIn('teacher');
+    const onboarding = await http()
+      .post('/onboarding/teacher')
+      .set('Cookie', teacher)
+      .expect(200);
+    const teacherId = teacherOnboardingResponseSchema.parse(onboarding.body)
+      .user.id;
+    return { teacher, teacherId };
+  }
+
+  it('credits the fixed amount against Recharge Code Liability and keeps the receipt linked to the tagged batch', async () => {
+    const { teacherId } = await onboardTeacher();
+    await prisma.teacherApplication.create({
+      data: { userId: teacherId, status: 'APPROVED' },
+    });
+    const batch = await issueBatch({ teacherId, expiresOn: '2026-12-18' });
+    const { code } = batch.codes[0];
+    const student = await verifiedStudent('owner');
+    await redeem(student.cookie, code)
+      .set('Origin', 'https://example.org')
+      .expect(403);
+    await http()
+      .post(redeemPath)
+      .set('Cookie', student.cookie)
+      .send({ code, valuePiasters: 99999, userId: teacherId })
+      .expect(400);
+    const result = await redeem(student.cookie, ' ' + code.toLowerCase() + ' ')
+      .expect('Cache-Control', 'no-store')
+      .expect(201);
+    const wallet = studentWalletSchema.parse(result.body);
+    expect(wallet).toMatchObject({
+      balancePiasters: 12550,
+      activity: [
+        {
+          amountPiasters: 12550,
+          descriptionAr: 'شحن المحفظة بكود شحن',
+          topUpMethod: 'RECHARGE_CODE',
+        },
+      ],
+    });
+    await client.wallet(student.cookie).expect(200, wallet);
+    const [posting] = await prisma.ledgerTransaction.findMany({
+      include: {
+        entries: {
+          include: { account: true },
+          orderBy: { amountPiasters: 'asc' },
+        },
+        rechargeCode: { include: { batch: true } },
+      },
+    });
+    expect(posting).toMatchObject({
+      id: wallet.activity[0].transactionId,
+      rechargeCode: {
+        code,
+        redeemedById: student.id,
+        redeemedAt: clock.now(),
+        batch: { id: batch.id, teacherId },
+      },
+      entries: [
+        {
+          amountPiasters: -12550,
+          account: { kind: 'RECHARGE_CODE_LIABILITY', userId: null },
+        },
+        {
+          amountPiasters: 12550,
+          account: { kind: 'STUDENT_WALLET', userId: student.id },
+        },
+      ],
+    });
+  });
+
+  it('credits only one of two competing Students, even when the winner retries', async () => {
+    const students = [
+      await verifiedStudent('a'),
+      await verifiedStudent('b', '01111111111'),
+    ];
+    const batch = await issueBatch();
+    const { code } = batch.codes[0];
+    const results = await Promise.all(
+      students.map(({ cookie }) => redeem(cookie, code)),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+    const winner = results.findIndex((r) => r.status === 201);
+    const loser = 1 - winner;
+    expect(results[loser].body).toMatchObject({
+      code: 'RECHARGE_CODE_REDEEMED',
+    });
+    await redeem(students[winner].cookie, code).expect(409);
+    await client
+      .wallet(students[winner].cookie)
+      .expect(200, studentWalletSchema.parse(results[winner].body));
+    await client.wallet(students[loser].cookie).expect(200, emptyWallet);
+    expect(await prisma.ledgerTransaction.count()).toBe(1);
+    expect(await prisma.ledgerEntry.count()).toBe(2);
+  });
+
+  it('distinguishes invalid, revoked and expired codes without a Top-Up', async () => {
+    const { cookie } = await verifiedStudent('owner');
+    const batch = await issueBatch();
+    await http()
+      .post(path + '/' + batch.id + '/revoke')
+      .set('Cookie', admin)
+      .expect(200);
+    const expired = await issueBatch({ expiresOn: '2026-12-18' });
+    clock.advanceMs(1000);
+    for (const [code, status, reason] of [
+      ['RC-AAAAA-AAAAA-AAAAA-AAAAA', 400, 'INVALID_RECHARGE_CODE'],
+      [batch.codes[0].code, 409, 'RECHARGE_CODE_REVOKED'],
+      [expired.codes[0].code, 409, 'RECHARGE_CODE_EXPIRED'],
+    ] as const) {
+      const result = await redeem(cookie, code).expect(status);
+      expect(result.body).toMatchObject({ code: reason });
+      expect(result.text).toMatch(/\p{Script=Arabic}/u);
+    }
+    await client.wallet(cookie).expect(200, emptyWallet);
+    expect(await prisma.ledgerEntry.count()).toBe(0);
+  });
+
+  it('rolls back redemption and the Wallet together if PostgreSQL rejects the posting at commit', async () => {
+    const { cookie } = await verifiedStudent('owner');
+    const batch = await issueBatch();
+    const { code } = batch.codes[0];
+    // Fail only after both the code and the Ledger Entries have been written.
+    await prisma.$executeRaw`
+      CREATE CONSTRAINT TRIGGER fail_top_up AFTER INSERT ON ledger_entries
+      DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION reject_ledger_mutation()
+    `;
+    try {
+      await redeem(cookie, code).expect(500);
+    } finally {
+      await prisma.$executeRaw`DROP TRIGGER fail_top_up ON ledger_entries`;
+    }
+    await http()
+      .get(path + '/' + batch.id)
+      .set('Cookie', admin)
+      .expect(200, batch);
+    await client.wallet(cookie).expect(200, emptyWallet);
+    expect(await prisma.ledgerTransaction.count()).toBe(0);
+    expect(await prisma.ledgerEntry.count()).toBe(0);
+    await redeem(cookie, code).expect(201);
   });
 
   it('issues distinct active codes without a Teacher and reloads the original batch', async () => {
@@ -102,11 +298,8 @@ describe('Admin Recharge Code batches (PostgreSQL)', () => {
         .post(url + '/revoke')
         .set('Cookie', admin);
     await revoke().set('Origin', 'https://example.org').expect(403);
-    // Fixture for a previous redemption. Student redemption is a separate workflow.
-    await prisma.rechargeCode.update({
-      where: { code: batch.codes[0].code },
-      data: { redeemedAt: clock.now() },
-    });
+    const student = await verifiedStudent('student');
+    await redeem(student.cookie, batch.codes[0].code).expect(201);
     const expected = {
       ...batch,
       codes: batch.codes.map(({ code }, i) => ({
@@ -140,12 +333,7 @@ describe('Admin Recharge Code batches (PostgreSQL)', () => {
   });
 
   it('keeps the Teacher tag without granting access to Students, Teachers or anonymous visitors', async () => {
-    const teacher = await client.signIn('teacher');
-    const onboarding = await http()
-      .post('/onboarding/teacher')
-      .set('Cookie', teacher)
-      .expect(200);
-    const teacherId = (onboarding.body as { user: { id: string } }).user.id;
+    const { teacher, teacherId } = await onboardTeacher();
     const tagged = { ...input, teacherId };
     await issue(tagged).expect(400);
     await prisma.teacherApplication.create({

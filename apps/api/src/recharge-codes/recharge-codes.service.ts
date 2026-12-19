@@ -1,18 +1,25 @@
 import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import {
+  asPiasters,
   rechargeDateInCairo,
   type IssueRechargeCodeBatch,
   type RechargeCodeBatch,
   type RechargeCodeBatchSummary,
 } from '@ma3afer/shared';
-import type { RechargeCodeBatch as BatchRow } from '../generated/prisma/client';
+import type {
+  RechargeCode,
+  RechargeCodeBatch as BatchRow,
+} from '../generated/prisma/client';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
+import { LedgerService } from '../ledger/ledger.service';
+import { requireVerifiedPhone } from '../phone-verification/require-verified-phone';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Each character carries five random bits. Omit visually ambiguous I, O, 0 and 1.
@@ -36,15 +43,84 @@ function summary(row: BatchRow, quantity: number): RechargeCodeBatchSummary {
   };
 }
 
+function codeStatus(
+  row: Pick<RechargeCode, 'redeemedAt' | 'revokedAt'>,
+  expired: boolean,
+) {
+  if (row.redeemedAt) return 'REDEEMED';
+  if (row.revokedAt) return 'REVOKED';
+  return expired ? 'EXPIRED' : 'ACTIVE';
+}
+
+const unavailableMessages = {
+  REDEEMED: 'استُخدم كود الشحن من قبل.',
+  REVOKED: 'أُلغي كود الشحن.',
+  EXPIRED: 'انتهت صلاحية كود الشحن.',
+};
+
 @Injectable()
 export class RechargeCodesService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly ledger: LedgerService,
     @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
   ) {}
 
   private today() {
     return rechargeDateInCairo(this.clock.now());
+  }
+
+  async redeem(userId: string, code: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await requireVerifiedPhone(tx, userId);
+      // Serialize claims and Admin revocation before reading the code's status.
+      const [row] = await tx.$queryRaw<
+        (Pick<RechargeCode, 'redeemedAt' | 'revokedAt'> &
+          Pick<BatchRow, 'valuePiasters' | 'expiresOn'>)[]
+      >`
+        SELECT c.redeemed_at AS "redeemedAt", c.revoked_at AS "revokedAt",
+               b.value_piasters AS "valuePiasters", b.expires_on AS "expiresOn"
+        FROM recharge_codes c JOIN recharge_code_batches b ON b.id = c.batch_id
+        WHERE c.code = ${code}
+        FOR UPDATE OF c
+      `;
+      if (!row)
+        throw new BadRequestException({
+          code: 'INVALID_RECHARGE_CODE',
+          message: 'كود الشحن غير صحيح.',
+        });
+      const redeemedAt = this.clock.now();
+      const status = codeStatus(
+        row,
+        row.expiresOn < new Date(rechargeDateInCairo(redeemedAt)),
+      );
+      if (status !== 'ACTIVE')
+        throw new ConflictException({
+          code: 'RECHARGE_CODE_' + status,
+          message: unavailableMessages[status],
+        });
+      const amount = row.valuePiasters;
+      const posting = await this.ledger.postInTransaction(
+        tx,
+        'شحن المحفظة بكود شحن',
+        [
+          {
+            kind: 'RECHARGE_CODE_LIABILITY',
+            amountPiasters: asPiasters(-amount),
+          },
+          {
+            kind: 'STUDENT_WALLET',
+            userId,
+            amountPiasters: asPiasters(amount),
+          },
+        ],
+      );
+      await tx.rechargeCode.update({
+        where: { code },
+        data: { redeemedAt, redeemedById: userId, transactionId: posting.id },
+      });
+      return this.ledger.wallet(userId, tx);
+    });
   }
 
   async list() {
@@ -111,12 +187,12 @@ export class RechargeCodesService {
     });
     if (!row) throw new NotFoundException('دفعة أكواد الشحن غير موجودة.');
     const batch = summary(row, row.codes.length);
-    const unused = batch.expiresOn < this.today() ? 'EXPIRED' : 'ACTIVE';
+    const expired = batch.expiresOn < this.today();
     return {
       ...batch,
-      codes: row.codes.map(({ code, redeemedAt, revokedAt }) => ({
-        code,
-        status: redeemedAt ? 'REDEEMED' : revokedAt ? 'REVOKED' : unused,
+      codes: row.codes.map((item) => ({
+        code: item.code,
+        status: codeStatus(item, expired),
       })),
     };
   }

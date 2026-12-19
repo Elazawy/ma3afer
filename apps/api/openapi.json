@@ -3767,6 +3767,17 @@
         ],
         "type": "object"
       },
+      "RedeemRechargeCodeDto": {
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
       "RegisteredDeviceDto": {
         "properties": {
           "createdAt": {
@@ -5190,6 +5201,12 @@
           },
           "postedAt": {
             "format": "date-time",
+            "type": "string"
+          },
+          "topUpMethod": {
+            "enum": [
+              "RECHARGE_CODE"
+            ],
             "type": "string"
           },
           "transactionId": {
@@ -7950,6 +7967,50 @@
           }
         },
         "summary": "Send a WhatsApp code unless the Student already has a Verified Phone",
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/recharge-codes/redeem": {
+      "post": {
+        "operationId": "redeemRechargeCode",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemRechargeCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentWalletDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid Recharge Code or request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Onboarded Student, trusted origin and Verified Phone required"
+          },
+          "409": {
+            "description": "Already redeemed, revoked or expired Recharge Code"
+          }
+        },
+        "summary": "",
         "tags": [
           "student"
         ]

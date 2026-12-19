@@ -326,6 +326,13 @@ export const arMessages: AppMessages = {
     devicesCountLabel: 'الأجهزة النشطة المسجّلة',
     manageDevicesCta: 'إدارة الأجهزة المسجّلة',
     wallet: {
+      redeemError: 'تعذّر تأكيد الشحن. راجع سجل الحركات قبل المحاولة مرة أخرى.',
+      rechargeCode: 'كود الشحن',
+      redeem: 'اشحن بالكود',
+      redeeming: 'جارٍ الشحن...',
+      redeemed: 'تم شحن محفظتك بنجاح.',
+      receipt: 'إيصال الشحن',
+      transactionId: 'رقم العملية',
       heading: 'المحفظة',
       balance: 'الرصيد الحالي',
       currency: 'ج.م',

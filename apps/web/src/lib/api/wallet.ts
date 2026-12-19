@@ -1,5 +1,10 @@
 import { studentWalletSchema, type StudentWallet } from '@ma3afer/shared';
 import { createApiClient, getBrowserApiBaseUrl } from './client';
+import {
+  buildBrowserApiClient,
+  buildJsonRequestInit,
+  executeStructuredJsonRequest,
+} from './json-request';
 
 export async function fetchStudentWallet(
   baseUrl = getBrowserApiBaseUrl(),
@@ -10,4 +15,16 @@ export async function fetchStudentWallet(
     signal: AbortSignal.timeout(5000),
   });
   return studentWalletSchema.parse(data);
+}
+
+export function redeemRechargeCode(code: string, baseUrl?: string) {
+  const client = buildBrowserApiClient({ baseUrl });
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST('/student/recharge-codes/redeem', {
+        body: { code },
+        ...buildJsonRequestInit(),
+      }),
+    studentWalletSchema,
+  );
 }

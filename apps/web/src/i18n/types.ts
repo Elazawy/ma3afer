@@ -259,6 +259,13 @@ export interface AppMessages {
     readonly devicesCountLabel: string;
     readonly manageDevicesCta: string;
     readonly wallet: {
+      readonly redeemError: string;
+      readonly rechargeCode: string;
+      readonly redeem: string;
+      readonly redeeming: string;
+      readonly redeemed: string;
+      readonly receipt: string;
+      readonly transactionId: string;
       readonly heading: string;
       readonly balance: string;
       readonly currency: string;

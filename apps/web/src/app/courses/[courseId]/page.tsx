@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { CoursePurchases } from '@/components/courses/LecturePurchasePanel';
 import {
   PublicCourseErrorView,
   PublicCourseLandingView,
@@ -51,5 +52,9 @@ export default async function PublicCoursePage({
     return <PublicCourseErrorView messages={messages} />;
   }
 
-  return <PublicCourseLandingView data={result.data} messages={messages} />;
+  return (
+    <CoursePurchases key={courseId}>
+      <PublicCourseLandingView data={result.data} messages={messages} />
+    </CoursePurchases>
+  );
 }

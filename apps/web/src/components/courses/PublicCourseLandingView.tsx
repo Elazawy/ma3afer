@@ -18,6 +18,7 @@ import { buttonVariants } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { EgpPrice, indexLectureTitles } from './course-display';
+import { LecturePurchasePanel } from './LecturePurchasePanel';
 import { FreePreviewPlayer } from './FreePreviewPlayer';
 
 interface PublicCourseLandingViewProps {
@@ -373,6 +374,17 @@ export function PublicCourseLandingView({
                               ) : null}
                             </div>
                           </div>
+
+                          {!lecture.isFree &&
+                            lecture.pricePiasters !== null && (
+                              <LecturePurchasePanel
+                                key={lecture.pricePiasters}
+                                lectureId={lecture.id}
+                                title={lecture.title}
+                                pricePiasters={lecture.pricePiasters}
+                                messages={messages}
+                              />
+                            )}
 
                           {lecture.items.length > 0 ? (
                             <ol className="mt-3 space-y-2 border-t border-line pt-3">

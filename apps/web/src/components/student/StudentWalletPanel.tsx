@@ -240,6 +240,8 @@ export function StudentWalletPanel(props: WalletProps) {
                     >
                       <div className="min-w-0">
                         <p className="font-bold wrap-anywhere">
+                          {entry.purchase &&
+                            messages.publicCourse.purchase.description + ' '}
                           {method
                             ? copy.online.description
                             : entry.descriptionAr}
@@ -255,9 +257,18 @@ export function StudentWalletPanel(props: WalletProps) {
                         {amount(entry.amountPiasters, true)}{' '}
                         <span className="text-sm">{copy.currency}</span>
                       </strong>
-                      {(entry.topUpMethod === 'RECHARGE_CODE' || method) && (
+                      {(entry.purchase ||
+                        entry.topUpMethod === 'RECHARGE_CODE' ||
+                        method) && (
                         <div className="w-full rounded-xl bg-subtle px-3 py-2 text-sm">
-                          <p className="font-bold">{copy.receipt}</p>
+                          <p className="font-bold">
+                            {entry.purchase
+                              ? messages.publicCourse.purchase.receipt
+                              : copy.receipt}
+                          </p>
+                          {entry.purchase && (
+                            <p>{messages.publicCourse.purchase.access}</p>
+                          )}
                           {method && (
                             <p>
                               {copy.online.methods[method]} ·{' '}

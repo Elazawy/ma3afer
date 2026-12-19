@@ -875,6 +875,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/student/lecture-purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm the displayed Lecture price and return the Wallet with receipt */
+        post: operations["purchaseLecture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/student/phone-verification/confirm": {
         parameters: {
             query?: never;
@@ -2577,6 +2594,16 @@ export interface components {
             item: components["schemas"]["CourseLectureItemDto"];
             sections: components["schemas"]["CourseSectionDto"][];
         };
+        LecturePurchaseDto: {
+            /**
+             * Format: uuid
+             * @description Signed-in Student at price review. Must match the authenticated session.
+             */
+            expectedUserId: string;
+            /** Format: uuid */
+            lectureId: string;
+            pricePiasters: number;
+        };
         LectureQuizDetailDto: {
             /** Format: date-time */
             createdAt: string;
@@ -2625,6 +2652,16 @@ export interface components {
             timeLimitMinutes: number | null;
             /** Format: date-time */
             updatedAt: string;
+        };
+        LectureReceiptDto: {
+            /** Format: uuid */
+            entitlementId: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            lectureId: string;
+            /** @enum {string} */
+            status: "COMPLETED";
         };
         LectureVideoDto: {
             /** Format: date-time */
@@ -3459,6 +3496,7 @@ export interface components {
             descriptionAr: string;
             /** Format: date-time */
             postedAt: string;
+            purchase?: components["schemas"]["LectureReceiptDto"];
             /** @enum {string} */
             topUpMethod?: "RECHARGE_CODE";
             /** Format: uuid */
@@ -6155,6 +6193,57 @@ export interface operations {
             };
             /** @description Onboarding incomplete or Student role required */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    purchaseLecture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LecturePurchaseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentWalletDto"];
+                };
+            };
+            /** @description Invalid Lecture or price */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Verified Phone, Student role and trusted origin required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Changed account or price, unavailable Lecture or insufficient Wallet balance */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

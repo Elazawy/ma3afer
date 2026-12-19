@@ -884,6 +884,24 @@ export interface AppMessages {
     readonly retry: string;
   };
   readonly publicCourse: {
+    readonly purchase: {
+      readonly close: string;
+      readonly description: string;
+      readonly accountChanged: string;
+      readonly buy: string;
+      readonly confirm: string;
+      readonly paying: string;
+      readonly receipt: string;
+      readonly access: string;
+      readonly insufficient: string;
+      readonly changed: string;
+      readonly unavailable: string;
+      readonly error: string;
+      readonly signIn: string;
+      readonly onboard: string;
+      readonly studentOnly: string;
+      readonly refresh: string;
+    };
     readonly packagesHeading: string;
     readonly metadataFallbackTitle: string;
     readonly metadataFallbackDescription: string;

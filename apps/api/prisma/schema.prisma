@@ -102,6 +102,7 @@ model User {
   ledgerAccounts              LedgerAccount[]
   rechargeCodeBatches         RechargeCodeBatch[]
   topUps                      TopUp[]
+  sales                       Purchase[]
 
   @@map("users")
 }
@@ -244,6 +245,7 @@ model StudentProfile {
 
   phoneChallenge PhoneChallenge?
   redeemedCodes  RechargeCode[]
+  entitlements   Entitlement[]
 
   @@index([gradeId, trackId])
   @@map("student_profiles")
@@ -280,6 +282,7 @@ model Device {
 }
 
 model TeacherProfile {
+  commissionRateBps Int? @map("commission_rate_bps")
   userId        String  @id @map("user_id") @db.Uuid
   bio           String?
   introVideoUrl String? @map("intro_video_url")
@@ -391,6 +394,7 @@ model Course {
 
 model PlatformSetting {
   id               String   @id @default("default")
+  commissionRateBps Int @default(1000) @map("commission_rate_bps")
   minPricePiasters Int      @default(1000) @map("min_price_piasters")
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
@@ -430,6 +434,7 @@ model Lecture {
   items           LectureItem[]
   quizImages      QuizImage[]
   packages        PackageLecture[]
+  entitlements    Entitlement[]
 
   @@unique([sectionId, sortOrder])
   @@index([sectionId, isPublished, sortOrder])
@@ -635,6 +640,7 @@ model LedgerTransaction {
   entries       LedgerEntry[]
   rechargeCode  RechargeCode?
   topUp         TopUp?
+  purchase      Purchase?
 
   @@map("ledger_transactions")
 }
@@ -677,6 +683,41 @@ model RechargeCode {
 
   @@index([batchId])
   @@map("recharge_codes")
+}
+
+model Entitlement {
+  id         String         @id @default(uuid()) @db.Uuid
+  studentId  String         @map("student_id") @db.Uuid
+  lectureId  String         @map("lecture_id") @db.Uuid
+  student    StudentProfile @relation(fields: [studentId], references: [userId], onDelete: Restrict)
+  lecture    Lecture        @relation(fields: [lectureId], references: [id], onDelete: Restrict)
+  purchase   Purchase?
+
+  @@unique([studentId, lectureId])
+  @@index([lectureId])
+  @@map("entitlements")
+}
+
+enum PurchaseStatus {
+  COMPLETED
+}
+
+model Purchase {
+  id                 String            @id @default(uuid()) @db.Uuid
+  status             PurchaseStatus    @default(COMPLETED)
+  teacherId          String            @map("teacher_id") @db.Uuid
+  entitlementId      String            @unique @map("entitlement_id") @db.Uuid
+  transactionId      String            @unique @map("transaction_id") @db.Uuid
+  pricePiasters      Int               @map("price_piasters")
+  commissionRateBps  Int               @map("commission_rate_bps")
+  commissionPiasters Int               @map("commission_piasters")
+  earningPiasters    Int               @map("earning_piasters")
+  teacher            User              @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  entitlement        Entitlement       @relation(fields: [entitlementId], references: [id], onDelete: Restrict)
+  transaction        LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+
+  @@index([teacherId])
+  @@map("purchases")
 }
 
 enum TopUpMethod {

@@ -5,18 +5,33 @@
 SELECT 'transaction' AS scope, t.id AS transaction_id, NULL::uuid AS account_id,
        NULL::text AS kind, NULL::uuid AS user_id,
        coalesce(sum(e.amount_piasters), 0) AS net_piasters,
-       count(e.account_id) = t.entry_count AND sum(e.amount_piasters) = 0 AS valid
+       count(e.account_id) = t.entry_count AND sum(e.amount_piasters) = 0
+       AND (p.id IS NULL OR (
+           p.commission_piasters = round(p.price_piasters::numeric * p.commission_rate_bps / 10000)
+           AND sum(e.amount_piasters) FILTER (
+               WHERE a.kind = 'STUDENT_WALLET' AND a.user_id = access.student_id
+           ) IS NOT DISTINCT FROM -p.price_piasters
+           AND coalesce(sum(e.amount_piasters) FILTER (
+               WHERE a.kind = 'TEACHER_PENDING' AND a.user_id = p.teacher_id
+           ), 0) = p.earning_piasters
+           AND coalesce(sum(e.amount_piasters) FILTER (
+               WHERE a.kind = 'PLATFORM_REVENUE'
+           ), 0) = p.commission_piasters
+       )) AS valid, p.commission_rate_bps
 FROM ledger_transactions t
 LEFT JOIN ledger_entries e ON e.transaction_id = t.id
-GROUP BY t.id
+LEFT JOIN ledger_accounts a ON a.id = e.account_id
+LEFT JOIN purchases p ON p.transaction_id = t.id
+LEFT JOIN entitlements access ON access.id = p.entitlement_id
+GROUP BY t.id, p.id, access.student_id
 UNION ALL
 SELECT 'account', NULL, a.id, a.kind::text, a.user_id,
-       coalesce(sum(e.amount_piasters), 0), NULL
+       coalesce(sum(e.amount_piasters), 0), NULL, NULL
 FROM ledger_accounts a
 LEFT JOIN ledger_entries e ON e.account_id = a.id
 GROUP BY a.id
 UNION ALL
 SELECT 'total', NULL, NULL, NULL, NULL,
-       coalesce(sum(amount_piasters), 0), coalesce(sum(amount_piasters), 0) = 0
+       coalesce(sum(amount_piasters), 0), coalesce(sum(amount_piasters), 0) = 0, NULL
 FROM ledger_entries
 ORDER BY scope, kind, user_id, transaction_id;

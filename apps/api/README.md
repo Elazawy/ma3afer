@@ -56,6 +56,12 @@ The PostgreSQL suite covers postings and direct Wallet requests. For the browser
 WALLET_BROWSER=1 pnpm --filter @ma3afer/api test:e2e wallet.e2e-spec.ts
 ```
 
+## Lecture Purchases
+
+A Student confirms the displayed price in integer piasters through `POST /student/lecture-purchases` with `lectureId`, `pricePiasters` and `expectedUserId`. The API rejects a session switch after review and always identifies the Wallet through the authenticated account. The response and later `GET /student/wallet` reads include the Purchase and direct Entitlement IDs in the debit's activity row. Retrying a completed Purchase returns the current Wallet without a second debit.
+
+The initial `platform_settings.commission_rate_bps` is 1,000 (10%). A non-null `teacher_profiles.commission_rate_bps` overrides it, including zero. The Purchase stores the applied rate, rounds Platform Commission to the nearest piaster with ties rounded up, and credits the exact remainder to pending Earnings. Zero-value legs are omitted. The reconciliation report checks each split against its saved rate and the accounts credited and debited.
+
 ## Recharge Code batches
 
 Admins can issue and reopen batches at `/admin/recharge-codes`. Each batch contains 1–1,000 codes to bound the cost of synchronous PDF generation. The API accepts an integer value in piasters. Codes remain valid through the selected date in Cairo. Only approved Teachers may be tagged, and attribution gives them no access to the batch.

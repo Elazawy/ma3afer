@@ -1,6 +1,7 @@
 import {
   studentWalletSchema,
   topUpSchema,
+  type LecturePurchase,
   type StartTopUp,
   type StudentWallet,
 } from '@ma3afer/shared';
@@ -20,6 +21,18 @@ export async function fetchStudentWallet(
     signal: AbortSignal.timeout(5000),
   });
   return studentWalletSchema.parse(data);
+}
+
+export function purchaseLecture(input: LecturePurchase) {
+  const client = buildBrowserApiClient();
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST('/student/lecture-purchases', {
+        body: input,
+        ...buildJsonRequestInit(),
+      }),
+    studentWalletSchema,
+  );
 }
 
 export function redeemRechargeCode(code: string, baseUrl?: string) {

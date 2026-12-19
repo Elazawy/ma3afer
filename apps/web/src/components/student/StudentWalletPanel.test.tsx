@@ -99,6 +99,36 @@ const rechargeCode = 'RC-ABCDE-FGHJK-LMNPQ-RSTUV';
 const emptyWallet = { balancePiasters: 0, activity: [] };
 
 const transactionId = '550e8400-e29b-41d4-a716-446655440002';
+
+it('shows the Lecture Entitlement and receipt in Wallet activity after the Student returns', async () => {
+  vi.stubGlobal('fetch', async () =>
+    Response.json({
+      balancePiasters: 1995,
+      activity: [
+        {
+          transactionId,
+          postedAt: '2026-12-19T10:00:00.000Z',
+          amountPiasters: -3005,
+          descriptionAr: 'السرعة',
+          purchase: {
+            id: '550e8400-e29b-41d4-a716-446655440003',
+            status: 'COMPLETED',
+            lectureId: '550e8400-e29b-41d4-a716-446655440004',
+            entitlementId: '550e8400-e29b-41d4-a716-446655440005',
+          },
+        },
+      ],
+    }),
+  );
+  render(<StudentWalletPanel messages={messages} profile={profile} />);
+  expect(await screen.findByText('شراء محاضرة السرعة')).toBeVisible();
+  expect(screen.getByText('-30.05')).toHaveAttribute('dir', 'ltr');
+  expect(screen.getByText('إيصال الشراء')).toBeVisible();
+  expect(
+    screen.getByText('لديك صلاحية الوصول إلى هذه المحاضرة.'),
+  ).toBeVisible();
+  expect(screen.getByText(transactionId)).toBeVisible();
+});
 const toppedUpWallet = {
   balancePiasters: 12550,
   activity: [

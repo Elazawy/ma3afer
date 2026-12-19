@@ -12,6 +12,6 @@ import { PrismaService } from './prisma.service';
     },
     PrismaService,
   ],
-  exports: [PrismaService],
+  exports: [PrismaService, DB_POOL_CONFIG],
 })
 export class PrismaModule {}

@@ -395,6 +395,7 @@ model Course {
 model PlatformSetting {
   id               String   @id @default("default")
   commissionRateBps Int @default(1000) @map("commission_rate_bps")
+  earningHoldDays Int @default(7) @map("earning_hold_days")
   minPricePiasters Int      @default(1000) @map("min_price_piasters")
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
@@ -641,7 +642,8 @@ model LedgerTransaction {
   entries       LedgerEntry[]
   rechargeCode  RechargeCode?
   topUp         TopUp?
-  purchase      Purchase?
+  purchase      Purchase? @relation("PurchasePosting")
+  settledPurchase Purchase? @relation("EarningSettlement")
 
   @@map("ledger_transactions")
 }
@@ -719,9 +721,11 @@ model Purchase {
   commissionRateBps  Int               @map("commission_rate_bps")
   commissionPiasters Int               @map("commission_piasters")
   earningPiasters    Int               @map("earning_piasters")
+  settlementTransactionId String? @unique @map("settlement_transaction_id") @db.Uuid
   teacher            User              @relation(fields: [teacherId], references: [id], onDelete: Restrict)
   entitlement        Entitlement       @relation(fields: [entitlementId], references: [id], onDelete: Restrict)
-  transaction        LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  transaction        LedgerTransaction @relation("PurchasePosting", fields: [transactionId], references: [id], onDelete: Restrict)
+  settlementTransaction LedgerTransaction? @relation("EarningSettlement", fields: [settlementTransactionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([teacherId])
   @@map("purchases")

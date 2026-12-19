@@ -66,6 +66,14 @@ A single Package Entitlement covers all current members. Teacher edits and Purch
 
 The initial `platform_settings.commission_rate_bps` is 1,000 (10%). A non-null `teacher_profiles.commission_rate_bps` overrides it, including zero. The Purchase stores the applied rate, rounds Platform Commission to the nearest piaster with ties rounded up, and credits the exact remainder to pending Earnings. Zero-value legs are omitted. The reconciliation report checks each split against its saved rate and the accounts credited and debited.
 
+## Teacher Earnings
+
+The API runs the `settle-teacher-earnings` pg-boss job at the top of each hour. The database role needs permission to create the `pgboss` schema on first startup. The worker uses the API database and TLS settings with up to two additional connections per process.
+
+Set `platform_settings.earning_hold_days` in whole 24-hour periods. It defaults to seven days and must cover the three-day Refund window. The current setting applies to all pending Earnings, measured from the original Ledger Transaction's posting time. Each run includes overdue Purchases, so missed runs require no manual replay. A failed transfer rolls back independently, and the job retries it after processing the other Purchases.
+
+Only completed Purchases with unrevoked access and a matching positive pending credit qualify. Each transfer debits pending and credits available for the same Teacher. The Purchase links to that transfer through `settlement_transaction_id`. The reconciliation report checks both amounts against the recorded Earning.
+
 ## Recharge Code batches
 
 Admins can issue and reopen batches at `/admin/recharge-codes`. Each batch contains 1–1,000 codes to bound the cost of synchronous PDF generation. The API accepts an integer value in piasters. Codes remain valid through the selected date in Cairo. Only approved Teachers may be tagged, and attribution gives them no access to the batch.

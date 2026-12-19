@@ -37,7 +37,6 @@ const bounds = {
 @ApiTags('admin-courses')
 @Roles(UserRole.ADMIN)
 @Controller('admin/access-expiry-bounds')
-@ApiOkResponse({ type: AccessExpiryBoundsDto })
 @ApiUnauthorizedResponse({ description: 'Authentication required' })
 @ApiForbiddenResponse({ description: 'Admin role required' })
 export class AccessExpiryBoundsController {
@@ -47,6 +46,7 @@ export class AccessExpiryBoundsController {
   ) {}
 
   @Get()
+  @ApiOkResponse({ type: AccessExpiryBoundsDto })
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({ operationId: 'getAccessExpiryBounds' })
   read() {
@@ -54,6 +54,7 @@ export class AccessExpiryBoundsController {
   }
 
   @Put()
+  @ApiOkResponse({ type: AccessExpiryBoundsDto })
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({
     operationId: 'setAccessExpiryBounds',

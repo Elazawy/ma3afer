@@ -29,6 +29,24 @@ export class ContentCodeRedemptionService {
     @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
   ) {}
 
+  private assertRedeemable(
+    target: Target | undefined,
+    expiresOn: Date,
+    redeemedAt: Date,
+  ): asserts target is Target {
+    if (!target || target.expiresAt <= redeemedAt)
+      throw new ConflictException({
+        code: 'CONTENT_UNAVAILABLE',
+        message: 'المحتوى غير متاح حاليًا.',
+      });
+    if (expiresOn < new Date(rechargeDateInCairo(redeemedAt))) {
+      throw new ConflictException({
+        code: 'CONTENT_CODE_EXPIRED',
+        message: 'انتهت صلاحية كود المحتوى.',
+      });
+    }
+  }
+
   async redeem(
     studentId: string,
     code: string,
@@ -62,17 +80,7 @@ export class ContentCodeRedemptionService {
         ? await this.lecture(tx, lectureId)
         : await this.package(tx, packageId!);
       const redeemedAt = this.clock.now();
-      if (!target || target.expiresAt <= redeemedAt)
-        throw new ConflictException({
-          code: 'CONTENT_UNAVAILABLE',
-          message: 'المحتوى غير متاح حاليًا.',
-        });
-      if (claim.expiresOn < new Date(rechargeDateInCairo(redeemedAt))) {
-        throw new ConflictException({
-          code: 'CONTENT_CODE_EXPIRED',
-          message: 'انتهت صلاحية كود المحتوى.',
-        });
-      }
+      this.assertRedeemable(target, claim.expiresOn, redeemedAt);
       await tx.contentCode.update({ where: { code }, data: { redeemedAt } });
       // Preserve historical receipts and code use. A current grant still wins
       // the unique constraint and rolls back the claim below.
@@ -97,6 +105,7 @@ export class ContentCodeRedemptionService {
           code: 'EXISTING_ENTITLEMENT',
           message: 'سبق منحك هذا المحتوى. لم يُستخدم الكود.',
         });
+      this.assertRedeemable(target, claim.expiresOn, this.clock.now());
       return { ...target, expiresAt: target.expiresAt.toISOString() };
     });
   }

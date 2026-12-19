@@ -927,6 +927,7 @@ export interface AppMessages {
   readonly accessExpiry: {
     readonly heading: string;
     readonly target: string;
+    readonly newPurchase: string;
     readonly lastDay: string;
     readonly hint: string;
     readonly defaultDate: string;

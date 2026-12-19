@@ -39,6 +39,16 @@ export function getMessages(locale: Locale = DEFAULT_LOCALE): AppMessages {
   return MESSAGES_BY_LOCALE[locale];
 }
 
+export function formatLocalizedDate(
+  day: string,
+  locale: Locale = DEFAULT_LOCALE,
+) {
+  return new Date(day).toLocaleDateString(INTL_LOCALE_BY_APP_LOCALE[locale], {
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  });
+}
+
 export function formatLocalizedTimestamp(
   isoTimestamp: string,
   locale: Locale = DEFAULT_LOCALE,

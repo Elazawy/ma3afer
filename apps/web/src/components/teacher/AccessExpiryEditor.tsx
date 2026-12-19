@@ -38,9 +38,9 @@ export function AccessExpiryEditor({
   const copy = messages.accessExpiry;
   const labels = messages.contentCodes.targetLabels;
   const [selected, setSelected] = useState('');
-  const [status, setStatus] = useState<'idle' | 'pending' | 'failed' | 'saved'>(
-    'idle',
-  );
+  const [status, setStatus] = useState<
+    'idle' | 'pending' | 'failed' | 'saved' | 'invalid'
+  >('idle');
   const pending = status === 'pending';
   const targets = [
     ...sections.flatMap((section) =>
@@ -81,15 +81,15 @@ export function AccessExpiryEditor({
     };
     setStatus('pending');
     try {
-      const { data } = await buildBrowserApiClient({ baseUrl: apiBaseUrl }).PUT(
-        '/teacher/courses/{courseId}/access-expiry',
-        {
-          params: { path: { courseId: course.id } },
-          body,
-          ...buildJsonRequestInit(),
-        },
-      );
-      if (!data) return setStatus('failed');
+      const { data, response } = await buildBrowserApiClient({
+        baseUrl: apiBaseUrl,
+      }).PUT('/teacher/courses/{courseId}/access-expiry', {
+        params: { path: { courseId: course.id } },
+        body,
+        ...buildJsonRequestInit(),
+      });
+      if (!data)
+        return setStatus(response.status === 400 ? 'invalid' : 'failed');
       onSaved(body, data.accessEndOffsetDays);
       setStatus('saved');
     } catch {
@@ -139,6 +139,10 @@ export function AccessExpiryEditor({
               key={target.id + end(target.offset)}
               className="studio-field mt-2"
               name="accessEndsOn"
+              aria-invalid={status === 'invalid'}
+              aria-describedby={
+                status === 'invalid' ? 'expiry-error' : undefined
+              }
               dir="ltr"
               type="date"
               required
@@ -149,6 +153,15 @@ export function AccessExpiryEditor({
               onChange={() => setStatus('idle')}
             />
           </label>
+          {status === 'invalid' && (
+            <p
+              id="expiry-error"
+              role="alert"
+              className="mt-2 text-sm font-bold text-accent"
+            >
+              {copy.failed}
+            </p>
+          )}
           <p className="mt-2 text-xs text-muted">
             {copy.defaultDate} <bdi dir="ltr">{end()}</bdi>
           </p>

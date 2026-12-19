@@ -7,17 +7,22 @@ import {
   type StudentProfile,
   type StudentWallet,
 } from '@ma3afer/shared';
+import { useAccessRefresh } from '@/components/student/use-access-refresh';
 import { AccessDeadline } from '@/components/student/AccessDeadline';
 import { VerifiedPhoneAction } from '@/components/student/VerifiedPhoneAction';
 import { Button } from '@/components/ui/button';
-import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
+import {
+  formatLocalizedDate,
+  formatLocalizedTimestamp,
+  type AppMessages,
+} from '@/i18n';
 import { getGoogleSignInUrl } from '@/lib/api/auth';
 import { getOrCreateBrowserDeviceId } from '@/lib/api/device-id';
 import { fetchStudentHome } from '@/lib/api/onboarding';
 import {
-  currentAccessExpiry,
+  currentAccess,
   fetchStudentWallet,
-  hasCurrentAccess,
+  nextAccessExpiry,
   purchaseLecture,
   purchasePackage,
 } from '@/lib/api/wallet';
@@ -120,7 +125,8 @@ export function PurchasePanel({
       (lectures ? purchase?.packageId : purchase?.lectureId) === id,
   );
   const target = lectures ? { packageId: id } : { lectureId: id };
-  const accessible = wallet && hasCurrentAccess(wallet, target);
+  const accessible = wallet && currentAccess(wallet, target);
+  useAccessRefresh(wallet && nextAccessExpiry(wallet), () => void review());
   const canBuy = !receipt && !accessible;
   const covered = new Set(wallet?.access?.lectureIds);
   const overlap = lectures?.filter(({ id }) => covered.has(id)) ?? [];
@@ -251,7 +257,7 @@ export function PurchasePanel({
         )}
         {accessible && (
           <AccessDeadline
-            expiresAt={currentAccessExpiry(wallet, target)}
+            expiresAt={accessible.expiresAt}
             messages={messages}
           />
         )}
@@ -338,12 +344,9 @@ export function PurchasePanel({
         ))}
       {!accessible && !receipt && (
         <p className="text-muted">
-          {messages.accessExpiry.lastDay}{' '}
+          {messages.accessExpiry.newPurchase}{' '}
           <time dateTime={accessEndsOn} className="font-bold text-ink">
-            {new Intl.DateTimeFormat('ar-EG', {
-              dateStyle: 'long',
-              timeZone: 'UTC',
-            }).format(new Date(accessEndsOn))}
+            {formatLocalizedDate(accessEndsOn)}
           </time>
         </p>
       )}

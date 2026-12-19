@@ -7,7 +7,7 @@ import type { App } from 'supertest/types';
 import { EarningsSettlementService } from '../src/ledger/earnings-settlement.service';
 import { LedgerService } from '../src/ledger/ledger.service';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
+import { FakeClock, FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
 import { createTestApp } from './helpers/create-test-app';
 import { studentClient } from './helpers/student-client';
 import { resetTestDatabase } from './helpers/test-database';
@@ -24,7 +24,11 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
   };
 
   beforeAll(async () => {
-    app = await createTestApp({ googleOAuthClient: google, whatsapp });
+    app = await createTestApp({
+      googleOAuthClient: google,
+      clock: new FakeClock(),
+      whatsapp,
+    });
     client = studentClient(app, google);
     prisma = app.get(PrismaService);
   });

@@ -68,6 +68,7 @@ describe('i18n catalog', () => {
       accessExpiry: {
         heading: 'Access duration',
         target: 'Lecture or Package',
+        newPurchase: 'Last day of access for new purchases',
         lastDay: 'Last day of access',
         hint: 'Access lasts through the chosen day in Cairo. Changes apply to future Purchases and redemptions.',
         defaultDate: 'Academic Year end',

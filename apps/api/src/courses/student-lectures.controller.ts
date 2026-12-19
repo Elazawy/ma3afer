@@ -24,6 +24,14 @@ import { parseWithZod } from '../common/zod-validation';
 import { UserRole } from '../generated/prisma/client';
 import { StudentLecturesService } from './student-lectures.service';
 
+function studyPath(user: User, courseId: string, lectureId: string) {
+  return {
+    studentId: user.id,
+    courseId: parseWithZod(courseIdSchema, courseId),
+    lectureId: parseWithZod(lectureIdSchema, lectureId),
+  };
+}
+
 class StudyItemDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -88,9 +96,7 @@ export class StudentLecturesController {
     @Param('itemId') itemId: string,
   ): Promise<AttachmentLinkDto> {
     return this.lectures.attachment(
-      user.id,
-      parseWithZod(courseIdSchema, courseId),
-      parseWithZod(lectureIdSchema, lectureId),
+      studyPath(user, courseId, lectureId),
       parseWithZod(lectureItemIdSchema, itemId),
     );
   }
@@ -107,10 +113,6 @@ export class StudentLecturesController {
     @Param('courseId') courseId: string,
     @Param('lectureId') lectureId: string,
   ): Promise<StudyLectureDto> {
-    return this.lectures.study(
-      user.id,
-      parseWithZod(courseIdSchema, courseId),
-      parseWithZod(lectureIdSchema, lectureId),
-    );
+    return this.lectures.study(studyPath(user, courseId, lectureId));
   }
 }

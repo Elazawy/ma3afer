@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { PublicHeader } from '@/components/shell/PublicHeader';
 import { Button } from '@/components/ui/button';
+import { useAccessRefresh } from './use-access-refresh';
 import { AccessDeadline } from './AccessDeadline';
 import type { AppMessages } from '@/i18n';
 import type { components } from '@/lib/api/generated/schema';
@@ -39,8 +40,18 @@ export function LectureStudy({
 }) {
   const copy = messages.study;
   const [state, setState] = useState<State>('loading');
+  const [failedItem, setFailedItem] = useState<string>();
   const [pending, setPending] = useState<string>();
   const [attempt, setAttempt] = useState(0);
+
+  function reload() {
+    setState('loading');
+    setAttempt((value) => value + 1);
+  }
+  useAccessRefresh(
+    typeof state === 'object' ? state.expiresAt : undefined,
+    reload,
+  );
 
   useEffect(() => {
     let active = true;
@@ -65,6 +76,7 @@ export function LectureStudy({
   }, [courseId, lectureId, attempt]);
 
   async function download(itemId: string) {
+    setFailedItem(undefined);
     setPending(itemId);
     try {
       const { data, response } = await buildBrowserApiClient().GET(
@@ -74,10 +86,18 @@ export function LectureStudy({
           ...buildJsonRequestInit(),
         },
       );
-      if (!data) return setState(failure(response.status));
+      if (!data) {
+        if (response.status >= 500) return setFailedItem(itemId);
+        // A PDF can become unavailable independently of the Lecture.
+        if (response.status === 404) {
+          reload();
+          return;
+        }
+        return setState(failure(response.status));
+      }
       window.location.assign(data.url);
     } catch {
-      setState('error');
+      setFailedItem(itemId);
     } finally {
       setPending(undefined);
     }
@@ -104,14 +124,7 @@ export function LectureStudy({
                 {copy[state]}
               </p>
               {state !== 'loading' && (
-                <Button
-                  onClick={() => {
-                    setState('loading');
-                    setAttempt(attempt + 1);
-                  }}
-                >
-                  {messages.workspace.retryCta}
-                </Button>
+                <Button onClick={reload}>{messages.workspace.retryCta}</Button>
               )}
             </div>
           ) : (
@@ -163,6 +176,14 @@ export function LectureStudy({
                           <Download className="size-4" aria-hidden />
                           {pending === item.id ? copy.preparing : copy.download}
                         </Button>
+                      )}
+                      {failedItem === item.id && (
+                        <p
+                          className="w-full text-sm font-semibold text-accent"
+                          role="alert"
+                        >
+                          {copy.error}
+                        </p>
                       )}
                     </li>
                   );

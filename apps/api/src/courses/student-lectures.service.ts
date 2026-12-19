@@ -11,6 +11,12 @@ import {
 import { accessExpiry, lectureGrants } from '../ledger/entitlements';
 import { PrismaService } from '../prisma/prisma.service';
 
+type StudyPath = {
+  studentId: string;
+  courseId: string;
+  lectureId: string;
+};
+
 @Injectable()
 export class StudentLecturesService {
   constructor(
@@ -21,9 +27,7 @@ export class StudentLecturesService {
   ) {}
 
   private async read(
-    studentId: string,
-    courseId: string,
-    lectureId: string,
+    { studentId, courseId, lectureId }: StudyPath,
     itemId?: string,
   ) {
     const now = this.clock.now();
@@ -60,32 +64,25 @@ export class StudentLecturesService {
       { isolationLevel: 'RepeatableRead' },
     );
     const expiresAt = lecture ? accessExpiry(lecture) : undefined;
-    if (!lecture || expiresAt === undefined)
+    if (!lecture || !expiresAt || expiresAt <= this.clock.now()) {
       throw new NotFoundException('المحاضرة غير متاحة.');
-    return { ...lecture, expiresAt };
+    }
+    const items = lecture.items.map(({ attachment, ...item }) => ({
+      ...item,
+      pdf:
+        item.type === 'ATTACHMENT' &&
+        attachment?.status === 'READY' &&
+        attachment.mimeType === 'application/pdf'
+          ? attachment
+          : null,
+    }));
+    return { title: lecture.title, items, expiresAt };
   }
 
-  async attachment(
-    studentId: string,
-    courseId: string,
-    lectureId: string,
-    itemId: string,
-  ) {
-    const { items, expiresAt } = await this.read(
-      studentId,
-      courseId,
-      lectureId,
-      itemId,
-    );
-    const item = items[0];
-    const pdf = item?.attachment;
-    if (
-      item?.type !== 'ATTACHMENT' ||
-      pdf?.status !== 'READY' ||
-      pdf.mimeType !== 'application/pdf'
-    ) {
-      throw new NotFoundException('الملف غير متاح.');
-    }
+  async attachment(path: StudyPath, itemId: string) {
+    const { items, expiresAt } = await this.read(path, itemId);
+    const pdf = items[0]?.pdf;
+    if (!pdf) throw new NotFoundException('الملف غير متاح.');
     return this.bunny.createSignedAccessUrl({
       storageKey: pdf.storageKey,
       expiresAt: new Date(
@@ -97,18 +94,14 @@ export class StudentLecturesService {
     });
   }
 
-  async study(studentId: string, courseId: string, lectureId: string) {
-    const lecture = await this.read(studentId, courseId, lectureId);
+  async study(path: StudyPath) {
+    const lecture = await this.read(path);
     return {
       title: lecture.title,
       expiresAt: lecture.expiresAt.toISOString(),
-      items: lecture.items.map(({ attachment, ...item }) => ({
+      items: lecture.items.map(({ pdf, ...item }) => ({
         ...item,
-        ...(item.type === 'ATTACHMENT' &&
-          attachment?.status === 'READY' &&
-          attachment.mimeType === 'application/pdf' && {
-            fileName: attachment.fileName,
-          }),
+        ...(pdf && { fileName: pdf.fileName }),
       })),
     };
   }

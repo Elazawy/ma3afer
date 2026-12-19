@@ -13,25 +13,23 @@ import {
   executeStructuredJsonRequest,
 } from './json-request';
 
-export function hasCurrentAccess(
-  wallet: StudentWallet,
-  target: { lectureId?: string; packageId?: string },
-): boolean {
-  const { access } = wallet;
-  if (!access) return false;
-  return target.packageId
-    ? access.packageIds.includes(target.packageId)
-    : !!target.lectureId && access.lectureIds.includes(target.lectureId);
+export function currentAccess(
+  { access }: StudentWallet,
+  { lectureId, packageId }: { lectureId?: string; packageId?: string },
+) {
+  if (packageId && access?.packageIds.includes(packageId)) {
+    return { expiresAt: access.packageExpiresAt?.[packageId] };
+  }
+  if (lectureId && access?.lectureIds.includes(lectureId)) {
+    return { expiresAt: access.lectureExpiresAt?.[lectureId] };
+  }
 }
 
-export function currentAccessExpiry(
-  wallet: StudentWallet,
-  target: { lectureId?: string; packageId?: string },
-): string | undefined {
-  if (target.packageId)
-    return wallet.access?.packageExpiresAt?.[target.packageId];
-  if (target.lectureId)
-    return wallet.access?.lectureExpiresAt?.[target.lectureId];
+export function nextAccessExpiry({ access }: StudentWallet) {
+  return [
+    ...Object.values(access?.lectureExpiresAt ?? {}),
+    ...Object.values(access?.packageExpiresAt ?? {}),
+  ].sort()[0];
 }
 
 export async function fetchStudentWallet(

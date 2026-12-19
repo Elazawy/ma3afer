@@ -128,6 +128,20 @@ export class PurchasesService {
     return offer;
   }
 
+  private assertAccessTerms(offer: Offer, reviewedDate?: string) {
+    if (
+      offer.expiresAt <= this.clock.now() ||
+      (reviewedDate &&
+        reviewedDate !==
+          rechargeDateInCairo(new Date(offer.expiresAt.getTime() - 1)))
+    ) {
+      throw new ConflictException({
+        code: 'ACCESS_TERMS_CHANGED',
+        message: 'انتهت مدة الوصول أو تغيّرت. راجع تاريخ الانتهاء قبل الشراء.',
+      });
+    }
+  }
+
   async purchase(studentId: string, input: LecturePurchase | PackagePurchase) {
     if (input.expectedUserId !== studentId) {
       throw new ConflictException({
@@ -184,18 +198,7 @@ export class PurchasesService {
           }))
         )
           return;
-        if (
-          offer.expiresAt <= this.clock.now() ||
-          (input.accessEndsOn &&
-            input.accessEndsOn !==
-              rechargeDateInCairo(new Date(offer.expiresAt.getTime() - 1)))
-        ) {
-          throw new ConflictException({
-            code: 'ACCESS_TERMS_CHANGED',
-            message:
-              'انتهت مدة الوصول أو تغيّرت. راجع تاريخ الانتهاء قبل الشراء.',
-          });
-        }
+        this.assertAccessTerms(offer, input.accessEndsOn);
         if (offer.price !== pricePiasters)
           throw new ConflictException({
             code: 'PRICE_CHANGED',
@@ -257,6 +260,8 @@ export class PurchasesService {
             },
           },
         });
+        // A lock wait during posting can cross the expiry boundary.
+        this.assertAccessTerms(offer);
       },
       { isolationLevel: 'ReadCommitted' },
     );

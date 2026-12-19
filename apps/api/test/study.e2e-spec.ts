@@ -298,22 +298,54 @@ describe('Student Lecture access (PostgreSQL)', () => {
   });
 
   if (process.env.STUDY_BROWSER === '1') {
-    it('saves both last days in the RTL editor and shows the Student the reviewed dates', async () => {
+    async function openBrowser(cookie: string) {
       const { chromium } = await import('playwright-core');
-      const { cookie, coursePath, coursePackage } = await courseWithPdf();
       const browser = await chromium.launch({ channel: 'chrome' });
+      const context = await browser.newContext({
+        viewport: { width: 375, height: 812 },
+      });
+      context.setDefaultTimeout(10000);
+      await context.addCookies([
+        {
+          name: 'ma3afer_access',
+          value: cookie.slice('ma3afer_access='.length),
+          url: 'http://localhost:3001',
+        },
+      ]);
+      await context.clock.install({ time: start });
+      return { browser, context };
+    }
+
+    it('refreshes open study and Wallet tabs when the last Entitlement expires', async () => {
+      const teacher = await courseWithPdf();
+      const owner = await fundedStudent();
+      await setExpiry(teacher, '2026-12-19').expect(200);
+      await buy(owner, teacher.lecture.id).expect(200);
+      const { browser, context } = await openBrowser(owner.cookie);
       try {
-        const page = await browser.newPage({
-          viewport: { width: 390, height: 844 },
-        });
-        page.setDefaultTimeout(10000);
-        await page.context().addCookies([
-          {
-            name: 'ma3afer_access',
-            value: cookie.slice('ma3afer_access='.length),
-            url: 'http://localhost:3001',
-          },
-        ]);
+        const study = await context.newPage();
+        const wallet = await context.newPage();
+        await study.goto('http://localhost:3001' + teacher.study);
+        await study.getByRole('button', { name: /تحميل PDF/ }).waitFor();
+        await wallet.goto('http://localhost:3001/student');
+        const access = wallet.getByText('لديك صلاحية الوصول إلى هذه المحاضرة.');
+        await access.waitFor();
+        clock.advanceMs(60_000);
+        await context.clock.fastForward(60_000);
+        await study.getByText(/انتهت صلاحية الوصول/).waitFor();
+        await access.waitFor({ state: 'hidden' });
+        await wallet.getByText('إيصال الشراء').waitFor();
+        expect(await study.getByText('مذكرة السرعة').count()).toBe(0);
+      } finally {
+        await browser.close();
+      }
+    }, 60000);
+
+    it('saves both last days in the RTL editor and shows the Student the reviewed dates', async () => {
+      const { cookie, coursePath, coursePackage } = await courseWithPdf();
+      const { browser, context } = await openBrowser(cookie);
+      try {
+        const page = await context.newPage();
         await page.goto('http://localhost:3001/teacher' + coursePath);
         const editor = page.getByRole('region', { name: 'مدة الوصول' });
         const date = editor.getByLabel('آخر يوم للوصول');
@@ -341,23 +373,12 @@ describe('Student Lecture access (PostgreSQL)', () => {
     }, 60000);
 
     it('opens a paid Lecture in Arabic on mobile and downloads directly from Bunny', async () => {
-      const { chromium } = await import('playwright-core');
       const { lecture, coursePath, bytes } = await courseWithPdf();
       const owner = await fundedStudent();
       await buy(owner, lecture.id).expect(200);
-      const browser = await chromium.launch({ channel: 'chrome' });
+      const { browser, context } = await openBrowser(owner.cookie);
       try {
-        const page = await browser.newPage({
-          viewport: { width: 375, height: 812 },
-        });
-        page.setDefaultTimeout(10000);
-        await page.context().addCookies([
-          {
-            name: 'ma3afer_access',
-            value: owner.cookie.slice('ma3afer_access='.length),
-            url: 'http://localhost:3001',
-          },
-        ]);
+        const page = await context.newPage();
         await page.route(bunny.cdnBaseUrl + '/**', async (route) => {
           const file = bunny.requestCdnUrl(route.request().url(), clock.now());
           await route.fulfill({
@@ -382,6 +403,16 @@ describe('Student Lecture access (PostgreSQL)', () => {
         expect(
           await page.evaluate(() => document.body.scrollWidth <= innerWidth),
         ).toBe(true);
+        await page.route('**/items/*/attachment', (route) => route.abort(), {
+          times: 1,
+        });
+        await download.click();
+        await page
+          .getByRole('listitem')
+          .filter({ hasText: 'مذكرة السرعة' })
+          .getByRole('alert')
+          .waitFor();
+        expect(await download.isEnabled()).toBe(true);
         const [file] = await Promise.all([
           page.waitForEvent('download'),
           download.click(),
@@ -596,4 +627,44 @@ describe('Student Lecture access (PostgreSQL)', () => {
     await setExpiry(teacher, null).expect(200);
     await redeem(owner.cookie, code).expect(201);
   });
+
+  it.each(['Wallet Purchase', 'Content Code'])(
+    'rolls back a %s if expiry passes while the grant waits on a database lock',
+    async (source) => {
+      const teacher = await courseWithPdf();
+      const owner = await fundedStudent();
+      await setExpiry(teacher, '2026-12-19').expect(200);
+      const before = await client.wallet(owner.cookie).expect(200);
+      const code =
+        source === 'Content Code'
+          ? await issueCode(teacher, false, '2026-12-25')
+          : undefined;
+      let pending: Promise<request.Response>;
+      await prisma.$transaction(async (tx) => {
+        // Pause grant writes, letting reads and the rest of checkout proceed.
+        await tx.$executeRaw`LOCK TABLE entitlements IN SHARE MODE`;
+        const grant = code
+          ? redeem(owner.cookie, code)
+          : buy(owner, teacher.lecture.id);
+        pending = grant.then((response) => response);
+        const timeout = Date.now() + 3000;
+        for (;;) {
+          const [lock] = await tx.$queryRaw<{ waiting: boolean }[]>`
+          SELECT EXISTS(SELECT FROM pg_locks WHERE relation = 'entitlements'::regclass AND NOT granted) AS waiting
+        `;
+          if (lock.waiting) break;
+          if (Date.now() > timeout)
+            throw new Error('Grant did not reach the lock');
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+        clock.advanceMs(60_000);
+      });
+      expect((await pending!).status).toBe(409);
+      await client.wallet(owner.cookie).expect(200, before.body);
+      if (code) {
+        await setExpiry(teacher, null).expect(200);
+        await redeem(owner.cookie, code).expect(201);
+      }
+    },
+  );
 });

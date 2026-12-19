@@ -2,6 +2,7 @@ import {
   studentWalletSchema,
   topUpSchema,
   type LecturePurchase,
+  type PackagePurchase,
   type StartTopUp,
   type StudentWallet,
 } from '@ma3afer/shared';
@@ -11,6 +12,17 @@ import {
   buildJsonRequestInit,
   executeStructuredJsonRequest,
 } from './json-request';
+
+export function hasCurrentAccess(
+  wallet: StudentWallet,
+  target: { lectureId?: string; packageId?: string },
+): boolean {
+  const { access } = wallet;
+  if (!access) return false;
+  return target.packageId
+    ? access.packageIds.includes(target.packageId)
+    : !!target.lectureId && access.lectureIds.includes(target.lectureId);
+}
 
 export async function fetchStudentWallet(
   baseUrl = getBrowserApiBaseUrl(),
@@ -28,6 +40,18 @@ export function purchaseLecture(input: LecturePurchase) {
   return executeStructuredJsonRequest(
     () =>
       client.POST('/student/lecture-purchases', {
+        body: input,
+        ...buildJsonRequestInit(),
+      }),
+    studentWalletSchema,
+  );
+}
+
+export function purchasePackage(input: PackagePurchase) {
+  const client = buildBrowserApiClient();
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST('/student/package-purchases', {
         body: input,
         ...buildJsonRequestInit(),
       }),

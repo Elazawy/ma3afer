@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { CoursePurchases } from '@/components/courses/LecturePurchasePanel';
+import { CoursePurchases } from '@/components/courses/PurchasePanel';
 import {
   PublicCourseErrorView,
   PublicCourseLandingView,

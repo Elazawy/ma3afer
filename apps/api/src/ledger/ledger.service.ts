@@ -5,6 +5,7 @@ import type { Prisma } from '../generated/prisma/client';
 import { requireVerifiedPhone } from '../phone-verification/require-verified-phone';
 import { PrismaService } from '../prisma/prisma.service';
 import { availableTopUpMethods } from './paymob.client';
+import { entitledLectures, validEntitlement } from './entitlements';
 import { walletTopUp } from './wallet-top-up';
 
 type Posting = { amountPiasters: Piasters } & (
@@ -75,50 +76,76 @@ export class LedgerService {
   }
 
   async wallet(userId: string): Promise<StudentWallet> {
+    const now = this.clock.now();
     // A callback can commit between independent queries. Read receipts,
     // activity and balance from the same snapshot on every Wallet response.
-    const [topUps, entries] = await this.prisma.$transaction(
-      [
-        this.prisma.topUp.findMany({
-          where: { userId },
-          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        }),
-        this.prisma.ledgerEntry.findMany({
-          where: { account: { kind: 'STUDENT_WALLET', userId } },
-          select: {
-            amountPiasters: true,
-            transaction: {
-              select: {
-                id: true,
-                postedAt: true,
-                descriptionAr: true,
-                purchase: {
-                  select: {
-                    id: true,
-                    status: true,
-                    entitlementId: true,
-                    entitlement: { select: { lectureId: true } },
+    const [topUps, entries, lectures, packages] =
+      await this.prisma.$transaction(
+        [
+          this.prisma.topUp.findMany({
+            where: { userId },
+            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          }),
+          this.prisma.ledgerEntry.findMany({
+            where: { account: { kind: 'STUDENT_WALLET', userId } },
+            select: {
+              amountPiasters: true,
+              transaction: {
+                select: {
+                  id: true,
+                  postedAt: true,
+                  descriptionAr: true,
+                  purchase: {
+                    select: {
+                      id: true,
+                      status: true,
+                      entitlementId: true,
+                      entitlement: {
+                        select: { lectureId: true, packageId: true },
+                      },
+                    },
                   },
+                  rechargeCode: { select: { transactionId: true } },
                 },
-                rechargeCode: { select: { transactionId: true } },
               },
             },
-          },
-          orderBy: [
-            { transaction: { postedAt: 'desc' } },
-            { transactionId: 'desc' },
-          ],
-        }),
-      ],
-      { isolationLevel: 'RepeatableRead' },
-    );
+            orderBy: [
+              { transaction: { postedAt: 'desc' } },
+              { transactionId: 'desc' },
+            ],
+          }),
+          this.prisma.lecture.findMany({
+            where: {
+              ...entitledLectures(userId, now),
+              isPublished: true,
+              section: { course: { status: 'PUBLISHED' } },
+            },
+            select: { id: true },
+            orderBy: { id: 'asc' },
+          }),
+          this.prisma.package.findMany({
+            where: {
+              entitlements: { some: validEntitlement(userId, now) },
+              course: { status: 'PUBLISHED' },
+            },
+            select: { id: true },
+            orderBy: { id: 'asc' },
+          }),
+        ],
+        { isolationLevel: 'RepeatableRead' },
+      );
     const topUpMethods = availableTopUpMethods();
-    const now = this.clock.now();
     const total = entries.reduce(
       (sum, entry) => sum + BigInt(entry.amountPiasters),
       0n,
     );
     return {
+      ...((lectures.length || packages.length) && {
+        access: {
+          lectureIds: lectures.map(({ id }) => id),
+          packageIds: packages.map(({ id }) => id),
+        },
+      }),
       ...(topUpMethods.length > 0 && { topUpMethods }),
       ...(topUps.length > 0 && {
         topUps: topUps.map((row) => walletTopUp(row, now)),
@@ -133,7 +160,9 @@ export class LedgerService {
             id: transaction.purchase.id,
             status: transaction.purchase.status,
             entitlementId: transaction.purchase.entitlementId,
-            lectureId: transaction.purchase.entitlement.lectureId,
+            ...(transaction.purchase.entitlement.packageId
+              ? { packageId: transaction.purchase.entitlement.packageId }
+              : { lectureId: transaction.purchase.entitlement.lectureId! }),
           },
         }),
         ...(transaction.rechargeCode && {

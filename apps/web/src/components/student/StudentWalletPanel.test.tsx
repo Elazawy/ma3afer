@@ -104,6 +104,10 @@ it('shows the Lecture Entitlement and receipt in Wallet activity after the Stude
   vi.stubGlobal('fetch', async () =>
     Response.json({
       balancePiasters: 1995,
+      access: {
+        lectureIds: ['550e8400-e29b-41d4-a716-446655440004'],
+        packageIds: [],
+      },
       activity: [
         {
           transactionId,

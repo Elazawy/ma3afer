@@ -482,6 +482,8 @@ describe('i18n catalog', () => {
           save: 'Save package',
           saved: 'Package saved.',
           failed: 'Could not save the package. Try again.',
+          removalBlocked:
+            'You cannot remove Lectures after access has been granted.',
           invalidName: 'Enter a package name of 1 to 160 characters.',
           invalidLectures: 'Select at least one lecture from this course.',
           separator: ', ',
@@ -927,6 +929,18 @@ describe('i18n catalog', () => {
       publicCourse: {
         purchase: {
           buy: 'Buy Lecture',
+          buyPackage: 'Buy Package',
+          packageDescription: 'Package purchase',
+          packageAccess: 'You have access to this Package.',
+          packageChanged: 'Reload to review current Lectures and access.',
+          inactive:
+            'Previous access ended. No charge was made. Contact support.',
+          packageUnavailable: 'This Package is unavailable.',
+          overlap: 'Lectures you can already access',
+          added: 'Lectures this Package adds',
+          fullPrice:
+            'You pay the full Package price even if you already have access to some Lectures.',
+          cancel: 'Cancel purchase',
           close: 'Close purchase details',
           description: 'Lecture purchase',
           accountChanged:

@@ -126,10 +126,30 @@ export class TeacherCourseOutlineService {
       const create = lectureIds.map((lectureId) => ({ lectureId }));
       if (packageId) {
         const where = { id: packageId, courseId };
-        if (!(await tx.package.findUnique({ where, select: { id: true } }))) {
+        // Serialize with the foreign-key check of any new Package Entitlement,
+        // including one granted by a Content Code without a Purchase.
+        const [existing] = await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM packages WHERE id = ${packageId}::uuid AND course_id = ${courseId}::uuid
+          FOR UPDATE
+        `;
+        if (!existing) {
           throw new NotFoundException(
             'الباقة المطلوبة غير موجودة في هذا الكورس.',
           );
+        }
+        const protectedMember = await tx.packageLecture.findFirst({
+          where: {
+            packageId,
+            lectureId: { notIn: lectureIds },
+            package: { entitlements: { some: {} } },
+          },
+          select: { lectureId: true },
+        });
+        if (protectedMember) {
+          throw new ConflictException({
+            code: 'PACKAGE_REMOVAL_BLOCKED',
+            message: 'لا يمكن حذف محاضرات من باقة سبق منح صلاحية الوصول إليها.',
+          });
         }
         const updated = await tx.package.update({
           where,

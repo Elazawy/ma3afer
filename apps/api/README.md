@@ -56,9 +56,13 @@ The PostgreSQL suite covers postings and direct Wallet requests. For the browser
 WALLET_BROWSER=1 pnpm --filter @ma3afer/api test:e2e wallet.e2e-spec.ts
 ```
 
-## Lecture Purchases
+## Lecture and Package Purchases
 
 A Student confirms the displayed price in integer piasters through `POST /student/lecture-purchases` with `lectureId`, `pricePiasters` and `expectedUserId`. The API rejects a session switch after review and always identifies the Wallet through the authenticated account. The response and later `GET /student/wallet` reads include the Purchase and direct Entitlement IDs in the debit's activity row. Retrying a completed Purchase returns the current Wallet without a second debit.
+
+For a Package, send `POST /student/package-purchases` with `packageId`, `pricePiasters`, `expectedUserId`, the displayed public `lectureIds` and the subset `overlapLectureIds` the Student can already access. The full price applies. Review the offer again if membership or overlap changes before confirmation. The private Wallet includes current `access.lectureIds` and `access.packageIds` when available. Receipt IDs remain historical.
+
+A single Package Entitlement covers all current members. Teacher edits and Purchases lock the Course before checking membership. Any previous Package Entitlement blocks removals, including a grant without a Purchase. Direct and Package access exclude revoked and expired Entitlements.
 
 The initial `platform_settings.commission_rate_bps` is 1,000 (10%). A non-null `teacher_profiles.commission_rate_bps` overrides it, including zero. The Purchase stores the applied rate, rounds Platform Commission to the nearest piaster with ties rounded up, and credits the exact remainder to pending Earnings. Zero-value legs are omitted. The reconciliation report checks each split against its saved rate and the accounts credited and debited.
 

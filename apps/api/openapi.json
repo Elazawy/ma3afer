@@ -2618,8 +2618,8 @@
         },
         "required": [
           "expectedUserId",
-          "lectureId",
-          "pricePiasters"
+          "pricePiasters",
+          "lectureId"
         ],
         "type": "object"
       },
@@ -2775,35 +2775,6 @@
           "questionCount",
           "createdAt",
           "updatedAt"
-        ],
-        "type": "object"
-      },
-      "LectureReceiptDto": {
-        "properties": {
-          "entitlementId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "lectureId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "COMPLETED"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "status",
-          "entitlementId",
-          "lectureId"
         ],
         "type": "object"
       },
@@ -2978,6 +2949,47 @@
           "mimeType",
           "sizeBytes",
           "uploadedAt"
+        ],
+        "type": "object"
+      },
+      "PackagePurchaseDto": {
+        "properties": {
+          "expectedUserId": {
+            "description": "Signed-in Student at price review. Must match the authenticated session.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "lectureIds": {
+            "description": "Published Lectures shown at confirmation",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "overlapLectureIds": {
+            "description": "Included Lectures already accessible at review",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "packageId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "pricePiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expectedUserId",
+          "pricePiasters",
+          "packageId",
+          "lectureIds",
+          "overlapLectureIds"
         ],
         "type": "object"
       },
@@ -3480,6 +3492,38 @@
           "id",
           "displayName",
           "courses"
+        ],
+        "type": "object"
+      },
+      "PurchaseReceiptDto": {
+        "properties": {
+          "entitlementId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lectureId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "packageId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "COMPLETED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "entitlementId"
         ],
         "type": "object"
       },
@@ -4301,6 +4345,27 @@
         ],
         "type": "object"
       },
+      "StudentAccessDto": {
+        "properties": {
+          "lectureIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "packageIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "lectureIds",
+          "packageIds"
+        ],
+        "type": "object"
+      },
       "StudentHomeResponseDto": {
         "properties": {
           "maxRegisteredDevices": {
@@ -4417,6 +4482,14 @@
       },
       "StudentWalletDto": {
         "properties": {
+          "access": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StudentAccessDto"
+              }
+            ],
+            "description": "Current access through direct and live Package Entitlements"
+          },
           "activity": {
             "items": {
               "$ref": "#/components/schemas/WalletActivityDto"
@@ -5366,7 +5439,7 @@
             "type": "string"
           },
           "purchase": {
-            "$ref": "#/components/schemas/LectureReceiptDto"
+            "$ref": "#/components/schemas/PurchaseReceiptDto"
           },
           "topUpMethod": {
             "enum": [
@@ -8075,6 +8148,50 @@
         ]
       }
     },
+    "/student/package-purchases": {
+      "post": {
+        "operationId": "purchasePackage",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackagePurchaseDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentWalletDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid Package confirmation"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Verified Phone, Student role and trusted origin required"
+          },
+          "409": {
+            "description": "Changed account, offer or overlap, or insufficient Wallet balance"
+          }
+        },
+        "summary": "Confirm the full Package price and included Lectures and return the Wallet with receipt",
+        "tags": [
+          "student"
+        ]
+      }
+    },
     "/student/phone-verification/confirm": {
       "post": {
         "operationId": "confirmPhoneVerification",
@@ -9053,7 +9170,7 @@
             "description": "Owned Course or Package not found"
           },
           "409": {
-            "description": "Course is not editable"
+            "description": "Course is not editable or a Package Entitlement prevents removing Lectures"
           }
         },
         "summary": "Replace a Package in an owned draft or published Course",

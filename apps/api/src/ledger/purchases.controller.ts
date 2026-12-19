@@ -1,6 +1,5 @@
 import {
   Body,
-  ConflictException,
   Controller,
   Header,
   HttpCode,
@@ -21,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import {
   lecturePurchaseSchema,
+  packagePurchaseSchema,
   type CurrentUser as User,
 } from '@ma3afer/shared';
 import type { Request } from 'express';
@@ -30,9 +30,9 @@ import { assertAllowedOrigin } from '../auth/origin-check';
 import { parseWithZod } from '../common/zod-validation';
 import { UserRole } from '../generated/prisma/client';
 import { StudentWalletDto } from './wallet.controller';
-import { LecturePurchasesService } from './lecture-purchases.service';
+import { PurchasesService } from './purchases.service';
 
-class LecturePurchaseDto {
+class PurchaseDto {
   @ApiProperty({
     format: 'uuid',
     description:
@@ -40,24 +40,49 @@ class LecturePurchaseDto {
   })
   expectedUserId!: string;
 
-  @ApiProperty({ format: 'uuid' })
-  lectureId!: string;
-
   @ApiProperty({ type: 'integer', minimum: 1, maximum: 2147483647 })
   pricePiasters!: number;
 }
 
+class LecturePurchaseDto extends PurchaseDto {
+  @ApiProperty({ format: 'uuid' })
+  lectureId!: string;
+}
+
+class PackagePurchaseDto extends PurchaseDto {
+  @ApiProperty({ format: 'uuid' })
+  packageId!: string;
+
+  @ApiProperty({
+    type: [String],
+    minItems: 1,
+    description: 'Published Lectures shown at confirmation',
+  })
+  lectureIds!: string[];
+
+  @ApiProperty({
+    type: [String],
+    description: 'Included Lectures already accessible at review',
+  })
+  overlapLectureIds!: string[];
+}
+
 @ApiTags('student')
-@Controller('student/lecture-purchases')
-export class LecturePurchasesController {
+@Controller('student')
+@Roles(UserRole.STUDENT)
+@ApiOkResponse({ type: StudentWalletDto })
+@ApiUnauthorizedResponse({ description: 'Authentication required' })
+@ApiForbiddenResponse({
+  description: 'Verified Phone, Student role and trusted origin required',
+})
+export class PurchasesController {
   constructor(
-    private readonly purchases: LecturePurchasesService,
+    private readonly purchases: PurchasesService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
 
-  @Post()
+  @Post('lecture-purchases')
   @HttpCode(200)
-  @Roles(UserRole.STUDENT)
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
     operationId: 'purchaseLecture',
@@ -65,29 +90,44 @@ export class LecturePurchasesController {
       'Confirm the displayed Lecture price and return the Wallet with receipt',
   })
   @ApiBody({ type: LecturePurchaseDto })
-  @ApiOkResponse({ type: StudentWalletDto })
   @ApiBadRequestResponse({ description: 'Invalid Lecture or price' })
   @ApiConflictResponse({
     description:
       'Changed account or price, unavailable Lecture or insufficient Wallet balance',
   })
-  @ApiUnauthorizedResponse({ description: 'Authentication required' })
-  @ApiForbiddenResponse({
-    description: 'Verified Phone, Student role and trusted origin required',
-  })
-  purchase(
+  purchaseLecture(
     @CurrentUser() user: User,
     @Body() body: unknown,
     @Req() req: Request,
   ) {
     assertAllowedOrigin(req, this.config);
     const confirmation = parseWithZod(lecturePurchaseSchema, body);
-    if (confirmation.expectedUserId !== user.id) {
-      throw new ConflictException({
-        code: 'ACCOUNT_CHANGED',
-        message: 'تغيّر الحساب. راجع الشراء مجددًا.',
-      });
-    }
     return this.purchases.purchase(user.id, confirmation);
+  }
+
+  @Post('package-purchases')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    operationId: 'purchasePackage',
+    summary:
+      'Confirm the full Package price and included Lectures and return the Wallet with receipt',
+  })
+  @ApiBody({ type: PackagePurchaseDto })
+  @ApiBadRequestResponse({ description: 'Invalid Package confirmation' })
+  @ApiConflictResponse({
+    description:
+      'Changed account, offer or overlap, or insufficient Wallet balance',
+  })
+  purchasePackage(
+    @CurrentUser() user: User,
+    @Body() body: unknown,
+    @Req() req: Request,
+  ) {
+    assertAllowedOrigin(req, this.config);
+    return this.purchases.purchase(
+      user.id,
+      parseWithZod(packagePurchaseSchema, body),
+    );
   }
 }

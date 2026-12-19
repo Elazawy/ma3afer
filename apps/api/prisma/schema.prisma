@@ -693,19 +693,21 @@ model RechargeCode {
 }
 
 model Entitlement {
-  id         String         @id @default(uuid()) @db.Uuid
-  studentId  String         @map("student_id") @db.Uuid
-  lectureId  String?        @map("lecture_id") @db.Uuid
-  packageId  String?        @map("package_id") @db.Uuid
-  expiresAt  DateTime?      @map("expires_at") @db.Timestamptz(3)
-  revokedAt  DateTime?      @map("revoked_at") @db.Timestamptz(3)
-  student    StudentProfile @relation(fields: [studentId], references: [userId], onDelete: Restrict)
-  package    Package?       @relation(fields: [packageId], references: [id], onDelete: Restrict)
-  lecture    Lecture?       @relation(fields: [lectureId], references: [id], onDelete: Restrict)
-  purchase   Purchase?
+  id           String         @id @default(uuid()) @db.Uuid
+  studentId    String         @map("student_id") @db.Uuid
+  lectureId    String?        @map("lecture_id") @db.Uuid
+  packageId    String?        @map("package_id") @db.Uuid
+  contentCode  String?        @unique @map("content_code")
+  supersededAt DateTime?      @map("superseded_at") @db.Timestamptz(3)
+  expiresAt    DateTime?      @map("expires_at") @db.Timestamptz(3)
+  revokedAt    DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  student      StudentProfile @relation(fields: [studentId], references: [userId], onDelete: Restrict)
+  package      Package?       @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  lecture      Lecture?       @relation(fields: [lectureId], references: [id], onDelete: Restrict)
+  purchase     Purchase?
+  code         ContentCode?   @relation(fields: [contentCode], references: [code], onDelete: Restrict)
 
-  @@unique([studentId, lectureId])
-  @@unique([studentId, packageId])
+  // Partial unique indexes enforce one non-superseded Entitlement per Student and target.
   @@index([packageId])
   @@index([lectureId])
   @@map("entitlements")
@@ -803,11 +805,12 @@ model ContentCodeBatch {
 }
 
 model ContentCode {
-  code       String           @id
-  batchId    String           @map("batch_id") @db.Uuid
-  revokedAt  DateTime?        @map("revoked_at") @db.Timestamptz(3)
-  redeemedAt DateTime?        @map("redeemed_at") @db.Timestamptz(3)
-  batch      ContentCodeBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  code        String           @id
+  batchId     String           @map("batch_id") @db.Uuid
+  revokedAt   DateTime?        @map("revoked_at") @db.Timestamptz(3)
+  redeemedAt  DateTime?        @map("redeemed_at") @db.Timestamptz(3)
+  batch       ContentCodeBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  entitlement Entitlement?
 
   @@index([batchId])
   @@map("content_codes")

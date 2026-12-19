@@ -1,0 +1,2 @@
+ALTER TABLE entitlements
+    ADD COLUMN content_code TEXT UNIQUE REFERENCES content_codes(code) ON DELETE RESTRICT ON UPDATE CASCADE;

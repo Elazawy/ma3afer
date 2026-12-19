@@ -858,6 +858,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/student/content-codes/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["redeemContentCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/student/home": {
         parameters: {
             query?: never;
@@ -2298,9 +2314,22 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "REDEEMED" | "REVOKED" | "EXPIRED";
         };
+        ContentCodeErrorDto: {
+            code?: string;
+            message: string;
+        };
         ContentCodeOfferDto: {
             courseTitle: string;
             pricePiasters: number;
+            /** Format: uuid */
+            targetId: string;
+            /** @enum {string} */
+            targetType: "LECTURE" | "PACKAGE";
+            title: string;
+        };
+        ContentCodeRedemptionDto: {
+            /** Format: uuid */
+            courseId: string;
             /** Format: uuid */
             targetId: string;
             /** @enum {string} */
@@ -3148,6 +3177,14 @@ export interface components {
         RechargeCodeErrorDto: {
             code?: string;
             message: string;
+        };
+        RedeemContentCodeDto: {
+            code: string;
+            /**
+             * Format: uuid
+             * @description Student shown when the code was entered. Must match the session if supplied.
+             */
+            expectedUserId?: string;
         };
         RedeemRechargeCodeDto: {
             code: string;
@@ -6334,6 +6371,65 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    redeemContentCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemContentCodeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCodeRedemptionDto"];
+                };
+            };
+            /** @description Invalid Content Code or request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCodeErrorDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCodeErrorDto"];
+                };
+            };
+            /** @description Student, trusted origin and Verified Phone required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCodeErrorDto"];
+                };
+            };
+            /** @description Code or target unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentCodeErrorDto"];
+                };
             };
         };
     };

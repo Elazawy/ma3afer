@@ -1589,6 +1589,20 @@
         ],
         "type": "object"
       },
+      "ContentCodeErrorDto": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "type": "object"
+      },
       "ContentCodeOfferDto": {
         "properties": {
           "courseTitle": {
@@ -1620,6 +1634,35 @@
           "pricePiasters",
           "title",
           "courseTitle"
+        ],
+        "type": "object"
+      },
+      "ContentCodeRedemptionDto": {
+        "properties": {
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetType": {
+            "enum": [
+              "LECTURE",
+              "PACKAGE"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetType",
+          "targetId",
+          "title",
+          "courseId"
         ],
         "type": "object"
       },
@@ -4146,6 +4189,24 @@
         },
         "required": [
           "message"
+        ],
+        "type": "object"
+      },
+      "RedeemContentCodeDto": {
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "expectedUserId": {
+            "description": "Student shown when the code was entered. Must match the session if supplied.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
         ],
         "type": "object"
       },
@@ -8357,6 +8418,78 @@
         "summary": "Record Teacher role intent and route user to the Teacher Application entry shell",
         "tags": [
           "onboarding"
+        ]
+      }
+    },
+    "/student/content-codes/redeem": {
+      "post": {
+        "operationId": "redeemContentCode",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemContentCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCodeRedemptionDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCodeErrorDto"
+                }
+              }
+            },
+            "description": "Invalid Content Code or request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCodeErrorDto"
+                }
+              }
+            },
+            "description": "Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCodeErrorDto"
+                }
+              }
+            },
+            "description": "Student, trusted origin and Verified Phone required"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCodeErrorDto"
+                }
+              }
+            },
+            "description": "Code or target unavailable"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "student"
         ]
       }
     },

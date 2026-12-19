@@ -255,6 +255,7 @@ export function PublicCourseLandingView({
               {packages.map((pkg) => (
                 <article
                   key={pkg.id}
+                  id={`package-${pkg.id}`}
                   className="min-w-0 rounded-xl bg-subtle p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">

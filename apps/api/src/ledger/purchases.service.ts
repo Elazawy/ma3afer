@@ -149,7 +149,7 @@ export class PurchasesService {
           FOR NO KEY UPDATE
         `;
         const existingEntitlement = await tx.entitlement.findFirst({
-          where: { studentId, ...target },
+          where: { studentId, ...target, supersededAt: null },
           select: {
             purchase: { select: { id: true } },
             expiresAt: true,

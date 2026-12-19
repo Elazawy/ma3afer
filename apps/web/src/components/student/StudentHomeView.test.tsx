@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n';
 import type { CurrentSessionResult } from '@/lib/api/auth';
@@ -69,10 +69,7 @@ describe('StudentHomeView', () => {
     });
   });
 
-  it('renders Student profile, unverified phone badge, Baccalaureate track, and devices link', async () => {
-    vi.stubGlobal('fetch', async () =>
-      Response.json({ balancePiasters: 0, activity: [] }),
-    );
+  function readyStudent(phoneVerified = false) {
     mockFetchStudentHome.mockResolvedValueOnce({
       state: 'ok',
       data: {
@@ -89,7 +86,7 @@ describe('StudentHomeView', () => {
           id: '550e8400-e29b-41d4-a716-446655440001',
           fullNameAr: 'يوسف خالد',
           phone: '+201012345678',
-          phoneVerified: false,
+          phoneVerified,
           parentPhone: '+201198765432',
           governorate: 'GIZA',
           governorateNameAr: 'الجيزة',
@@ -113,7 +110,120 @@ describe('StudentHomeView', () => {
         maxRegisteredDevices: 2,
       },
     });
+  }
 
+  it.each([
+    ['LECTURE', 'السرعة', 'محاضرة'],
+    ['PACKAGE', 'مراجعة الحركة', 'باقة'],
+  ])(
+    'resumes a %s Content Code after verification and links to the unlocked content in Arabic',
+    async (targetType, title, kind) => {
+      readyStudent();
+      const verification = {
+        profileId: '550e8400-e29b-41d4-a716-446655440001',
+        phone: '+201012345678',
+      };
+      const courseId = '550e8400-e29b-41d4-a716-446655440003';
+      const targetId = '550e8400-e29b-41d4-a716-446655440004';
+      const api = vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({ balancePiasters: 0, activity: [] }),
+        )
+        .mockResolvedValueOnce(
+          Response.json({ ...verification, phoneVerified: false }),
+        )
+        .mockResolvedValueOnce(
+          Response.json({ ...verification, phoneVerified: true }),
+        )
+        .mockResolvedValueOnce(
+          Response.json(
+            {
+              targetType,
+              title,
+              courseId,
+              targetId,
+            },
+            { status: 201 },
+          ),
+        );
+      vi.stubGlobal('fetch', api);
+      render(<StudentHomeView messages={messages} />);
+      await screen.findByText(messages.studentHome.wallet.empty);
+      const code = 'CC-ABCDE-FGHJK-LMNPQ-RSTUV';
+      const label = 'كود المحاضرة أو الباقة';
+      const input = screen.getByLabelText(label);
+      expect(input).toHaveAttribute('dir', 'ltr');
+      fireEvent.change(input, { target: { value: code } });
+      fireEvent.click(screen.getByText('فعّل الكود'));
+      fireEvent.click(screen.getByText('إلغاء'));
+      expect(screen.getByLabelText(label)).toHaveValue(code);
+      expect(api).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByText('فعّل الكود'));
+      fireEvent.click(screen.getByText('إرسال الرمز عبر واتساب'));
+      fireEvent.change(await screen.findByLabelText('رمز التحقق'), {
+        target: { value: '123456' },
+      });
+      expect(api).toHaveBeenCalledTimes(2);
+      fireEvent.click(screen.getByText('تأكيد ومتابعة'));
+      const link = await screen.findByRole('link', { name: 'افتح الكورس' });
+      expect(link).toHaveAttribute(
+        'href',
+        '/courses/' +
+          courseId +
+          (targetType === 'LECTURE' ? '#lecture-' : '#package-') +
+          targetId,
+      );
+      const result = link.closest('[role="status"]');
+      expect(result).toHaveAttribute('dir', 'rtl');
+      expect(result).toHaveTextContent(kind + ' «' + title + '»');
+      expect(
+        screen.getByText(messages.studentHome.phoneVerifiedBadge),
+      ).toBeVisible();
+      expect(screen.getByLabelText(label)).toHaveValue('');
+      expect(api).toHaveBeenCalledTimes(4);
+      const request = api.mock.calls[3]![0] as Request;
+      expect(new URL(request.url).pathname).toBe(
+        '/student/content-codes/redeem',
+      );
+      expect(await request.json()).toEqual({
+        code,
+        expectedUserId: '550e8400-e29b-41d4-a716-446655440000',
+      });
+    },
+  );
+
+  it('explains a previously redeemed code in Arabic and leaves it editable', async () => {
+    readyStudent(true);
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({ balancePiasters: 0, activity: [] }),
+        )
+        .mockResolvedValueOnce(
+          Response.json({ code: 'CONTENT_CODE_REDEEMED' }, { status: 409 }),
+        ),
+    );
+    render(<StudentHomeView messages={messages} />);
+    await screen.findByText(messages.studentHome.wallet.empty);
+    const input = screen.getByLabelText('كود المحاضرة أو الباقة');
+    fireEvent.change(input, { target: { value: 'CC-USED' } });
+    fireEvent.click(screen.getByText('فعّل الكود'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'استُخدم كود المحتوى من قبل.',
+    );
+    expect(input).toHaveValue('CC-USED');
+    fireEvent.change(input, { target: { value: 'CC-NEW' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('renders Student profile, unverified phone badge, Baccalaureate track, and devices link', async () => {
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ balancePiasters: 0, activity: [] }),
+    );
+    readyStudent();
     render(<StudentHomeView messages={messages} />);
 
     expect(

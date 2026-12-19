@@ -16,6 +16,7 @@ import type { AppMessages } from '@/i18n';
 import { fetchCurrentSession } from '@/lib/api/auth';
 import { fetchStudentHome } from '@/lib/api/onboarding';
 import { cn } from '@/lib/utils';
+import { StudentContentCodes } from './StudentContentCodes';
 import { StudentWalletPanel } from './StudentWalletPanel';
 
 interface StudentHomeViewProps {
@@ -92,6 +93,19 @@ export function StudentHomeView({
   }, [resolveHomeState]);
 
   const copy = messages.studentHome;
+  const studentActions = state.kind === 'ready' && {
+    messages,
+    apiBaseUrl,
+    profile: state.data.profile,
+    onPhoneVerified: () =>
+      setState({
+        ...state,
+        data: {
+          ...state.data,
+          profile: { ...state.data.profile, phoneVerified: true },
+        },
+      }),
+  };
 
   return (
     <WorkspaceFrame
@@ -127,7 +141,7 @@ export function StudentHomeView({
         </div>
       ) : null}
 
-      {state.kind === 'ready' ? (
+      {state.kind === 'ready' && studentActions ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <section
             aria-labelledby="student-profile-heading"
@@ -218,22 +232,15 @@ export function StudentHomeView({
             </dl>
           </section>
 
-          <aside className="order-first min-w-0 space-y-6 lg:order-last lg:col-span-5">
-            <StudentWalletPanel
-              key={state.data.profile.id}
-              messages={messages}
-              apiBaseUrl={apiBaseUrl}
-              profile={state.data.profile}
-              onPhoneVerified={() =>
-                setState({
-                  ...state,
-                  data: {
-                    ...state.data,
-                    profile: { ...state.data.profile, phoneVerified: true },
-                  },
-                })
-              }
+          <aside
+            key={state.data.profile.id}
+            className="order-first min-w-0 space-y-6 lg:order-last lg:col-span-5"
+          >
+            <StudentContentCodes
+              expectedUserId={state.data.user.id}
+              {...studentActions}
             />
+            <StudentWalletPanel {...studentActions} />
             <section
               aria-labelledby="student-devices-heading"
               className="rounded-2xl border border-line bg-canvas p-4 sm:p-5"

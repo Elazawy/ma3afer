@@ -5,7 +5,11 @@ import {
   asPiasters,
   contentCodeBatchSchema,
   contentCodeWorkspaceSchema,
+  rechargeCodeBatchSchema,
+  studentWalletSchema,
 } from '@ma3afer/shared';
+import { promoteUserToAdmin } from '../src/auth/promote-admin';
+import { EarningsSettlementService } from '../src/ledger/earnings-settlement.service';
 import { LedgerService } from '../src/ledger/ledger.service';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -18,18 +22,23 @@ import { resetTestDatabase } from './helpers/test-database';
 
 const path = '/teacher/content-code-batches';
 
-describe('Teacher Content Codes (PostgreSQL)', () => {
+describe('Content Codes (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let client: ReturnType<typeof studentClient>;
   const google = new FakeGoogleOAuthClient();
+  const whatsapp = {
+    sendCode: jest
+      .fn<Promise<void>, [string, string]>()
+      .mockResolvedValue(undefined),
+  };
   const start = new Date('2026-12-19T21:59:59Z');
   const clock = new FakeClock(start);
   const http = () => request(app.getHttpServer());
   const list = (cookie: string) => http().get(path).set('Cookie', cookie);
 
   beforeAll(async () => {
-    app = await createTestApp({ googleOAuthClient: google, clock });
+    app = await createTestApp({ googleOAuthClient: google, clock, whatsapp });
     prisma = app.get(PrismaService);
     client = studentClient(app, google);
   });
@@ -420,17 +429,53 @@ describe('Teacher Content Codes (PostgreSQL)', () => {
     });
   });
 
-  it('preserves a redeemed code when the Teacher attempts to revoke it', async () => {
-    const { id, cookie, lecture } = await seller();
-    await fund(id);
-    const batch = contentCodeBatchSchema.parse(
-      (await issue(cookie, lectureInput(lecture.id)).expect(201)).body,
-    );
-    const code = batch.codes[0].code;
-    await prisma.contentCode.update({
-      where: { code },
-      data: { redeemedAt: clock.now() },
+  const redeemPath = '/student/content-codes/redeem';
+  const redeem = (cookie: string, code: string) =>
+    http().post(redeemPath).set('Cookie', cookie).send({ code });
+
+  async function verifiedStudent(name = 'student', phone?: string) {
+    const student = await client.student(name, phone);
+    await client.requestCode(student.cookie).expect(200);
+    await client
+      .confirm(student.cookie, whatsapp.sendCode.mock.calls.at(-1)![1])
+      .expect(200);
+    return student;
+  }
+
+  async function issueLectureBatch(
+    teacher: Awaited<ReturnType<typeof seller>>,
+  ) {
+    const response = await issue(
+      teacher.cookie,
+      lectureInput(teacher.lecture.id),
+    ).expect(201);
+    return contentCodeBatchSchema.parse(response.body);
+  }
+
+  async function lectureBatch() {
+    const teacher = await seller();
+    await fund(teacher.id);
+    const batch = await issueLectureBatch(teacher);
+    return { teacher, batch, code: batch.codes[0].code };
+  }
+
+  it('unlocks the Lecture without a Wallet charge and shows the Teacher an irrevocably redeemed code', async () => {
+    const { teacher, batch, code } = await lectureBatch();
+    const { cookie, lecture, coursePackage } = teacher;
+    const student = await verifiedStudent();
+    const before = await reconcile();
+    await redeem(student.cookie, '  ' + code.toLowerCase() + ' ').expect(201, {
+      targetType: 'LECTURE',
+      targetId: lecture.id,
+      title: 'السرعة',
+      courseId: coursePackage.courseId,
     });
+    await client.wallet(student.cookie).expect(200, {
+      balancePiasters: 0,
+      activity: [],
+      access: { lectureIds: [lecture.id], packageIds: [] },
+    });
+    expect(await reconcile()).toEqual(before);
     await revoke(cookie, batch.id, code).expect(404);
     const result = await http()
       .get(path + '/' + batch.id)
@@ -441,6 +486,299 @@ describe('Teacher Content Codes (PostgreSQL)', () => {
       status: 'REDEEMED',
     });
   });
+
+  it('protects Package membership only after redemption and includes later additions without a Purchase', async () => {
+    const { id, cookie, lecture, coursePackage } = await seller();
+    const student = await verifiedStudent();
+    const second = await prisma.lecture.create({
+      data: {
+        sectionId: lecture.sectionId,
+        title: 'العجلة',
+        sortOrder: 3,
+        pricePiasters: 2000,
+      },
+    });
+    const edit = (lectureIds: string[]) =>
+      http()
+        .put(
+          '/teacher/courses/' +
+            coursePackage.courseId +
+            '/packages/' +
+            coursePackage.id,
+        )
+        .set('Cookie', cookie)
+        .send({ name: 'باقة المراجعة', pricePiasters: 4005, lectureIds });
+    await fund(id);
+    const batch = contentCodeBatchSchema.parse(
+      (
+        await issue(cookie, {
+          ...lectureInput(coursePackage.id),
+          targetType: 'PACKAGE',
+          pricePiasters: 4005,
+        }).expect(201)
+      ).body,
+    );
+    await edit([second.id]).expect(200);
+    const before = await reconcile();
+    await redeem(student.cookie, batch.codes[0].code).expect(201, {
+      targetType: 'PACKAGE',
+      targetId: coursePackage.id,
+      title: 'باقة المراجعة',
+      courseId: coursePackage.courseId,
+    });
+    const checkAccess = (lectureIds: string[]) =>
+      client.wallet(student.cookie).expect(200, {
+        balancePiasters: 0,
+        activity: [],
+        access: { lectureIds, packageIds: [coursePackage.id] },
+      });
+    await checkAccess([second.id]);
+    await edit([lecture.id])
+      .expect(409)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ code: 'PACKAGE_REMOVAL_BLOCKED' });
+      });
+    await edit([lecture.id, second.id]).expect(200);
+    await checkAccess([lecture.id, second.id].sort());
+    expect(await reconcile()).toEqual(before);
+  });
+
+  it('keeps the code active when a different Student signs in before submission', async () => {
+    const { teacher, batch, code } = await lectureBatch();
+    const original = await verifiedStudent();
+    const current = await verifiedStudent('other', '01112345678');
+    await http()
+      .post(redeemPath)
+      .set('Cookie', current.cookie)
+      .send({ code, expectedUserId: original.id })
+      .expect(409)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({ code: 'ACCOUNT_CHANGED' }),
+      );
+    await http()
+      .get(path + '/' + batch.id)
+      .set('Cookie', teacher.cookie)
+      .expect(200, batch);
+    await client
+      .wallet(current.cookie)
+      .expect(200, { balancePiasters: 0, activity: [] });
+    await http()
+      .post(redeemPath)
+      .set('Cookie', original.cookie)
+      .send({ code, expectedUserId: original.id })
+      .expect(201);
+  });
+
+  it('keeps a second code usable by another Student when the Lecture is already unlocked', async () => {
+    const { batch, code } = await lectureBatch();
+    const student = await verifiedStudent();
+    const other = await verifiedStudent('other', '01112345678');
+    await redeem(student.cookie, code).expect(201);
+    const spare = batch.codes[1].code;
+    await redeem(student.cookie, spare).expect(409);
+    await redeem(other.cookie, spare).expect(201);
+  });
+
+  it('leaves the code active on direct requests before, during and after failed phone verification', async () => {
+    const { teacher, batch, code } = await lectureBatch();
+    const { cookie } = await client.student('student');
+    await http().post(redeemPath).send({ code }).expect(401);
+    await redeem(teacher.cookie, code).expect(403);
+    const blocked = () =>
+      redeem(cookie, code)
+        .expect(403)
+        .expect(({ body }) => {
+          expect(body).toMatchObject({ code: 'VERIFIED_PHONE_REQUIRED' });
+        });
+    await blocked();
+    await client.requestCode(cookie).expect(200);
+    await blocked();
+    const otp = whatsapp.sendCode.mock.calls.at(-1)![1];
+    await client
+      .confirm(cookie, otp === '000000' ? '111111' : '000000')
+      .expect(400);
+    await blocked();
+    await client
+      .wallet(cookie)
+      .expect(200, { balancePiasters: 0, activity: [] });
+    await http()
+      .get(path + '/' + batch.id)
+      .set('Cookie', teacher.cookie)
+      .expect(200, batch);
+  });
+
+  it('grants access to just one competing Student and rejects every replay', async () => {
+    const { code, teacher } = await lectureBatch();
+    const students = [
+      await verifiedStudent(),
+      await verifiedStudent('other', '01112345678'),
+    ];
+    const attempts = await Promise.all(
+      students.map(({ cookie }) => redeem(cookie, code)),
+    );
+    expect(attempts.map(({ status }) => status).sort()).toEqual([201, 409]);
+    for (const [index, { cookie }] of students.entries()) {
+      await redeem(cookie, code)
+        .expect(409)
+        .expect(({ body }) => {
+          expect(body).toMatchObject({ code: 'CONTENT_CODE_REDEEMED' });
+        });
+      await client.wallet(cookie).expect(200, {
+        balancePiasters: 0,
+        activity: [],
+        ...(attempts[index].status === 201 && {
+          access: { lectureIds: [teacher.lecture.id], packageIds: [] },
+        }),
+      });
+    }
+  });
+
+  it('refuses unknown, revoked and expired codes without granting access', async () => {
+    const { teacher, batch, code } = await lectureBatch();
+    const { cookie } = await verifiedStudent();
+    await redeem(cookie, code)
+      .set('Origin', 'https://untrusted.example')
+      .expect(403);
+    await http()
+      .post(redeemPath)
+      .set('Cookie', cookie)
+      .send({ code, lectureId: randomUUID() })
+      .expect(400);
+    await redeem(cookie, 'CC-INVALID').expect(400);
+    await revoke(teacher.cookie, batch.id, code).expect(200);
+    await redeem(cookie, code)
+      .expect(409)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ code: 'CONTENT_CODE_REVOKED' });
+      });
+    clock.advanceMs(1000);
+    await redeem(cookie, batch.codes[1].code)
+      .expect(409)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ code: 'CONTENT_CODE_EXPIRED' });
+      });
+    await client
+      .wallet(cookie)
+      .expect(200, { balancePiasters: 0, activity: [] });
+  });
+
+  it('rolls back a claim when the Entitlement write fails and allows a retry', async () => {
+    const { teacher, batch, code } = await lectureBatch();
+    const { cookie } = await verifiedStudent();
+    await prisma.$executeRaw`ALTER TABLE entitlements ADD CONSTRAINT fail_grant CHECK (false) NOT VALID`;
+    try {
+      await redeem(cookie, code).expect(500);
+      await client
+        .wallet(cookie)
+        .expect(200, { balancePiasters: 0, activity: [] });
+      await http()
+        .get(path + '/' + batch.id)
+        .set('Cookie', teacher.cookie)
+        .expect(200, batch);
+    } finally {
+      await prisma.$executeRaw`ALTER TABLE entitlements DROP CONSTRAINT fail_grant`;
+    }
+    await redeem(cookie, code).expect(201);
+  });
+
+  it('balances a verified Top-Up, Purchase, settlement and batch charge with no posting on redemption', async () => {
+    const teacher = await seller();
+    const purchasingStudent = await verifiedStudent();
+    const admin = await client.signIn('admin');
+    await promoteUserToAdmin(prisma, 'admin@mo3afer.com');
+    const topUp = await http()
+      .post('/admin/recharge-code-batches')
+      .set('Cookie', admin)
+      .send({ valuePiasters: 5000, quantity: 1, expiresOn: '2027-01-31' })
+      .expect(201);
+    const [recharge] = rechargeCodeBatchSchema.parse(topUp.body).codes;
+    await http()
+      .post('/student/recharge-codes/redeem')
+      .set('Cookie', purchasingStudent.cookie)
+      .send({ code: recharge.code })
+      .expect(201);
+    const purchase = await http()
+      .post('/student/lecture-purchases')
+      .set('Cookie', purchasingStudent.cookie)
+      .send({
+        lectureId: teacher.lecture.id,
+        pricePiasters: 3005,
+        expectedUserId: purchasingStudent.id,
+      })
+      .expect(200);
+    const wallet = studentWalletSchema.parse(purchase.body);
+    expect(wallet.balancePiasters).toBe(1995);
+    const sale = wallet.activity.find((entry) => entry.purchase)!;
+    await app
+      .get(EarningsSettlementService)
+      .run(new Date(Date.parse(sale.postedAt) + 7 * 86_400_000));
+    const batch = await issueLectureBatch(teacher);
+    expect(batch.commissionPiasters).toBe(902);
+    const before = await reconcile();
+    const recipient = await verifiedStudent('recipient', '01112345678');
+    await redeem(recipient.cookie, batch.codes[0].code).expect(201);
+    await client.wallet(purchasingStudent.cookie).expect(200, purchase.body);
+    await client.wallet(recipient.cookie).expect(200, {
+      balancePiasters: 0,
+      activity: [],
+      access: { lectureIds: [teacher.lecture.id], packageIds: [] },
+    });
+    const rows = await reconcile();
+    expect(rows).toEqual(before);
+    expect(rows.filter((row) => row.scope === 'transaction')).toHaveLength(4);
+    expect(rows.filter((row) => row.valid === false)).toEqual([]);
+    expect(rows.find((row) => row.scope === 'total')).toMatchObject({
+      net_piasters: 0n,
+      valid: true,
+    });
+    expect(
+      rows
+        .filter((row) => row.scope === 'account')
+        .map((row) => [row.kind, row.net_piasters]),
+    ).toEqual([
+      ['PLATFORM_REVENUE', 1203n],
+      ['RECHARGE_CODE_LIABILITY', -5000n],
+      ['STUDENT_WALLET', 1995n],
+      ['TEACHER_AVAILABLE', 1802n],
+      ['TEACHER_PENDING', 0n],
+    ]);
+  });
+
+  it.each(['expired', 'revoked'])(
+    'grants fresh access after an %s Entitlement without reusing the previous code',
+    async (reason) => {
+      const { teacher, batch, code } = await lectureBatch();
+      const student = await verifiedStudent();
+      await redeem(student.cookie, code).expect(201);
+      await prisma.entitlement.updateMany({
+        where: { studentId: student.id, lectureId: teacher.lecture.id },
+        data:
+          reason === 'expired'
+            ? { expiresAt: clock.now() }
+            : { revokedAt: clock.now() },
+      });
+      await client
+        .wallet(student.cookie)
+        .expect(200, { balancePiasters: 0, activity: [] });
+      await redeem(student.cookie, batch.codes[1].code).expect(201);
+      await redeem(student.cookie, code).expect(409);
+      const access = {
+        balancePiasters: 0,
+        activity: [],
+        access: { lectureIds: [teacher.lecture.id], packageIds: [] },
+      };
+      await client.wallet(student.cookie).expect(200, access);
+      await http()
+        .post('/student/lecture-purchases')
+        .set('Cookie', student.cookie)
+        .send({
+          lectureId: teacher.lecture.id,
+          pricePiasters: 3005,
+          expectedUserId: student.id,
+        })
+        .expect(200, access);
+    },
+  );
 
   it('flags a missing code even when a zero commission required no posting', async () => {
     const { id, cookie, lecture } = await seller();

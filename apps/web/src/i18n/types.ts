@@ -945,6 +945,15 @@ export interface AppMessages {
     readonly signIn: string;
     readonly error: string;
     readonly empty: string;
+    readonly playVideo: string;
+    readonly closeVideo: string;
+    readonly loadingVideo: string;
+    readonly fullscreen: string;
+    readonly exitFullscreen: string;
+    readonly fullscreenError: string;
+    readonly videoNotReady: string;
+    readonly verifyPhone: string;
+    readonly playbackError: string;
     readonly download: string;
     readonly preparing: string;
     readonly missing: string;

@@ -15,6 +15,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { FakeClock, FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
 import { createTestApp } from './helpers/create-test-app';
 import { FakeBunnyStorageClient } from './helpers/fake-bunny-storage.client';
+import { FakeBunnyStreamClient } from './helpers/fake-bunny-stream.client';
 import { publishedCourse } from './helpers/published-course';
 import { studentClient } from './helpers/student-client';
 import { resetTestDatabase } from './helpers/test-database';
@@ -25,6 +26,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
   let client: ReturnType<typeof studentClient>;
   const google = new FakeGoogleOAuthClient();
   const bunny = new FakeBunnyStorageClient();
+  const stream = new FakeBunnyStreamClient();
   const start = new Date('2026-12-19T21:59:00Z');
   const clock = new FakeClock(start);
   const whatsapp = {
@@ -40,6 +42,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
       clock,
       whatsapp,
       bunnyStorageClient: bunny,
+      bunnyStreamClient: stream,
     });
     if (process.env.STUDY_BROWSER === '1') await app.listen(3000, '127.0.0.1');
     prisma = app.get(PrismaService);
@@ -48,13 +51,14 @@ describe('Student Lecture access (PostgreSQL)', () => {
   beforeEach(async () => {
     clock.advanceMs(start.getTime() - clock.now().getTime());
     bunny.clear();
+    stream.clear();
     await resetTestDatabase(prisma);
   });
   afterAll(async () => {
     await app.close();
   });
 
-  async function courseWithPdf() {
+  async function courseWithStudyItems() {
     const teacher = await publishedCourse(prisma, client);
     const {
       lecture,
@@ -86,6 +90,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
         },
       },
     });
+    const bunnyVideoId = randomUUID();
     const video = await prisma.lectureItem.create({
       data: {
         lectureId: lecture.id,
@@ -93,14 +98,29 @@ describe('Student Lecture access (PostgreSQL)', () => {
         type: 'VIDEO',
         sortOrder: 1,
         video: {
-          create: { bunnyLibraryId: '123', bunnyVideoId: randomUUID() },
+          create: {
+            bunnyLibraryId: stream.libraryId,
+            bunnyVideoId,
+            status: 'READY',
+            drmReady: true,
+          },
         },
       },
     });
     const coursePath = '/courses/' + courseId;
     const path = coursePath + '/lectures/' + lecture.id;
     const study = '/student' + path;
-    return { ...teacher, courseId, coursePath, path, study, pdf, video, bytes };
+    return {
+      ...teacher,
+      courseId,
+      coursePath,
+      path,
+      study,
+      pdf,
+      video,
+      bunnyVideoId,
+      bytes,
+    };
   }
 
   async function fundedStudent() {
@@ -132,7 +152,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
 
   it('shows ordered paid items only to a Student with access, including on direct links', async () => {
     const { coursePath, path, study, lecture, pdf, video, cookie } =
-      await courseWithPdf();
+      await courseWithStudyItems();
     const owner = await fundedStudent();
     const other = await client.student('other', '01112345678');
     await buy(owner, lecture.id).expect(200);
@@ -169,9 +189,153 @@ describe('Student Lecture access (PostgreSQL)', () => {
     }
   });
 
+  function playback(study: string, itemId: string, cookie: string) {
+    return http()
+      .post(study + '/items/' + itemId + '/video/playback')
+      .set('Cookie', cookie);
+  }
+
+  it('signs only the selected paid Video and returns the Verified Phone only for playback', async () => {
+    const { lecture, video, study, bunnyVideoId, coursePath, path } =
+      await courseWithStudyItems();
+    const owner = await fundedStudent();
+    await buy(owner, lecture.id).expect(200);
+    const play = () => playback(study, video.id, owner.cookie);
+    const response = await play().expect(200);
+    expect(response.headers['cache-control']).toContain('private, no-store');
+    const { embedUrl, expiresAt } = response.body as {
+      embedUrl: string;
+      expiresAt: string;
+    };
+    expect(response.body).toEqual({
+      embedUrl,
+      expiresAt,
+      validForMs: Date.parse(expiresAt) - start.getTime(),
+      drmEnabled: true,
+      verifiedPhone: '+201012345678',
+    });
+    expect(embedUrl).not.toContain('1012345678');
+    expect(stream.verifyPlaybackUrl(embedUrl, bunnyVideoId, clock.now())).toBe(
+      true,
+    );
+    expect(Date.parse(expiresAt) - start.getTime()).toBeLessThanOrEqual(
+      300_000,
+    );
+    for (const route of [coursePath, path, study]) {
+      const result = await http()
+        .get(route)
+        .set('Cookie', owner.cookie)
+        .expect(200);
+      expect(result.text).not.toMatch(
+        /1012345678|verifiedPhone|token=|bunnyVideoId/,
+      );
+      expect(result.text).not.toContain(bunnyVideoId);
+    }
+    clock.advanceMs(Date.parse(expiresAt) - start.getTime());
+    expect(stream.verifyPlaybackUrl(embedUrl, bunnyVideoId, clock.now())).toBe(
+      false,
+    );
+    const renewed = await play().expect(200);
+    expect(
+      stream.verifyPlaybackUrl(
+        (renewed.body as { embedUrl: string }).embedUrl,
+        bunnyVideoId,
+        clock.now(),
+      ),
+    ).toBe(true);
+  });
+
+  it('rejects direct requests outside the paid path and explains lost Video readiness only to an entitled Student', async () => {
+    const { lecture, study, pdf, video, courseId, free, cookie } =
+      await courseWithStudyItems();
+    const owner = await fundedStudent();
+    const other = await client.student('other', '01112345678');
+    const path = study + '/items/' + video.id + '/video/playback';
+    const play = (url = path, session = owner.cookie) =>
+      http().post(url).set('Cookie', session);
+    await http().post(path).expect(401);
+    await play(path, cookie).expect(403);
+    await play().expect(404);
+    await buy(owner, lecture.id).expect(200);
+    await play().expect(200);
+    await play(path.replace(courseId, free.id)).expect(404);
+    await play(path.replace(lecture.id, free.id)).expect(404);
+    await play(path.replace(video.id, pdf.id)).expect(404);
+    await play(path.replace(video.id, 'invalid')).expect(400);
+    await http().post(path.replace('/student', '')).expect(404);
+    await prisma.video.update({
+      where: { lectureItemId: video.id },
+      data: { status: 'PROCESSING', drmReady: false },
+    });
+    await play(path, other.cookie).expect(404);
+    await play().expect(409);
+  });
+
+  it('rechecks the Verified Phone, publication and revocation on every playback renewal', async () => {
+    const { lecture, study, video, courseId } = await courseWithStudyItems();
+    const owner = await fundedStudent();
+    await buy(owner, lecture.id).expect(200);
+    const play = () => playback(study, video.id, owner.cookie);
+    await play().expect(200);
+    const profile = { userId: owner.id };
+    await prisma.studentProfile.update({
+      where: profile,
+      data: { phone: '01112345678' },
+    });
+    await play()
+      .expect(403)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ code: 'VERIFIED_PHONE_REQUIRED' });
+      });
+    await prisma.studentProfile.update({
+      where: profile,
+      data: { phone: '01012345678' },
+    });
+    await prisma.course.update({
+      where: { id: courseId },
+      data: { status: 'UNPUBLISHED' },
+    });
+    await play().expect(404);
+    await prisma.course.update({
+      where: { id: courseId },
+      data: { status: 'PUBLISHED' },
+    });
+    await prisma.lecture.update({
+      where: { id: lecture.id },
+      data: { isPublished: false },
+    });
+    await play().expect(404);
+    await prisma.lecture.update({
+      where: { id: lecture.id },
+      data: { isPublished: true },
+    });
+    await play().expect(200);
+    await prisma.entitlement.updateMany({ data: { revokedAt: clock.now() } });
+    await play().expect(404);
+  });
+
+  it('caps playback at the last full Bunny second of Package access and refuses expired renewals', async () => {
+    const teacher = await courseWithStudyItems();
+    const owner = await fundedStudent();
+    await redeem(owner.cookie, await issueCode(teacher, true)).expect(201);
+    await prisma.entitlement.updateMany({
+      data: { expiresAt: new Date('2026-12-19T21:59:15.500Z') },
+    });
+    const play = () => playback(teacher.study, teacher.video.id, owner.cookie);
+    const result = await play().expect(200);
+    expect(result.body).toMatchObject({
+      expiresAt: '2026-12-19T21:59:15.000Z',
+      validForMs: 15_000,
+    });
+    clock.advanceMs(15_000);
+    await play().expect(404);
+    clock.advanceMs(500);
+    await play().expect(404);
+  });
+
   it('signs only the requested ready PDF, rechecking the path, access and moderation each time', async () => {
     const { study, lecture, pdf, video, bytes, courseId, free } =
-      await courseWithPdf();
+      await courseWithStudyItems();
     const owner = await fundedStudent();
     const other = await client.student('other', '01112345678');
     await buy(owner, lecture.id).expect(200);
@@ -225,7 +389,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
   });
 
   async function issueCode(
-    teacher: Awaited<ReturnType<typeof courseWithPdf>>,
+    teacher: Awaited<ReturnType<typeof courseWithStudyItems>>,
     packageCode = false,
     expiresOn = rechargeDateInCairo(clock.now()),
   ) {
@@ -260,7 +424,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
       .send({ code });
 
   it('uses the longest current route and never signs past its expiry, including a later Package addition', async () => {
-    const teacher = await courseWithPdf();
+    const teacher = await courseWithStudyItems();
     const { lecture, free, study, pdf, coursePackage, courseId } = teacher;
     const owner = await fundedStudent();
     const edit = (lectureIds: string[]) =>
@@ -316,8 +480,90 @@ describe('Student Lecture access (PostgreSQL)', () => {
       return { browser, context };
     }
 
+    it('moves the Verified Phone watermark inside the paid player and its fullscreen view', async () => {
+      const { lecture, study, bunnyVideoId } = await courseWithStudyItems();
+      const owner = await fundedStudent();
+      await buy(owner, lecture.id).expect(200);
+      const { browser, context } = await openBrowser(owner.cookie);
+      try {
+        const page = await context.newPage();
+        await page.route(stream.embedBaseUrl + '/**', (route) =>
+          route.fulfill({
+            contentType: 'text/html',
+            body: '<video controls></video>',
+          }),
+        );
+        await page.goto('http://localhost:3001' + study);
+        const play = page.getByRole('button', { name: 'تشغيل الفيديو الشرح' });
+        await play.waitFor();
+        const phone = page.getByText('+201012345678', { exact: true });
+        expect(await phone.count()).toBe(0);
+        await play.click();
+        const player = page.getByTitle('الشرح');
+        await player.waitFor();
+        expect(
+          stream.verifyPlaybackUrl(
+            (await player.getAttribute('src'))!,
+            bunnyVideoId,
+            clock.now(),
+          ),
+        ).toBe(true);
+        expect(await player.getAttribute('allow')).toContain(
+          "fullscreen 'none'",
+        );
+        const position = async () => {
+          const frame = (await player.boundingBox())!;
+          const mark = (await phone.boundingBox())!;
+          expect(mark.x).toBeGreaterThanOrEqual(frame.x);
+          expect(mark.y).toBeGreaterThanOrEqual(frame.y);
+          expect(mark.x + mark.width).toBeLessThanOrEqual(
+            frame.x + frame.width,
+          );
+          expect(mark.y + mark.height).toBeLessThanOrEqual(
+            frame.y + frame.height,
+          );
+          return mark;
+        };
+        const opacity = await phone.evaluate((node) =>
+          Number(getComputedStyle(node).opacity),
+        );
+        expect(opacity).toBeGreaterThan(0);
+        expect(opacity).toBeLessThan(1);
+        const before = await position();
+        await context.clock.fastForward(4100);
+        expect(await position()).not.toEqual(before);
+        await page
+          .getByRole('button', { name: 'ملء الشاشة', exact: true })
+          .click();
+        await page
+          .getByRole('button', { name: 'الخروج من ملء الشاشة' })
+          .waitFor();
+        expect(
+          await phone.evaluate((node) =>
+            document.fullscreenElement?.contains(node),
+          ),
+        ).toBe(true);
+        expect(
+          await player.evaluate((node) =>
+            document.fullscreenElement?.contains(node),
+          ),
+        ).toBe(true);
+        const fullscreen = await position();
+        await context.clock.fastForward(4100);
+        expect(await position()).not.toEqual(fullscreen);
+        await page
+          .getByRole('button', { name: 'الخروج من ملء الشاشة' })
+          .click();
+        await page.getByRole('button', { name: 'إغلاق الفيديو الشرح' }).click();
+        expect(await phone.count()).toBe(0);
+        expect(await player.count()).toBe(0);
+      } finally {
+        await browser.close();
+      }
+    }, 60000);
+
     it('refreshes open study and Wallet tabs when the last Entitlement expires', async () => {
-      const teacher = await courseWithPdf();
+      const teacher = await courseWithStudyItems();
       const owner = await fundedStudent();
       await setExpiry(teacher, '2026-12-19').expect(200);
       await buy(owner, teacher.lecture.id).expect(200);
@@ -342,7 +588,8 @@ describe('Student Lecture access (PostgreSQL)', () => {
     }, 60000);
 
     it('saves both last days in the RTL editor and shows the Student the reviewed dates', async () => {
-      const { cookie, coursePath, coursePackage } = await courseWithPdf();
+      const { cookie, coursePath, coursePackage } =
+        await courseWithStudyItems();
       const { browser, context } = await openBrowser(cookie);
       try {
         const page = await context.newPage();
@@ -373,7 +620,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
     }, 60000);
 
     it('opens a paid Lecture in Arabic on mobile and downloads directly from Bunny', async () => {
-      const { lecture, coursePath, bytes } = await courseWithPdf();
+      const { lecture, coursePath, bytes } = await courseWithStudyItems();
       const owner = await fundedStudent();
       await buy(owner, lecture.id).expect(200);
       const { browser, context } = await openBrowser(owner.cookie);
@@ -435,7 +682,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
 
   it('ends default Wallet and Content Code access at July 1 in Cairo and retains receipts and code usage', async () => {
     clock.advanceMs(Date.parse('2027-06-30T20:59:59.999Z') - start.getTime());
-    const teacher = await courseWithPdf();
+    const teacher = await courseWithStudyItems();
     const owner = await fundedStudent();
     const { lecture, coursePackage, study } = teacher;
     const code = await issueCode(teacher);
@@ -479,7 +726,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
   const expiryPath = (courseId: string) =>
     '/teacher/courses/' + courseId + '/access-expiry';
   function setExpiry(
-    teacher: Awaited<ReturnType<typeof courseWithPdf>>,
+    teacher: Awaited<ReturnType<typeof courseWithStudyItems>>,
     accessEndsOn: string | null,
     packageTarget = false,
   ) {
@@ -494,7 +741,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
   }
 
   it('allows only the owner to change paid terms within Admin bounds and restores the Academic Year default', async () => {
-    const teacher = await courseWithPdf();
+    const teacher = await courseWithStudyItems();
     const other = await publishedCourse(prisma, client, 'other');
     const admin = await client.signIn('admin');
     await promoteUserToAdmin(prisma, 'admin@mo3afer.com');
@@ -542,7 +789,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
   it.each([true, false])(
     'keeps independent access across expiry and later Teacher edits (Package expires first: %s)',
     async (packageFirst) => {
-      const teacher = await courseWithPdf();
+      const teacher = await courseWithStudyItems();
       const { lecture, coursePackage, study, pdf } = teacher;
       const owner = await fundedStudent();
       await setExpiry(teacher, '2026-12-19', packageFirst).expect(200);
@@ -587,7 +834,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
   );
 
   it('never charges or consumes a code for ended access, and declines stale purchase terms', async () => {
-    const teacher = await courseWithPdf();
+    const teacher = await courseWithStudyItems();
     const owner = await fundedStudent();
     const { lecture, coursePath, coursePackage } = teacher;
     const code = await issueCode(teacher, false, '2026-12-25');
@@ -631,7 +878,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
   it.each(['Wallet Purchase', 'Content Code'])(
     'rolls back a %s if expiry passes while the grant waits on a database lock',
     async (source) => {
-      const teacher = await courseWithPdf();
+      const teacher = await courseWithStudyItems();
       const owner = await fundedStudent();
       await setExpiry(teacher, '2026-12-19').expect(200);
       const before = await client.wallet(owner.cookie).expect(200);

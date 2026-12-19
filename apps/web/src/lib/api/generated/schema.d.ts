@@ -925,6 +925,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/student/courses/{courseId}/lectures/{lectureId}/items/{itemId}/video/playback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start or renew protected playback of one paid Video */
+        post: operations["authorizeStudentVideoPlayback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/student/home": {
         parameters: {
             query?: never;
@@ -3016,6 +3033,11 @@ export interface components {
             message: string;
             statusCode: number;
         };
+        PlaybackForbiddenDto: {
+            code?: string;
+            message: string;
+            statusCode: number;
+        };
         ProfileCourseDto: {
             freePreviews: components["schemas"]["ProfileListingDto"][];
             /** Format: uuid */
@@ -3482,6 +3504,16 @@ export interface components {
             track: components["schemas"]["TrackItemDto"];
             /** Format: date-time */
             updatedAt: string;
+        };
+        StudentVideoPlaybackDto: {
+            drmEnabled: boolean;
+            /** Format: uri */
+            embedUrl: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** @description Remaining token lifetime at issuance, in milliseconds */
+            validForMs: number;
+            verifiedPhone: string;
         };
         StudentWalletDto: {
             /** @description Current access through direct and live Package Entitlements */
@@ -6733,6 +6765,73 @@ export interface operations {
             };
             /** @description Content unavailable or no current access */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    authorizeStudentVideoPlayback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentVideoPlaybackDto"];
+                };
+            };
+            /** @description Invalid identifier */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Student with a Verified Phone required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybackForbiddenDto"];
+                };
+            };
+            /** @description Content unavailable or no current access */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Video or DRM not ready */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bunny Stream signing unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

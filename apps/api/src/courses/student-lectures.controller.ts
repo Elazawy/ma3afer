@@ -1,6 +1,7 @@
-import { Controller, Get, Header, Param } from '@nestjs/common';
+import { Controller, Get, Header, HttpCode, Param, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -8,6 +9,7 @@ import {
   ApiParam,
   ApiProperty,
   ApiPropertyOptional,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -67,6 +69,36 @@ class AttachmentLinkDto {
   expiresAt!: string;
 }
 
+class PlaybackForbiddenDto {
+  @ApiProperty()
+  statusCode!: number;
+
+  @ApiPropertyOptional()
+  code?: string;
+
+  @ApiProperty()
+  message!: string;
+}
+
+class StudentVideoPlaybackDto {
+  @ApiProperty({ format: 'uri' })
+  embedUrl!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  expiresAt!: string;
+
+  @ApiProperty({
+    description: 'Remaining token lifetime at issuance, in milliseconds',
+  })
+  validForMs!: number;
+
+  @ApiProperty()
+  drmEnabled!: boolean;
+
+  @ApiProperty()
+  verifiedPhone!: string;
+}
+
 @ApiTags('student')
 @Roles(UserRole.STUDENT)
 @Controller('student/courses/:courseId/lectures/:lectureId')
@@ -80,6 +112,35 @@ class AttachmentLinkDto {
 })
 export class StudentLecturesController {
   constructor(private readonly lectures: StudentLecturesService) {}
+
+  @Post('items/:itemId/video/playback')
+  @HttpCode(200)
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({
+    operationId: 'authorizeStudentVideoPlayback',
+    summary: 'Start or renew protected playback of one paid Video',
+  })
+  @ApiParam({ name: 'itemId', type: String, format: 'uuid' })
+  @ApiOkResponse({ type: StudentVideoPlaybackDto })
+  @ApiConflictResponse({ description: 'Video or DRM not ready' })
+  @ApiForbiddenResponse({
+    description: 'Student with a Verified Phone required',
+    type: PlaybackForbiddenDto,
+  })
+  @ApiServiceUnavailableResponse({
+    description: 'Bunny Stream signing unavailable',
+  })
+  playback(
+    @CurrentUser() user: User,
+    @Param('courseId') courseId: string,
+    @Param('lectureId') lectureId: string,
+    @Param('itemId') itemId: string,
+  ): Promise<StudentVideoPlaybackDto> {
+    return this.lectures.playback(
+      studyPath(user, courseId, lectureId),
+      parseWithZod(lectureItemIdSchema, itemId),
+    );
+  }
 
   @Get('items/:itemId/attachment')
   @Header('Cache-Control', 'private, no-store')

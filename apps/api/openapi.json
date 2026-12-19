@@ -3453,6 +3453,24 @@
         ],
         "type": "object"
       },
+      "PlaybackForbiddenDto": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "statusCode": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ],
+        "type": "object"
+      },
       "ProfileCourseDto": {
         "properties": {
           "freePreviews": {
@@ -4934,6 +4952,36 @@
           "track",
           "createdAt",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "StudentVideoPlaybackDto": {
+        "properties": {
+          "drmEnabled": {
+            "type": "boolean"
+          },
+          "embedUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "validForMs": {
+            "description": "Remaining token lifetime at issuance, in milliseconds",
+            "type": "number"
+          },
+          "verifiedPhone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "embedUrl",
+          "expiresAt",
+          "validForMs",
+          "drmEnabled",
+          "verifiedPhone"
         ],
         "type": "object"
       },
@@ -8837,6 +8885,81 @@
           }
         },
         "summary": "Authorize a short-lived Bunny download for one ready PDF",
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/courses/{courseId}/lectures/{lectureId}/items/{itemId}/video/playback": {
+      "post": {
+        "operationId": "authorizeStudentVideoPlayback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentVideoPlaybackDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackForbiddenDto"
+                }
+              }
+            },
+            "description": "Student with a Verified Phone required"
+          },
+          "404": {
+            "description": "Content unavailable or no current access"
+          },
+          "409": {
+            "description": "Video or DRM not ready"
+          },
+          "503": {
+            "description": "Bunny Stream signing unavailable"
+          }
+        },
+        "summary": "Start or renew protected playback of one paid Video",
         "tags": [
           "student"
         ]

@@ -7,12 +7,15 @@ import {
   ClipboardCheck,
   Download,
   FileText,
+  Play,
   PlayCircle,
+  X,
 } from 'lucide-react';
 import { PublicHeader } from '@/components/shell/PublicHeader';
 import { Button } from '@/components/ui/button';
 import { useAccessRefresh } from './use-access-refresh';
 import { AccessDeadline } from './AccessDeadline';
+import { PaidVideoPlayer } from './PaidVideoPlayer';
 import type { AppMessages } from '@/i18n';
 import type { components } from '@/lib/api/generated/schema';
 import {
@@ -42,9 +45,11 @@ export function LectureStudy({
   const [state, setState] = useState<State>('loading');
   const [failedItem, setFailedItem] = useState<string>();
   const [pending, setPending] = useState<string>();
+  const [selected, setSelected] = useState<string>();
   const [attempt, setAttempt] = useState(0);
 
   function reload() {
+    setSelected(undefined);
     setState('loading');
     setAttempt((value) => value + 1);
   }
@@ -144,6 +149,9 @@ export function LectureStudy({
               <ol className="divide-y divide-line">
                 {state.items.map((item, index) => {
                   const Icon = icons[item.type];
+                  const open = selected === item.id;
+                  const action = open ? copy.closeVideo : copy.playVideo;
+                  const ActionIcon = open ? X : Play;
                   return (
                     <li
                       key={item.id}
@@ -166,6 +174,27 @@ export function LectureStudy({
                           )}
                         </div>
                       </div>
+                      {item.type === 'VIDEO' && (
+                        <Button
+                          size="sm"
+                          variant={open ? 'outline' : 'default'}
+                          aria-label={action + ' ' + item.title}
+                          aria-expanded={open}
+                          onClick={() =>
+                            setSelected(open ? undefined : item.id)
+                          }
+                        >
+                          <ActionIcon className="size-4" aria-hidden />
+                          {action}
+                        </Button>
+                      )}
+                      {open && (
+                        <PaidVideoPlayer
+                          path={{ courseId, lectureId, itemId: item.id }}
+                          title={item.title}
+                          copy={copy}
+                        />
+                      )}
                       {item.fileName && (
                         <Button
                           size="sm"

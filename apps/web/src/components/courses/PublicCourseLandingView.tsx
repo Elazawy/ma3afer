@@ -17,8 +17,8 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
 import { cn } from '@/lib/utils';
-import { EgpPrice, indexLectureTitles } from './course-display';
-import { LecturePurchasePanel } from './LecturePurchasePanel';
+import { EgpPrice } from './course-display';
+import { PurchasePanel } from './PurchasePanel';
 import { FreePreviewPlayer } from './FreePreviewPlayer';
 
 interface PublicCourseLandingViewProps {
@@ -139,7 +139,13 @@ export function PublicCourseLandingView({
   messages,
 }: PublicCourseLandingViewProps): React.JSX.Element {
   const { course, sections, packages } = data;
-  const lectureTitles = indexLectureTitles(sections);
+  const members = new Map(
+    sections.flatMap((section) =>
+      section.lectures.map(
+        ({ id, title, isFree }) => [id, { id, title, isFree }] as const,
+      ),
+    ),
+  );
   const copy = messages.publicCourse;
   const offering = course.subjectOffering;
   const teacherName = (
@@ -260,18 +266,13 @@ export function PublicCourseLandingView({
                       />
                     </Badge>
                   </div>
-                  <ul className="mt-3 list-disc space-y-2 ps-5 text-sm font-semibold">
-                    {pkg.lectureIds.map((id) => (
-                      <li key={id}>
-                        <a
-                          className="wrap-anywhere underline underline-offset-4 hover:text-accent"
-                          href={`#lecture-${id}`}
-                        >
-                          {lectureTitles.get(id)}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
+                  <PurchasePanel
+                    id={pkg.id}
+                    pricePiasters={pkg.pricePiasters}
+                    title={pkg.name}
+                    lectures={pkg.lectureIds.map((id) => members.get(id)!)}
+                    messages={messages}
+                  />
                 </article>
               ))}
             </div>
@@ -377,9 +378,9 @@ export function PublicCourseLandingView({
 
                           {!lecture.isFree &&
                             lecture.pricePiasters !== null && (
-                              <LecturePurchasePanel
+                              <PurchasePanel
                                 key={lecture.pricePiasters}
-                                lectureId={lecture.id}
+                                id={lecture.id}
                                 title={lecture.title}
                                 pricePiasters={lecture.pricePiasters}
                                 messages={messages}

@@ -76,6 +76,9 @@ export function CoursePackages({
     });
     setPending(false);
     if (!result.ok) {
+      if (result.code === 'PACKAGE_REMOVAL_BLOCKED') {
+        return setError(copy.removalBlocked);
+      }
       if (result.minPricePiasters) {
         onMinPriceUpdated(result.minPricePiasters);
         return setError(

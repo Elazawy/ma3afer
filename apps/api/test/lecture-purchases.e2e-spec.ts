@@ -11,7 +11,7 @@ import { createTestApp } from './helpers/create-test-app';
 import { studentClient } from './helpers/student-client';
 import { resetTestDatabase } from './helpers/test-database';
 
-describe('Lecture Purchases (PostgreSQL)', () => {
+describe('Lecture and Package Purchases (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let client: ReturnType<typeof studentClient>;
   let prisma: PrismaService;
@@ -52,8 +52,15 @@ describe('Lecture Purchases (PostgreSQL)', () => {
   }
 
   async function publishedLectures() {
-    const teacher = await prisma.user.create({
-      data: { role: 'TEACHER', teacherProfile: { create: {} } },
+    const teacherCookie = await client.signIn('teacher');
+    const teacher = await prisma.user.update({
+      where: { email: 'teacher@mo3afer.com' },
+      data: {
+        role: 'TEACHER',
+        onboardingCompletedAt: new Date(),
+        teacherProfile: { create: {} },
+        teacherApplication: { create: { status: 'APPROVED' } },
+      },
     });
     const subject = await prisma.subject.create({
       data: { slug: 'physics', nameAr: 'الفيزياء', sortOrder: 1 },
@@ -87,6 +94,12 @@ describe('Lecture Purchases (PostgreSQL)', () => {
     });
     return {
       teacher,
+      editPackage: (packageId: string, lectureIds: string[]) => {
+        return request(app.getHttpServer())
+          .put('/teacher/courses/' + course.id + '/packages/' + packageId)
+          .set('Cookie', teacherCookie)
+          .send({ name: 'باقة الحركة', pricePiasters: 4005, lectureIds });
+      },
       course,
       first: section.lectures[0],
       second: section.lectures[1],
@@ -114,6 +127,258 @@ describe('Lecture Purchases (PostgreSQL)', () => {
       }[]
     >(readFileSync(join(__dirname, '../prisma/reconcile-ledger.sql'), 'utf8'));
   }
+
+  async function createPackage(courseId: string, lectureIds: string[]) {
+    const { id } = await prisma.package.create({
+      data: {
+        courseId,
+        name: 'باقة الحركة',
+        pricePiasters: 4005,
+        lectures: { create: lectureIds.map((lectureId) => ({ lectureId })) },
+      },
+    });
+    return {
+      packageId: id,
+      pricePiasters: 4005,
+      lectureIds,
+      overlapLectureIds: [] as string[],
+    };
+  }
+
+  function buyPackage(
+    student: { cookie: string; id: string },
+    offer: Awaited<ReturnType<typeof createPackage>>,
+  ) {
+    return request(app.getHttpServer())
+      .post('/student/package-purchases')
+      .set('Cookie', student.cookie)
+      .send({ ...offer, expectedUserId: student.id });
+  }
+
+  it('charges the full Package price once despite direct overlap and reconciles the receipt and pending Earning', async () => {
+    const { course, first, second, teacher } = await publishedLectures();
+    const offer = await createPackage(course.id, [first.id, second.id]);
+    const student = await fundedStudent(7010);
+    await buy(student, first.id).expect(200);
+    await prisma.teacherProfile.update({
+      where: { userId: teacher.id },
+      data: { commissionRateBps: 1250 },
+    });
+    offer.overlapLectureIds = [first.id];
+    const [a, b] = await Promise.all([
+      buyPackage(student, offer),
+      buyPackage(student, offer),
+    ]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    expect(a.body).toEqual(b.body);
+    const wallet = studentWalletSchema.parse(a.body);
+    expect(wallet.balancePiasters).toBe(0);
+    expect(wallet.activity).toHaveLength(3);
+    expect(wallet.activity[0]).toMatchObject({
+      amountPiasters: -4005,
+      descriptionAr: 'باقة الحركة',
+      purchase: { status: 'COMPLETED', packageId: offer.packageId },
+    });
+    await client.wallet(student.cookie).expect(200, a.body);
+    await buyPackage(student, offer).expect(200, a.body);
+    const rows = await reconcile();
+    expect(rows.filter((row) => row.valid === false)).toEqual([]);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ commission_rate_bps: 1250, valid: true }),
+        expect.objectContaining({
+          kind: 'PLATFORM_REVENUE',
+          net_piasters: 802n,
+        }),
+        expect.objectContaining({
+          kind: 'TEACHER_PENDING',
+          user_id: teacher.id,
+          net_piasters: 6208n,
+        }),
+      ]),
+    );
+  });
+
+  it('checks the exact visible Package membership, price and publication at confirmation without spending on stale offers', async () => {
+    const { course, first, second } = await publishedLectures();
+    const offer = await createPackage(course.id, [first.id, second.id]);
+    const student = await fundedStudent();
+    const before = await client.wallet(student.cookie);
+    await buyPackage(student, { ...offer, pricePiasters: 4000 }).expect(409);
+    await buyPackage(student, {
+      ...offer,
+      lectureIds: [first.id, first.id],
+    }).expect(409);
+    await prisma.lecture.update({
+      where: { id: second.id },
+      data: { isPublished: false },
+    });
+    await buyPackage(student, offer).expect(409);
+    await prisma.platformSetting.update({
+      where: { id: 'default' },
+      data: { minPricePiasters: 5000 },
+    });
+    const visible = { ...offer, lectureIds: [first.id] };
+    await buyPackage(student, visible).expect(409);
+    await prisma.platformSetting.update({
+      where: { id: 'default' },
+      data: { minPricePiasters: 1000 },
+    });
+    await prisma.course.update({
+      where: { id: course.id },
+      data: { status: 'UNPUBLISHED' },
+    });
+    await buyPackage(student, visible).expect(409);
+    await client.wallet(student.cookie).expect(200, before.body);
+    await prisma.course.update({
+      where: { id: course.id },
+      data: { status: 'PUBLISHED' },
+    });
+    await buyPackage(student, visible).expect(200);
+  });
+
+  it('resolves direct and live Package access without double-selling a Lecture or silently changing the overlap', async () => {
+    const { course, first, second } = await publishedLectures();
+    const single = await createPackage(course.id, [first.id]);
+    const both = await createPackage(course.id, [first.id, second.id]);
+    const student = await fundedStudent(12000);
+    const paid = await buyPackage(student, single).expect(200);
+    expect(paid.body).toMatchObject({
+      access: { lectureIds: [first.id], packageIds: [single.packageId] },
+    });
+    await buy(student, first.id).expect(200, paid.body);
+    await buy(student, second.id).expect(200);
+    await buyPackage(student, both).expect(409);
+    const review = await client.wallet(student.cookie);
+    const reviewed = studentWalletSchema.parse(review.body);
+    expect(reviewed.balancePiasters).toBe(4990);
+    expect(reviewed.access?.lectureIds).toEqual([first.id, second.id].sort());
+    const confirmed = await buyPackage(student, {
+      ...both,
+      overlapLectureIds: [first.id, second.id],
+    }).expect(200);
+    expect(confirmed.body).toMatchObject({ balancePiasters: 985 });
+    const other = await client.student('other');
+    await client
+      .wallet(other.cookie)
+      .expect(200, { balancePiasters: 0, activity: [] });
+  });
+
+  it('allows pre-sale removals, extends an existing Package Entitlement immediately and blocks later removals', async () => {
+    const { course, first, second, editPackage } = await publishedLectures();
+    const offer = await createPackage(course.id, [first.id, second.id]);
+    const student = await fundedStudent();
+    await editPackage(offer.packageId, [first.id]).expect(200);
+    await buyPackage(student, offer).expect(409);
+    const paid = await buyPackage(student, {
+      ...offer,
+      lectureIds: [first.id],
+    }).expect(200);
+    expect(paid.body).toMatchObject({ access: { lectureIds: [first.id] } });
+    await editPackage(offer.packageId, offer.lectureIds).expect(200);
+    await editPackage(offer.packageId, [second.id])
+      .expect(409)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({ code: 'PACKAGE_REMOVAL_BLOCKED' }),
+      );
+    const current = await client.wallet(student.cookie);
+    const wallet = studentWalletSchema.parse(current.body);
+    expect(wallet).toMatchObject({
+      balancePiasters: 995,
+      access: {
+        lectureIds: [first.id, second.id].sort(),
+        packageIds: [offer.packageId],
+      },
+    });
+    expect(wallet.activity).toHaveLength(2);
+    await buy(student, second.id).expect(200, current.body);
+  });
+
+  it('serializes a competing removal and the first Package sale so only one succeeds', async () => {
+    const { course, first, second, editPackage } = await publishedLectures();
+    const offer = await createPackage(course.id, [first.id, second.id]);
+    const student = await fundedStudent();
+    const [sale, edit] = await Promise.all([
+      buyPackage(student, offer),
+      editPackage(offer.packageId, [second.id]),
+    ]);
+    expect([sale.status, edit.status].sort()).toEqual([200, 409]);
+    const wallet = await client.wallet(student.cookie).expect(200);
+    if (sale.status === 200) {
+      expect(edit.body).toMatchObject({ code: 'PACKAGE_REMOVAL_BLOCKED' });
+      expect(wallet.body).toMatchObject({
+        balancePiasters: 995,
+        access: { lectureIds: [first.id, second.id].sort() },
+      });
+    } else {
+      expect(sale.body).toMatchObject({ code: 'PACKAGE_CHANGED' });
+      expect(wallet.body).toMatchObject({ balancePiasters: 5000 });
+      await buyPackage(student, { ...offer, lectureIds: [second.id] }).expect(
+        200,
+      );
+    }
+  });
+
+  it('excludes expired and revoked Entitlements from overlap while preserving the removal guard for grants without a Purchase', async () => {
+    const { course, first, second, editPackage } = await publishedLectures();
+    const previous = await createPackage(course.id, [first.id, second.id]);
+    const offer = await createPackage(course.id, [first.id, second.id]);
+    const student = await fundedStudent();
+    await prisma.entitlement.createMany({
+      data: [
+        {
+          studentId: student.id,
+          lectureId: first.id,
+          expiresAt: new Date('2025-01-01'),
+        },
+        {
+          studentId: student.id,
+          packageId: previous.packageId,
+          revokedAt: new Date(),
+        },
+      ],
+    });
+    await editPackage(previous.packageId, [first.id]).expect(409);
+    await buyPackage(student, previous)
+      .expect(409)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({ code: 'ENTITLEMENT_INACTIVE' }),
+      );
+    await buy(student, first.id).expect(409);
+    const review = await client.wallet(student.cookie).expect(200);
+    expect(review.body).not.toHaveProperty('access');
+    expect(review.body).toMatchObject({ balancePiasters: 5000 });
+    await buyPackage(student, offer).expect(200);
+  });
+
+  it('rechecks a Verified Phone and serializes Package and Lecture spending from one Wallet', async () => {
+    const { course, first, second } = await publishedLectures();
+    const student = await fundedStudent(5000);
+    const offer = await createPackage(course.id, [first.id]);
+    const profile = await prisma.studentProfile.update({
+      where: { userId: student.id },
+      data: { phoneVerified: false, verifiedPhone: null },
+    });
+    await buyPackage(student, offer)
+      .expect(403)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({ code: 'VERIFIED_PHONE_REQUIRED' }),
+      );
+    await prisma.studentProfile.update({
+      where: { userId: student.id },
+      data: { phoneVerified: true, verifiedPhone: profile.phone },
+    });
+    const attempts = await Promise.all([
+      buyPackage(student, offer),
+      buy(student, second.id),
+    ]);
+    expect(attempts.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(attempts.find((r) => r.status === 409)?.body).toMatchObject({
+      code: 'INSUFFICIENT_BALANCE',
+    });
+    const wallet = await client.wallet(student.cookie).expect(200);
+    expect(studentWalletSchema.parse(wallet.body).activity).toHaveLength(2);
+  });
 
   it('grants direct access, reloads the private receipt and reconciles the Wallet, revenue and pending Earning', async () => {
     const { teacher, first } = await publishedLectures();

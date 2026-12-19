@@ -4,7 +4,6 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   formatPiastersToEgpString,
-  type LecturePurchase,
   type StudentProfile,
   type StudentWallet,
 } from '@ma3afer/shared';
@@ -14,7 +13,12 @@ import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
 import { getGoogleSignInUrl } from '@/lib/api/auth';
 import { getOrCreateBrowserDeviceId } from '@/lib/api/device-id';
 import { fetchStudentHome } from '@/lib/api/onboarding';
-import { fetchStudentWallet, purchaseLecture } from '@/lib/api/wallet';
+import {
+  fetchStudentWallet,
+  hasCurrentAccess,
+  purchaseLecture,
+  purchasePackage,
+} from '@/lib/api/wallet';
 import { EgpPrice } from './course-display';
 
 type Review = {
@@ -23,7 +27,7 @@ type Review = {
   wallet: StudentWallet;
 };
 type PurchaseError = { error: string; refresh?: boolean };
-type Price = Omit<LecturePurchase, 'expectedUserId'>;
+type Member = { id: string; title: string; isFree: boolean };
 
 type State =
   | 'idle'
@@ -35,7 +39,7 @@ type State =
   | PurchaseError
   | Review;
 
-type ActivePurchase = Price & { state: State };
+type ActivePurchase = { key: string; state: State };
 
 const PurchaseContext = createContext<{
   active: ActivePurchase | null;
@@ -43,7 +47,7 @@ const PurchaseContext = createContext<{
 } | null>(null);
 
 // The outline has a single confirmation and current balance, even when
-// switching between Lectures. Never load a Wallet just to watch a preview.
+// switching between Lectures and Packages. Never load a Wallet just to watch a preview.
 export function CoursePurchases({ children }: { children: ReactNode }) {
   const [active, select] = useState<ActivePurchase | null>(null);
   return (
@@ -53,23 +57,67 @@ export function CoursePurchases({ children }: { children: ReactNode }) {
   );
 }
 
-export function LecturePurchasePanel({
-  lectureId,
+function LectureList({
+  lectures,
+  label,
+}: {
+  lectures: Member[];
+  label?: string;
+}) {
+  if (!lectures.length) return null;
+  return (
+    <div>
+      {label && <p className="font-extrabold">{label}</p>}
+      <ul aria-label={label} className="mt-2 list-disc space-y-2 ps-5">
+        {lectures.map(({ id, title }) => (
+          <li key={id}>
+            <a
+              className="wrap-anywhere underline underline-offset-4 hover:text-accent"
+              href={`#lecture-${id}`}
+            >
+              {title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function PurchasePanel({
+  id,
+  lectures,
   pricePiasters,
   title,
   messages,
-}: Price & { title: string; messages: AppMessages }) {
+}: {
+  id: string;
+  lectures?: Member[];
+  pricePiasters: number;
+  title: string;
+  messages: AppMessages;
+}) {
   const context = useContext(PurchaseContext);
   if (!context) throw new Error('Missing CoursePurchases');
   const { active, select } = context;
-  const state =
-    active?.lectureId === lectureId && active.pricePiasters === pricePiasters
-      ? active.state
-      : 'idle';
-  const setState = (state: State) =>
-    select({ lectureId, pricePiasters, state });
+  const lectureIds = lectures?.map(({ id }) => id);
+  const key = [id, pricePiasters, ...(lectureIds ?? [])].join('/');
+  const state = active?.key === key ? active.state : 'idle';
+  const setState = (state: State) => select({ key, state });
   const copy = messages.publicCourse.purchase;
   const walletCopy = messages.studentHome.wallet;
+  const buy = lectures ? copy.buyPackage : copy.buy;
+  const wallet =
+    typeof state === 'object' && 'wallet' in state ? state.wallet : undefined;
+  const receipt = wallet?.activity.find(
+    ({ purchase }) =>
+      (lectures ? purchase?.packageId : purchase?.lectureId) === id,
+  );
+  const target = lectures ? { packageId: id } : { lectureId: id };
+  const accessible = wallet && hasCurrentAccess(wallet, target);
+  const canBuy = !receipt && !accessible;
+  const covered = new Set(wallet?.access?.lectureIds);
+  const overlap = lectures?.filter(({ id }) => covered.has(id)) ?? [];
 
   async function review() {
     setState('loading');
@@ -103,17 +151,24 @@ export function LecturePurchasePanel({
 
   async function pay({ profile, expectedUserId }: Review) {
     setState('paying');
-    const result = await purchaseLecture({
-      lectureId,
-      pricePiasters,
-      expectedUserId,
-    });
+    const result = lectureIds
+      ? await purchasePackage({
+          packageId: id,
+          lectureIds,
+          pricePiasters,
+          expectedUserId,
+          overlapLectureIds: overlap.map(({ id }) => id),
+        })
+      : await purchaseLecture({ lectureId: id, pricePiasters, expectedUserId });
     if (result.ok) {
       setState({ profile, expectedUserId, wallet: result.data });
       return;
     }
     const errors: Record<string, PurchaseError> = {
       INSUFFICIENT_BALANCE: { error: copy.insufficient },
+      ENTITLEMENT_INACTIVE: { error: copy.inactive, refresh: true },
+      PACKAGE_CHANGED: { error: copy.packageChanged, refresh: true },
+      PACKAGE_UNAVAILABLE: { error: copy.packageUnavailable, refresh: true },
       PRICE_CHANGED: { error: copy.changed, refresh: true },
       ACCOUNT_CHANGED: { error: copy.accountChanged, refresh: true },
       LECTURE_UNAVAILABLE: { error: copy.unavailable, refresh: true },
@@ -135,9 +190,9 @@ export function LecturePurchasePanel({
           size="sm"
           disabled={active?.state === 'paying' || active?.state === 'loading'}
           onClick={() => void review()}
-          aria-label={copy.buy + ' ' + title}
+          aria-label={buy + ' ' + title}
         >
-          {copy.buy}
+          {buy}
         </Button>
       );
     if (state === 'onboarding_required')
@@ -171,14 +226,15 @@ export function LecturePurchasePanel({
         </>
       );
     const { profile, wallet } = state;
-    const receipt = wallet.activity.find(
-      (entry) => entry.purchase?.lectureId === lectureId,
-    );
     return (
       <>
+        {accessible && (
+          <p role="status" className="font-extrabold">
+            {lectures ? copy.packageAccess : copy.access}
+          </p>
+        )}
         {receipt && (
           <div role="status" className="space-y-1">
-            <p className="font-extrabold">{copy.access}</p>
             <p>
               <strong>{copy.receipt}</strong> ·{' '}
               <EgpPrice
@@ -207,7 +263,7 @@ export function LecturePurchasePanel({
             />
           </strong>
         </p>
-        {!receipt && (
+        {canBuy && (
           <div className="flex flex-wrap items-center gap-2">
             <VerifiedPhoneAction
               profile={profile}
@@ -225,7 +281,7 @@ export function LecturePurchasePanel({
               variant="outline"
               onClick={() => setState('idle')}
             >
-              {copy.close}
+              {lectures ? copy.cancel : copy.close}
             </Button>
           </div>
         )}
@@ -235,6 +291,29 @@ export function LecturePurchasePanel({
 
   return (
     <div dir="rtl" className="mt-3 space-y-2 text-sm font-semibold">
+      {lectures &&
+        (wallet && canBuy ? (
+          <>
+            <LectureList
+              lectures={lectures.filter(
+                ({ id, isFree }) => !isFree && !covered.has(id),
+              )}
+              label={copy.added}
+            />
+            <LectureList lectures={overlap} label={copy.overlap} />
+            <LectureList
+              lectures={lectures.filter(
+                ({ id, isFree }) => isFree && !covered.has(id),
+              )}
+              label={messages.publicCourse.freePreviewBadge}
+            />
+            <p className="rounded-lg border border-line bg-canvas p-3 text-base leading-relaxed">
+              {copy.fullPrice}
+            </p>
+          </>
+        ) : (
+          <LectureList lectures={lectures} />
+        ))}
       {content()}
       {typeof state === 'object' && !('signIn' in state) && (
         <Link

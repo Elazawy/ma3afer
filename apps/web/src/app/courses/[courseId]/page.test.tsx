@@ -176,14 +176,14 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
     expect(packages).not.toHaveTextContent('شرح التمهيد');
   });
 
-  it('confirms the displayed price in Arabic, waits for a Verified Phone and shows the Entitlement and receipt', async () => {
-    const detail = buildSampleCourseDetail(true);
-    mockFetchPublicCourse.mockResolvedValueOnce({ state: 'ok', data: detail });
+  function studentHome(
+    detail: PublicCourseDetailResponse,
+    phoneVerified = false,
+  ) {
     const profileId = '550e8400-e29b-41d4-a716-446655440001';
     const phone = '+201012345678';
-    const transactionId = '550e8400-e29b-41d4-a716-446655440002';
     const { grade, track } = detail.course.subjectOffering;
-    const home = {
+    return {
       user: {
         id: '550e8400-e29b-41d4-a716-446655440000',
         email: 'student@example.com',
@@ -196,7 +196,7 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
       profile: {
         id: profileId,
         phone,
-        phoneVerified: false,
+        phoneVerified,
         fullNameAr: 'يوسف خالد',
         parentPhone: '+201198765432',
         governorate: 'GIZA',
@@ -209,8 +209,177 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
       registeredDevicesCount: 1,
       maxRegisteredDevices: 2,
     };
+  }
+
+  it('lists already accessible and new Lectures in RTL, cancels without spending and confirms the full Package price', async () => {
+    const detail = buildSampleCourseDetail(true);
+    const packageId = 'c0000000-0000-4000-8000-000000000001';
+    const lectureIds = [LECTURE_ID_1, LECTURE_ID_2, LECTURE_ID_3];
+    detail.packages = [
+      { id: packageId, name: 'باقة المراجعة', pricePiasters: 5025, lectureIds },
+    ];
+    mockFetchPublicCourse.mockResolvedValueOnce({ state: 'ok', data: detail });
+    const home = studentHome(detail, true);
+    const wallet = {
+      balancePiasters: 6000,
+      activity: [],
+      access: { lectureIds: [LECTURE_ID_2], packageIds: [] },
+    };
+    const api = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json(home))
+      .mockResolvedValueOnce(Response.json(wallet));
+    const { default: PublicCoursePage } = await import('./page');
+    render(
+      await PublicCoursePage({
+        params: Promise.resolve({ courseId: COURSE_ID }),
+      }),
+    );
+    const packages = within(
+      screen.getByRole('region', { name: 'باقات الكورس' }),
+    );
+    const review = () =>
+      fireEvent.click(
+        packages.getByRole('button', { name: 'شراء الباقة باقة المراجعة' }),
+      );
+    review();
+    const overlap = await packages.findByRole('list', {
+      name: 'محاضرات متاحة لك بالفعل',
+    });
+    expect(overlap.closest('[dir]')).toHaveAttribute('dir', 'rtl');
+    expect(overlap).toHaveTextContent('قانون أوم للدائرة المغلقة');
+    expect(overlap).not.toHaveTextContent('محاضرة مضافة');
+    expect(
+      packages.getByRole('list', { name: 'محاضرات تضيفها الباقة' }),
+    ).toHaveTextContent('محاضرة مضافة');
+    expect(
+      packages.getByRole('list', { name: 'محاضرات تضيفها الباقة' }),
+    ).not.toHaveTextContent('مقدمة التيار الكهربي');
+    expect(
+      packages.getByRole('list', { name: 'معاينة مجانية' }),
+    ).toHaveTextContent('مقدمة التيار الكهربي');
+    expect(packages.getByText(/سعر الباقة كاملًا/)).toBeVisible();
+    fireEvent.click(packages.getByRole('button', { name: 'إلغاء الشراء' }));
+    expect(
+      packages.queryByRole('button', { name: /تأكيد الدفع/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      api.mock.calls.every(
+        ([request]) => (request as Request).method === 'GET',
+      ),
+    ).toBe(true);
+
+    api
+      .mockResolvedValueOnce(Response.json(home))
+      .mockResolvedValueOnce(Response.json(wallet))
+      .mockResolvedValueOnce(
+        Response.json({
+          balancePiasters: 975,
+          access: { lectureIds, packageIds: [packageId] },
+          activity: [
+            {
+              transactionId: '550e8400-e29b-41d4-a716-446655440002',
+              postedAt: '2026-12-19T10:00:00.000Z',
+              descriptionAr: 'باقة المراجعة',
+              amountPiasters: -5025,
+              purchase: {
+                id: '550e8400-e29b-41d4-a716-446655440003',
+                status: 'COMPLETED',
+                packageId,
+                entitlementId: '550e8400-e29b-41d4-a716-446655440004',
+              },
+            },
+          ],
+        }),
+      );
+    review();
+    fireEvent.click(
+      await packages.findByRole('button', { name: /تأكيد الدفع.*50.25 ج.م/ }),
+    );
+    expect(await packages.findByText('إيصال الشراء')).toBeVisible();
+    expect(
+      packages.getByText('لديك صلاحية الوصول إلى هذه الباقة.'),
+    ).toBeVisible();
+    expect(packages.getByText('9.75')).toBeVisible();
+    const purchase = api.mock.calls.at(-1)![0] as Request;
+    expect(new URL(purchase.url).pathname).toBe('/student/package-purchases');
+    expect(await purchase.json()).toEqual({
+      expectedUserId: home.user.id,
+      packageId,
+      pricePiasters: 5025,
+      lectureIds,
+      overlapLectureIds: [LECTURE_ID_2],
+    });
+  });
+
+  it('distinguishes an old receipt from current access through a Package', async () => {
+    const detail = buildSampleCourseDetail(true);
+    mockFetchPublicCourse.mockResolvedValueOnce({ state: 'ok', data: detail });
+    const home = studentHome(detail, true);
+    const expired = {
+      balancePiasters: 6000,
+      activity: [
+        {
+          transactionId: '550e8400-e29b-41d4-a716-446655440002',
+          postedAt: '2026-10-01T10:00:00.000Z',
+          descriptionAr: 'قانون أوم للدائرة المغلقة',
+          amountPiasters: -3500,
+          purchase: {
+            id: '550e8400-e29b-41d4-a716-446655440003',
+            status: 'COMPLETED',
+            lectureId: LECTURE_ID_2,
+            entitlementId: '550e8400-e29b-41d4-a716-446655440004',
+          },
+        },
+      ],
+    };
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json(home))
+      .mockResolvedValueOnce(Response.json(expired))
+      .mockResolvedValueOnce(Response.json(home))
+      .mockResolvedValueOnce(
+        Response.json({
+          ...expired,
+          access: {
+            lectureIds: [LECTURE_ID_3],
+            packageIds: ['c0000000-0000-4000-8000-000000000001'],
+          },
+        }),
+      );
+    const { default: PublicCoursePage } = await import('./page');
+    render(
+      await PublicCoursePage({
+        params: Promise.resolve({ courseId: COURSE_ID }),
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: /شراء المحاضرة قانون أوم/ }),
+    );
+    expect(await screen.findByText('إيصال الشراء')).toBeVisible();
+    expect(
+      screen.queryByText(messages.publicCourse.purchase.access),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: /شراء المحاضرة محاضرة مضافة/ }),
+    );
+    expect(
+      await screen.findByText(messages.publicCourse.purchase.access),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: /تأكيد الدفع/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('إيصال الشراء')).not.toBeInTheDocument();
+  });
+
+  it('confirms the displayed price in Arabic, waits for a Verified Phone and shows the Entitlement and receipt', async () => {
+    const detail = buildSampleCourseDetail(true);
+    mockFetchPublicCourse.mockResolvedValueOnce({ state: 'ok', data: detail });
+    const home = studentHome(detail);
+    const { id: profileId, phone } = home.profile;
+    const transactionId = '550e8400-e29b-41d4-a716-446655440002';
     const receipt = {
       balancePiasters: 1550,
+      access: { lectureIds: [LECTURE_ID_2], packageIds: [] },
       activity: [
         {
           transactionId,
@@ -424,7 +593,7 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
     const { default: PublicCoursePage } = await import('./page');
     await expect(
       PublicCoursePage({ params: Promise.resolve({ courseId: COURSE_ID }) }),
-    ).rejects.toThrow('NEXT_NOT_FOUND');
+    ).rejects.toMatchObject({ message: 'NEXT_NOT_FOUND' });
     expect(mockNotFound).toHaveBeenCalledTimes(1);
   });
 

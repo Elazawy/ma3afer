@@ -444,6 +444,7 @@ export interface AppMessages {
       readonly saved: string;
       readonly failed: string;
       readonly invalidName: string;
+      readonly removalBlocked: string;
       readonly invalidLectures: string;
       readonly separator: string;
       readonly noLectures: string;
@@ -885,6 +886,16 @@ export interface AppMessages {
   };
   readonly publicCourse: {
     readonly purchase: {
+      readonly buyPackage: string;
+      readonly packageDescription: string;
+      readonly packageAccess: string;
+      readonly packageChanged: string;
+      readonly inactive: string;
+      readonly packageUnavailable: string;
+      readonly overlap: string;
+      readonly added: string;
+      readonly fullPrice: string;
+      readonly cancel: string;
       readonly close: string;
       readonly description: string;
       readonly accountChanged: string;

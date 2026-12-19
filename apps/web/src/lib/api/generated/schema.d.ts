@@ -892,6 +892,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/student/package-purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm the full Package price and included Lectures and return the Wallet with receipt */
+        post: operations["purchasePackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/student/phone-verification/confirm": {
         parameters: {
             query?: never;
@@ -2653,16 +2670,6 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        LectureReceiptDto: {
-            /** Format: uuid */
-            entitlementId: string;
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            lectureId: string;
-            /** @enum {string} */
-            status: "COMPLETED";
-        };
         LectureVideoDto: {
             /** Format: date-time */
             createdAt: string;
@@ -2718,6 +2725,20 @@ export interface components {
             sizeBytes: number;
             /** Format: date-time */
             uploadedAt: string;
+        };
+        PackagePurchaseDto: {
+            /**
+             * Format: uuid
+             * @description Signed-in Student at price review. Must match the authenticated session.
+             */
+            expectedUserId: string;
+            /** @description Published Lectures shown at confirmation */
+            lectureIds: string[];
+            /** @description Included Lectures already accessible at review */
+            overlapLectureIds: string[];
+            /** Format: uuid */
+            packageId: string;
+            pricePiasters: number;
         };
         PermittedSubjectOfferingItemDto: {
             grade: components["schemas"]["GradeSummaryDto"];
@@ -2863,6 +2884,18 @@ export interface components {
             id: string;
             /** Format: uri */
             introVideoUrl: string | null;
+        };
+        PurchaseReceiptDto: {
+            /** Format: uuid */
+            entitlementId: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            lectureId?: string;
+            /** Format: uuid */
+            packageId?: string;
+            /** @enum {string} */
+            status: "COMPLETED";
         };
         QuizImageAssetDto: {
             /** @example circuit-diagram.png */
@@ -3132,6 +3165,10 @@ export interface components {
             /** @enum {string} */
             method: "CARD" | "MOBILE_WALLET" | "KIOSK";
         };
+        StudentAccessDto: {
+            lectureIds: string[];
+            packageIds: string[];
+        };
         StudentHomeResponseDto: {
             /** @example 2 */
             maxRegisteredDevices: number;
@@ -3166,6 +3203,8 @@ export interface components {
             updatedAt: string;
         };
         StudentWalletDto: {
+            /** @description Current access through direct and live Package Entitlements */
+            access?: components["schemas"]["StudentAccessDto"];
             activity: components["schemas"]["WalletActivityDto"][];
             balancePiasters: number;
             topUpMethods?: ("CARD" | "MOBILE_WALLET" | "KIOSK")[];
@@ -3496,7 +3535,7 @@ export interface components {
             descriptionAr: string;
             /** Format: date-time */
             postedAt: string;
-            purchase?: components["schemas"]["LectureReceiptDto"];
+            purchase?: components["schemas"]["PurchaseReceiptDto"];
             /** @enum {string} */
             topUpMethod?: "RECHARGE_CODE";
             /** Format: uuid */
@@ -6251,6 +6290,57 @@ export interface operations {
             };
         };
     };
+    purchasePackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackagePurchaseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentWalletDto"];
+                };
+            };
+            /** @description Invalid Package confirmation */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Verified Phone, Student role and trusted origin required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Changed account, offer or overlap, or insufficient Wallet balance */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     confirmPhoneVerification: {
         parameters: {
             query?: never;
@@ -7282,7 +7372,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Course is not editable */
+            /** @description Course is not editable or a Package Entitlement prevents removing Lectures */
             409: {
                 headers: {
                     [name: string]: unknown;

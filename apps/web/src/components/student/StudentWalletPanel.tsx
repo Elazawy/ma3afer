@@ -11,7 +11,11 @@ import {
 import { ChevronDown, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
-import { fetchStudentWallet, redeemRechargeCode } from '@/lib/api/wallet';
+import {
+  fetchStudentWallet,
+  hasCurrentAccess,
+  redeemRechargeCode,
+} from '@/lib/api/wallet';
 import { OnlineTopUps } from './OnlineTopUps';
 import { VerifiedPhoneAction } from './VerifiedPhoneAction';
 
@@ -133,6 +137,7 @@ export function StudentWalletPanel(props: WalletProps) {
   const [wallet, setWallet] = useState<StudentWallet | 'loading' | 'error'>(
     'loading',
   );
+  const purchaseCopy = messages.publicCourse.purchase;
   const receipts = new Map(
     typeof wallet === 'object'
       ? wallet.topUps
@@ -233,6 +238,10 @@ export function StudentWalletPanel(props: WalletProps) {
               <ol className="max-h-80 divide-y divide-line overflow-y-auto">
                 {wallet.activity.map((entry) => {
                   const method = receipts.get(entry.transactionId);
+                  const purchase = entry.purchase;
+                  const isPackage = purchase?.packageId !== undefined;
+                  const accessible =
+                    purchase && hasCurrentAccess(wallet, purchase);
                   return (
                     <li
                       key={entry.transactionId}
@@ -240,8 +249,10 @@ export function StudentWalletPanel(props: WalletProps) {
                     >
                       <div className="min-w-0">
                         <p className="font-bold wrap-anywhere">
-                          {entry.purchase &&
-                            messages.publicCourse.purchase.description + ' '}
+                          {purchase &&
+                            (isPackage
+                              ? purchaseCopy.packageDescription
+                              : purchaseCopy.description) + ' '}
                           {method
                             ? copy.online.description
                             : entry.descriptionAr}
@@ -263,11 +274,15 @@ export function StudentWalletPanel(props: WalletProps) {
                         <div className="w-full rounded-xl bg-subtle px-3 py-2 text-sm">
                           <p className="font-bold">
                             {entry.purchase
-                              ? messages.publicCourse.purchase.receipt
+                              ? purchaseCopy.receipt
                               : copy.receipt}
                           </p>
-                          {entry.purchase && (
-                            <p>{messages.publicCourse.purchase.access}</p>
+                          {accessible && (
+                            <p>
+                              {isPackage
+                                ? purchaseCopy.packageAccess
+                                : purchaseCopy.access}
+                            </p>
                           )}
                           {method && (
                             <p>

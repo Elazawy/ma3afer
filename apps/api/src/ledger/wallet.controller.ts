@@ -19,7 +19,7 @@ import { CurrentUser, Roles } from '../auth/decorators';
 import { UserRole } from '../generated/prisma/client';
 import { LedgerService } from './ledger.service';
 
-class LectureReceiptDto {
+class PurchaseReceiptDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
@@ -29,13 +29,16 @@ class LectureReceiptDto {
   @ApiProperty({ format: 'uuid' })
   entitlementId!: string;
 
-  @ApiProperty({ format: 'uuid' })
-  lectureId!: string;
+  @ApiPropertyOptional({ format: 'uuid' })
+  lectureId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  packageId?: string;
 }
 
 class WalletActivityDto {
-  @ApiPropertyOptional({ type: LectureReceiptDto })
-  purchase?: LectureReceiptDto;
+  @ApiPropertyOptional({ type: PurchaseReceiptDto })
+  purchase?: PurchaseReceiptDto;
 
   @ApiProperty({ format: 'uuid' })
   transactionId!: string;
@@ -82,7 +85,21 @@ export class TopUpDto {
   transactionId?: string;
 }
 
+class StudentAccessDto {
+  @ApiProperty({ type: [String] })
+  lectureIds!: string[];
+
+  @ApiProperty({ type: [String] })
+  packageIds!: string[];
+}
+
 export class StudentWalletDto {
+  @ApiPropertyOptional({
+    type: StudentAccessDto,
+    description: 'Current access through direct and live Package Entitlements',
+  })
+  access?: StudentAccessDto;
+
   @ApiPropertyOptional({ enum: TOP_UP_METHODS, isArray: true })
   topUpMethods?: WalletTopUp['method'][];
 

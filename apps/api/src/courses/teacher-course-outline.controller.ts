@@ -110,7 +110,10 @@ export class TeacherCourseOutlineController {
     description: 'Approved Teacher required or untrusted origin',
   })
   @ApiNotFoundResponse({ description: 'Owned Course or Package not found' })
-  @ApiConflictResponse({ description: 'Course is not editable' })
+  @ApiConflictResponse({
+    description:
+      'Course is not editable or a Package Entitlement prevents removing Lectures',
+  })
   updateCoursePackage(
     @CurrentUser() user: SharedCurrentUser,
     @Param('courseId') rawCourseId: string,

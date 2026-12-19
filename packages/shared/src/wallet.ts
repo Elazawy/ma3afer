@@ -33,7 +33,19 @@ export const lecturePurchaseSchema = z.strictObject({
 });
 export type LecturePurchase = z.infer<typeof lecturePurchaseSchema>;
 
+export const packagePurchaseSchema = lecturePurchaseSchema
+  .omit({ lectureId: true })
+  .extend({
+    packageId: z.uuid().toLowerCase(),
+    lectureIds: z.array(z.uuid().toLowerCase()).min(1),
+    overlapLectureIds: z.array(z.uuid().toLowerCase()),
+  });
+export type PackagePurchase = z.infer<typeof packagePurchaseSchema>;
+
 export const studentWalletSchema = z.object({
+  access: z
+    .object({ lectureIds: z.array(z.uuid()), packageIds: z.array(z.uuid()) })
+    .optional(),
   balancePiasters: piastersSchema,
   topUpMethods: z.array(z.enum(TOP_UP_METHODS)).optional(),
   topUps: z.array(topUpSchema).optional(),
@@ -46,8 +58,13 @@ export const studentWalletSchema = z.object({
           id: z.uuid(),
           status: z.literal('COMPLETED'),
           entitlementId: z.uuid(),
-          lectureId: z.uuid(),
+          lectureId: z.uuid().optional(),
+          packageId: z.uuid().optional(),
         })
+        .refine(
+          ({ lectureId, packageId }) =>
+            Boolean(lectureId) !== Boolean(packageId),
+        )
         .optional(),
       topUpMethod: z.literal('RECHARGE_CODE').optional(),
       descriptionAr: z.string().min(1),

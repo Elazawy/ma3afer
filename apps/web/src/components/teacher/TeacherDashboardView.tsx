@@ -20,6 +20,7 @@ import { fetchCurrentSession } from '@/lib/api/auth';
 import { fetchTeacherCourses } from '@/lib/api/teacher-courses';
 import { fetchTeacherDashboard } from '@/lib/api/teacher-dashboard';
 import { TeacherProfileForm } from './TeacherProfileForm';
+import { TeacherContentCodes } from './TeacherContentCodes';
 import { TeacherCoursesSection } from './TeacherCoursesSection';
 import { resolveTeacherGateRedirect } from './course-form-helpers';
 
@@ -190,6 +191,7 @@ export function TeacherDashboardView({
       {state.kind === 'ready' ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
+            <TeacherContentCodes messages={messages} apiBaseUrl={apiBaseUrl} />
             <TeacherCoursesSection
               messages={messages}
               coursesData={state.coursesData}

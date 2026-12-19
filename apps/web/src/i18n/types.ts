@@ -408,6 +408,28 @@ export interface AppMessages {
       readonly notEditable: string;
     };
   };
+  readonly contentCodes: {
+    readonly heading: string;
+    readonly manage: string;
+    readonly close: string;
+    readonly intro: string;
+    readonly available: string;
+    readonly target: string;
+    readonly choose: string;
+    readonly targetLabels: Record<'LECTURE' | 'PACKAGE', string>;
+    readonly empty: string;
+    readonly review: string;
+    readonly total: string;
+    readonly charge: string;
+    readonly confirm: string;
+    readonly invalid: string;
+    readonly insufficient: string;
+    readonly changed: string;
+    readonly retry: string;
+    readonly download: string;
+    readonly revoke: string;
+    readonly permanent: string;
+  };
   readonly teacherDashboard: {
     readonly pageTitle: string;
     readonly pageSubtitle: string;

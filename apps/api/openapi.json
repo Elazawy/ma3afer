@@ -1496,6 +1496,227 @@
         ],
         "type": "object"
       },
+      "ContentCodeBatchDto": {
+        "properties": {
+          "codes": {
+            "items": {
+              "$ref": "#/components/schemas/ContentCodeDto"
+            },
+            "type": "array"
+          },
+          "commissionPiasters": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "commissionRateBps": {
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresOn": {
+            "description": "Valid through this date in Cairo",
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "pricePiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "quantity": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetType": {
+            "enum": [
+              "LECTURE",
+              "PACKAGE"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetType",
+          "targetId",
+          "pricePiasters",
+          "quantity",
+          "expiresOn",
+          "commissionRateBps",
+          "id",
+          "title",
+          "createdAt",
+          "commissionPiasters",
+          "codes"
+        ],
+        "type": "object"
+      },
+      "ContentCodeDto": {
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "REDEEMED",
+              "REVOKED",
+              "EXPIRED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ContentCodeOfferDto": {
+        "properties": {
+          "courseTitle": {
+            "type": "string"
+          },
+          "pricePiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetType": {
+            "enum": [
+              "LECTURE",
+              "PACKAGE"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetType",
+          "targetId",
+          "pricePiasters",
+          "title",
+          "courseTitle"
+        ],
+        "type": "object"
+      },
+      "ContentCodeSummaryDto": {
+        "properties": {
+          "commissionPiasters": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "commissionRateBps": {
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresOn": {
+            "description": "Valid through this date in Cairo",
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "pricePiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "quantity": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetType": {
+            "enum": [
+              "LECTURE",
+              "PACKAGE"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetType",
+          "targetId",
+          "pricePiasters",
+          "quantity",
+          "expiresOn",
+          "commissionRateBps",
+          "id",
+          "title",
+          "createdAt",
+          "commissionPiasters"
+        ],
+        "type": "object"
+      },
+      "ContentCodeWorkspaceDto": {
+        "properties": {
+          "availablePiasters": {
+            "type": "integer"
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/ContentCodeSummaryDto"
+            },
+            "type": "array"
+          },
+          "commissionRateBps": {
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/ContentCodeOfferDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "commissionRateBps",
+          "availablePiasters",
+          "targets",
+          "batches"
+        ],
+        "type": "object"
+      },
       "CourseLectureDto": {
         "properties": {
           "createdAt": {
@@ -2482,6 +2703,56 @@
           "valuePiasters",
           "quantity",
           "expiresOn"
+        ],
+        "type": "object"
+      },
+      "IssueContentCodeBatchDto": {
+        "properties": {
+          "commissionRateBps": {
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "expiresOn": {
+            "description": "Valid through this date in Cairo",
+            "format": "date",
+            "type": "string"
+          },
+          "pricePiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "quantity": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "requestId": {
+            "description": "Keep the same ID when retrying this confirmation.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetType": {
+            "enum": [
+              "LECTURE",
+              "PACKAGE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetType",
+          "targetId",
+          "pricePiasters",
+          "quantity",
+          "expiresOn",
+          "commissionRateBps",
+          "requestId"
         ],
         "type": "object"
       },
@@ -4085,6 +4356,19 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "RevokeContentCodeDto": {
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
         "type": "object"
       },
       "RevokeTeachingPermissionResponseDto": {
@@ -8833,6 +9117,162 @@
         "summary": "Retrieve the private National ID document bytes for a Teacher Application owned by the caller",
         "tags": [
           "teacher-application"
+        ]
+      }
+    },
+    "/teacher/content-code-batches": {
+      "get": {
+        "operationId": "ContentCodesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCodeWorkspaceDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher required"
+          }
+        },
+        "tags": [
+          "teacher-content-codes"
+        ]
+      },
+      "post": {
+        "operationId": "ContentCodesController_issue",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueContentCodeBatchDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCodeBatchDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid batch terms or expiry"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher required"
+          },
+          "409": {
+            "description": "Offer changed, insufficient available Earnings or conflicting retry"
+          }
+        },
+        "tags": [
+          "teacher-content-codes"
+        ]
+      }
+    },
+    "/teacher/content-code-batches/{id}": {
+      "get": {
+        "operationId": "ContentCodesController_detail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCodeBatchDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher required"
+          },
+          "404": {
+            "description": "Batch not found"
+          }
+        },
+        "tags": [
+          "teacher-content-codes"
+        ]
+      }
+    },
+    "/teacher/content-code-batches/{id}/revoke": {
+      "post": {
+        "operationId": "ContentCodesController_revoke",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeContentCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCodeBatchDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher required"
+          },
+          "404": {
+            "description": "No matching active code"
+          }
+        },
+        "tags": [
+          "teacher-content-codes"
         ]
       }
     },

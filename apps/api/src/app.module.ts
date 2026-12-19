@@ -3,6 +3,7 @@ import { AuthModule } from './auth/auth.module';
 import { BunnyStorageModule } from './bunny-storage/bunny-storage.module';
 import { BunnyStreamModule } from './bunny-stream/bunny-stream.module';
 import { CatalogModule } from './catalog/catalog.module';
+import { ContentCodesModule } from './content-codes/content-codes.module';
 import { CoursesModule } from './courses/courses.module';
 import { DevicesModule } from './devices/devices.module';
 import { HealthModule } from './health/health.module';
@@ -24,6 +25,7 @@ import { TeacherApplicationModule } from './teacher-applications/teacher-applica
     BunnyStreamModule,
     AuthModule,
     CatalogModule,
+    ContentCodesModule,
     CoursesModule,
     DevicesModule,
     OnboardingModule,

@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { generateCode } from '../common/generate-code';
 import {
   BadRequestException,
   ConflictException,
@@ -21,16 +21,6 @@ import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import { LedgerService } from '../ledger/ledger.service';
 import { requireVerifiedPhone } from '../phone-verification/require-verified-phone';
 import { PrismaService } from '../prisma/prisma.service';
-
-// Each character carries five random bits. Omit visually ambiguous I, O, 0 and 1.
-const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-function generateCode(): string {
-  const chars = Array.from(
-    randomBytes(20),
-    (byte) => alphabet[byte % alphabet.length],
-  );
-  return 'RC-' + chars.join('').match(/.{5}/g)!.join('-');
-}
 
 function summary(row: BatchRow, quantity: number): RechargeCodeBatchSummary {
   return {
@@ -159,7 +149,7 @@ export class RechargeCodesService {
         codes: {
           createMany: {
             data: Array.from({ length: input.quantity }, () => ({
-              code: generateCode(),
+              code: generateCode('RC'),
             })),
           },
         },

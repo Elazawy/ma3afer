@@ -1129,6 +1129,12 @@ export const arMessages: AppMessages = {
     videoNotReady: 'الفيديو غير جاهز للمشاهدة بعد. حاول لاحقًا.',
     verifyPhone: 'وثّق رقم هاتفك أولًا لمشاهدة الفيديو.',
     playbackError: 'تعذّر تشغيل الفيديو الآن. حاول مرة أخرى.',
+    playbackInterrupted:
+      'توقفت المشاهدة لأنك بدأت تشغيل فيديو على جهاز آخر أو علامة تبويب أخرى.',
+    playbackEnded: 'انتهى الفيديو.',
+    watched: 'شاهدت {percent}٪',
+    completed: 'اكتملت المحاضرة',
+    incomplete: 'لم تكتمل المحاضرة بعد',
     download: 'تحميل PDF',
     preparing: 'جارٍ تجهيز الرابط…',
     missing: 'الملف غير متاح حاليًا',

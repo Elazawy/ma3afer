@@ -954,6 +954,11 @@ export interface AppMessages {
     readonly videoNotReady: string;
     readonly verifyPhone: string;
     readonly playbackError: string;
+    readonly playbackInterrupted: string;
+    readonly playbackEnded: string;
+    readonly watched: string;
+    readonly completed: string;
+    readonly incomplete: string;
     readonly download: string;
     readonly preparing: string;
     readonly missing: string;

@@ -58,6 +58,30 @@ describe('Student Lecture access (PostgreSQL)', () => {
     await app.close();
   });
 
+  async function addVideo(lectureId: string, sortOrder: number) {
+    const { videoId: bunnyVideoId } = await stream.createVideo({
+      title: 'الشرح',
+    });
+    const video = await prisma.lectureItem.create({
+      data: {
+        lectureId,
+        title: 'الشرح',
+        type: 'VIDEO',
+        sortOrder,
+        video: {
+          create: {
+            bunnyLibraryId: stream.libraryId,
+            bunnyVideoId,
+            status: 'READY',
+            drmReady: true,
+            durationSeconds: 20,
+          },
+        },
+      },
+    });
+    return { video, bunnyVideoId };
+  }
+
   async function courseWithStudyItems() {
     const teacher = await publishedCourse(prisma, client);
     const {
@@ -90,23 +114,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
         },
       },
     });
-    const bunnyVideoId = randomUUID();
-    const video = await prisma.lectureItem.create({
-      data: {
-        lectureId: lecture.id,
-        title: 'الشرح',
-        type: 'VIDEO',
-        sortOrder: 1,
-        video: {
-          create: {
-            bunnyLibraryId: stream.libraryId,
-            bunnyVideoId,
-            status: 'READY',
-            drmReady: true,
-          },
-        },
-      },
-    });
+    const { video, bunnyVideoId } = await addVideo(lecture.id, 1);
     const coursePath = '/courses/' + courseId;
     const path = coursePath + '/lectures/' + lecture.id;
     const study = '/student' + path;
@@ -123,8 +131,8 @@ describe('Student Lecture access (PostgreSQL)', () => {
     };
   }
 
-  async function fundedStudent() {
-    const student = await client.student('student');
+  async function fundedStudent(name = 'student', phone = '01012345678') {
+    const student = await client.student(name, phone);
     await client.requestCode(student.cookie).expect(200);
     await client
       .confirm(student.cookie, whatsapp.sendCode.mock.calls.at(-1)![1])
@@ -195,6 +203,259 @@ describe('Student Lecture access (PostgreSQL)', () => {
       .set('Cookie', cookie);
   }
 
+  function update(
+    study: string,
+    itemId: string,
+    cookie: string,
+    sessionId: string,
+    changes = {},
+  ) {
+    return http()
+      .patch(study + '/items/' + itemId + '/video/playback')
+      .set('Cookie', cookie)
+      .send({ sessionId, ...changes });
+  }
+
+  async function startPlayback(study: string, itemId: string, cookie: string) {
+    const response = await playback(study, itemId, cookie).expect(200);
+    return (response.body as { sessionId: string }).sessionId;
+  }
+
+  it('keeps one winner across racing tabs and ignores stale renewals and stops', async () => {
+    const { lecture, video, study } = await courseWithStudyItems();
+    const owner = await fundedStudent();
+    await buy(owner, lecture.id).expect(200);
+    const start = () => startPlayback(study, video.id, owner.cookie);
+    const ids = await Promise.all([start(), start()]);
+    expect(ids[0]).not.toBe(ids[1]);
+    const renew = (id: string, stop = false) =>
+      update(study, video.id, owner.cookie, id, { stop });
+    const results = await Promise.all(ids.map((id) => renew(id)));
+    const statuses = results.map((result) => result.status);
+    expect([...statuses].sort()).toEqual([200, 409]);
+    const winner = ids[statuses.indexOf(200)];
+    const loser = ids[statuses.indexOf(409)];
+    await renew(loser, true).expect(409);
+    await playback(study, video.id, owner.cookie)
+      .send({ sessionId: loser })
+      .expect(400);
+    await renew(winner).expect(200);
+    await renew(winner, true).expect(200);
+    await renew(winner).expect(409);
+    const disconnected = await start();
+    clock.advanceMs(30_000);
+    await renew(disconnected).expect(409);
+  });
+
+  it('isolates Students and hands playback between Registered Devices without affecting sign-in', async () => {
+    const { lecture, video, study } = await courseWithStudyItems();
+    const owner = await fundedStudent();
+    const second = await client.signIn('student');
+    const other = await fundedStudent('other', '01112345678');
+    await buy(owner, lecture.id).expect(200);
+    await buy(other, lecture.id).expect(200);
+    const next = await addVideo(lecture.id, 3);
+    const firstSession = await startPlayback(study, video.id, owner.cookie);
+    const secondSession = await startPlayback(study, next.video.id, second);
+    const independent = await startPlayback(study, video.id, other.cookie);
+    await update(study, video.id, owner.cookie, firstSession).expect(409);
+    await update(study, next.video.id, owner.cookie, secondSession).expect(409);
+    await update(study, video.id, second, secondSession).expect(409);
+    await update(study, next.video.id, second, secondSession).expect(200);
+    await update(study, video.id, other.cookie, independent).expect(200);
+    const list = await http()
+      .get('/devices')
+      .set('Cookie', owner.cookie)
+      .expect(200);
+    const { devices } = list.body as {
+      devices: { id: string; isCurrent: boolean }[];
+    };
+    expect(devices).toHaveLength(2);
+    await http()
+      .delete('/devices/' + devices.find((device) => !device.isCurrent)!.id)
+      .set('Cookie', owner.cookie)
+      .expect(200);
+    await update(study, next.video.id, second, secondSession).expect(401);
+    await startPlayback(study, video.id, owner.cookie);
+  });
+
+  it('saves only unique watched intervals across retries, seeks, stops and devices', async () => {
+    const { lecture, video, study } = await courseWithStudyItems();
+    const owner = await fundedStudent();
+    await buy(owner, lecture.id).expect(200);
+    const id = await startPlayback(study, video.id, owner.cookie);
+    const second = await client.signIn('student');
+    const report = (startMs: number, endMs: number, stop = false) =>
+      update(study, video.id, owner.cookie, id, {
+        segments: [{ startMs, endMs }],
+        stop,
+      });
+    const check = async (watchedPercent: number, completed = false) => {
+      const read = await http().get(study).set('Cookie', second).expect(200);
+      expect(read.body).toMatchObject({
+        completed,
+        items: [{ id: video.id, watchedPercent }, { type: 'ATTACHMENT' }],
+      });
+    };
+    await report(0, 20_000).expect(400);
+    await check(0);
+    clock.advanceMs(5_000);
+    await report(0, 5000).expect(200);
+    await check(25);
+    await report(0, 5000).expect(200);
+    await report(3000, 6000).expect(200);
+    await report(18000, 20000).expect(200);
+    await report(0, 1000, true).expect(200);
+    await check(40);
+    const resumed = await startPlayback(study, video.id, second);
+    clock.advanceMs(12_000);
+    await report(6000, 18000).expect(409);
+    await check(40);
+    await update(study, video.id, second, resumed, {
+      segments: [{ startMs: 6000, endMs: 18000 }],
+    }).expect(200);
+    await check(100, true);
+  });
+
+  it('requires coverage of every Video and keeps Quiz pass status independent of viewing', async () => {
+    const { lecture, video, study, free, path } = await courseWithStudyItems();
+    const owner = await fundedStudent();
+    await buy(owner, lecture.id).expect(200);
+    const next = await addVideo(lecture.id, 3);
+    const preview = await addVideo(free.id, 1);
+    const id = await startPlayback(study, video.id, owner.cookie);
+    await http()
+      .post(
+        path.replace(lecture.id, free.id) +
+          '/items/' +
+          preview.video.id +
+          '/video/playback',
+      )
+      .expect(200);
+    clock.advanceMs(19_000);
+    const save = (startMs: number, endMs: number) =>
+      update(study, video.id, owner.cookie, id, {
+        segments: [{ startMs, endMs }],
+      }).expect(200);
+    await Promise.all([save(0, 10_000), save(10_000, 19_000), save(0, 10_000)]);
+    const read = () =>
+      http().get(study).set('Cookie', owner.cookie).expect(200);
+    expect((await read()).body).toMatchObject({
+      completed: false,
+      quizPassed: false,
+      items: [
+        { watchedPercent: 95 },
+        { type: 'ATTACHMENT' },
+        { watchedPercent: 0 },
+      ],
+    });
+    // Quiz attempts are a separate feature. Seed the result at its storage boundary.
+    await prisma.lectureProgress.create({
+      data: { studentId: owner.id, lectureId: lecture.id, quizPassed: true },
+    });
+    const second = await startPlayback(study, next.video.id, owner.cookie);
+    clock.advanceMs(20_000);
+    await update(study, next.video.id, owner.cookie, second, {
+      segments: [{ startMs: 0, endMs: 20_000 }],
+      stop: true,
+    }).expect(200);
+    expect((await read()).body).toMatchObject({
+      completed: true,
+      quizPassed: true,
+      items: [
+        { watchedPercent: 95 },
+        { type: 'ATTACHMENT' },
+        { watchedPercent: 100 },
+      ],
+    });
+    await prisma.lectureProgress.updateMany({ data: { quizPassed: false } });
+    expect((await read()).body).toMatchObject({
+      completed: true,
+      quizPassed: false,
+    });
+  });
+
+  it('refuses forged progress and isolates paid Lecture, Video and Student records', async () => {
+    const { lecture, video, study } = await courseWithStudyItems();
+    const owner = await fundedStudent();
+    const other = await fundedStudent('other', '01112345678');
+    const different = await prisma.lecture.create({
+      data: {
+        sectionId: lecture.sectionId,
+        title: 'العجلة',
+        sortOrder: 3,
+        pricePiasters: 3005,
+      },
+    });
+    const another = await addVideo(different.id, 1);
+    const anotherStudy = study.replace(lecture.id, different.id);
+    await buy(owner, lecture.id).expect(200);
+    await buy(owner, different.id).expect(200);
+    await buy(other, lecture.id).expect(200);
+    const id = await startPlayback(study, video.id, owner.cookie);
+    clock.advanceMs(10_000);
+    const change = { segments: [{ startMs: 0, endMs: 10_000 }] };
+    await update(study, video.id, other.cookie, id, change).expect(409);
+    await update(
+      anotherStudy,
+      another.video.id,
+      owner.cookie,
+      id,
+      change,
+    ).expect(409);
+    const submit = (body: object) =>
+      update(study, video.id, owner.cookie, id, body);
+    await submit({ watchedPercent: 100 }).expect(400);
+    await submit({ segments: [{ startMs: 0, endMs: 30_000 }] }).expect(400);
+    await submit(change).set('Origin', 'https://untrusted.example').expect(403);
+    await submit(change).expect(200);
+    for (const [url, cookie] of [
+      [study, other.cookie],
+      [anotherStudy, owner.cookie],
+    ]) {
+      const result = await http().get(url).set('Cookie', cookie).expect(200);
+      expect((result.body as { items: unknown[] }).items[0]).toMatchObject({
+        watchedPercent: 0,
+      });
+    }
+    await prisma.entitlement.updateMany({ data: { revokedAt: clock.now() } });
+    await submit(change).expect(404);
+  });
+
+  it('keeps renewal working when Bunny has not supplied a duration or rounded it down', async () => {
+    const { lecture, video, study, bunnyVideoId } =
+      await courseWithStudyItems();
+    const owner = await fundedStudent();
+    await buy(owner, lecture.id).expect(200);
+    const id = await startPlayback(study, video.id, owner.cookie);
+    clock.advanceMs(21_000);
+    const submit = (startMs: number, endMs: number) =>
+      update(study, video.id, owner.cookie, id, {
+        segments: [{ startMs, endMs }],
+      }).expect(200);
+    await prisma.video.update({
+      where: { lectureItemId: video.id },
+      data: { durationSeconds: null },
+    });
+    expect((await submit(0, 5_000)).body).toMatchObject({ watchedPercent: 0 });
+    stream.setVideoState(bunnyVideoId, {
+      durationSeconds: 20,
+      phase: 'FINISHED',
+      drmReady: true,
+      transcodingComplete: true,
+    });
+    const restored = await http()
+      .get(study)
+      .set('Cookie', owner.cookie)
+      .expect(200);
+    expect(restored.body).toMatchObject({
+      items: [{ watchedPercent: 25 }, { type: 'ATTACHMENT' }],
+    });
+    expect((await submit(5_000, 20_200)).body).toMatchObject({
+      watchedPercent: 100,
+    });
+  });
+
   it('signs only the selected paid Video and returns the Verified Phone only for playback', async () => {
     const { lecture, video, study, bunnyVideoId, coursePath, path } =
       await courseWithStudyItems();
@@ -203,11 +464,14 @@ describe('Student Lecture access (PostgreSQL)', () => {
     const play = () => playback(study, video.id, owner.cookie);
     const response = await play().expect(200);
     expect(response.headers['cache-control']).toContain('private, no-store');
-    const { embedUrl, expiresAt } = response.body as {
+    const { embedUrl, expiresAt, sessionId } = response.body as {
+      sessionId: string;
       embedUrl: string;
       expiresAt: string;
     };
     expect(response.body).toEqual({
+      watchedPercent: 0,
+      sessionId,
       embedUrl,
       expiresAt,
       validForMs: Date.parse(expiresAt) - start.getTime(),
@@ -275,7 +539,8 @@ describe('Student Lecture access (PostgreSQL)', () => {
     const { lecture, study, video, courseId } = await courseWithStudyItems();
     const owner = await fundedStudent();
     await buy(owner, lecture.id).expect(200);
-    const play = () => playback(study, video.id, owner.cookie);
+    const id = await startPlayback(study, video.id, owner.cookie);
+    const play = () => update(study, video.id, owner.cookie, id);
     await play().expect(200);
     const profile = { userId: owner.id };
     await prisma.studentProfile.update({
@@ -479,6 +744,62 @@ describe('Student Lecture access (PostgreSQL)', () => {
       await context.clock.install({ time: start });
       return { browser, context };
     }
+
+    it('hands the paid player to another device and reloads progress without crediting a seek', async () => {
+      const { lecture, study } = await courseWithStudyItems();
+      const owner = await fundedStudent();
+      await buy(owner, lecture.id).expect(200);
+      const first = await openBrowser(owner.cookie);
+      const second = await openBrowser(await client.signIn('student'));
+      const url = 'http://localhost:3001' + study;
+      const play = 'تشغيل الفيديو الشرح';
+      try {
+        for (const { context } of [first, second]) {
+          await context.route(stream.embedBaseUrl + '/**', (route) =>
+            route.fulfill({
+              contentType: 'text/html',
+              body: `<script>
+              const send = (event,value) => parent.postMessage(JSON.stringify({context:'player.js',event,value}),'http://localhost:3001');
+              addEventListener('message', e=>{
+                const message=JSON.parse(e.data);
+                if(message.method!=='addEventListener'||message.value!=='timeupdate') return;
+                send('play');
+                send('timeupdate',{seconds:0});
+                let elapsed=0;
+                const timer=setInterval(()=>{
+                  elapsed++;
+                  send('timeupdate',{seconds:elapsed<=4?elapsed:11});
+                  if(elapsed===4)setTimeout(()=>{send('seeked');send('timeupdate',{seconds:10});},250);
+                  if(elapsed===5){clearInterval(timer);send('pause');}
+                },1000);
+              });
+              send('ready',{src:location.href});
+            </script>`,
+            }),
+          );
+        }
+        const firstPage = await first.context.newPage();
+        await firstPage.goto(url);
+        await firstPage.getByRole('button', { name: play }).click();
+        await firstPage.getByTitle('الشرح').waitFor();
+        clock.advanceMs(10_000);
+        await firstPage.getByText('شاهدت 25٪').waitFor({ timeout: 16000 });
+        const secondPage = await second.context.newPage();
+        await secondPage.goto(url);
+        await secondPage.getByText('شاهدت 25٪').waitFor();
+        await secondPage.getByRole('button', { name: play }).click();
+        await secondPage.getByTitle('الشرح').waitFor();
+        clock.advanceMs(10_000);
+        await first.context.clock.fastForward(5100);
+        await firstPage.getByText(/جهاز آخر أو علامة تبويب أخرى/).waitFor();
+        expect(await firstPage.getByTitle('الشرح').count()).toBe(0);
+        await second.context.clock.fastForward(5100);
+        await secondPage.reload();
+        await secondPage.getByText('شاهدت 25٪').waitFor();
+      } finally {
+        await Promise.all([first.browser.close(), second.browser.close()]);
+      }
+    }, 60000);
 
     it('moves the Verified Phone watermark inside the paid player and its fullscreen view', async () => {
       const { lecture, study, bunnyVideoId } = await courseWithStudyItems();

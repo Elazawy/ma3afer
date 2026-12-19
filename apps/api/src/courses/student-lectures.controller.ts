@@ -1,5 +1,18 @@
-import { Controller, Get, Header, HttpCode, Param, Post } from '@nestjs/common';
 import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Req,
+} from '@nestjs/common';
+import {
+  ApiBody,
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiForbiddenResponse,
@@ -14,6 +27,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
+  MAX_PLAYBACK_SEGMENTS,
+  playbackUpdateSchema,
   courseIdSchema,
   lectureIdSchema,
   lectureItemIdSchema,
@@ -21,7 +36,10 @@ import {
   type CurrentUser as User,
   type LectureItemType,
 } from '@ma3afer/shared';
-import { CurrentUser, Roles } from '../auth/decorators';
+import type { Request } from 'express';
+import { AUTH_CONFIG, type AuthConfig } from '../auth/auth.config';
+import { assertAllowedOrigin } from '../auth/origin-check';
+import { CurrentDeviceId, CurrentUser, Roles } from '../auth/decorators';
 import { parseWithZod } from '../common/zod-validation';
 import { UserRole } from '../generated/prisma/client';
 import { StudentLecturesService } from './student-lectures.service';
@@ -35,6 +53,9 @@ function studyPath(user: User, courseId: string, lectureId: string) {
 }
 
 class StudyItemDto {
+  @ApiPropertyOptional({ minimum: 0, maximum: 100 })
+  watchedPercent?: number;
+
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
@@ -51,6 +72,12 @@ class StudyItemDto {
 }
 
 class StudyLectureDto {
+  @ApiProperty()
+  completed!: boolean;
+
+  @ApiProperty()
+  quizPassed!: boolean;
+
   @ApiProperty({ format: 'date-time' })
   expiresAt!: string;
 
@@ -80,23 +107,59 @@ class PlaybackForbiddenDto {
   message!: string;
 }
 
-class StudentVideoPlaybackDto {
+class WatchedSegmentDto {
+  @ApiProperty({
+    type: 'integer',
+    minimum: 0,
+    description: 'Inclusive start in milliseconds',
+  })
+  startMs!: number;
+
+  @ApiProperty({
+    type: 'integer',
+    minimum: 1,
+    description: 'Exclusive end in milliseconds, greater than startMs',
+  })
+  endMs!: number;
+}
+
+class PlaybackUpdateDto {
+  @ApiPropertyOptional({
+    type: [WatchedSegmentDto],
+    maxItems: MAX_PLAYBACK_SEGMENTS,
+  })
+  segments?: WatchedSegmentDto[];
+
+  @ApiProperty({ format: 'uuid' })
+  sessionId!: string;
+
+  @ApiPropertyOptional()
+  stop?: boolean;
+}
+
+class PlaybackLeaseDto {
+  @ApiProperty({ minimum: 0, maximum: 100 })
+  watchedPercent!: number;
+
+  @ApiProperty()
+  validForMs!: number;
+
+  @ApiProperty()
+  verifiedPhone!: string;
+}
+
+class StudentVideoPlaybackDto extends PlaybackLeaseDto {
+  @ApiProperty({ format: 'uuid' })
+  sessionId!: string;
+
   @ApiProperty({ format: 'uri' })
   embedUrl!: string;
 
   @ApiProperty({ format: 'date-time' })
   expiresAt!: string;
 
-  @ApiProperty({
-    description: 'Remaining token lifetime at issuance, in milliseconds',
-  })
-  validForMs!: number;
-
   @ApiProperty()
   drmEnabled!: boolean;
-
-  @ApiProperty()
-  verifiedPhone!: string;
 }
 
 @ApiTags('student')
@@ -111,14 +174,17 @@ class StudentVideoPlaybackDto {
   description: 'Content unavailable or no current access',
 })
 export class StudentLecturesController {
-  constructor(private readonly lectures: StudentLecturesService) {}
+  constructor(
+    private readonly lectures: StudentLecturesService,
+    @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
+  ) {}
 
   @Post('items/:itemId/video/playback')
   @HttpCode(200)
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({
     operationId: 'authorizeStudentVideoPlayback',
-    summary: 'Start or renew protected playback of one paid Video',
+    summary: 'Start protected playback of one paid Video',
   })
   @ApiParam({ name: 'itemId', type: String, format: 'uuid' })
   @ApiOkResponse({ type: StudentVideoPlaybackDto })
@@ -131,14 +197,75 @@ export class StudentLecturesController {
     description: 'Bunny Stream signing unavailable',
   })
   playback(
+    @Body() input: unknown,
+    @Req() req: Request,
+    @CurrentDeviceId() deviceId: string | null,
     @CurrentUser() user: User,
     @Param('courseId') courseId: string,
     @Param('lectureId') lectureId: string,
     @Param('itemId') itemId: string,
   ): Promise<StudentVideoPlaybackDto> {
+    assertAllowedOrigin(req, this.config);
+    // Starts are bodyless. Never interpret a misrouted update as a takeover.
+    if (
+      input !== undefined &&
+      (input === null ||
+        typeof input !== 'object' ||
+        Array.isArray(input) ||
+        Object.keys(input).length)
+    ) {
+      throw new BadRequestException('طلب بدء المشاهدة غير صالح.');
+    }
+    const client = new AbortController();
+    req.res?.once('close', () => client.abort());
     return this.lectures.playback(
-      studyPath(user, courseId, lectureId),
-      parseWithZod(lectureItemIdSchema, itemId),
+      {
+        ...studyPath(user, courseId, lectureId),
+        itemId: parseWithZod(lectureItemIdSchema, itemId),
+        deviceId,
+      },
+      client.signal,
+    );
+  }
+
+  @Patch('items/:itemId/video/playback')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({
+    operationId: 'updateStudentPlayback',
+    summary: 'Renew or stop the current Playback Session',
+  })
+  @ApiParam({ name: 'itemId', type: String, format: 'uuid' })
+  @ApiBody({ type: PlaybackUpdateDto })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid identifier, session ID or intervals, including coverage beyond the Video or twice elapsed time',
+  })
+  @ApiOkResponse({ type: PlaybackLeaseDto })
+  @ApiConflictResponse({
+    description: 'Playback Session inactive or Video unavailable',
+    type: PlaybackForbiddenDto,
+  })
+  @ApiForbiddenResponse({
+    description: 'Verified Phone and active Registered Device required',
+    type: PlaybackForbiddenDto,
+  })
+  updatePlayback(
+    @Req() req: Request,
+    @CurrentDeviceId() deviceId: string | null,
+    @CurrentUser() user: User,
+    @Param('courseId') courseId: string,
+    @Param('lectureId') lectureId: string,
+    @Param('itemId') itemId: string,
+    @Body() input: unknown,
+  ): Promise<PlaybackLeaseDto> {
+    assertAllowedOrigin(req, this.config);
+    return this.lectures.updatePlayback(
+      {
+        ...studyPath(user, courseId, lectureId),
+        itemId: parseWithZod(lectureItemIdSchema, itemId),
+        deviceId,
+      },
+      parseWithZod(playbackUpdateSchema, input),
     );
   }
 

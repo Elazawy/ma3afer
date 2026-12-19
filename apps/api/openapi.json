@@ -3471,6 +3471,49 @@
         ],
         "type": "object"
       },
+      "PlaybackLeaseDto": {
+        "properties": {
+          "validForMs": {
+            "type": "number"
+          },
+          "verifiedPhone": {
+            "type": "string"
+          },
+          "watchedPercent": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "watchedPercent",
+          "validForMs",
+          "verifiedPhone"
+        ],
+        "type": "object"
+      },
+      "PlaybackUpdateDto": {
+        "properties": {
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/WatchedSegmentDto"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "stop": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sessionId"
+        ],
+        "type": "object"
+      },
       "ProfileCourseDto": {
         "properties": {
           "freePreviews": {
@@ -4968,20 +5011,30 @@
             "format": "date-time",
             "type": "string"
           },
+          "sessionId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "validForMs": {
-            "description": "Remaining token lifetime at issuance, in milliseconds",
             "type": "number"
           },
           "verifiedPhone": {
             "type": "string"
+          },
+          "watchedPercent": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
           }
         },
         "required": [
+          "watchedPercent",
+          "validForMs",
+          "verifiedPhone",
+          "sessionId",
           "embedUrl",
           "expiresAt",
-          "validForMs",
-          "drmEnabled",
-          "verifiedPhone"
+          "drmEnabled"
         ],
         "type": "object"
       },
@@ -5048,6 +5101,11 @@
               "QUIZ"
             ],
             "type": "string"
+          },
+          "watchedPercent": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
           }
         },
         "required": [
@@ -5059,6 +5117,9 @@
       },
       "StudyLectureDto": {
         "properties": {
+          "completed": {
+            "type": "boolean"
+          },
           "expiresAt": {
             "format": "date-time",
             "type": "string"
@@ -5069,11 +5130,16 @@
             },
             "type": "array"
           },
+          "quizPassed": {
+            "type": "boolean"
+          },
           "title": {
             "type": "string"
           }
         },
         "required": [
+          "completed",
+          "quizPassed",
           "expiresAt",
           "title",
           "items"
@@ -6017,6 +6083,25 @@
           "postedAt",
           "descriptionAr",
           "amountPiasters"
+        ],
+        "type": "object"
+      },
+      "WatchedSegmentDto": {
+        "properties": {
+          "endMs": {
+            "description": "Exclusive end in milliseconds, greater than startMs",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "startMs": {
+            "description": "Inclusive start in milliseconds",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "startMs",
+          "endMs"
         ],
         "type": "object"
       }
@@ -8891,6 +8976,93 @@
       }
     },
     "/student/courses/{courseId}/lectures/{lectureId}/items/{itemId}/video/playback": {
+      "patch": {
+        "operationId": "updateStudentPlayback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaybackUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackLeaseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier, session ID or intervals, including coverage beyond the Video or twice elapsed time"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackForbiddenDto"
+                }
+              }
+            },
+            "description": "Verified Phone and active Registered Device required"
+          },
+          "404": {
+            "description": "Content unavailable or no current access"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackForbiddenDto"
+                }
+              }
+            },
+            "description": "Playback Session inactive or Video unavailable"
+          }
+        },
+        "summary": "Renew or stop the current Playback Session",
+        "tags": [
+          "student"
+        ]
+      },
       "post": {
         "operationId": "authorizeStudentVideoPlayback",
         "parameters": [
@@ -8959,7 +9131,7 @@
             "description": "Bunny Stream signing unavailable"
           }
         },
-        "summary": "Start or renew protected playback of one paid Video",
+        "summary": "Start protected playback of one paid Video",
         "tags": [
           "student"
         ]

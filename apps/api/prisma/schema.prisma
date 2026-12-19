@@ -104,6 +104,9 @@ model User {
   contentCodeBatches          ContentCodeBatch[]
   topUps                      TopUp[]
   sales                       Purchase[]
+  playbackSession             PlaybackSession?
+  videoProgress               VideoProgress[]
+  lectureProgress             LectureProgress[]
 
   @@map("users")
 }
@@ -276,6 +279,7 @@ model Device {
   updatedAt        DateTime         @updatedAt @map("updated_at")
   user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   refreshSessions  RefreshSession[]
+  playbackSessions PlaybackSession[]
 
   @@unique([userId, deviceIdentifier])
   @@index([userId, status])
@@ -442,6 +446,8 @@ model Lecture {
   entitlements    Entitlement[]
   contentCodeBatches ContentCodeBatch[]
 
+  progress         LectureProgress[]
+
   @@unique([sectionId, sortOrder])
   @@index([sectionId, isPublished, sortOrder])
   @@index([unpublishedById])
@@ -514,6 +520,8 @@ model Video {
   createdAt           DateTime    @default(now()) @map("created_at")
   updatedAt           DateTime    @updatedAt @map("updated_at")
   lectureItem         LectureItem @relation(fields: [lectureItemId], references: [id], onDelete: Cascade)
+  playbackSessions    PlaybackSession[]
+  progress            VideoProgress[]
 
   @@index([status])
   @@index([bunnyVideoId])
@@ -818,4 +826,44 @@ model ContentCode {
 
   @@index([batchId])
   @@map("content_codes")
+}
+
+model PlaybackSession {
+  studentId String   @id @map("student_id") @db.Uuid
+  id        String   @unique @db.Uuid
+  deviceId  String   @map("device_id") @db.Uuid
+  videoId   String   @map("video_id") @db.Uuid
+  expiresAt DateTime @map("expires_at")
+  creditFrom DateTime @map("credit_from")
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId])
+  @@index([videoId])
+  @@map("playback_sessions")
+}
+
+model VideoProgress {
+  studentId String @map("student_id") @db.Uuid
+  videoId   String @map("video_id") @db.Uuid
+  segments  Json
+  student   User   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  video     Video  @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@id([studentId, videoId])
+  @@index([videoId])
+  @@map("video_progress")
+}
+
+model LectureProgress {
+  studentId  String  @map("student_id") @db.Uuid
+  lectureId  String  @map("lecture_id") @db.Uuid
+  quizPassed Boolean @default(false) @map("quiz_passed")
+  student    User    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lecture    Lecture @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+
+  @@id([studentId, lectureId])
+  @@index([lectureId])
+  @@map("lecture_progress")
 }

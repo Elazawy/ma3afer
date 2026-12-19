@@ -281,3 +281,35 @@ export const bunnyStreamWebhookResponseSchema = z.object({
 export type BunnyStreamWebhookResponse = z.infer<
   typeof bunnyStreamWebhookResponseSchema
 >;
+
+export const MAX_PLAYBACK_SEGMENTS = 64;
+
+export const playbackUpdateSchema = z.strictObject({
+  sessionId: z.uuid(),
+  stop: z.boolean().optional(),
+  segments: z
+    .array(
+      z
+        .strictObject({
+          startMs: z.int().nonnegative(),
+          endMs: z.int().positive(),
+        })
+        .refine((segment) => segment.endMs > segment.startMs),
+    )
+    .max(MAX_PLAYBACK_SEGMENTS)
+    .optional(),
+});
+
+export type PlaybackUpdate = z.infer<typeof playbackUpdateSchema>;
+
+export type WatchedSegments = NonNullable<PlaybackUpdate['segments']>;
+
+export function lectureCompleted(
+  items: readonly { type: LectureItemType; watchedPercent?: number }[],
+) {
+  const videos = items.filter((item) => item.type === 'VIDEO');
+  return (
+    videos.length > 0 &&
+    videos.every((video) => (video.watchedPercent ?? 0) >= 95)
+  );
+}

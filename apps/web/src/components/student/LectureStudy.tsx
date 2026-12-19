@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { lectureCompleted } from '@ma3afer/shared';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -47,6 +48,19 @@ export function LectureStudy({
   const [pending, setPending] = useState<string>();
   const [selected, setSelected] = useState<string>();
   const [attempt, setAttempt] = useState(0);
+
+  const saveProgress = useCallback((itemId: string, watchedPercent: number) => {
+    setState((current) => {
+      if (typeof current !== 'object') return current;
+      const previous = current.items.find((item) => item.id === itemId);
+      if (!previous || (previous.watchedPercent ?? 0) >= watchedPercent)
+        return current;
+      const items = current.items.map((item) =>
+        item.id === itemId ? { ...item, watchedPercent } : item,
+      );
+      return { ...current, items, completed: lectureCompleted(items) };
+    });
+  }, []);
 
   function reload() {
     setSelected(undefined);
@@ -138,6 +152,11 @@ export function LectureStudy({
                 <h1 className="studio-title text-2xl font-extrabold wrap-anywhere sm:text-3xl">
                   {state.title}
                 </h1>
+                {state.items.some((item) => item.type === 'VIDEO') && (
+                  <p role="status" className="text-sm font-bold text-accent">
+                    {state.completed ? copy.completed : copy.incomplete}
+                  </p>
+                )}
                 <AccessDeadline
                   expiresAt={state.expiresAt}
                   messages={messages}
@@ -167,6 +186,22 @@ export function LectureStudy({
                             {messages.publicCourse.itemTypes[item.type]}
                           </p>
                           <h2 className="font-extrabold">{item.title}</h2>
+                          {item.type === 'VIDEO' && (
+                            <div className="space-y-1 text-sm text-muted">
+                              <p>
+                                {copy.watched.replace(
+                                  '{percent}',
+                                  String(item.watchedPercent ?? 0),
+                                )}
+                              </p>
+                              <progress
+                                className="block h-1.5 w-32 max-w-full accent-accent"
+                                aria-label={item.title}
+                                max={100}
+                                value={item.watchedPercent ?? 0}
+                              />
+                            </div>
+                          )}
                           {item.type === 'ATTACHMENT' && (
                             <p className="text-sm text-muted">
                               <bdi>{item.fileName ?? copy.missing}</bdi>
@@ -190,6 +225,7 @@ export function LectureStudy({
                       )}
                       {open && (
                         <PaidVideoPlayer
+                          onProgress={saveProgress}
                           path={{ courseId, lectureId, itemId: item.id }}
                           title={item.title}
                           copy={copy}

@@ -1,6 +1,6 @@
-'use client';
-
-import { useEffect, useRef, useState } from 'react';
+import { observeViewing } from './watch-segments';
+import { MAX_PLAYBACK_SEGMENTS, type WatchedSegments } from '@ma3afer/shared';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Maximize, Minimize } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
@@ -21,6 +21,8 @@ type PlaybackMessage =
   | 'signIn'
   | 'videoNotReady'
   | 'verifyPhone'
+  | 'playbackInterrupted'
+  | 'playbackEnded'
   | 'playbackError';
 type Copy = AppMessages['study'];
 
@@ -62,10 +64,12 @@ function Watermark({ phone }: { phone: string }) {
 }
 
 function ProtectedEmbed({
+  frame,
   playback,
   title,
   copy,
 }: {
+  frame: RefObject<HTMLIFrameElement | null>;
   playback: Playback;
   title: string;
   copy: Copy;
@@ -99,6 +103,7 @@ function ProtectedEmbed({
     >
       <div className="relative aspect-video w-full max-w-[calc((100dvh-3rem)*16/9)]">
         <iframe
+          ref={frame}
           src={playback.embedUrl}
           title={title}
           allow="encrypted-media; autoplay; fullscreen 'none'; picture-in-picture 'none'"
@@ -124,28 +129,67 @@ function ProtectedEmbed({
 }
 
 export function PaidVideoPlayer({
+  onProgress,
   path: { courseId, lectureId, itemId },
   title,
   copy,
 }: {
+  onProgress: (itemId: string, percent: number) => void;
   path: PlaybackPath;
   title: string;
   copy: Copy;
 }) {
+  const frame = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<Playback | PlaybackMessage>(
     'loadingVideo',
   );
   useEffect(() => {
+    const api = buildBrowserApiClient();
+    const route =
+      '/student/courses/{courseId}/lectures/{lectureId}/items/{itemId}/video/playback';
+    const params = { path: { courseId, lectureId, itemId } };
+    const viewing = observeViewing(frame, leave);
+    const cancellation = new AbortController();
+    let inFlight: WatchedSegments = [];
     let active = true;
+    let playback: Playback | undefined;
     let renewal: number;
     let expiry: number;
     let deadline = Infinity;
 
+    function release(sessionId: string) {
+      void api
+        .PATCH(route, {
+          params,
+          body: {
+            sessionId,
+            stop: true,
+            segments: [...inFlight, ...viewing.take()].slice(
+              0,
+              MAX_PLAYBACK_SEGMENTS,
+            ),
+          },
+          keepalive: true,
+          ...buildJsonRequestInit(),
+        })
+        .then(({ data }) => {
+          if (data) onProgress(itemId, data.watchedPercent);
+        })
+        .catch(() => {
+          // A disconnected player's lease expires on the server.
+        });
+    }
+
     function cleanup() {
+      if (!active) return;
       active = false;
+      cancellation.abort();
+      viewing.disconnect();
       window.clearTimeout(renewal);
       window.clearTimeout(expiry);
       document.removeEventListener('visibilitychange', checkExpiry);
+      window.removeEventListener('pagehide', leave);
+      if (playback) release(playback.sessionId);
     }
 
     function stop(message: PlaybackMessage) {
@@ -154,8 +198,28 @@ export function PaidVideoPlayer({
       setState(message);
     }
 
+    function leave() {
+      stop('playbackEnded');
+    }
+
     function checkExpiry() {
       if (Date.now() >= deadline) stop('unavailable');
+    }
+
+    async function requestLease() {
+      const options = { params, ...buildJsonRequestInit() };
+      if (!playback) {
+        const result = await api.POST(route, {
+          ...options,
+          signal: AbortSignal.any([cancellation.signal, options.signal]),
+        });
+        return { ...result, started: result.data };
+      }
+      const result = await api.PATCH(route, {
+        ...options,
+        body: { sessionId: playback.sessionId, segments: inFlight },
+      });
+      return { ...result, started: undefined };
     }
 
     async function authorize(canRefresh = true): Promise<void> {
@@ -163,20 +227,22 @@ export function PaidVideoPlayer({
       if (!active) return;
       try {
         const requestedAt = Date.now();
-        const { data, error, response } = await buildBrowserApiClient().POST(
-          '/student/courses/{courseId}/lectures/{lectureId}/items/{itemId}/video/playback',
-          {
-            params: { path: { courseId, lectureId, itemId } },
-            ...buildJsonRequestInit(),
-          },
-        );
+        if (canRefresh) inFlight = viewing.take();
+        const { data, error, response, started } = await requestLease();
         checkExpiry();
-        if (!active) return;
+        if (!active) {
+          if (started) release(started.sessionId);
+          return;
+        }
         if (response.status === 401 && canRefresh) {
           const session = await fetchCurrentSession();
           if (session.state === 'authenticated') return authorize(false);
         }
         if (!data) {
+          if (error?.code === 'PLAYBACK_INACTIVE') {
+            playback = undefined;
+            return stop('playbackInterrupted');
+          }
           if (error?.code === 'VERIFIED_PHONE_REQUIRED')
             return stop('verifyPhone');
           if (response.status === 401 || response.status === 403)
@@ -185,29 +251,21 @@ export function PaidVideoPlayer({
           if (response.status === 409) return stop('videoNotReady');
           return stop('playbackError');
         }
-        if (!data.drmEnabled || !data.verifiedPhone)
+        if (started) playback = started;
+        if (!playback?.drmEnabled || !data.verifiedPhone)
           return stop('playbackError');
-        // Use the API's remaining lifetime even if the device clock is slow.
-        // Starting at request time also accounts for network delay.
+        // Count network delay against the lease even on a slow device clock.
         deadline = requestedAt + data.validForMs;
         const remaining = deadline - Date.now();
         if (!(remaining > 0)) return stop('unavailable');
-
-        // Embed tokens authorize navigation. Replacing the iframe on every
-        // successful recheck would rewind the same Video to the beginning.
-        setState((previous) =>
-          typeof previous === 'object' &&
-          previous.embedUrl.split('?')[0] === data.embedUrl.split('?')[0]
-            ? { ...data, embedUrl: previous.embedUrl }
-            : data,
-        );
+        inFlight = [];
+        onProgress(itemId, data.watchedPercent);
+        // The URL authorizes navigation. Keep the original iframe on renewal.
+        setState({ ...playback, verifiedPhone: data.verifiedPhone });
         window.clearTimeout(expiry);
         expiry = window.setTimeout(() => stop('unavailable'), remaining);
-        if (remaining > 10_000) {
-          renewal = window.setTimeout(
-            () => void authorize(),
-            remaining - 10_000,
-          );
+        if (remaining > 5000) {
+          renewal = window.setTimeout(() => void authorize(), 5000);
         }
       } catch {
         stop('error');
@@ -215,19 +273,27 @@ export function PaidVideoPlayer({
     }
 
     document.addEventListener('visibilitychange', checkExpiry);
-    void authorize();
+    window.addEventListener('pagehide', leave);
+    // Ignore a mount that was immediately discarded (including Strict Mode).
+    void Promise.resolve().then(() => authorize());
     return cleanup;
-  }, [courseId, lectureId, itemId]);
+  }, [courseId, lectureId, itemId, onProgress]);
 
   if (typeof state === 'string') {
     return (
       <p
         className="w-full font-semibold"
-        role={state === 'loadingVideo' ? 'status' : 'alert'}
+        role={
+          state === 'loadingVideo' || state === 'playbackEnded'
+            ? 'status'
+            : 'alert'
+        }
       >
         {copy[state]}
       </p>
     );
   }
-  return <ProtectedEmbed playback={state} title={title} copy={copy} />;
+  return (
+    <ProtectedEmbed frame={frame} playback={state} title={title} copy={copy} />
+  );
 }

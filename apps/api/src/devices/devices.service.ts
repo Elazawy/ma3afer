@@ -333,6 +333,9 @@ export class DevicesService {
         },
       });
 
+      await tx.playbackSession.deleteMany({
+        where: { deviceId: targetDevice.id },
+      });
       await tx.refreshSession.updateMany({
         where: {
           userId,

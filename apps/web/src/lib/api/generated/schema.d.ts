@@ -934,12 +934,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start or renew protected playback of one paid Video */
+        /** Start protected playback of one paid Video */
         post: operations["authorizeStudentVideoPlayback"];
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Renew or stop the current Playback Session */
+        patch: operations["updateStudentPlayback"];
         trace?: never;
     };
     "/student/home": {
@@ -3038,6 +3039,17 @@ export interface components {
             message: string;
             statusCode: number;
         };
+        PlaybackLeaseDto: {
+            validForMs: number;
+            verifiedPhone: string;
+            watchedPercent: number;
+        };
+        PlaybackUpdateDto: {
+            segments?: components["schemas"]["WatchedSegmentDto"][];
+            /** Format: uuid */
+            sessionId: string;
+            stop?: boolean;
+        };
         ProfileCourseDto: {
             freePreviews: components["schemas"]["ProfileListingDto"][];
             /** Format: uuid */
@@ -3511,9 +3523,11 @@ export interface components {
             embedUrl: string;
             /** Format: date-time */
             expiresAt: string;
-            /** @description Remaining token lifetime at issuance, in milliseconds */
+            /** Format: uuid */
+            sessionId: string;
             validForMs: number;
             verifiedPhone: string;
+            watchedPercent: number;
         };
         StudentWalletDto: {
             /** @description Current access through direct and live Package Entitlements */
@@ -3531,11 +3545,14 @@ export interface components {
             title: string;
             /** @enum {string} */
             type: "VIDEO" | "ATTACHMENT" | "QUIZ";
+            watchedPercent?: number;
         };
         StudyLectureDto: {
+            completed: boolean;
             /** Format: date-time */
             expiresAt: string;
             items: components["schemas"]["StudyItemDto"][];
+            quizPassed: boolean;
             title: string;
         };
         SubjectItemDto: {
@@ -3869,6 +3886,12 @@ export interface components {
             topUpMethod?: "RECHARGE_CODE";
             /** Format: uuid */
             transactionId: string;
+        };
+        WatchedSegmentDto: {
+            /** @description Exclusive end in milliseconds, greater than startMs */
+            endMs: number;
+            /** @description Inclusive start in milliseconds */
+            startMs: number;
         };
     };
     responses: never;
@@ -6836,6 +6859,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    updateStudentPlayback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                lectureId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaybackUpdateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybackLeaseDto"];
+                };
+            };
+            /** @description Invalid identifier, session ID or intervals, including coverage beyond the Video or twice elapsed time */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Verified Phone and active Registered Device required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybackForbiddenDto"];
+                };
+            };
+            /** @description Content unavailable or no current access */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Playback Session inactive or Video unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybackForbiddenDto"];
+                };
             };
         };
     };

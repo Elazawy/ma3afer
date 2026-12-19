@@ -14,6 +14,8 @@ afterEach(() => {
 function grant(token: string, clockOffset = 0) {
   return Response.json({
     verifiedPhone: phone,
+    sessionId: 'session',
+    watchedPercent: 0,
     validForMs: 30_000,
     expiresAt: new Date(Date.now() + clockOffset + 30_000).toISOString(),
     drmEnabled: true,
@@ -27,7 +29,7 @@ async function openVideo(...responses: (() => Response | Promise<Response>)[]) {
     title: 'السرعة',
     expiresAt: new Date(Date.now() + 600_000).toISOString(),
     items: [
-      { id: 'first', type: 'VIDEO', title: 'المقدمة' },
+      { id: 'first', type: 'VIDEO', title: 'المقدمة', watchedPercent: 100 },
       { id: 'second', type: 'VIDEO', title: 'الشرح' },
     ],
   };
@@ -35,7 +37,7 @@ async function openVideo(...responses: (() => Response | Promise<Response>)[]) {
     if (request.url.endsWith('/lectures/lecture'))
       return Response.json(lecture);
     if (
-      request.method === 'POST' &&
+      ['POST', 'PATCH'].includes(request.method) &&
       request.url.endsWith('/items/second/video/playback')
     ) {
       return responses.shift()!();
@@ -71,14 +73,14 @@ it.each([-60_000, 60_000])(
     );
     const frame = screen.getByTitle('الشرح');
     expect(screen.getByText(phone)).toBeVisible();
-    await act(() => vi.advanceTimersByTimeAsync(29_000));
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
     expect(fetch).toHaveBeenCalledTimes(3);
     expect(screen.getByTitle('الشرح')).toBe(frame);
     expect(frame).toHaveAttribute(
       'src',
       expect.stringContaining('token=initial'),
     );
-    await act(() => vi.advanceTimersByTimeAsync(29_000));
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
     expect(screen.queryByTitle('الشرح')).toBeNull();
     expect(screen.queryByText(phone)).toBeNull();
     expect(screen.getByRole('alert')).toHaveTextContent(/انتهت صلاحية الوصول/);
@@ -133,7 +135,102 @@ it('continues a long Video when the login cookie can be refreshed and access is 
       }),
     )
     .mockImplementationOnce(async () => grant('renewed'));
-  await act(() => vi.advanceTimersByTimeAsync(31_000));
+  await act(() => vi.advanceTimersByTimeAsync(6_000));
   expect(screen.getByTitle('الشرح')).toBe(frame);
   expect(screen.getByText(phone)).toBeVisible();
+});
+
+it('removes a displaced player on its first heartbeat and never starts a new session automatically', async () => {
+  const fetch = await openVideo(
+    () => grant('initial'),
+    () => Response.json({ code: 'PLAYBACK_INACTIVE' }, { status: 409 }),
+  );
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(screen.queryByTitle('الشرح')).toBeNull();
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    /جهاز آخر أو علامة تبويب أخرى/,
+  );
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  expect(
+    fetch.mock.calls.filter(([request]) => request.method === 'POST'),
+  ).toHaveLength(1);
+  const heartbeat = fetch.mock.calls.find(
+    ([request]) => request.method === 'PATCH',
+  )![0];
+  expect(await heartbeat.json()).toMatchObject({ sessionId: 'session' });
+});
+
+it('shows saved progress in RTL and credits only continuous playback on the final stop', async () => {
+  const fetch = await openVideo(
+    () => grant('initial'),
+    () =>
+      Response.json({
+        watchedPercent: 95,
+        validForMs: 0,
+        verifiedPhone: phone,
+      }),
+  );
+  expect(screen.getByText('لم تكتمل المحاضرة بعد')).toBeVisible();
+  expect(screen.getByText('شاهدت 100٪').closest('[dir]')).toHaveAttribute(
+    'dir',
+    'rtl',
+  );
+  const player = screen.getByTitle('الشرح') as HTMLIFrameElement;
+  const send = (
+    event: string,
+    seconds?: number,
+    origin = new URL(player.src).origin,
+  ) =>
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        source: player.contentWindow,
+        origin,
+        data: JSON.stringify({
+          context: 'player.js',
+          event,
+          value: JSON.stringify({ seconds }),
+        }),
+      }),
+    );
+  await act(async () => {
+    send('play');
+    send('timeupdate', 0);
+    await vi.advanceTimersByTimeAsync(1000);
+    send('timeupdate', 1);
+    await vi.advanceTimersByTimeAsync(1000);
+    send('timeupdate', 3);
+    send('seeked');
+    send('timeupdate', 18);
+    await vi.advanceTimersByTimeAsync(1000);
+    send('timeupdate', 19, 'https://untrusted.example');
+    send('pause');
+    send('timeupdate', 20);
+    send('ended');
+  });
+  const stop = fetch.mock.calls.find(
+    ([request]) => request.method === 'PATCH',
+  )![0];
+  expect(await stop.json()).toEqual({
+    sessionId: 'session',
+    stop: true,
+    segments: [{ startMs: 0, endMs: 1000 }],
+  });
+  expect(screen.getByText('اكتملت المحاضرة')).toBeVisible();
+  expect(screen.getByText('شاهدت 95٪')).toBeVisible();
+  expect(screen.queryByTitle('الشرح')).toBeNull();
+});
+
+it('cancels a delayed start on close so it cannot take over a later player', async () => {
+  const pending = Promise.withResolvers<Response>();
+  const fetch = await openVideo(() => pending.promise);
+  const start = fetch.mock.calls.find(
+    ([request]) => request.method === 'POST',
+  )![0];
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole('button', { name: 'إغلاق الفيديو الشرح' }),
+    );
+  });
+  expect(start.signal.aborted).toBe(true);
+  pending.resolve(grant('late'));
 });

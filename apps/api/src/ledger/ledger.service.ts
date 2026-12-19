@@ -92,6 +92,14 @@ export class LedgerService {
                 id: true,
                 postedAt: true,
                 descriptionAr: true,
+                purchase: {
+                  select: {
+                    id: true,
+                    status: true,
+                    entitlementId: true,
+                    entitlement: { select: { lectureId: true } },
+                  },
+                },
                 rechargeCode: { select: { transactionId: true } },
               },
             },
@@ -120,6 +128,14 @@ export class LedgerService {
         transactionId: transaction.id,
         postedAt: transaction.postedAt.toISOString(),
         descriptionAr: transaction.descriptionAr,
+        ...(transaction.purchase && {
+          purchase: {
+            id: transaction.purchase.id,
+            status: transaction.purchase.status,
+            entitlementId: transaction.purchase.entitlementId,
+            lectureId: transaction.purchase.entitlement.lectureId,
+          },
+        }),
         ...(transaction.rechargeCode && {
           topUpMethod: 'RECHARGE_CODE' as const,
         }),

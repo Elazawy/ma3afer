@@ -1054,6 +1054,21 @@ export const arMessages: AppMessages = {
     retry: 'أعد تحميل الصفحة للمحاولة مرة أخرى.',
   },
   publicCourse: {
+    purchase: {
+      buy: 'شراء المحاضرة',
+      confirm: 'تأكيد الدفع من المحفظة',
+      paying: 'جارٍ إتمام الشراء…',
+      receipt: 'إيصال الشراء',
+      access: 'لديك صلاحية الوصول إلى هذه المحاضرة.',
+      insufficient: 'رصيدك غير كافٍ. اشحن المحفظة ثم أعد المحاولة.',
+      changed: 'تغيّر السعر. حدّث الصفحة لمراجعة السعر الجديد.',
+      unavailable: 'المحاضرة لم تعد متاحة للشراء.',
+      error: 'تعذّر تأكيد الشراء. راجع سجل المحفظة قبل المحاولة مرة أخرى.',
+      signIn: 'سجّل الدخول للشراء',
+      onboard: 'أكمل بياناتك للشراء',
+      studentOnly: 'شراء المحاضرات متاح للطلاب فقط.',
+      refresh: 'تحديث الصفحة',
+    },
     packagesHeading: 'باقات الكورس',
     metadataFallbackTitle: 'كورس تعليمي — معافر',
     metadataFallbackDescription:

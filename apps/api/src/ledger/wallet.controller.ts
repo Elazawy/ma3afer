@@ -19,7 +19,24 @@ import { CurrentUser, Roles } from '../auth/decorators';
 import { UserRole } from '../generated/prisma/client';
 import { LedgerService } from './ledger.service';
 
+class LectureReceiptDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ enum: ['COMPLETED'] })
+  status!: 'COMPLETED';
+
+  @ApiProperty({ format: 'uuid' })
+  entitlementId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  lectureId!: string;
+}
+
 class WalletActivityDto {
+  @ApiPropertyOptional({ type: LectureReceiptDto })
+  purchase?: LectureReceiptDto;
+
   @ApiProperty({ format: 'uuid' })
   transactionId!: string;
 

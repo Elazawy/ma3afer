@@ -176,6 +176,109 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
     expect(packages).not.toHaveTextContent('شرح التمهيد');
   });
 
+  it('confirms the displayed price in Arabic, waits for a Verified Phone and shows the Entitlement and receipt', async () => {
+    const detail = buildSampleCourseDetail();
+    mockFetchPublicCourse.mockResolvedValueOnce({ state: 'ok', data: detail });
+    const profileId = '550e8400-e29b-41d4-a716-446655440001';
+    const phone = '+201012345678';
+    const transactionId = '550e8400-e29b-41d4-a716-446655440002';
+    const { grade, track } = detail.course.subjectOffering;
+    const home = {
+      user: {
+        id: '550e8400-e29b-41d4-a716-446655440000',
+        email: 'student@example.com',
+        displayName: 'يوسف خالد',
+        avatarUrl: null,
+        role: 'STUDENT',
+        onboardingCompleted: true,
+        teacherApplicationStatus: null,
+      },
+      profile: {
+        id: profileId,
+        phone,
+        phoneVerified: false,
+        fullNameAr: 'يوسف خالد',
+        parentPhone: '+201198765432',
+        governorate: 'GIZA',
+        governorateNameAr: 'الجيزة',
+        grade,
+        track,
+        createdAt: '2026-12-11T10:00:00.000Z',
+        updatedAt: '2026-12-11T10:00:00.000Z',
+      },
+      registeredDevicesCount: 1,
+      maxRegisteredDevices: 2,
+    };
+    const receipt = {
+      balancePiasters: 1550,
+      activity: [
+        {
+          transactionId,
+          postedAt: '2026-12-19T10:00:00.000Z',
+          descriptionAr: 'شراء محاضرة قانون أوم للدائرة المغلقة',
+          amountPiasters: -3500,
+          purchase: {
+            id: '550e8400-e29b-41d4-a716-446655440003',
+            status: 'COMPLETED',
+            lectureId: LECTURE_ID_2,
+            entitlementId: '550e8400-e29b-41d4-a716-446655440004',
+          },
+        },
+      ],
+    };
+    const api = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json(home))
+      .mockResolvedValueOnce(
+        Response.json({ balancePiasters: 5050, activity: [] }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ profileId, phone, phoneVerified: false }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ profileId, phone, phoneVerified: true }),
+      )
+      .mockResolvedValueOnce(Response.json(receipt));
+    const { default: PublicCoursePage } = await import('./page');
+    render(
+      await PublicCoursePage({
+        params: Promise.resolve({ courseId: COURSE_ID }),
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /شراء المحاضرة/ }));
+    const confirm = await screen.findByRole('button', {
+      name: /تأكيد الدفع.*35 ج.م/,
+    });
+    expect(screen.getByText('50.50')).toBeVisible();
+    fireEvent.click(confirm);
+    fireEvent.click(screen.getByText('إرسال الرمز عبر واتساب'));
+    fireEvent.change(await screen.findByLabelText('رمز التحقق'), {
+      target: { value: '123456' },
+    });
+    expect(api).toHaveBeenCalledTimes(3);
+    fireEvent.click(screen.getByText('تأكيد ومتابعة'));
+    expect(await screen.findByText('إيصال الشراء')).toBeVisible();
+    expect(
+      screen.getByText('لديك صلاحية الوصول إلى هذه المحاضرة.'),
+    ).toBeVisible();
+    expect(screen.getByText('15.50')).toHaveAttribute('dir', 'ltr');
+    expect(screen.getByText(transactionId)).toHaveAttribute('dir', 'ltr');
+    expect(
+      screen.queryByRole('button', { name: /شراء المحاضرة/ }),
+    ).not.toBeInTheDocument();
+    const purchase = api.mock.calls[4]![0] as Request;
+    expect(purchase).toMatchObject({
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+    });
+    expect(new URL(purchase.url).pathname).toBe('/student/lecture-purchases');
+    expect(await purchase.json()).toEqual({
+      lectureId: LECTURE_ID_2,
+      pricePiasters: 3500,
+    });
+  });
+
   it('opens only a READY Free Preview on demand and requests fresh authorization after closing', async () => {
     const detail = buildSampleCourseDetail();
     const lectures = detail.sections[0]!.lectures;

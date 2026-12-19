@@ -26,6 +26,12 @@ export const topUpSchema = startTopUpSchema.extend({
 });
 export type WalletTopUp = z.infer<typeof topUpSchema>;
 
+export const lecturePurchaseSchema = z.strictObject({
+  lectureId: z.uuid(),
+  pricePiasters: z.int32().positive(),
+});
+export type LecturePurchase = z.infer<typeof lecturePurchaseSchema>;
+
 export const studentWalletSchema = z.object({
   balancePiasters: piastersSchema,
   topUpMethods: z.array(z.enum(TOP_UP_METHODS)).optional(),
@@ -34,6 +40,14 @@ export const studentWalletSchema = z.object({
     z.object({
       transactionId: z.uuid(),
       postedAt: z.iso.datetime(),
+      purchase: z
+        .object({
+          id: z.uuid(),
+          status: z.literal('COMPLETED'),
+          entitlementId: z.uuid(),
+          lectureId: z.uuid(),
+        })
+        .optional(),
       topUpMethod: z.literal('RECHARGE_CODE').optional(),
       descriptionAr: z.string().min(1),
       amountPiasters: piastersSchema,

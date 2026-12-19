@@ -2599,6 +2599,24 @@
         ],
         "type": "object"
       },
+      "LecturePurchaseDto": {
+        "properties": {
+          "lectureId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "pricePiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lectureId",
+          "pricePiasters"
+        ],
+        "type": "object"
+      },
       "LectureQuizDetailDto": {
         "properties": {
           "createdAt": {
@@ -2751,6 +2769,35 @@
           "questionCount",
           "createdAt",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "LectureReceiptDto": {
+        "properties": {
+          "entitlementId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lectureId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "COMPLETED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "entitlementId",
+          "lectureId"
         ],
         "type": "object"
       },
@@ -5311,6 +5358,9 @@
           "postedAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "purchase": {
+            "$ref": "#/components/schemas/LectureReceiptDto"
           },
           "topUpMethod": {
             "enum": [
@@ -7970,6 +8020,50 @@
           }
         },
         "summary": "Return the authenticated, onboarded Student home payload and profile",
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/lecture-purchases": {
+      "post": {
+        "operationId": "purchaseLecture",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LecturePurchaseDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentWalletDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid Lecture or price"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Verified Phone, Student role and trusted origin required"
+          },
+          "409": {
+            "description": "Unavailable Lecture, changed price or insufficient Wallet balance"
+          }
+        },
+        "summary": "Confirm the displayed Lecture price and return the Wallet with receipt",
         "tags": [
           "student"
         ]

@@ -19,7 +19,14 @@ export class PrismaService
   private readonly pool: Pool;
 
   constructor(@Inject(DB_POOL_CONFIG) poolConfig: PoolConfig) {
-    const pool = new Pool(poolConfig);
+    // PrismaPg writes UTC clock values without an offset and reads timestamptz
+    // as UTC. A local session zone would shift the Cairo expiry boundary.
+    const pool = new Pool({
+      ...poolConfig,
+      options: [poolConfig.options, '-c timezone=UTC']
+        .filter(Boolean)
+        .join(' '),
+    });
     super({ adapter: new PrismaPg(pool) });
     this.pool = pool;
     this.pool.on('error', (error) => {

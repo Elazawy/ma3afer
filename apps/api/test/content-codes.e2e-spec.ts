@@ -89,7 +89,7 @@ describe('Teacher Content Codes (PostgreSQL)', () => {
       },
     });
     const [lecture, free] = course.sections[0].lectures;
-    const bundle = await prisma.package.create({
+    const coursePackage = await prisma.package.create({
       data: {
         courseId: course.id,
         name: 'باقة الحركة',
@@ -97,11 +97,11 @@ describe('Teacher Content Codes (PostgreSQL)', () => {
         lectures: { create: { lectureId: lecture.id } },
       },
     });
-    return { id, cookie, lecture, free, bundle };
+    return { id, cookie, lecture, free, coursePackage };
   }
 
   it('offers only the signed-in Teacher’s paid content with the effective rate', async () => {
-    const { cookie, lecture, bundle } = await seller();
+    const { cookie, lecture, coursePackage } = await seller();
     await seller('other');
     await http().get(path).expect(401);
     await list(await client.signIn('student')).expect(403);
@@ -119,7 +119,7 @@ describe('Teacher Content Codes (PostgreSQL)', () => {
         },
         {
           targetType: 'PACKAGE',
-          targetId: bundle.id,
+          targetId: coursePackage.id,
           title: 'باقة الحركة',
           courseTitle: 'الفيزياء',
           pricePiasters: 4005,
@@ -205,10 +205,10 @@ describe('Teacher Content Codes (PostgreSQL)', () => {
   });
 
   it('rejects stale Package confirmations and preserves the original override, title and charge in history', async () => {
-    const { id, cookie, bundle } = await seller();
+    const { id, cookie, coursePackage } = await seller();
     await fund(id);
     const input = {
-      ...lectureInput(bundle.id),
+      ...lectureInput(coursePackage.id),
       targetType: 'PACKAGE',
       pricePiasters: 4005,
       quantity: 2,
@@ -235,7 +235,7 @@ describe('Teacher Content Codes (PostgreSQL)', () => {
       data: { commissionRateBps: 500 },
     });
     await prisma.package.update({
-      where: { id: bundle.id },
+      where: { id: coursePackage.id },
       data: { name: 'باقة جديدة', pricePiasters: 5000 },
     });
     await http()
@@ -250,7 +250,7 @@ describe('Teacher Content Codes (PostgreSQL)', () => {
           id: batch.id,
           title: 'باقة الحركة',
           targetType: 'PACKAGE',
-          targetId: bundle.id,
+          targetId: coursePackage.id,
           pricePiasters: 4005,
           commissionRateBps: 1250,
           commissionPiasters: 1001,
@@ -287,7 +287,7 @@ describe('Teacher Content Codes (PostgreSQL)', () => {
   it('returns the same batch for simultaneous retries and rejects reuse for different terms', async () => {
     const { id, cookie, lecture } = await seller();
     await fund(id);
-    const input = lectureInput(lecture.id);
+    const input = lectureInput(lecture.id.toUpperCase());
     const [first, retry] = await Promise.all([
       issue(cookie, input),
       issue(cookie, input),
@@ -317,7 +317,7 @@ describe('Teacher Content Codes (PostgreSQL)', () => {
     await issue(other.cookie, {
       ...input,
       targetType: 'PACKAGE',
-      targetId: owner.bundle.id,
+      targetId: owner.coursePackage.id,
       pricePiasters: 4005,
     }).expect(409);
     await issue(owner.cookie, lectureInput(owner.free.id)).expect(409);
@@ -440,5 +440,45 @@ describe('Teacher Content Codes (PostgreSQL)', () => {
       code,
       status: 'REDEEMED',
     });
+  });
+
+  it('flags a missing code even when a zero commission required no posting', async () => {
+    const { id, cookie, lecture } = await seller();
+    await prisma.teacherProfile.update({
+      where: { userId: id },
+      data: { commissionRateBps: 0 },
+    });
+    const batch = contentCodeBatchSchema.parse(
+      (
+        await issue(cookie, {
+          ...lectureInput(lecture.id),
+          commissionRateBps: 0,
+        }).expect(201)
+      ).body,
+    );
+    await prisma.contentCode.delete({ where: { code: batch.codes[0].code } });
+    expect(await reconcile()).toContainEqual(
+      expect.objectContaining({ scope: 'batch', valid: false }),
+    );
+  });
+
+  it('enforces single use, revocation and the Cairo expiry boundary in PostgreSQL', async () => {
+    const { id, cookie, lecture } = await seller();
+    await fund(id);
+    const batch = contentCodeBatchSchema.parse(
+      (await issue(cookie, lectureInput(lecture.id)).expect(201)).body,
+    );
+    const [used, cancelled, expired] = batch.codes;
+    await revoke(cookie, batch.id, cancelled.code).expect(200);
+    const claim = (code: string) =>
+      prisma.contentCode.update({
+        where: { code },
+        data: { redeemedAt: clock.now() },
+      });
+    await claim(used.code);
+    await expect(claim(used.code)).rejects.toThrow();
+    await expect(claim(cancelled.code)).rejects.toThrow();
+    clock.advanceMs(1000);
+    await expect(claim(expired.code)).rejects.toThrow();
   });
 });

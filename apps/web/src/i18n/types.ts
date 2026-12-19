@@ -416,8 +416,7 @@ export interface AppMessages {
     readonly available: string;
     readonly target: string;
     readonly choose: string;
-    readonly lecture: string;
-    readonly bundle: string;
+    readonly targetLabels: Record<'LECTURE' | 'PACKAGE', string>;
     readonly empty: string;
     readonly review: string;
     readonly total: string;

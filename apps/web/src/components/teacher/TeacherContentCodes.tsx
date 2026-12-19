@@ -120,6 +120,7 @@ export function TeacherContentCodes({ messages, apiBaseUrl }: Props) {
               <BatchHistory
                 messages={messages}
                 apiBaseUrl={apiBaseUrl}
+                key={batch?.id}
                 summaries={workspace.batches}
                 busy={busy}
                 setBusy={setBusy}
@@ -155,6 +156,7 @@ function IssueForm({
     courseTitle: string;
   } | null>(null);
   const review = offer?.input;
+  const [expired, setExpired] = useState(false);
   const [error, setError] = useState('');
   const commission = review
     ? batchCommissionPiasters(
@@ -184,6 +186,7 @@ function IssueForm({
     });
     if (!target || !input.success) return setError(copy.invalid);
     setError('');
+    setExpired(false);
     setOffer({
       input: input.data,
       title: target.title,
@@ -198,6 +201,11 @@ function IssueForm({
     const result = await issueContentCodes(review, apiBaseUrl);
     setBusy(false);
     if (!result.ok) {
+      if (result.fieldErrors?.expiresOn) {
+        setOffer(null);
+        setExpired(true);
+        return;
+      }
       if (result.code === 'INSUFFICIENT_EARNINGS')
         return setError(copy.insufficient);
       if (result.code === 'OFFER_CHANGED') return setError(copy.changed);
@@ -228,8 +236,8 @@ function IssueForm({
                 key={item.targetType + item.targetId}
                 value={item.targetType + item.targetId}
               >
-                {item.targetType === 'LECTURE' ? copy.lecture : copy.bundle} ·{' '}
-                {item.title} · {item.courseTitle} ·{' '}
+                {copy.targetLabels[item.targetType]} · {item.title} ·{' '}
+                {item.courseTitle} ·{' '}
                 {formatPiastersToEgpString(item.pricePiasters)}{' '}
                 {common.currency}
               </option>
@@ -248,25 +256,37 @@ function IssueForm({
             max={MAX_CONTENT_CODES_PER_BATCH}
           />
         </label>
-        <label className="min-w-0 space-y-2 font-bold">
-          {common.expires}
+        <div className="min-w-0 space-y-2 font-bold">
+          <label htmlFor="content-expiry">{common.expires}</label>
           <input
             name="expiresOn"
+            id="content-expiry"
+            aria-invalid={expired}
+            aria-describedby={expired ? 'content-expiry-error' : undefined}
+            onChange={() => setExpired(false)}
             className="studio-field"
             dir="ltr"
             type="date"
             min={rechargeDateInCairo(new Date())}
             required
           />
-        </label>
+          {expired && (
+            <p
+              id="content-expiry-error"
+              role="alert"
+              className="text-sm text-accent"
+            >
+              {common.expiredDate}
+            </p>
+          )}
+        </div>
       </fieldset>
       <p className="text-sm text-muted">{common.help}</p>
       {review ? (
         <div className="space-y-3 rounded-xl bg-subtle p-4">
           <div className="space-y-1 break-words border-b border-line pb-3">
             <p className="text-sm text-muted">
-              {review.targetType === 'LECTURE' ? copy.lecture : copy.bundle} ·{' '}
-              {offer.courseTitle}
+              {copy.targetLabels[review.targetType]} · {offer.courseTitle}
             </p>
             <strong>{offer.title}</strong>
             <p>
@@ -353,18 +373,25 @@ function BatchHistory({
       .filter((item) => item.status === 'ACTIVE')
       .map((item) => item.code) ?? [];
 
-  async function open(id: string, code?: string) {
+  async function open(id: string) {
     setConfirming('');
     setError(false);
-    setBatch(null);
-    if (!id) return;
+    if (!id) return setBatch(null);
     setBusy(true);
-    const result = code
-      ? await revokeContentCode(id, code, apiBaseUrl)
-      : await fetchContentCodeBatch(id, apiBaseUrl);
+    const result = await fetchContentCodeBatch(id, apiBaseUrl);
     setBusy(false);
     if (result.ok) setBatch(result.data);
     else setError(true);
+  }
+
+  async function revoke(id: string, code: string) {
+    setError(false);
+    setBusy(true);
+    const result = await revokeContentCode(id, code, apiBaseUrl);
+    setBusy(false);
+    if (!result.ok) return setError(true);
+    setConfirming('');
+    setBatch(result.data);
   }
 
   if (!summaries.length)
@@ -382,14 +409,13 @@ function BatchHistory({
           <option value="">{common.choose}</option>
           {summaries.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.targetType === 'LECTURE' ? copy.lecture : copy.bundle} ·{' '}
-              {item.title} · {item.quantity} ·{' '}
-              {formatLocalizedTimestamp(item.createdAt)}
+              {copy.targetLabels[item.targetType]} · {item.title} ·{' '}
+              {item.quantity} · {formatLocalizedTimestamp(item.createdAt)}
             </option>
           ))}
         </select>
       </label>
-      {error && <p role="alert">{common.error}</p>}
+      {error && !confirming && <p role="alert">{common.error}</p>}
       {batch && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -407,7 +433,7 @@ function BatchHistory({
                 {common.expires} <bdi dir="ltr">{batch.expiresOn}</bdi>
               </p>
             </div>
-            {active.length > 0 && (
+            {!error && !busy && active.length > 0 && (
               <a
                 className={buttonVariants({ variant: 'outline', size: 'sm' })}
                 download={'content-' + batch.id + '.txt'}
@@ -425,7 +451,7 @@ function BatchHistory({
               <li key={code} className="flex flex-wrap items-center gap-3 py-3">
                 <bdi
                   dir="ltr"
-                  className="me-auto break-all font-mono text-sm font-bold select-all"
+                  className="me-auto break-all text-sm font-bold select-all"
                 >
                   {code}
                 </bdi>
@@ -435,11 +461,16 @@ function BatchHistory({
                 {status === 'ACTIVE' &&
                   (confirming === code ? (
                     <div className="flex w-full flex-wrap items-center gap-2">
+                      {error && (
+                        <p className="w-full text-sm text-accent" role="alert">
+                          {common.error}
+                        </p>
+                      )}
                       <p className="me-auto text-sm">{copy.permanent}</p>
                       <Button
                         disabled={busy}
                         size="sm"
-                        onClick={() => void open(batch.id, code)}
+                        onClick={() => void revoke(batch.id, code)}
                       >
                         {common.confirm}
                       </Button>
@@ -447,7 +478,10 @@ function BatchHistory({
                         disabled={busy}
                         size="sm"
                         variant="outline"
-                        onClick={() => setConfirming('')}
+                        onClick={() => {
+                          setError(false);
+                          setConfirming('');
+                        }}
                       >
                         {common.cancel}
                       </Button>
@@ -457,7 +491,10 @@ function BatchHistory({
                       disabled={busy}
                       variant="outline"
                       size="sm"
-                      onClick={() => setConfirming(code)}
+                      onClick={() => {
+                        setError(false);
+                        setConfirming(code);
+                      }}
                     >
                       {copy.revoke}
                     </Button>

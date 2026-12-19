@@ -4,6 +4,7 @@ import {
   rechargeDateInCairo,
   type ContentCodeBatch,
   type IssueContentCodeBatch,
+  type ContentCodeWorkspace,
 } from '@ma3afer/shared';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import { generateCode } from '../common/generate-code';
@@ -22,13 +23,7 @@ import {
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
-type Target = {
-  targetType: 'LECTURE' | 'PACKAGE';
-  targetId: string;
-  title: string;
-  courseTitle: string;
-  pricePiasters: number;
-};
+type Target = ContentCodeWorkspace['targets'][number];
 
 @Injectable()
 export class ContentCodesService {
@@ -93,22 +88,27 @@ export class ContentCodesService {
     return balance._sum.amountPiasters ?? 0;
   }
 
-  async list(teacherId: string) {
-    const { commissionRateBps, minimum } = await this.pricing(
-      this.prisma,
-      teacherId,
-    );
-    return {
-      commissionRateBps,
-      availablePiasters: await this.available(this.prisma, teacherId),
-      targets: await this.targets(this.prisma, teacherId, minimum),
-      batches: (
-        await this.prisma.contentCodeBatch.findMany({
+  async list(teacherId: string): Promise<ContentCodeWorkspace> {
+    // History and the available balance must reflect the same set of charges.
+    return this.prisma.$transaction(
+      async (tx) => {
+        const { commissionRateBps, minimum } = await this.pricing(
+          tx,
+          teacherId,
+        );
+        const batches = await tx.contentCodeBatch.findMany({
           where: { teacherId },
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        })
-      ).map(summary),
-    };
+        });
+        return {
+          commissionRateBps,
+          availablePiasters: await this.available(tx, teacherId),
+          targets: await this.targets(tx, teacherId, minimum),
+          batches: batches.map(summary),
+        };
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
   }
 
   async revoke(teacherId: string, id: string, code: string) {
@@ -157,6 +157,13 @@ export class ContentCodesService {
     return this.present(row);
   }
 
+  private checkExpiry(expiresOn: string, now: Date) {
+    if (expiresOn < rechargeDateInCairo(now))
+      throw new BadRequestException({
+        fieldErrors: { expiresOn: 'تاريخ الصلاحية انتهى.' },
+      });
+  }
+
   async issue(
     teacherId: string,
     input: IssueContentCodeBatch,
@@ -183,7 +190,7 @@ export class ContentCodesService {
           const batch = summary(previous);
           if (
             batch.targetType !== targetType ||
-            batch.targetId !== targetId ||
+            batch.targetId !== targetId.toLowerCase() ||
             batch.expiresOn !== expiresOn ||
             batch.quantity !== quantity ||
             batch.pricePiasters !== pricePiasters ||
@@ -210,8 +217,7 @@ export class ContentCodesService {
             message: 'تغيّر المحتوى أو السعر أو العمولة. راجع الدفعة مجددًا.',
           });
         }
-        if (expiresOn < rechargeDateInCairo(this.clock.now()))
-          throw new BadRequestException('تاريخ الصلاحية انتهى.');
+        this.checkExpiry(expiresOn, this.clock.now());
         const commissionPiasters = batchCommissionPiasters(
           pricePiasters,
           quantity,
@@ -239,6 +245,7 @@ export class ContentCodesService {
                   amountPiasters: asPiasters(commissionPiasters),
                 },
               ]);
+        const createdAt = this.clock.now();
         const row = await tx.contentCodeBatch.create({
           data: {
             teacherId,
@@ -252,7 +259,7 @@ export class ContentCodesService {
               ? { lectureId: targetId }
               : { packageId: targetId }),
             expiresOn: new Date(expiresOn),
-            createdAt: this.clock.now(),
+            createdAt,
             transactionId: transaction?.id,
             codes: {
               createMany: {
@@ -264,7 +271,9 @@ export class ContentCodesService {
           },
           include: { codes: { orderBy: { code: 'asc' } } },
         });
-        return this.present(row);
+        const result = this.present(row);
+        this.checkExpiry(expiresOn, this.clock.now());
+        return result;
       },
       { isolationLevel: 'ReadCommitted' },
     );

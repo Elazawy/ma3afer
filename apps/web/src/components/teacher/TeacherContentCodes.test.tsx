@@ -147,3 +147,42 @@ it('keeps the full offer readable at confirmation and blocks spending more than 
   click('تراجع');
   expect(screen.getByLabelText('عدد الأكواد')).toHaveValue(2);
 });
+
+it('restores the expiry field if the date passes during review', async () => {
+  open((req) =>
+    req.method === 'POST'
+      ? Response.json(
+          { fieldErrors: { expiresOn: 'تاريخ الصلاحية انتهى.' } },
+          { status: 400 },
+        )
+      : Response.json(workspace),
+  );
+  await review();
+  click('تأكيد الإصدار والخصم');
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'اختر تاريخ اليوم',
+  );
+  expect(screen.getByLabelText('صالح حتى')).toHaveAccessibleDescription(
+    'اختر تاريخ اليوم أو تاريخًا لاحقًا.',
+  );
+  expect(screen.getByLabelText('صالح حتى')).toBeEnabled();
+});
+
+it('keeps the affected code in view if revocation fails', async () => {
+  open((req, route) => {
+    if (route === path)
+      return Response.json({ ...workspace, batches: [summary] });
+    if (req.method === 'POST') return Response.json({}, { status: 500 });
+    return Response.json({ ...summary, codes });
+  });
+  const picker = await screen.findByRole('combobox', {
+    name: 'الدفعات الصادرة',
+  });
+  fireEvent.change(picker, { target: { value: summary.id } });
+  const buttons = await screen.findAllByRole('button', { name: 'إلغاء الكود' });
+  fireEvent.click(buttons[0]!);
+  click('تأكيد الإلغاء');
+  const alert = await screen.findByRole('alert');
+  expect(alert.closest('li')).toHaveTextContent(codes[0].code);
+  expect(screen.getByText(codes[1].code)).toBeVisible();
+});

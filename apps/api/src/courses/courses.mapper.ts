@@ -1,3 +1,4 @@
+import { DEFAULT_VIEW_LIMIT } from '@ma3afer/shared';
 import type {
   AdminCourseDetail,
   AdminCourseFilterStatus,
@@ -102,6 +103,7 @@ export const COURSE_SECTION_INCLUDE = {
 } satisfies Prisma.SectionInclude;
 
 export const COURSE_PACKAGE_SELECT = {
+  viewLimit: true,
   accessEndOffsetDays: true,
   id: true,
   name: true,
@@ -123,9 +125,10 @@ export const COURSE_PACKAGES = {
 export function toCoursePackage(
   record: Prisma.PackageGetPayload<{ select: typeof COURSE_PACKAGE_SELECT }>,
 ): CoursePackage {
-  const { lectures, accessEndOffsetDays, ...details } = record;
+  const { lectures, viewLimit, accessEndOffsetDays, ...details } = record;
   return {
     ...details,
+    ...(viewLimit !== DEFAULT_VIEW_LIMIT && { viewLimit }),
     ...(accessEndOffsetDays && { accessEndOffsetDays }),
     lectureIds: lectures.map(({ lectureId }) => lectureId),
   };
@@ -616,6 +619,10 @@ export function toCourseLecture(record: CourseLectureRecord): CourseLecture {
     pricePiasters: record.pricePiasters,
     sortOrder: record.sortOrder,
     isPublished: record.isPublished,
+    ...(!record.isFree &&
+      record.viewLimit !== DEFAULT_VIEW_LIMIT && {
+        viewLimit: record.viewLimit,
+      }),
     ...(record.accessEndOffsetDays && {
       accessEndOffsetDays: record.accessEndOffsetDays,
     }),

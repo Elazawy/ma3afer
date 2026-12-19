@@ -173,6 +173,14 @@ export class TeacherCoursesResponseDto implements TeacherCoursesResponse {
   approvedCoursesCount!: number;
 }
 
+export class ViewLimitBoundsDto {
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  minViewLimit!: number;
+
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  maxViewLimit!: number;
+}
+
 export class AccessExpiryBoundsDto {
   @ApiProperty({ type: 'integer', minimum: 0, maximum: 3650 })
   maxEarlyExpiryDays!: number;
@@ -184,6 +192,9 @@ export class AccessExpiryBoundsDto {
 export class TeacherCourseDetailResponseDto implements TeacherCourseDetailResponse {
   @ApiPropertyOptional({ type: AccessExpiryBoundsDto })
   accessExpiryBounds?: AccessExpiryBoundsDto;
+
+  @ApiPropertyOptional({ type: ViewLimitBoundsDto })
+  viewLimitBounds?: ViewLimitBoundsDto;
 
   @ApiProperty({ type: TeacherCourseDto })
   course!: TeacherCourseDto;

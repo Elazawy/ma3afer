@@ -18,6 +18,7 @@ import {
 } from '@nestjs/swagger';
 import {
   accessExpiryBoundsSchema,
+  viewLimitBoundsSchema,
   PLATFORM_SETTING_DEFAULT_ID,
 } from '@ma3afer/shared';
 import type { Request } from 'express';
@@ -27,25 +28,30 @@ import { assertAllowedOrigin } from '../auth/origin-check';
 import { parseWithZod } from '../common/zod-validation';
 import { UserRole } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { AccessExpiryBoundsDto } from './courses.dto';
+import { AccessExpiryBoundsDto, ViewLimitBoundsDto } from './courses.dto';
 
 const bounds = {
   where: { id: PLATFORM_SETTING_DEFAULT_ID },
   select: { maxEarlyExpiryDays: true, maxLateExpiryDays: true },
 } as const;
 
+const viewBounds = {
+  where: bounds.where,
+  select: { minViewLimit: true, maxViewLimit: true },
+} as const;
+
 @ApiTags('admin-courses')
 @Roles(UserRole.ADMIN)
-@Controller('admin/access-expiry-bounds')
+@Controller('admin')
 @ApiUnauthorizedResponse({ description: 'Authentication required' })
 @ApiForbiddenResponse({ description: 'Admin role required' })
-export class AccessExpiryBoundsController {
+export class AccessBoundsController {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
 
-  @Get()
+  @Get('access-expiry-bounds')
   @ApiOkResponse({ type: AccessExpiryBoundsDto })
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({ operationId: 'getAccessExpiryBounds' })
@@ -53,7 +59,7 @@ export class AccessExpiryBoundsController {
     return this.prisma.platformSetting.findUniqueOrThrow(bounds);
   }
 
-  @Put()
+  @Put('access-expiry-bounds')
   @ApiOkResponse({ type: AccessExpiryBoundsDto })
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({
@@ -68,6 +74,31 @@ export class AccessExpiryBoundsController {
     return this.prisma.platformSetting.update({
       ...bounds,
       data: parseWithZod(accessExpiryBoundsSchema, body),
+    });
+  }
+
+  @Get('view-limit-bounds')
+  @ApiOkResponse({ type: ViewLimitBoundsDto })
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ operationId: 'getViewLimitBounds' })
+  readViewBounds() {
+    return this.prisma.platformSetting.findUniqueOrThrow(viewBounds);
+  }
+
+  @Put('view-limit-bounds')
+  @ApiOkResponse({ type: ViewLimitBoundsDto })
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({
+    operationId: 'setViewLimitBounds',
+    summary: 'Bound future Teacher edits to per-Video view limits',
+  })
+  @ApiBody({ type: ViewLimitBoundsDto })
+  @ApiBadRequestResponse({ description: 'Invalid view limit range' })
+  updateViewBounds(@Req() req: Request, @Body() body: unknown) {
+    assertAllowedOrigin(req, this.config);
+    return this.prisma.platformSetting.update({
+      ...viewBounds,
+      data: parseWithZod(viewLimitBoundsSchema, body),
     });
   }
 }

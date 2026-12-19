@@ -55,6 +55,13 @@ export class CoursePackageDto
   @ApiPropertyOptional({ type: 'integer' })
   accessEndOffsetDays?: number;
 
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    description: 'Defaults to four views per Video when omitted',
+  })
+  viewLimit?: number;
+
   @ApiProperty({ format: 'uuid' })
   id!: string;
 }
@@ -62,6 +69,13 @@ export class CoursePackageDto
 export class CourseLectureDto implements CourseLecture {
   @ApiPropertyOptional({ type: 'integer' })
   accessEndOffsetDays?: number;
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    description: 'Defaults to four views per Video when omitted',
+  })
+  viewLimit?: number;
 
   @ApiProperty({ format: 'uuid' })
   id!: string;

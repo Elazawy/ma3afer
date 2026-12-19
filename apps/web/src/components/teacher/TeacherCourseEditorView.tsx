@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation';
 import {
   updateCourseDraftInputSchema,
   type AccessExpiryBounds,
+  type ViewLimitBounds,
   type CoursePackage,
   type CourseSection,
   type CurrentUser,
@@ -32,7 +33,7 @@ import {
   fetchTeacherCourse,
   updateTeacherCourseDraft,
 } from '@/lib/api/teacher-courses';
-import { AccessExpiryEditor } from './AccessExpiryEditor';
+import { CourseAccessEditor } from './CourseAccessEditor';
 import { CloneCourseForm } from './CloneCourseForm';
 import { CoursePackages } from './CoursePackages';
 import { CourseDraftFormFields } from './CourseDraftFormFields';
@@ -70,6 +71,7 @@ type EditorState =
       sections: CourseSection[];
       packages: CoursePackage[];
       accessExpiryBounds?: AccessExpiryBounds;
+      viewLimitBounds?: ViewLimitBounds;
       minLecturePricePiasters: number;
       approvedCoursesCount: number;
     };
@@ -152,6 +154,7 @@ export function TeacherCourseEditorView({
       permittedOfferings: courseResult.data.permittedOfferings,
       sections: courseResult.data.sections,
       packages: courseResult.data.packages,
+      viewLimitBounds: courseResult.data.viewLimitBounds,
       accessExpiryBounds: courseResult.data.accessExpiryBounds,
       minLecturePricePiasters: courseResult.data.minLecturePricePiasters,
       approvedCoursesCount: courseResult.data.approvedCoursesCount,
@@ -639,15 +642,16 @@ export function TeacherCourseEditorView({
           {state.accessExpiryBounds &&
             (state.course.status === 'DRAFT' ||
               state.course.status === 'PUBLISHED') && (
-              <AccessExpiryEditor
+              <CourseAccessEditor
                 key={state.course.id + state.course.academicYear}
                 course={state.course}
                 sections={state.sections}
                 packages={state.packages}
                 bounds={state.accessExpiryBounds}
+                viewBounds={state.viewLimitBounds}
                 messages={messages}
                 apiBaseUrl={apiBaseUrl}
-                onSaved={({ targetType, targetId }, accessEndOffsetDays) =>
+                onSaved={({ targetType, targetId }, changes) =>
                   setState((prev) => {
                     if (
                       prev.kind !== 'ready' ||
@@ -658,9 +662,7 @@ export function TeacherCourseEditorView({
                       return {
                         ...prev,
                         packages: prev.packages.map((pkg) =>
-                          pkg.id === targetId
-                            ? { ...pkg, accessEndOffsetDays }
-                            : pkg,
+                          pkg.id === targetId ? { ...pkg, ...changes } : pkg,
                         ),
                       };
                     return {
@@ -669,7 +671,7 @@ export function TeacherCourseEditorView({
                         ...section,
                         lectures: section.lectures.map((lecture) =>
                           lecture.id === targetId
-                            ? { ...lecture, accessEndOffsetDays }
+                            ? { ...lecture, ...changes }
                             : lecture,
                         ),
                       })),

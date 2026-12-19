@@ -925,6 +925,13 @@ export interface AppMessages {
     readonly retry: string;
   };
   readonly accessExpiry: {
+    readonly expiryHeading: string;
+    readonly viewsHeading: string;
+    readonly viewLimit: string;
+    readonly viewHint: string;
+    readonly saveLimit: string;
+    readonly limitSaved: string;
+    readonly limitFailed: string;
     readonly heading: string;
     readonly target: string;
     readonly newPurchase: string;
@@ -956,6 +963,8 @@ export interface AppMessages {
     readonly playbackError: string;
     readonly playbackInterrupted: string;
     readonly playbackEnded: string;
+    readonly remainingViews: string;
+    readonly viewLimitReached: string;
     readonly watched: string;
     readonly completed: string;
     readonly incomplete: string;

@@ -3,10 +3,15 @@ import type { WatchedSegments } from '@ma3afer/shared';
 import type { Prisma } from '../generated/prisma/client';
 
 export const PLAYBACK_LEASE_MS = 30_000;
+const VIEW_THRESHOLD_PERCENT = 70;
 
 type Progress = {
   durationSeconds: number | null;
-  progress: { segments: Prisma.JsonValue }[];
+  progress: {
+    segments: Prisma.JsonValue;
+    pendingSegments: Prisma.JsonValue;
+    viewCount: number;
+  }[];
 };
 
 // Only this module writes the sorted, disjoint intervals in video_progress.
@@ -37,14 +42,50 @@ export function watchedPercent(video: Progress) {
   return percent(saved(video), video.durationSeconds);
 }
 
+function pendingCoverage(video: Progress) {
+  return clip(
+    (video.progress[0]?.pendingSegments ?? []) as WatchedSegments,
+    video.durationSeconds,
+  );
+}
+
+function qualifiesForView(segments: WatchedSegments, seconds: number | null) {
+  return percent(segments, seconds) >= VIEW_THRESHOLD_PERCENT;
+}
+
+// Duration may have arrived after the final report. Include qualifying saved
+// coverage before deciding whether another session can start.
+export function consumedViews(video: Progress) {
+  const count = video.progress[0]?.viewCount ?? 0;
+  return qualifiesForView(pendingCoverage(video), video.durationSeconds)
+    ? count + 1
+    : count;
+}
+
+export function viewAllowance(viewLimit: number, viewCount: number) {
+  return { viewLimit, remainingViews: Math.max(0, viewLimit - viewCount) };
+}
+
+function merge(before: WatchedSegments, reported: WatchedSegments) {
+  const segments: WatchedSegments = [];
+  for (const segment of [...before, ...reported].sort(
+    (a, b) => a.startMs - b.startMs,
+  )) {
+    const last = segments.at(-1);
+    if (last && segment.startMs <= last.endMs)
+      last.endMs = Math.max(last.endMs, segment.endMs);
+    else segments.push({ ...segment });
+  }
+  return segments;
+}
+
 export function recordViewing(
   video: Progress,
   reported: WatchedSegments,
-  creditFrom: Date,
+  session: { creditFrom: Date; counted: boolean },
   now: number,
 ) {
   const before = saved(video);
-  const previousMs = duration(before);
   // Bunny metadata is rounded to seconds. Save intervals while the duration
   // is missing but only calculate percentages against a known duration.
   const limit = video.durationSeconds
@@ -53,25 +94,28 @@ export function recordViewing(
   if (reported.some((segment) => segment.endMs > limit))
     throw new BadRequestException('المقطع خارج مدة الفيديو.');
 
-  const segments: WatchedSegments = [];
-  for (const segment of [
-    ...before,
-    ...clip(reported, video.durationSeconds),
-  ].sort((a, b) => a.startMs - b.startMs)) {
-    const last = segments.at(-1);
-    if (last && segment.startMs <= last.endMs)
-      last.endMs = Math.max(last.endMs, segment.endMs);
-    else segments.push({ ...segment });
-  }
-  // Charge only new coverage, at up to 2x speed. Never bank more than one lease.
-  const addedMs = duration(segments) - previousMs;
+  const intervals = clip(reported, video.durationSeconds);
+  const segments = merge(before, intervals);
+  const addedMs = duration(segments) - duration(before);
+  // Unfinished coverage survives a stop or device change. Once counted, the
+  // rest of this session contributes only to lifetime Lecture progress.
+  const previous = video.progress[0];
+  const pending = pendingCoverage(video);
+  const viewing = session.counted ? [] : merge(pending, intervals);
+  const countView =
+    !session.counted && qualifiesForView(viewing, video.durationSeconds);
+  const newViewingMs = duration(viewing) - duration(pending);
+  // Replays must earn their own time even at 100% lifetime coverage.
   const next =
-    Math.max(creditFrom.getTime(), now - PLAYBACK_LEASE_MS) +
-    Math.ceil(addedMs / 2);
+    Math.max(session.creditFrom.getTime(), now - PLAYBACK_LEASE_MS) +
+    Math.ceil(Math.max(addedMs, newViewingMs) / 2);
   if (next > now) throw new BadRequestException('مدة المشاهدة غير صالحة.');
   return {
     segments,
-    changed: addedMs > 0,
+    pendingSegments: countView ? [] : viewing,
+    viewCount: (previous?.viewCount ?? 0) + Number(countView),
+    counted: session.counted || countView,
+    changed: addedMs > 0 || newViewingMs > 0 || countView,
     creditFrom: new Date(next),
     watchedPercent: percent(segments, video.durationSeconds),
   };

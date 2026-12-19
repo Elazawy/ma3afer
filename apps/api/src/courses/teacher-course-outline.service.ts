@@ -9,6 +9,7 @@ import {
   accessEndDate,
   rechargeDateInCairo,
   type SetAccessExpiry,
+  type SetViewLimit,
   COURSE_ERROR_CODES,
   COURSE_OUTLINE_ERROR_CODES,
   FREE_PREVIEW_PRICE_FORBIDDEN_ERROR_AR,
@@ -44,7 +45,11 @@ import {
   toCourseLecture,
   toCourseSection,
 } from './courses.mapper';
-import { getMinLecturePricePiasters } from './platform-settings';
+import {
+  defaultViewLimit,
+  getMinLecturePricePiasters,
+  lockViewLimitBounds,
+} from './platform-settings';
 import {
   applyTwoPhaseSortOrder,
   validateReorderPermutation,
@@ -92,6 +97,46 @@ export class TeacherCourseOutlineService {
     return course;
   }
 
+  private async updatePaidTarget(
+    tx: Prisma.TransactionClient,
+    courseId: string,
+    { targetType, targetId }: SetAccessExpiry | SetViewLimit,
+    data: { viewLimit: number } | { accessEndOffsetDays: number },
+  ) {
+    const result =
+      targetType === 'LECTURE'
+        ? await tx.lecture.updateMany({
+            where: { id: targetId, isFree: false, section: { courseId } },
+            data,
+          })
+        : await tx.package.updateMany({
+            where: { id: targetId, courseId },
+            data,
+          });
+    if (!result.count)
+      throw new NotFoundException(
+        'المحاضرة أو الباقة غير متاحة في هذا الكورس.',
+      );
+    return data;
+  }
+
+  setViewLimit(teacherId: string, courseId: string, input: SetViewLimit) {
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockAndAssertCourseStatus(
+        tx,
+        teacherId,
+        courseId,
+        [CourseStatus.DRAFT, CourseStatus.PUBLISHED],
+        'يمكن تعديل عدد المشاهدات في المسودات والكورسات المنشورة فقط.',
+      );
+      const { minViewLimit, maxViewLimit } = await lockViewLimitBounds(tx);
+      const { viewLimit } = input;
+      if (viewLimit < minViewLimit || viewLimit > maxViewLimit)
+        throw new BadRequestException('اختر عدد مشاهدات ضمن الحدود المسموحة.');
+      return this.updatePaidTarget(tx, courseId, input, { viewLimit });
+    });
+  }
+
   async setAccessExpiry(
     teacherId: string,
     courseId: string,
@@ -105,7 +150,7 @@ export class TeacherCourseOutlineService {
         [CourseStatus.DRAFT, CourseStatus.PUBLISHED],
         'يمكن تعديل مدة الوصول في المسودات والكورسات المنشورة فقط.',
       );
-      const { targetType, targetId, accessEndsOn } = input;
+      const { accessEndsOn } = input;
       const [bounds] = await tx.$queryRaw<{ early: number; late: number }[]>`
         SELECT max_early_expiry_days AS early, max_late_expiry_days AS late
         FROM platform_settings WHERE id = 'default' FOR SHARE
@@ -124,22 +169,9 @@ export class TeacherCourseOutlineService {
           'اختر تاريخًا ضمن المدة المسموحة لم ينتهِ بعد.',
         );
       }
-      const data = { accessEndOffsetDays };
-      const result =
-        targetType === 'LECTURE'
-          ? await tx.lecture.updateMany({
-              where: { id: targetId, isFree: false, section: { courseId } },
-              data,
-            })
-          : await tx.package.updateMany({
-              where: { id: targetId, courseId },
-              data,
-            });
-      if (!result.count)
-        throw new NotFoundException(
-          'المحاضرة أو الباقة غير متاحة في هذا الكورس.',
-        );
-      return data;
+      return this.updatePaidTarget(tx, courseId, input, {
+        accessEndOffsetDays,
+      });
     });
   }
 
@@ -221,7 +253,13 @@ export class TeacherCourseOutlineService {
         return toCoursePackage(updated);
       }
       const saved = await tx.package.create({
-        data: { courseId, name, pricePiasters, lectures: { create } },
+        data: {
+          courseId,
+          name,
+          pricePiasters,
+          lectures: { create },
+          viewLimit: await defaultViewLimit(tx),
+        },
         select: COURSE_PACKAGE_SELECT,
       });
       return toCoursePackage(saved);
@@ -480,6 +518,7 @@ export class TeacherCourseOutlineService {
         data: {
           sectionId,
           title: input.title,
+          viewLimit: await defaultViewLimit(tx),
           isFree: resolvedPricing.isFree,
           pricePiasters: resolvedPricing.pricePiasters,
           sortOrder: nextSortOrder,
@@ -565,6 +604,10 @@ export class TeacherCourseOutlineService {
           ...(input.title !== undefined ? { title: input.title } : {}),
           isFree: resolvedPricing.isFree,
           ...(resolvedPricing.isFree && { accessEndOffsetDays: 0 }),
+          ...(existing.isFree &&
+            !resolvedPricing.isFree && {
+              viewLimit: await defaultViewLimit(tx),
+            }),
           pricePiasters: resolvedPricing.pricePiasters,
           updatedAt: now,
         },

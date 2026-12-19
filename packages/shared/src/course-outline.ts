@@ -1,3 +1,4 @@
+import { viewLimitSchema } from './view-limits.js';
 import { z } from 'zod';
 import { catalogEntityIdSchema } from './catalog.js';
 import { bunnyStorageDirectUploadAuthorizationSchema } from './lecture-attachments.js';
@@ -212,6 +213,7 @@ export type SaveCoursePackageInput = z.infer<
   typeof saveCoursePackageInputSchema
 >;
 export const coursePackageSchema = saveCoursePackageInputSchema.extend({
+  viewLimit: viewLimitSchema.optional(),
   accessEndOffsetDays: z.int().optional(),
   id: z.uuid(),
 });
@@ -219,6 +221,7 @@ export type CoursePackage = z.infer<typeof coursePackageSchema>;
 
 export const courseLectureSchema = z
   .object({
+    viewLimit: viewLimitSchema.optional(),
     accessEndOffsetDays: z.int().optional(),
     id: z.uuid(),
     sectionId: z.uuid(),

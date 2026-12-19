@@ -16,6 +16,8 @@ function grant(token: string, clockOffset = 0) {
     verifiedPhone: phone,
     sessionId: 'session',
     watchedPercent: 0,
+    viewLimit: 4,
+    remainingViews: 1,
     validForMs: 30_000,
     expiresAt: new Date(Date.now() + clockOffset + 30_000).toISOString(),
     drmEnabled: true,
@@ -30,7 +32,13 @@ async function openVideo(...responses: (() => Response | Promise<Response>)[]) {
     expiresAt: new Date(Date.now() + 600_000).toISOString(),
     items: [
       { id: 'first', type: 'VIDEO', title: 'المقدمة', watchedPercent: 100 },
-      { id: 'second', type: 'VIDEO', title: 'الشرح' },
+      {
+        id: 'second',
+        type: 'VIDEO',
+        title: 'الشرح',
+        viewLimit: 4,
+        remainingViews: 1,
+      },
     ],
   };
   const fetch = vi.fn(async (request: Request) => {
@@ -158,6 +166,34 @@ it('removes a displaced player on its first heartbeat and never starts a new ses
     ([request]) => request.method === 'PATCH',
   )![0];
   expect(await heartbeat.json()).toMatchObject({ sessionId: 'session' });
+});
+
+it('keeps the final viewing open at zero remaining and prevents a restart after closing', async () => {
+  const lease = () =>
+    Response.json({
+      verifiedPhone: phone,
+      watchedPercent: 70,
+      validForMs: 30_000,
+      viewLimit: 4,
+      remainingViews: 0,
+    });
+  await openVideo(() => grant('final'), lease, lease);
+  const player = screen.getByTitle('الشرح');
+  expect(screen.getByText('المشاهدات المتبقية 1 من 4')).toBeVisible();
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(screen.getByText('المشاهدات المتبقية 0 من 4')).toBeVisible();
+  expect(screen.getByTitle('الشرح')).toBe(player);
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole('button', { name: 'إغلاق الفيديو الشرح' }),
+    );
+  });
+  expect(
+    screen.getByRole('button', { name: 'تشغيل الفيديو الشرح' }),
+  ).toBeDisabled();
+  expect(
+    screen.getByText('استنفدت المشاهدات المتاحة لهذا الفيديو.'),
+  ).toBeVisible();
 });
 
 it('shows saved progress in RTL and credits only continuous playback on the final stop', async () => {

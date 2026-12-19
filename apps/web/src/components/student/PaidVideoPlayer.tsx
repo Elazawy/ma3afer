@@ -11,6 +11,11 @@ import {
   buildJsonRequestInit,
 } from '@/lib/api/json-request';
 
+export type VideoProgressUpdate = Pick<
+  components['schemas']['StudyItemDto'],
+  'watchedPercent' | 'remainingViews' | 'viewLimit'
+>;
+
 type PlaybackPath =
   operations['authorizeStudentVideoPlayback']['parameters']['path'];
 type Playback = components['schemas']['StudentVideoPlaybackDto'];
@@ -22,6 +27,7 @@ type PlaybackMessage =
   | 'videoNotReady'
   | 'verifyPhone'
   | 'playbackInterrupted'
+  | 'viewLimitReached'
   | 'playbackEnded'
   | 'playbackError';
 type Copy = AppMessages['study'];
@@ -134,7 +140,7 @@ export function PaidVideoPlayer({
   title,
   copy,
 }: {
-  onProgress: (itemId: string, percent: number) => void;
+  onProgress: (itemId: string, progress: VideoProgressUpdate) => void;
   path: PlaybackPath;
   title: string;
   copy: Copy;
@@ -173,7 +179,7 @@ export function PaidVideoPlayer({
           ...buildJsonRequestInit(),
         })
         .then(({ data }) => {
-          if (data) onProgress(itemId, data.watchedPercent);
+          if (data) onProgress(itemId, data);
         })
         .catch(() => {
           // A disconnected player's lease expires on the server.
@@ -243,6 +249,13 @@ export function PaidVideoPlayer({
             playback = undefined;
             return stop('playbackInterrupted');
           }
+          if (error?.code === 'VIEW_LIMIT_REACHED') {
+            onProgress(itemId, {
+              remainingViews: 0,
+              viewLimit: error.viewLimit,
+            });
+            return stop('viewLimitReached');
+          }
           if (error?.code === 'VERIFIED_PHONE_REQUIRED')
             return stop('verifyPhone');
           if (response.status === 401 || response.status === 403)
@@ -259,7 +272,7 @@ export function PaidVideoPlayer({
         const remaining = deadline - Date.now();
         if (!(remaining > 0)) return stop('unavailable');
         inFlight = [];
-        onProgress(itemId, data.watchedPercent);
+        onProgress(itemId, data);
         // The URL authorizes navigation. Keep the original iframe on renewal.
         setState({ ...playback, verifiedPhone: data.verifiedPhone });
         window.clearTimeout(expiry);

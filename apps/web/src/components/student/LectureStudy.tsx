@@ -16,7 +16,7 @@ import { PublicHeader } from '@/components/shell/PublicHeader';
 import { Button } from '@/components/ui/button';
 import { useAccessRefresh } from './use-access-refresh';
 import { AccessDeadline } from './AccessDeadline';
-import { PaidVideoPlayer } from './PaidVideoPlayer';
+import { PaidVideoPlayer, type VideoProgressUpdate } from './PaidVideoPlayer';
 import type { AppMessages } from '@/i18n';
 import type { components } from '@/lib/api/generated/schema';
 import {
@@ -49,18 +49,49 @@ export function LectureStudy({
   const [selected, setSelected] = useState<string>();
   const [attempt, setAttempt] = useState(0);
 
-  const saveProgress = useCallback((itemId: string, watchedPercent: number) => {
-    setState((current) => {
-      if (typeof current !== 'object') return current;
-      const previous = current.items.find((item) => item.id === itemId);
-      if (!previous || (previous.watchedPercent ?? 0) >= watchedPercent)
-        return current;
-      const items = current.items.map((item) =>
-        item.id === itemId ? { ...item, watchedPercent } : item,
-      );
-      return { ...current, items, completed: lectureCompleted(items) };
-    });
-  }, []);
+  const saveProgress = useCallback(
+    (
+      itemId: string,
+      { watchedPercent, remainingViews, viewLimit }: VideoProgressUpdate,
+    ) => {
+      setState((current) => {
+        if (typeof current !== 'object') return current;
+        const previous = current.items.find((item) => item.id === itemId);
+        if (!previous) return current;
+        // A delayed stop response must not undo a newer progress report.
+        const percent = Math.max(
+          previous.watchedPercent ?? 0,
+          watchedPercent ?? 0,
+        );
+        const limit = viewLimit ?? previous.viewLimit;
+        const remaining =
+          limit === previous.viewLimit && previous.remainingViews !== undefined
+            ? Math.min(
+                previous.remainingViews,
+                remainingViews ?? previous.remainingViews,
+              )
+            : remainingViews;
+        if (
+          previous.watchedPercent === percent &&
+          previous.viewLimit === limit &&
+          previous.remainingViews === remaining
+        )
+          return current;
+        const items = current.items.map((item) =>
+          item.id === itemId
+            ? {
+                ...item,
+                watchedPercent: percent,
+                viewLimit: limit,
+                remainingViews: remaining,
+              }
+            : item,
+        );
+        return { ...current, items, completed: lectureCompleted(items) };
+      });
+    },
+    [],
+  );
 
   function reload() {
     setSelected(undefined);
@@ -194,6 +225,28 @@ export function LectureStudy({
                                   String(item.watchedPercent ?? 0),
                                 )}
                               </p>
+                              {item.remainingViews !== undefined &&
+                                item.viewLimit !== undefined && (
+                                  <p
+                                    aria-live="polite"
+                                    className="font-semibold text-ink"
+                                  >
+                                    {copy.remainingViews
+                                      .replace(
+                                        '{remaining}',
+                                        String(item.remainingViews),
+                                      )
+                                      .replace(
+                                        '{limit}',
+                                        String(item.viewLimit),
+                                      )}
+                                  </p>
+                                )}
+                              {!open && item.remainingViews === 0 && (
+                                <p className="font-semibold text-accent">
+                                  {copy.viewLimitReached}
+                                </p>
+                              )}
                               <progress
                                 className="block h-1.5 w-32 max-w-full accent-accent"
                                 aria-label={item.title}
@@ -215,6 +268,7 @@ export function LectureStudy({
                           variant={open ? 'outline' : 'default'}
                           aria-label={action + ' ' + item.title}
                           aria-expanded={open}
+                          disabled={!open && item.remainingViews === 0}
                           onClick={() =>
                             setSelected(open ? undefined : item.id)
                           }

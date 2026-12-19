@@ -1099,7 +1099,15 @@ export const arMessages: AppMessages = {
     retry: 'أعد تحميل الصفحة للمحاولة مرة أخرى.',
   },
   accessExpiry: {
-    heading: 'مدة الوصول',
+    viewLimit: 'الحد الأقصى للمشاهدات لكل فيديو',
+    viewHint:
+      'اختر عددًا من {min} إلى {max}. تُحتسب المشاهدة عند مشاهدة 70٪ من الفيديو. يسري التعديل فورًا على الطلاب الحاليين والجدد.',
+    saveLimit: 'حفظ عدد المشاهدات',
+    limitSaved: 'تم حفظ عدد المشاهدات.',
+    limitFailed: 'تعذّر حفظ عدد المشاهدات. راجع الحدود المسموحة وحدّث الصفحة.',
+    heading: 'مدة الوصول وعدد المشاهدات',
+    expiryHeading: 'تاريخ انتهاء الوصول',
+    viewsHeading: 'عدد المشاهدات',
     target: 'المحاضرة أو الباقة',
     newPurchase: 'آخر يوم للوصول عند الشراء الآن',
     lastDay: 'آخر يوم للوصول',
@@ -1132,6 +1140,8 @@ export const arMessages: AppMessages = {
     playbackInterrupted:
       'توقفت المشاهدة لأنك بدأت تشغيل فيديو على جهاز آخر أو علامة تبويب أخرى.',
     playbackEnded: 'انتهى الفيديو.',
+    remainingViews: 'المشاهدات المتبقية {remaining} من {limit}',
+    viewLimitReached: 'استنفدت المشاهدات المتاحة لهذا الفيديو.',
     watched: 'شاهدت {percent}٪',
     completed: 'اكتملت المحاضرة',
     incomplete: 'لم تكتمل المحاضرة بعد',

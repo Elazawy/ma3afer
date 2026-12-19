@@ -279,6 +279,101 @@ describe('Student Lecture access (PostgreSQL)', () => {
     await startPlayback(study, video.id, owner.cookie);
   });
 
+  it('counts 70% once per viewing across concurrent reports, retries and replacement', async () => {
+    const { lecture, video, study } = await courseWithStudyItems();
+    const owner = await fundedStudent();
+    await buy(owner, lecture.id).expect(200);
+    const start = () => startPlayback(study, video.id, owner.cookie);
+    const report = (
+      session: string,
+      startMs: number,
+      endMs: number,
+      stop = false,
+    ) =>
+      update(study, video.id, owner.cookie, session, {
+        segments: [{ startMs, endMs }],
+        stop,
+      });
+    const id = await start();
+    clock.advanceMs(10_000);
+    expect((await report(id, 0, 13_999).expect(200)).body).toMatchObject({
+      watchedPercent: 69,
+      viewLimit: 4,
+      remainingViews: 4,
+    });
+    const resumed = await start();
+    clock.advanceMs(5000);
+    await report(id, 13_999, 20_000).expect(409);
+    const results = await Promise.all(
+      [1, 2].map(() => report(resumed, 19_999, 20_000).expect(200)),
+    );
+    for (const result of results)
+      expect(result.body).toMatchObject({
+        watchedPercent: 70,
+        remainingViews: 3,
+      });
+    expect(
+      (await report(resumed, 13_999, 20_000, true).expect(200)).body,
+    ).toMatchObject({
+      watchedPercent: 100,
+      remainingViews: 3,
+    });
+    const replay = await start();
+    await report(replay, 0, 14_000).expect(400);
+    clock.advanceMs(7000);
+    await report(replay, 0, 14_000, true).expect(200);
+    expect(
+      (await http().get(study).set('Cookie', owner.cookie).expect(200)).body,
+    ).toMatchObject({
+      items: [
+        { watchedPercent: 100, viewLimit: 4, remainingViews: 2 },
+        { type: 'ATTACHMENT' },
+      ],
+    });
+  });
+
+  it('lets the fourth viewing finish but denies new starts on either device only for that Video', async () => {
+    const { lecture, video, study, free, coursePath } =
+      await courseWithStudyItems();
+    const other = await addVideo(lecture.id, 3);
+    const preview = await addVideo(free.id, 1);
+    const owner = await fundedStudent();
+    await buy(owner, lecture.id).expect(200);
+    const second = await client.signIn('student');
+    let id = '';
+    for (const remainingViews of [3, 2, 1, 0]) {
+      id = await startPlayback(study, video.id, owner.cookie);
+      clock.advanceMs(7000);
+      const result = await update(study, video.id, owner.cookie, id, {
+        segments: [{ startMs: 0, endMs: 14_000 }],
+      }).expect(200);
+      expect(result.body).toMatchObject({ remainingViews });
+    }
+    for (const cookie of [owner.cookie, second]) {
+      const denial = await playback(study, video.id, cookie).expect(403);
+      expect(denial.body).toMatchObject({ code: 'VIEW_LIMIT_REACHED' });
+      expect(denial.text).not.toContain('embedUrl');
+    }
+    clock.advanceMs(3000);
+    const finish = await update(study, video.id, owner.cookie, id, {
+      segments: [{ startMs: 14_000, endMs: 20_000 }],
+      stop: true,
+    }).expect(200);
+    expect(finish.body).toMatchObject({
+      watchedPercent: 100,
+      remainingViews: 0,
+    });
+    await playback(study, video.id, second).expect(403);
+    expect(
+      (await playback(study, other.video.id, second).expect(200)).body,
+    ).toMatchObject({ remainingViews: 4 });
+    await playback(
+      coursePath + '/lectures/' + free.id,
+      preview.video.id,
+      second,
+    ).expect(200);
+  });
+
   it('saves only unique watched intervals across retries, seeks, stops and devices', async () => {
     const { lecture, video, study } = await courseWithStudyItems();
     const owner = await fundedStudent();
@@ -422,6 +517,52 @@ describe('Student Lecture access (PostgreSQL)', () => {
     await submit(change).expect(404);
   });
 
+  it.each([true, false])(
+    'honors the last view when duration arrives after playback stops (direct request: %s)',
+    async (direct) => {
+      const teacher = await courseWithStudyItems();
+      const { lecture, video, study, bunnyVideoId } = teacher;
+      await setLimit(teacher, 1).expect(200);
+      const owner = await fundedStudent();
+      await buy(owner, lecture.id).expect(200);
+      const id = await startPlayback(study, video.id, owner.cookie);
+      await prisma.video.update({
+        where: { lectureItemId: video.id },
+        data: { durationSeconds: null },
+      });
+      clock.advanceMs(14_000);
+      await update(study, video.id, owner.cookie, id, {
+        segments: [{ startMs: 0, endMs: 14_000 }],
+        stop: true,
+      }).expect(200);
+      stream.setVideoState(bunnyVideoId, {
+        durationSeconds: 20,
+        phase: 'FINISHED',
+        drmReady: true,
+        transcodingComplete: true,
+      });
+      if (direct) await playback(study, video.id, owner.cookie).expect(403);
+      const read = await http()
+        .get(study)
+        .set('Cookie', owner.cookie)
+        .expect(200);
+      expect(read.body).toMatchObject({
+        items: [
+          { watchedPercent: 70, remainingViews: 0 },
+          { type: 'ATTACHMENT' },
+        ],
+      });
+      await playback(study, video.id, owner.cookie).expect(403);
+      await setLimit(teacher, 2).expect(200);
+      const next = await startPlayback(study, video.id, owner.cookie);
+      clock.advanceMs(14_000);
+      const saved = await update(study, video.id, owner.cookie, next, {
+        segments: [{ startMs: 0, endMs: 14_000 }],
+      }).expect(200);
+      expect(saved.body).toMatchObject({ remainingViews: 0 });
+    },
+  );
+
   it('keeps renewal working when Bunny has not supplied a duration or rounded it down', async () => {
     const { lecture, video, study, bunnyVideoId } =
       await courseWithStudyItems();
@@ -471,6 +612,8 @@ describe('Student Lecture access (PostgreSQL)', () => {
     };
     expect(response.body).toEqual({
       watchedPercent: 0,
+      viewLimit: 4,
+      remainingViews: 4,
       sessionId,
       embedUrl,
       expiresAt,
@@ -688,6 +831,58 @@ describe('Student Lecture access (PostgreSQL)', () => {
       .set('Cookie', cookie)
       .send({ code });
 
+  it('shares one count between a Wallet Purchase and live Package access by Content Code', async () => {
+    const teacher = await courseWithStudyItems();
+    const { lecture, free, video, study, coursePackage, coursePath } = teacher;
+    const owner = await fundedStudent();
+    const edit = (lectureIds: string[]) =>
+      http()
+        .put('/teacher' + coursePath + '/packages/' + coursePackage.id)
+        .set('Cookie', teacher.cookie)
+        .send({ name: coursePackage.name, pricePiasters: 4005, lectureIds })
+        .expect(200);
+    await edit([free.id]);
+    await addVideo(free.id, 1);
+    await setLimit(teacher, 1).expect(200);
+    await setLimit(teacher, 2, 'PACKAGE').expect(200);
+    await redeem(owner.cookie, await issueCode(teacher, true)).expect(201);
+    const preview = await http()
+      .get(study.replace(lecture.id, free.id))
+      .set('Cookie', owner.cookie)
+      .expect(200);
+    expect(preview.text).not.toMatch(/remainingViews|viewLimit/);
+    await buy(owner, lecture.id).expect(200);
+    const watch = async () => {
+      const id = await startPlayback(study, video.id, owner.cookie);
+      clock.advanceMs(7000);
+      return update(study, video.id, owner.cookie, id, {
+        segments: [{ startMs: 0, endMs: 14_000 }],
+        stop: true,
+      }).expect(200);
+    };
+    expect((await watch()).body).toMatchObject({
+      viewLimit: 1,
+      remainingViews: 0,
+    });
+    await playback(study, video.id, owner.cookie).expect(403);
+    await edit([free.id, lecture.id]);
+    const read = () =>
+      http().get(study).set('Cookie', owner.cookie).expect(200);
+    expect((await read()).body).toMatchObject({
+      items: [{ viewLimit: 2, remainingViews: 1 }, { type: 'ATTACHMENT' }],
+    });
+    await prisma.entitlement.updateMany({
+      where: { lectureId: lecture.id },
+      data: { revokedAt: clock.now() },
+    });
+    await setLimit(teacher, 5).expect(200);
+    expect((await watch()).body).toMatchObject({
+      viewLimit: 2,
+      remainingViews: 0,
+    });
+    await playback(study, video.id, owner.cookie).expect(403);
+  });
+
   it('uses the longest current route and never signs past its expiry, including a later Package addition', async () => {
     const teacher = await courseWithStudyItems();
     const { lecture, free, study, pdf, coursePackage, courseId } = teacher;
@@ -744,6 +939,56 @@ describe('Student Lecture access (PostgreSQL)', () => {
       await context.clock.install({ time: start });
       return { browser, context };
     }
+
+    it('counts fake player intervals at 70% and keeps the final embed until closed', async () => {
+      const teacher = await courseWithStudyItems();
+      const owner = await fundedStudent();
+      await setLimit(teacher, 1).expect(200);
+      await buy(owner, teacher.lecture.id).expect(200);
+      const { browser, context } = await openBrowser(owner.cookie);
+      try {
+        const page = await context.newPage();
+        await page.route(stream.embedBaseUrl + '/**', (route) =>
+          route.fulfill({
+            contentType: 'text/html',
+            body: `<script>
+              const send = (event, seconds) => parent.postMessage({
+                context: 'player.js', event, value: { seconds }
+              }, 'http://localhost:3001');
+              addEventListener('message', e => {
+                if (JSON.parse(e.data).value !== 'timeupdate') return;
+                send('play');
+                send('timeupdate', 0);
+                let seconds = 0;
+                const timer = setInterval(() => {
+                  send('timeupdate', ++seconds);
+                  if (seconds === 14) {
+                    clearInterval(timer);
+                    setTimeout(() => { send('timeupdate', seconds); send('pause'); }, 300);
+                  }
+                }, 600);
+              });
+              send('ready');
+            </script>`,
+          }),
+        );
+        await page.goto('http://localhost:3001' + teacher.study);
+        const play = page.getByRole('button', { name: 'تشغيل الفيديو الشرح' });
+        await play.click();
+        await page.getByTitle('الشرح').waitFor();
+        clock.advanceMs(15_000);
+        await page.getByText('المشاهدات المتبقية 1 من 1').waitFor();
+        await page.getByText('شاهدت 70٪').waitFor({ timeout: 18_000 });
+        await page.getByText('المشاهدات المتبقية 0 من 1').waitFor();
+        expect(await page.getByTitle('الشرح').isVisible()).toBe(true);
+        await page.getByRole('button', { name: 'إغلاق الفيديو الشرح' }).click();
+        await page.reload();
+        await play.waitFor();
+        expect(await play.isDisabled()).toBe(true);
+      } finally {
+        await browser.close();
+      }
+    }, 60000);
 
     it('hands the paid player to another device and reloads progress without crediting a seek', async () => {
       const { lecture, study } = await courseWithStudyItems();
@@ -908,6 +1153,35 @@ describe('Student Lecture access (PostgreSQL)', () => {
       }
     }, 60000);
 
+    it('saves separate per-Video limits for a Lecture and Package in the Arabic editor', async () => {
+      const { cookie, coursePath, coursePackage } =
+        await courseWithStudyItems();
+      const { browser, context } = await openBrowser(cookie);
+      try {
+        const page = await context.newPage();
+        await page.goto('http://localhost:3001/teacher' + coursePath);
+        const limit = page.getByLabel('الحد الأقصى للمشاهدات لكل فيديو');
+        const target = page
+          .getByRole('region', { name: 'مدة الوصول' })
+          .getByRole('combobox');
+        const save = async (value: string) => {
+          expect(await limit.inputValue()).toBe('4');
+          await limit.fill(value);
+          await page.getByRole('button', { name: 'حفظ عدد المشاهدات' }).click();
+          await page.getByText('تم حفظ عدد المشاهدات.').waitFor();
+        };
+        await save('2');
+        await target.selectOption(coursePackage.id);
+        await save('6');
+        await page.reload();
+        expect(await limit.inputValue()).toBe('2');
+        await target.selectOption(coursePackage.id);
+        expect(await limit.inputValue()).toBe('6');
+      } finally {
+        await browser.close();
+      }
+    }, 60000);
+
     it('saves both last days in the RTL editor and shows the Student the reviewed dates', async () => {
       const { cookie, coursePath, coursePackage } =
         await courseWithStudyItems();
@@ -1042,6 +1316,85 @@ describe('Student Lecture access (PostgreSQL)', () => {
       .expect(({ body }) => {
         expect(body).toMatchObject({ code: 'CONTENT_CODE_REDEEMED' });
       });
+  });
+
+  function setLimit(
+    teacher: Awaited<ReturnType<typeof courseWithStudyItems>>,
+    viewLimit: number,
+    targetType: 'LECTURE' | 'PACKAGE' = 'LECTURE',
+  ) {
+    return http()
+      .put('/teacher' + teacher.coursePath + '/view-limit')
+      .set('Cookie', teacher.cookie)
+      .send({
+        targetType,
+        targetId:
+          targetType === 'PACKAGE'
+            ? teacher.coursePackage.id
+            : teacher.lecture.id,
+        viewLimit,
+      });
+  }
+
+  it('keeps new paid content within bounds when the Admin excludes the default of four', async () => {
+    const { coursePath, cookie, lecture } = await courseWithStudyItems();
+    const admin = await client.signIn('admin');
+    await promoteUserToAdmin(prisma, 'admin@mo3afer.com');
+    await http()
+      .put('/admin/view-limit-bounds')
+      .set('Cookie', admin)
+      .send({ minViewLimit: 1, maxViewLimit: 2 })
+      .expect(200);
+    const create = (path: string) =>
+      http()
+        .post('/teacher' + coursePath + path)
+        .set('Cookie', cookie);
+    const result = await create('/sections/' + lecture.sectionId + '/lectures')
+      .send({ title: 'العجلة', isFree: false, pricePiasters: 3005 })
+      .expect(201);
+    expect(result.body).toMatchObject({ lecture: { viewLimit: 2 } });
+    const pkg = await create('/packages')
+      .send({
+        name: 'باقة الحركة الثانية',
+        lectureIds: [lecture.id],
+        pricePiasters: 4005,
+      })
+      .expect(201);
+    expect(pkg.body).toMatchObject({ viewLimit: 2 });
+  });
+
+  it('applies Admin view bounds to the owning Teacher’s paid Lectures and Packages', async () => {
+    const teacher = await courseWithStudyItems();
+    const other = await publishedCourse(prisma, client, 'other');
+    const admin = await client.signIn('admin');
+    await promoteUserToAdmin(prisma, 'admin@mo3afer.com');
+    const bounds = { minViewLimit: 2, maxViewLimit: 6 };
+    const configure = (cookie: string, values = bounds) =>
+      http().put('/admin/view-limit-bounds').set('Cookie', cookie).send(values);
+    await configure(teacher.cookie).expect(403);
+    await configure(admin, { minViewLimit: 5, maxViewLimit: 3 }).expect(400);
+    await configure(admin).expect(200, bounds);
+    await setLimit(teacher, 1).expect(400);
+    await setLimit(teacher, 7, 'PACKAGE').expect(400);
+    await setLimit(teacher, 3.5).expect(400);
+    await setLimit({ ...teacher, cookie: other.cookie }, 2).expect(404);
+    await setLimit({ ...teacher, lecture: teacher.free }, 2).expect(404);
+    await setLimit(
+      { ...teacher, coursePackage: other.coursePackage },
+      2,
+      'PACKAGE',
+    ).expect(404);
+    await setLimit(teacher, 2).expect(200, { viewLimit: 2 });
+    await setLimit(teacher, 6, 'PACKAGE').expect(200, { viewLimit: 6 });
+    const detail = await http()
+      .get('/teacher' + teacher.coursePath)
+      .set('Cookie', teacher.cookie)
+      .expect(200);
+    expect(detail.body).toMatchObject({
+      viewLimitBounds: bounds,
+      sections: [{ lectures: [{ viewLimit: 2 }, { isFree: true }] }],
+      packages: [{ viewLimit: 6 }],
+    });
   });
 
   const expiryPath = (courseId: string) =>

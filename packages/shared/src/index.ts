@@ -11,6 +11,7 @@ export * from './teacher-profile.js';
 export * from './teaching-permissions.js';
 export * from './courses.js';
 export * from './access-expiry.js';
+export * from './view-limits.js';
 export * from './course-moderation.js';
 export * from './course-outline.js';
 export * from './lecture-item-common.js';

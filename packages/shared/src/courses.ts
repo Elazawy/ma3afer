@@ -1,3 +1,4 @@
+import { viewLimitBoundsSchema } from './view-limits.js';
 import { accessExpiryBoundsSchema } from './access-expiry.js';
 import { z } from 'zod';
 import { userRoleSchema } from './auth.js';
@@ -229,6 +230,7 @@ export type TeacherCoursesResponse = z.infer<
 >;
 
 export const teacherCourseDetailResponseSchema = z.object({
+  viewLimitBounds: viewLimitBoundsSchema.optional(),
   accessExpiryBounds: accessExpiryBoundsSchema.optional(),
   course: teacherCourseSchema,
   permittedOfferings: z.array(permittedSubjectOfferingItemSchema),

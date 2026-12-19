@@ -192,7 +192,12 @@ export class TeacherCoursesService {
       ,
       course,
       permittedOfferings,
-      { minPricePiasters: minLecturePricePiasters, ...accessExpiryBounds },
+      {
+        minPricePiasters: minLecturePricePiasters,
+        minViewLimit,
+        maxViewLimit,
+        ...accessExpiryBounds
+      },
       approvedCoursesCount,
     ] = await Promise.all([
       assertApprovedTeacherInDb(this.prisma, teacherId),
@@ -205,6 +210,8 @@ export class TeacherCoursesService {
         where: { id: 'default' },
         select: {
           minPricePiasters: true,
+          minViewLimit: true,
+          maxViewLimit: true,
           maxEarlyExpiryDays: true,
           maxLateExpiryDays: true,
         },
@@ -226,6 +233,7 @@ export class TeacherCoursesService {
       permittedOfferings,
       sections: course.sections.map(toCourseSection),
       packages: course.packages.map(toCoursePackage),
+      viewLimitBounds: { minViewLimit, maxViewLimit },
       accessExpiryBounds,
       minLecturePricePiasters,
       approvedCoursesCount,

@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuthCoreModule } from '../auth/auth-core.module';
 import { BunnyStorageModule } from '../bunny-storage/bunny-storage.module';
 import { BunnyStreamModule } from '../bunny-stream/bunny-stream.module';
-import { AccessExpiryBoundsController } from './access-expiry-bounds.controller';
+import { AccessBoundsController } from './access-bounds.controller';
 import { AdminCoursesController } from './admin-courses.controller';
 import { AdminCoursesService } from './admin-courses.service';
 import { BunnyStreamWebhookController } from './bunny-stream-webhook.controller';
@@ -31,7 +31,7 @@ import { TeacherLectureVideosService } from './teacher-lecture-videos.service';
     TeacherLectureQuizzesController,
     TeacherLectureVideosController,
     BunnyStreamWebhookController,
-    AccessExpiryBoundsController,
+    AccessBoundsController,
     AdminCoursesController,
     PublicCoursesController,
   ],

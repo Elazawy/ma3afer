@@ -398,6 +398,8 @@ model Course {
 }
 
 model PlatformSetting {
+  minViewLimit Int @default(1) @map("min_view_limit")
+  maxViewLimit Int @default(10) @map("max_view_limit")
   maxEarlyExpiryDays Int @default(365) @map("max_early_expiry_days")
   maxLateExpiryDays Int @default(0) @map("max_late_expiry_days")
   id               String   @id @default("default")
@@ -425,6 +427,7 @@ model Section {
 }
 
 model Lecture {
+  viewLimit Int @default(4) @map("view_limit")
   accessEndOffsetDays Int @default(0) @map("access_end_offset_days")
   id              String        @id @default(uuid()) @db.Uuid
   sectionId       String        @map("section_id") @db.Uuid
@@ -455,6 +458,7 @@ model Lecture {
 }
 
 model Package {
+  viewLimit Int @default(4) @map("view_limit")
   accessEndOffsetDays Int @default(0) @map("access_end_offset_days")
   id            String           @id @default(uuid()) @db.Uuid
   courseId      String           @map("course_id") @db.Uuid
@@ -829,6 +833,7 @@ model ContentCode {
 }
 
 model PlaybackSession {
+  counted Boolean @default(false)
   studentId String   @id @map("student_id") @db.Uuid
   id        String   @unique @db.Uuid
   deviceId  String   @map("device_id") @db.Uuid
@@ -845,6 +850,8 @@ model PlaybackSession {
 }
 
 model VideoProgress {
+  viewCount Int @default(0) @map("view_count")
+  pendingSegments Json @default("[]") @map("pending_segments")
   studentId String @map("student_id") @db.Uuid
   videoId   String @map("video_id") @db.Uuid
   segments  Json

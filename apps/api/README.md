@@ -50,6 +50,14 @@ The [embed token protects loading the iframe](https://github.com/BunnyWay/docume
 
 [Bunny Player.js events](https://bunny.net/blog/introducing-player-js-support-for-bunny-stream-advanced-player-control-and-monitoring-api/) provide viewing samples. The client skips seeks and pauses. The API merges overlapping intervals per Student and Video and limits new coverage to twice elapsed time. This measures reported playback, without proving attention. Percentages use the provider duration and stay at zero while it is unknown. A Lecture is complete when every Video has at least 95% coverage. Quiz pass status and View Count are independent.
 
+### Per-Video view limits
+
+Each paid Lecture and Package defaults to four views per Video. Admins read or change the inclusive range for future Teacher edits with `GET` or `PUT /admin/view-limit-bounds`. The initial range is `{"minViewLimit":1,"maxViewLimit":10}`. If four falls outside the range, new content starts at the nearest allowed value. The owning Teacher can choose **الحد الأقصى للمشاهدات لكل فيديو** in the course editor or send `targetType` (`LECTURE` or `PACKAGE`), `targetId` and an integer `viewLimit` to `PUT /teacher/courses/:courseId/view-limit`.
+
+Changes apply to current and future access. Wallet Purchases and Content Code redemptions share one View Count per Student and Video. When several routes grant access, the highest active limit applies. Study and playback return `viewLimit` and `remainingViews` for each paid Video.
+
+Unique intervals accumulate across interruptions until 70% of the Video has been watched. The rest of that Playback Session can still increase lifetime progress. A new session starts fresh coverage after a counted view. Once no views remain, new starts return 403 with `VIEW_LIMIT_REACHED`. If a previous viewing lacks a duration, a new start refreshes Bunny metadata and returns 409 if the duration is still unavailable. Migration preserves watch percentages and starts each View Count at zero.
+
 ### Real Bunny smoke check
 
 1. Use an isolated test deployment with a real Bunny library and a test Student with a Verified Phone and access to a published paid Lecture. Prepare two ready Videos and a separate published Free Preview. Set the playback TTL to 30 seconds for this check and restart the API.
@@ -70,7 +78,7 @@ For paid PDFs, configure the Pull Zone to return `Content-Disposition: attachmen
 
 An Academic Year ends after June 30 in Cairo. For example, access for 2026/2027 ends at the start of July 1, 2027. Admins can read or replace the bounds with `GET` or `PUT /admin/access-expiry-bounds`. The default body is `{"maxEarlyExpiryDays":365,"maxLateExpiryDays":0}`. Both limits count calendar days relative to June 30 and apply to new edits.
 
-In **مدة الوصول**, the owning Teacher selects a paid Lecture or Package and sets its last accessible day. `PUT /teacher/courses/:courseId/access-expiry` accepts `targetType`, `targetId` and `accessEndsOn` (YYYY-MM-DD or null for the default). The saved offset follows changes to a draft's Academic Year. Each Wallet Purchase or Content Code redemption records the applicable deadline at grant time. The code batch's `expiresOn` is the last day to redeem. Changing the offer leaves existing Entitlements intact. Migration assigns the Academic Year default to grants with no expiry.
+In **مدة الوصول وعدد المشاهدات**, the owning Teacher selects a paid Lecture or Package and sets its last accessible day. `PUT /teacher/courses/:courseId/access-expiry` accepts `targetType`, `targetId` and `accessEndsOn` (YYYY-MM-DD or null for the default). The saved offset follows changes to a draft's Academic Year. Each Wallet Purchase or Content Code redemption records the applicable deadline at grant time. The code batch's `expiresOn` is the last day to redeem. Changing the offer leaves existing Entitlements intact. Migration assigns the Academic Year default to grants with no expiry.
 
 Send the reviewed `accessEndsOn` at checkout to detect a changed deadline. Wallet `access.lectureExpiresAt` and `access.packageExpiresAt` give each accessible ID's exclusive deadline. For overlapping access the latest valid deadline applies.
 

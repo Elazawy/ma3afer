@@ -552,6 +552,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/view-limit-bounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getViewLimitBounds"];
+        /** Bound future Teacher edits to per-Video view limits */
+        put: operations["setViewLimitBounds"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/device-limit": {
         parameters: {
             query?: never;
@@ -1795,6 +1812,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/courses/{courseId}/view-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the maximum views per Video for a paid Lecture or Package */
+        put: operations["setViewLimit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/dashboard": {
         parameters: {
             query?: never;
@@ -2487,6 +2521,8 @@ export interface components {
             unpublishedAt: string | null;
             /** Format: date-time */
             updatedAt: string;
+            /** @description Defaults to four views per Video when omitted */
+            viewLimit?: number;
         };
         CourseLectureItemDto: {
             attachment: components["schemas"]["LectureAttachmentDto"] | null;
@@ -2526,6 +2562,8 @@ export interface components {
             name: string;
             /** @example 5000 */
             pricePiasters: number;
+            /** @description Defaults to four views per Video when omitted */
+            viewLimit?: number;
         };
         CourseSectionDto: {
             /** Format: uuid */
@@ -3037,11 +3075,15 @@ export interface components {
         PlaybackForbiddenDto: {
             code?: string;
             message: string;
+            remainingViews?: number;
             statusCode: number;
+            viewLimit?: number;
         };
         PlaybackLeaseDto: {
+            remainingViews: number;
             validForMs: number;
             verifiedPhone: string;
+            viewLimit: number;
             watchedPercent: number;
         };
         PlaybackUpdateDto: {
@@ -3469,6 +3511,13 @@ export interface components {
             /** @enum {string} */
             targetType: "LECTURE" | "PACKAGE";
         };
+        SetViewLimitDto: {
+            /** Format: uuid */
+            targetId: string;
+            /** @enum {string} */
+            targetType: "LECTURE" | "PACKAGE";
+            viewLimit: number;
+        };
         StartTopUpDto: {
             amountPiasters: number;
             /** @enum {string} */
@@ -3523,10 +3572,12 @@ export interface components {
             embedUrl: string;
             /** Format: date-time */
             expiresAt: string;
+            remainingViews: number;
             /** Format: uuid */
             sessionId: string;
             validForMs: number;
             verifiedPhone: string;
+            viewLimit: number;
             watchedPercent: number;
         };
         StudentWalletDto: {
@@ -3542,9 +3593,11 @@ export interface components {
             fileName?: string;
             /** Format: uuid */
             id: string;
+            remainingViews?: number;
             title: string;
             /** @enum {string} */
             type: "VIDEO" | "ATTACHMENT" | "QUIZ";
+            viewLimit?: number;
             watchedPercent?: number;
         };
         StudyLectureDto: {
@@ -3651,6 +3704,7 @@ export interface components {
             packages: components["schemas"]["CoursePackageDto"][];
             permittedOfferings: components["schemas"]["PermittedSubjectOfferingItemDto"][];
             sections: components["schemas"]["CourseSectionDto"][];
+            viewLimitBounds?: components["schemas"]["ViewLimitBoundsDto"];
         };
         TeacherCourseDto: {
             /** @example 2026/2027 */
@@ -3874,6 +3928,13 @@ export interface components {
              * @enum {string}
              */
             system?: "GENERAL_SECONDARY" | "BACCALAUREATE";
+        };
+        ViewLimitBoundsDto: {
+            maxViewLimit: number;
+            minViewLimit: number;
+        };
+        ViewLimitDto: {
+            viewLimit: number;
         };
         WalletActivityDto: {
             /** @description Positive credit or negative debit in EGP piasters */
@@ -6027,6 +6088,83 @@ export interface operations {
             };
         };
     };
+    getViewLimitBounds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewLimitBoundsDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setViewLimitBounds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViewLimitBoundsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewLimitBoundsDto"];
+                };
+            };
+            /** @description Invalid view limit range */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getDeviceLimitStatus: {
         parameters: {
             query?: never;
@@ -6830,7 +6968,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Student with a Verified Phone required */
+            /** @description Verified Phone and remaining Video views required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10081,6 +10219,66 @@ export interface operations {
                 content?: never;
             };
             /** @description Course is not in PUBLISHED status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setViewLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetViewLimitDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewLimitDto"];
+                };
+            };
+            /** @description Invalid target or view limit outside Admin bounds */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher and trusted origin required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course or paid target not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Course is not editable */
             409: {
                 headers: {
                     [name: string]: unknown;

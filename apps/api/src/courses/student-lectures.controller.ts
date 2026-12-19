@@ -53,6 +53,12 @@ function studyPath(user: User, courseId: string, lectureId: string) {
 }
 
 class StudyItemDto {
+  @ApiPropertyOptional({ type: 'integer', minimum: 1 })
+  viewLimit?: number;
+
+  @ApiPropertyOptional({ type: 'integer', minimum: 0 })
+  remainingViews?: number;
+
   @ApiPropertyOptional({ minimum: 0, maximum: 100 })
   watchedPercent?: number;
 
@@ -97,6 +103,12 @@ class AttachmentLinkDto {
 }
 
 class PlaybackForbiddenDto {
+  @ApiPropertyOptional({ type: 'integer', minimum: 1 })
+  viewLimit?: number;
+
+  @ApiPropertyOptional({ type: 'integer', minimum: 0 })
+  remainingViews?: number;
+
   @ApiProperty()
   statusCode!: number;
 
@@ -138,6 +150,12 @@ class PlaybackUpdateDto {
 }
 
 class PlaybackLeaseDto {
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  viewLimit!: number;
+
+  @ApiProperty({ type: 'integer', minimum: 0 })
+  remainingViews!: number;
+
   @ApiProperty({ minimum: 0, maximum: 100 })
   watchedPercent!: number;
 
@@ -190,7 +208,7 @@ export class StudentLecturesController {
   @ApiOkResponse({ type: StudentVideoPlaybackDto })
   @ApiConflictResponse({ description: 'Video or DRM not ready' })
   @ApiForbiddenResponse({
-    description: 'Student with a Verified Phone required',
+    description: 'Verified Phone and remaining Video views required',
     type: PlaybackForbiddenDto,
   })
   @ApiServiceUnavailableResponse({

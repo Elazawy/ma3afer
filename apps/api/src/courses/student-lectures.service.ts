@@ -25,13 +25,19 @@ import {
   type BunnyStreamConfig,
 } from '../bunny-stream/bunny-stream.config';
 import type { Prisma } from '../generated/prisma/client';
-import { accessExpiry, lectureGrants } from '../ledger/entitlements';
+import {
+  accessExpiry,
+  activeViewLimit,
+  lectureGrants,
+} from '../ledger/entitlements';
 import { requireVerifiedPhone } from '../phone-verification/require-verified-phone';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   PLAYBACK_LEASE_MS,
   recordViewing,
   watchedPercent,
+  consumedViews,
+  viewAllowance,
 } from './video-progress';
 
 type StudyPath = {
@@ -48,7 +54,10 @@ function studyVideo(studentId: string) {
     status: true,
     drmReady: true,
     durationSeconds: true,
-    progress: { where: { studentId }, select: { segments: true } },
+    progress: {
+      where: { studentId },
+      select: { segments: true, pendingSegments: true, viewCount: true },
+    },
     bunnyLibraryId: true,
     bunnyVideoId: true,
   } satisfies Prisma.VideoSelect;
@@ -85,6 +94,7 @@ export class StudentLecturesService {
           where: publishedLecture(courseId, lectureId),
           select: {
             ...lectureGrants(studentId, now, courseId),
+            isFree: true,
             title: true,
             progress: { where: { studentId }, select: { quizPassed: true } },
             items: {
@@ -132,17 +142,21 @@ export class StudentLecturesService {
           })
           .catch(() => null);
         if (!snapshot?.durationSeconds) return;
+        const { durationSeconds } = video;
         video.durationSeconds = snapshot.durationSeconds;
         await this.prisma.video.updateMany({
-          where: { id, bunnyLibraryId, bunnyVideoId, durationSeconds: null },
+          where: { id, bunnyLibraryId, bunnyVideoId, durationSeconds },
           data: { durationSeconds: video.durationSeconds },
         });
       }),
     );
     if (expiresAt <= this.clock.now())
       throw new NotFoundException('المحاضرة غير متاحة.');
+    const viewLimit = activeViewLimit(lecture, this.clock.now());
     const items = lecture.items.map(({ attachment, video, ...item }) => ({
       ...(item.type === 'VIDEO' && {
+        ...(!lecture.isFree &&
+          viewAllowance(viewLimit, video ? consumedViews(video) : 0)),
         watchedPercent: video ? watchedPercent(video) : 0,
       }),
       ...item,
@@ -190,7 +204,8 @@ export class StudentLecturesService {
     });
     const expiry = lecture && accessExpiry(lecture);
     const video = lecture?.items[0]?.video;
-    if (!expiry || !video) throw new NotFoundException('الفيديو غير متاح.');
+    if (!lecture || !expiry || !video)
+      throw new NotFoundException('الفيديو غير متاح.');
     if (video.status !== 'READY' || !video.drmReady) {
       throw new ConflictException('الفيديو غير جاهز للمشاهدة بعد.');
     }
@@ -207,6 +222,7 @@ export class StudentLecturesService {
     if (expiresAt.getTime() <= now)
       throw new NotFoundException('المحاضرة غير متاحة.');
     return {
+      viewLimit: activeViewLimit(lecture, new Date(now)),
       video,
       deviceId,
       now,
@@ -216,19 +232,58 @@ export class StudentLecturesService {
     };
   }
 
-  playback(path: PlaybackPath, signal: AbortSignal) {
+  async playback(path: PlaybackPath, signal: AbortSignal) {
+    const started = await this.startPlayback(path, signal);
+    if (started) return started;
+
+    // A direct start can bypass the study page. Refresh missing metadata
+    // outside the Student lock and recheck access before replacing a lease.
+    await this.read(path, path.itemId);
+    const retried = await this.startPlayback(path, signal);
+    if (!retried)
+      throw new ConflictException('لم تتوفر مدة الفيديو بعد. حاول لاحقًا.');
+    return retried;
+  }
+
+  private startPlayback(path: PlaybackPath, signal: AbortSignal) {
     return this.prisma.$transaction(async (tx) => {
-      const { video, deviceId, now, expiresAt, verifiedPhone, validForMs } =
-        await this.authorize(tx, path);
+      const {
+        video,
+        viewLimit,
+        deviceId,
+        now,
+        expiresAt,
+        verifiedPhone,
+        validForMs,
+      } = await this.authorize(tx, path);
       if (signal.aborted) throw new ConflictException('أُلغي طلب المشاهدة.');
+      if (!video.durationSeconds && video.progress.length) return null;
+      // Check before replacing a lease so the last viewing can still finish.
+      const viewCount = consumedViews(video);
+      const allowance = viewAllowance(viewLimit, viewCount);
+      if (!allowance.remainingViews)
+        throw new ForbiddenException({
+          statusCode: 403,
+          code: 'VIEW_LIMIT_REACHED',
+          message: 'استنفدت المشاهدات المتاحة لهذا الفيديو.',
+          ...allowance,
+        });
       const session = {
         id: randomUUID(),
+        counted: false,
         creditFrom: new Date(now),
         deviceId,
         videoId: video.id,
         expiresAt,
       };
       const { studentId } = path;
+      if (viewCount > (video.progress[0]?.viewCount ?? 0)) {
+        // Settle a late duration before replacing the previous viewing.
+        await tx.videoProgress.update({
+          where: { studentId_videoId: { studentId, videoId: video.id } },
+          data: { viewCount, pendingSegments: [] },
+        });
+      }
       await tx.playbackSession.upsert({
         where: { studentId },
         create: { studentId, ...session },
@@ -242,6 +297,7 @@ export class StudentLecturesService {
           expiresAt,
         }),
         sessionId: session.id,
+        ...allowance,
         watchedPercent: watchedPercent(video),
         verifiedPhone,
         validForMs,
@@ -251,8 +307,15 @@ export class StudentLecturesService {
 
   updatePlayback(path: PlaybackPath, update: PlaybackUpdate) {
     return this.prisma.$transaction(async (tx) => {
-      const { video, deviceId, now, expiresAt, verifiedPhone, validForMs } =
-        await this.authorize(tx, path);
+      const {
+        video,
+        viewLimit,
+        deviceId,
+        now,
+        expiresAt,
+        verifiedPhone,
+        validForMs,
+      } = await this.authorize(tx, path);
       const where = {
         studentId: path.studentId,
         id: update.sessionId,
@@ -270,12 +333,13 @@ export class StudentLecturesService {
       const progress = recordViewing(
         video,
         update.segments ?? [],
-        session.creditFrom,
+        session,
         now,
       );
       if (progress.changed) {
         const key = { studentId: path.studentId, videoId: video.id };
-        const data = { segments: progress.segments };
+        const { segments, pendingSegments, viewCount } = progress;
+        const data = { segments, pendingSegments, viewCount };
         await tx.videoProgress.upsert({
           where: { studentId_videoId: key },
           create: { ...key, ...data },
@@ -287,10 +351,15 @@ export class StudentLecturesService {
       else
         await tx.playbackSession.update({
           where: { id: session.id },
-          data: { expiresAt, creditFrom: progress.creditFrom },
+          data: {
+            expiresAt,
+            creditFrom: progress.creditFrom,
+            counted: progress.counted,
+          },
         });
       return {
         verifiedPhone,
+        ...viewAllowance(viewLimit, progress.viewCount),
         watchedPercent: progress.watchedPercent,
         validForMs: update.stop ? 0 : validForMs,
       };

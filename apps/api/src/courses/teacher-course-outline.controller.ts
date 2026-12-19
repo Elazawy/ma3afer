@@ -30,6 +30,7 @@ import {
   lectureIdSchema,
   sectionIdSchema,
   setAccessExpirySchema,
+  setViewLimitSchema,
   type CurrentUser as SharedCurrentUser,
 } from '@ma3afer/shared';
 import type { Request, Response } from 'express';
@@ -52,6 +53,19 @@ import {
   UpdateSectionLectureDto,
 } from './course-outline.dto';
 import { TeacherCourseOutlineService } from './teacher-course-outline.service';
+
+class ViewLimitDto {
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  viewLimit!: number;
+}
+
+class SetViewLimitDto extends ViewLimitDto {
+  @ApiProperty({ enum: ['LECTURE', 'PACKAGE'] })
+  targetType!: 'LECTURE' | 'PACKAGE';
+
+  @ApiProperty({ format: 'uuid' })
+  targetId!: string;
+}
 
 class SetAccessExpiryDto {
   @ApiProperty({ enum: ['LECTURE', 'PACKAGE'] })
@@ -81,6 +95,38 @@ export class TeacherCourseOutlineController {
     private readonly outlineService: TeacherCourseOutlineService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
+
+  @Put(':courseId/view-limit')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({
+    operationId: 'setViewLimit',
+    summary: 'Set the maximum views per Video for a paid Lecture or Package',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiBody({ type: SetViewLimitDto })
+  @ApiOkResponse({ type: ViewLimitDto })
+  @ApiBadRequestResponse({
+    description: 'Invalid target or view limit outside Admin bounds',
+  })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Approved Teacher and trusted origin required',
+  })
+  @ApiNotFoundResponse({ description: 'Owned Course or paid target not found' })
+  @ApiConflictResponse({ description: 'Course is not editable' })
+  setViewLimit(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') courseId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+  ) {
+    assertAllowedOrigin(req, this.config);
+    return this.outlineService.setViewLimit(
+      user.id,
+      parseWithZod(courseIdSchema, courseId),
+      parseWithZod(setViewLimitSchema, body),
+    );
+  }
 
   @Put(':courseId/access-expiry')
   @Header('Cache-Control', 'private, no-store')

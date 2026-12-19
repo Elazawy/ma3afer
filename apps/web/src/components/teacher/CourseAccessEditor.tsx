@@ -5,7 +5,9 @@ import {
   type AccessExpiryBounds,
   type CoursePackage,
   type CourseSection,
-  type SetAccessExpiry,
+  DEFAULT_VIEW_LIMIT,
+  type SetViewLimit,
+  type ViewLimitBounds,
   type TeacherCourse,
 } from '@ma3afer/shared';
 import { CalendarDays } from 'lucide-react';
@@ -21,16 +23,21 @@ type Props = {
   sections: CourseSection[];
   packages: CoursePackage[];
   bounds: AccessExpiryBounds;
+  viewBounds?: ViewLimitBounds;
   messages: AppMessages;
   apiBaseUrl?: string;
-  onSaved: (target: SetAccessExpiry, offset: number) => void;
+  onSaved: (
+    target: Pick<SetViewLimit, 'targetType' | 'targetId'>,
+    changes: { accessEndOffsetDays: number } | { viewLimit: number },
+  ) => void;
 };
 
-export function AccessExpiryEditor({
+export function CourseAccessEditor({
   course,
   sections,
   packages,
   bounds,
+  viewBounds,
   messages,
   apiBaseUrl,
   onSaved,
@@ -41,7 +48,10 @@ export function AccessExpiryEditor({
   const [status, setStatus] = useState<
     'idle' | 'pending' | 'failed' | 'saved' | 'invalid'
   >('idle');
-  const pending = status === 'pending';
+  const [viewStatus, setViewStatus] = useState<
+    'idle' | 'pending' | 'failed' | 'saved'
+  >('idle');
+  const pending = status === 'pending' || viewStatus === 'pending';
   const targets = [
     ...sections.flatMap((section) =>
       section.lectures
@@ -50,6 +60,7 @@ export function AccessExpiryEditor({
           targetType: 'LECTURE' as const,
           id: l.id,
           label: labels.LECTURE + ' · ' + section.title + ' · ' + l.title,
+          viewLimit: l.viewLimit,
           offset: l.accessEndOffsetDays,
         })),
     ),
@@ -57,6 +68,7 @@ export function AccessExpiryEditor({
       targetType: 'PACKAGE' as const,
       id: pkg.id,
       label: labels.PACKAGE + ' · ' + pkg.name,
+      viewLimit: pkg.viewLimit,
       offset: pkg.accessEndOffsetDays,
     })),
   ];
@@ -69,6 +81,29 @@ export function AccessExpiryEditor({
     rechargeDateInCairo(new Date()),
   ].sort()[1];
   const maximum = end(bounds.maxLateExpiryDays);
+
+  async function saveLimit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const viewLimit = Number(
+      new FormData(event.currentTarget).get('viewLimit'),
+    );
+    setViewStatus('pending');
+    try {
+      const { data } = await buildBrowserApiClient({
+        baseUrl: apiBaseUrl,
+      }).PUT('/teacher/courses/{courseId}/view-limit', {
+        params: { path: { courseId: course.id } },
+        body: { targetType, targetId, viewLimit },
+        ...buildJsonRequestInit(),
+      });
+      if (!data) return setViewStatus('failed');
+      onSaved({ targetType, targetId }, data);
+      setViewStatus('saved');
+    } catch {
+      setViewStatus('failed');
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -90,7 +125,7 @@ export function AccessExpiryEditor({
       });
       if (!data)
         return setStatus(response.status === 400 ? 'invalid' : 'failed');
-      onSaved(body, data.accessEndOffsetDays);
+      onSaved(body, data);
       setStatus('saved');
     } catch {
       setStatus('failed');
@@ -110,29 +145,37 @@ export function AccessExpiryEditor({
         <CalendarDays className="size-5 text-accent" aria-hidden />
         {copy.heading}
       </h2>
-      <p className="max-w-prose text-sm font-medium leading-loose text-muted">
-        {copy.hint}
-      </p>
-      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-        <label className="min-w-0 text-sm font-bold">
-          {copy.target}
-          <select
-            className="studio-field mt-2"
-            value={target.id}
-            disabled={pending}
-            onChange={(e) => {
-              setSelected(e.target.value);
-              setStatus('idle');
-            }}
-          >
-            {targets.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="min-w-0">
+      <label className="block max-w-lg text-sm font-bold">
+        {copy.target}
+        <select
+          className="studio-field mt-2"
+          value={target.id}
+          disabled={pending}
+          onChange={(e) => {
+            setSelected(e.target.value);
+            setViewStatus('idle');
+            setStatus('idle');
+          }}
+        >
+          {targets.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <form
+        onSubmit={submit}
+        aria-labelledby="expiry-heading"
+        className="space-y-3 border-t border-line pt-4"
+      >
+        <h3 id="expiry-heading" className="font-extrabold">
+          {copy.expiryHeading}
+        </h3>
+        <p className="max-w-prose text-sm leading-loose text-muted">
+          {copy.hint}
+        </p>
+        <div className="min-w-0 max-w-xs">
           <label className="text-sm font-bold">
             {copy.lastDay}
             <input
@@ -166,7 +209,7 @@ export function AccessExpiryEditor({
             {copy.defaultDate} <bdi dir="ltr">{end()}</bdi>
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" size="sm" disabled={pending}>
             {copy.save}
           </Button>
@@ -182,6 +225,57 @@ export function AccessExpiryEditor({
           )}
         </div>
       </form>
+      {viewBounds && (
+        <form
+          onSubmit={saveLimit}
+          aria-labelledby="views-heading"
+          className="space-y-3 border-t border-line pt-4"
+        >
+          <h3 id="views-heading" className="font-extrabold">
+            {copy.viewsHeading}
+          </h3>
+          <label className="block text-sm font-bold">
+            {copy.viewLimit}
+            <input
+              key={targetId}
+              className="studio-field mt-2 max-w-40 block"
+              name="viewLimit"
+              type="number"
+              dir="ltr"
+              required
+              min={viewBounds.minViewLimit}
+              max={viewBounds.maxViewLimit}
+              defaultValue={target.viewLimit ?? DEFAULT_VIEW_LIMIT}
+              disabled={pending}
+              aria-describedby="view-limit-hint"
+              onChange={() => setViewStatus('idle')}
+            />
+          </label>
+          <p
+            id="view-limit-hint"
+            className="max-w-prose text-sm leading-loose text-muted"
+          >
+            {copy.viewHint
+              .replace('{min}', String(viewBounds.minViewLimit))
+              .replace('{max}', String(viewBounds.maxViewLimit))}
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button size="sm" type="submit" disabled={pending}>
+              {copy.saveLimit}
+            </Button>
+            {viewStatus === 'saved' && (
+              <p role="status" className="text-sm font-bold">
+                {copy.limitSaved}
+              </p>
+            )}
+            {viewStatus === 'failed' && (
+              <p role="alert" className="text-sm font-bold text-accent">
+                {copy.limitFailed}
+              </p>
+            )}
+          </div>
+        </form>
+      )}
     </section>
   );
 }

@@ -1868,6 +1868,11 @@
           "updatedAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "viewLimit": {
+            "description": "Defaults to four views per Video when omitted",
+            "minimum": 1,
+            "type": "integer"
           }
         },
         "required": [
@@ -2022,6 +2027,11 @@
           "pricePiasters": {
             "example": 5000,
             "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "viewLimit": {
+            "description": "Defaults to four views per Video when omitted",
             "minimum": 1,
             "type": "integer"
           }
@@ -3461,8 +3471,16 @@
           "message": {
             "type": "string"
           },
+          "remainingViews": {
+            "minimum": 0,
+            "type": "integer"
+          },
           "statusCode": {
             "type": "number"
+          },
+          "viewLimit": {
+            "minimum": 1,
+            "type": "integer"
           }
         },
         "required": [
@@ -3473,11 +3491,19 @@
       },
       "PlaybackLeaseDto": {
         "properties": {
+          "remainingViews": {
+            "minimum": 0,
+            "type": "integer"
+          },
           "validForMs": {
             "type": "number"
           },
           "verifiedPhone": {
             "type": "string"
+          },
+          "viewLimit": {
+            "minimum": 1,
+            "type": "integer"
           },
           "watchedPercent": {
             "maximum": 100,
@@ -3486,6 +3512,8 @@
           }
         },
         "required": [
+          "viewLimit",
+          "remainingViews",
           "watchedPercent",
           "validForMs",
           "verifiedPhone"
@@ -4827,6 +4855,31 @@
         ],
         "type": "object"
       },
+      "SetViewLimitDto": {
+        "properties": {
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetType": {
+            "enum": [
+              "LECTURE",
+              "PACKAGE"
+            ],
+            "type": "string"
+          },
+          "viewLimit": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "viewLimit",
+          "targetType",
+          "targetId"
+        ],
+        "type": "object"
+      },
       "StartTopUpDto": {
         "properties": {
           "amountPiasters": {
@@ -5011,6 +5064,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "remainingViews": {
+            "minimum": 0,
+            "type": "integer"
+          },
           "sessionId": {
             "format": "uuid",
             "type": "string"
@@ -5021,6 +5078,10 @@
           "verifiedPhone": {
             "type": "string"
           },
+          "viewLimit": {
+            "minimum": 1,
+            "type": "integer"
+          },
           "watchedPercent": {
             "maximum": 100,
             "minimum": 0,
@@ -5028,6 +5089,8 @@
           }
         },
         "required": [
+          "viewLimit",
+          "remainingViews",
           "watchedPercent",
           "validForMs",
           "verifiedPhone",
@@ -5091,6 +5154,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "remainingViews": {
+            "minimum": 0,
+            "type": "integer"
+          },
           "title": {
             "type": "string"
           },
@@ -5101,6 +5168,10 @@
               "QUIZ"
             ],
             "type": "string"
+          },
+          "viewLimit": {
+            "minimum": 1,
+            "type": "integer"
           },
           "watchedPercent": {
             "maximum": 100,
@@ -5417,6 +5488,9 @@
               "$ref": "#/components/schemas/CourseSectionDto"
             },
             "type": "array"
+          },
+          "viewLimitBounds": {
+            "$ref": "#/components/schemas/ViewLimitBoundsDto"
           }
         },
         "required": [
@@ -6049,6 +6123,35 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ViewLimitBoundsDto": {
+        "properties": {
+          "maxViewLimit": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minViewLimit": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minViewLimit",
+          "maxViewLimit"
+        ],
+        "type": "object"
+      },
+      "ViewLimitDto": {
+        "properties": {
+          "viewLimit": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "viewLimit"
+        ],
         "type": "object"
       },
       "WalletActivityDto": {
@@ -8094,6 +8197,73 @@
         ]
       }
     },
+    "/admin/view-limit-bounds": {
+      "get": {
+        "operationId": "getViewLimitBounds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewLimitBoundsDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-courses"
+        ]
+      },
+      "put": {
+        "operationId": "setViewLimitBounds",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewLimitBoundsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewLimitBoundsDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid view limit range"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Bound future Teacher edits to per-Video view limits",
+        "tags": [
+          "admin-courses"
+        ]
+      }
+    },
     "/auth/device-limit": {
       "get": {
         "operationId": "getDeviceLimitStatus",
@@ -9119,7 +9289,7 @@
                 }
               }
             },
-            "description": "Student with a Verified Phone required"
+            "description": "Verified Phone and remaining Video views required"
           },
           "404": {
             "description": "Content unavailable or no current access"
@@ -12462,6 +12632,63 @@
           }
         },
         "summary": "Unpublish an owned PUBLISHED Course",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/view-limit": {
+      "put": {
+        "operationId": "setViewLimit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetViewLimitDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewLimitDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid target or view limit outside Admin bounds"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher and trusted origin required"
+          },
+          "404": {
+            "description": "Owned Course or paid target not found"
+          },
+          "409": {
+            "description": "Course is not editable"
+          }
+        },
+        "summary": "Set the maximum views per Video for a paid Lecture or Package",
         "tags": [
           "teacher-courses"
         ]

@@ -33,19 +33,33 @@ export function lectureGrants(studentId: string, now: Date, courseId?: string) {
   const where = validEntitlement(studentId, now);
   const entitlements = { where, select: { expiresAt: true } };
   return {
+    viewLimit: true,
     entitlements,
     packages: {
       where: { package: { courseId, entitlements: { some: where } } },
-      select: { package: { select: { entitlements } } },
+      select: { package: { select: { viewLimit: true, entitlements } } },
     },
   } satisfies Prisma.LectureSelect;
 }
 
-export function accessExpiry(
-  lecture: Prisma.LectureGetPayload<{
-    select: ReturnType<typeof lectureGrants>;
-  }>,
-) {
+type LectureGrants = Prisma.LectureGetPayload<{
+  select: ReturnType<typeof lectureGrants>;
+}>;
+
+// Access routes share a count. The most generous active limit wins, without
+// adding allowances or letting an expired route extend the limit.
+export function activeViewLimit(lecture: LectureGrants, now: Date) {
+  const active = (grants: LectureGrants['entitlements']) =>
+    grants.some(({ expiresAt }) => expiresAt > now);
+  return Math.max(
+    active(lecture.entitlements) ? lecture.viewLimit : 0,
+    ...lecture.packages.map(({ package: pkg }) =>
+      active(pkg.entitlements) ? pkg.viewLimit : 0,
+    ),
+  );
+}
+
+export function accessExpiry(lecture: LectureGrants) {
   const grants = [
     ...lecture.entitlements,
     ...lecture.packages.flatMap(({ package: pkg }) => pkg.entitlements),

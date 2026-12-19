@@ -305,6 +305,7 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
     expect(new URL(purchase.url).pathname).toBe('/student/package-purchases');
     expect(await purchase.json()).toEqual({
       expectedUserId: home.user.id,
+      accessEndsOn: '2027-06-30',
       packageId,
       pricePiasters: 5025,
       lectureIds,
@@ -449,6 +450,7 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
     expect(await purchase.json()).toEqual({
       lectureId: LECTURE_ID_2,
       expectedUserId: home.user.id,
+      accessEndsOn: '2027-06-30',
       pricePiasters: 3500,
     });
     fireEvent.click(
@@ -498,6 +500,7 @@ describe('PublicCoursePage (SSR landing page seam)', () => {
       }),
     );
 
+    expect(screen.queryByText('فيديو مدفوع')).not.toBeInTheDocument();
     const play = screen.getByRole('button', { name: /شاهد مجانًا/ });
     expect(play).toHaveAccessibleName(/شرح التمهيد/);
     expect(fetchPlayback).not.toHaveBeenCalled();

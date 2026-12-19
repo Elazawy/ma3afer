@@ -271,6 +271,9 @@ export class PublicCourseLectureDto implements PublicCourseLecture {
   @ApiProperty({ type: Number, nullable: true, example: null })
   pricePiasters!: number | null;
 
+  @ApiPropertyOptional({ type: 'integer' })
+  accessEndOffsetDays?: number;
+
   @ApiProperty({ example: 1, minimum: 1 })
   sortOrder!: number;
 

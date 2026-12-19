@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import {
+  accessEndDate,
   type PublicCourseDetailResponse,
   type PublicCourseLectureItem,
 } from '@ma3afer/shared';
@@ -269,6 +270,10 @@ export function PublicCourseLandingView({
                   </div>
                   <PurchasePanel
                     id={pkg.id}
+                    accessEndsOn={accessEndDate(
+                      course.academicYear,
+                      pkg.accessEndOffsetDays,
+                    )}
                     pricePiasters={pkg.pricePiasters}
                     title={pkg.name}
                     lectures={pkg.lectureIds.map((id) => members.get(id)!)}
@@ -362,6 +367,22 @@ export function PublicCourseLandingView({
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2">
+                              {!lecture.isFree && (
+                                <Link
+                                  href={`/student/courses/${course.id}/lectures/${lecture.id}`}
+                                  prefetch={false}
+                                  aria-label={
+                                    messages.study.open + ' ' + lecture.title
+                                  }
+                                  className={buttonVariants({
+                                    variant: 'outline',
+                                    size: 'sm',
+                                  })}
+                                >
+                                  <BookOpen className="size-4" aria-hidden />
+                                  {messages.study.open}
+                                </Link>
+                              )}
                               {lecture.isFree ? (
                                 <Badge variant="accent">
                                   {copy.freePreviewBadge}
@@ -382,13 +403,17 @@ export function PublicCourseLandingView({
                               <PurchasePanel
                                 key={lecture.pricePiasters}
                                 id={lecture.id}
+                                accessEndsOn={accessEndDate(
+                                  course.academicYear,
+                                  lecture.accessEndOffsetDays,
+                                )}
                                 title={lecture.title}
                                 pricePiasters={lecture.pricePiasters}
                                 messages={messages}
                               />
                             )}
 
-                          {lecture.items.length > 0 ? (
+                          {lecture.isFree && lecture.items.length > 0 ? (
                             <ol className="mt-3 space-y-2 border-t border-line pt-3">
                               {lecture.items.map((item) => {
                                 const details = renderItemMeta(item, copy);
@@ -412,8 +437,7 @@ export function PublicCourseLandingView({
                                         ({copy.itemTypes[item.type]})
                                       </span>
                                     </div>
-                                    {lecture.isFree &&
-                                    item.type === 'VIDEO' &&
+                                    {item.type === 'VIDEO' &&
                                     item.video?.isReady ? (
                                       <FreePreviewPlayer
                                         path={{

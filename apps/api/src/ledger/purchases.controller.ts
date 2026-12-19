@@ -15,6 +15,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiProperty,
+  ApiPropertyOptional,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -33,6 +34,12 @@ import { StudentWalletDto } from './wallet.controller';
 import { PurchasesService } from './purchases.service';
 
 class PurchaseDto {
+  @ApiPropertyOptional({
+    format: 'date',
+    description: 'Last day of access reviewed in Cairo',
+  })
+  accessEndsOn?: string;
+
   @ApiProperty({
     format: 'uuid',
     description:

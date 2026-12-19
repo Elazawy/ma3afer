@@ -71,5 +71,6 @@ export const contentCodeRedemptionSchema = target
   .extend({
     title: z.string(),
     courseId: z.uuid(),
+    expiresAt: z.iso.datetime(),
   });
 export type ContentCodeRedemption = z.infer<typeof contentCodeRedemptionSchema>;

@@ -52,11 +52,17 @@ export class CoursePackageDto
   extends SaveCoursePackageDto
   implements CoursePackage
 {
+  @ApiPropertyOptional({ type: 'integer' })
+  accessEndOffsetDays?: number;
+
   @ApiProperty({ format: 'uuid' })
   id!: string;
 }
 
 export class CourseLectureDto implements CourseLecture {
+  @ApiPropertyOptional({ type: 'integer' })
+  accessEndOffsetDays?: number;
+
   @ApiProperty({ format: 'uuid' })
   id!: string;
 

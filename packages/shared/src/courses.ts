@@ -1,3 +1,4 @@
+import { accessExpiryBoundsSchema } from './access-expiry.js';
 import { z } from 'zod';
 import { userRoleSchema } from './auth.js';
 import {
@@ -228,6 +229,7 @@ export type TeacherCoursesResponse = z.infer<
 >;
 
 export const teacherCourseDetailResponseSchema = z.object({
+  accessExpiryBounds: accessExpiryBoundsSchema.optional(),
   course: teacherCourseSchema,
   permittedOfferings: z.array(permittedSubjectOfferingItemSchema),
   sections: z.array(courseSectionSchema),

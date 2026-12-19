@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   updateCourseDraftInputSchema,
+  type AccessExpiryBounds,
   type CoursePackage,
   type CourseSection,
   type CurrentUser,
@@ -31,6 +32,7 @@ import {
   fetchTeacherCourse,
   updateTeacherCourseDraft,
 } from '@/lib/api/teacher-courses';
+import { AccessExpiryEditor } from './AccessExpiryEditor';
 import { CloneCourseForm } from './CloneCourseForm';
 import { CoursePackages } from './CoursePackages';
 import { CourseDraftFormFields } from './CourseDraftFormFields';
@@ -67,6 +69,7 @@ type EditorState =
       permittedOfferings: PermittedSubjectOfferingItem[];
       sections: CourseSection[];
       packages: CoursePackage[];
+      accessExpiryBounds?: AccessExpiryBounds;
       minLecturePricePiasters: number;
       approvedCoursesCount: number;
     };
@@ -149,6 +152,7 @@ export function TeacherCourseEditorView({
       permittedOfferings: courseResult.data.permittedOfferings,
       sections: courseResult.data.sections,
       packages: courseResult.data.packages,
+      accessExpiryBounds: courseResult.data.accessExpiryBounds,
       minLecturePricePiasters: courseResult.data.minLecturePricePiasters,
       approvedCoursesCount: courseResult.data.approvedCoursesCount,
     };
@@ -631,6 +635,49 @@ export function TeacherCourseEditorView({
               </section>
             </aside>
           </div>
+
+          {state.accessExpiryBounds &&
+            (state.course.status === 'DRAFT' ||
+              state.course.status === 'PUBLISHED') && (
+              <AccessExpiryEditor
+                key={state.course.id + state.course.academicYear}
+                course={state.course}
+                sections={state.sections}
+                packages={state.packages}
+                bounds={state.accessExpiryBounds}
+                messages={messages}
+                apiBaseUrl={apiBaseUrl}
+                onSaved={({ targetType, targetId }, accessEndOffsetDays) =>
+                  setState((prev) => {
+                    if (
+                      prev.kind !== 'ready' ||
+                      prev.course.id !== state.course.id
+                    )
+                      return prev;
+                    if (targetType === 'PACKAGE')
+                      return {
+                        ...prev,
+                        packages: prev.packages.map((pkg) =>
+                          pkg.id === targetId
+                            ? { ...pkg, accessEndOffsetDays }
+                            : pkg,
+                        ),
+                      };
+                    return {
+                      ...prev,
+                      sections: prev.sections.map((section) => ({
+                        ...section,
+                        lectures: section.lectures.map((lecture) =>
+                          lecture.id === targetId
+                            ? { ...lecture, accessEndOffsetDays }
+                            : lecture,
+                        ),
+                      })),
+                    };
+                  })
+                }
+              />
+            )}
 
           <CoursePackages
             key={state.course.id}

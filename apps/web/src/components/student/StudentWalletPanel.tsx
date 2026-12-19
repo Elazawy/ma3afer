@@ -12,10 +12,13 @@ import { ChevronDown, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
 import {
+  currentAccess,
   fetchStudentWallet,
-  hasCurrentAccess,
+  nextAccessExpiry,
   redeemRechargeCode,
 } from '@/lib/api/wallet';
+import { useAccessRefresh } from './use-access-refresh';
+import { AccessDeadline } from './AccessDeadline';
 import { OnlineTopUps } from './OnlineTopUps';
 import { VerifiedPhoneAction } from './VerifiedPhoneAction';
 
@@ -137,6 +140,10 @@ export function StudentWalletPanel(props: WalletProps) {
   const [wallet, setWallet] = useState<StudentWallet | 'loading' | 'error'>(
     'loading',
   );
+  useAccessRefresh(
+    typeof wallet === 'object' ? nextAccessExpiry(wallet) : undefined,
+    refresh,
+  );
   const purchaseCopy = messages.publicCourse.purchase;
   const receipts = new Map(
     typeof wallet === 'object'
@@ -241,7 +248,7 @@ export function StudentWalletPanel(props: WalletProps) {
                   const purchase = entry.purchase;
                   const isPackage = purchase?.packageId !== undefined;
                   const accessible =
-                    purchase && hasCurrentAccess(wallet, purchase);
+                    purchase && currentAccess(wallet, purchase);
                   return (
                     <li
                       key={entry.transactionId}
@@ -283,6 +290,12 @@ export function StudentWalletPanel(props: WalletProps) {
                                 ? purchaseCopy.packageAccess
                                 : purchaseCopy.access}
                             </p>
+                          )}
+                          {accessible && (
+                            <AccessDeadline
+                              expiresAt={accessible.expiresAt}
+                              messages={messages}
+                            />
                           )}
                           {method && (
                             <p>

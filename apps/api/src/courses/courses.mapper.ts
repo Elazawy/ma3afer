@@ -102,6 +102,7 @@ export const COURSE_SECTION_INCLUDE = {
 } satisfies Prisma.SectionInclude;
 
 export const COURSE_PACKAGE_SELECT = {
+  accessEndOffsetDays: true,
   id: true,
   name: true,
   pricePiasters: true,
@@ -122,8 +123,12 @@ export const COURSE_PACKAGES = {
 export function toCoursePackage(
   record: Prisma.PackageGetPayload<{ select: typeof COURSE_PACKAGE_SELECT }>,
 ): CoursePackage {
-  const { lectures, ...details } = record;
-  return { ...details, lectureIds: lectures.map(({ lectureId }) => lectureId) };
+  const { lectures, accessEndOffsetDays, ...details } = record;
+  return {
+    ...details,
+    ...(accessEndOffsetDays && { accessEndOffsetDays }),
+    lectureIds: lectures.map(({ lectureId }) => lectureId),
+  };
 }
 
 export const COURSE_DETAIL_INCLUDE = {
@@ -611,6 +616,9 @@ export function toCourseLecture(record: CourseLectureRecord): CourseLecture {
     pricePiasters: record.pricePiasters,
     sortOrder: record.sortOrder,
     isPublished: record.isPublished,
+    ...(record.accessEndOffsetDays && {
+      accessEndOffsetDays: record.accessEndOffsetDays,
+    }),
     unpublishedAt: record.unpublishedAt
       ? record.unpublishedAt.toISOString()
       : null,
@@ -659,7 +667,10 @@ export function toPublicCourseLecture(
     isFree: record.isFree,
     pricePiasters: record.pricePiasters,
     sortOrder: record.sortOrder,
-    items: record.items.map(toPublicCourseLectureItem),
+    ...(record.accessEndOffsetDays && {
+      accessEndOffsetDays: record.accessEndOffsetDays,
+    }),
+    items: record.isFree ? record.items.map(toPublicCourseLectureItem) : [],
   };
 }
 

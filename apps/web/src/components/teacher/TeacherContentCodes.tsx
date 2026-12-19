@@ -257,7 +257,9 @@ function IssueForm({
           />
         </label>
         <div className="min-w-0 space-y-2 font-bold">
-          <label htmlFor="content-expiry">{common.expires}</label>
+          <label htmlFor="content-expiry">
+            {messages.accessExpiry.deadline}
+          </label>
           <input
             name="expiresOn"
             id="content-expiry"
@@ -297,7 +299,8 @@ function IssueForm({
               </bdi>
             </p>
             <p className="text-sm">
-              {common.expires} <bdi dir="ltr">{review.expiresOn}</bdi>
+              {messages.accessExpiry.deadline}{' '}
+              <bdi dir="ltr">{review.expiresOn}</bdi>
             </p>
           </div>
           <div
@@ -430,7 +433,8 @@ function BatchHistory({
                 </bdi>
               </p>
               <p>
-                {common.expires} <bdi dir="ltr">{batch.expiresOn}</bdi>
+                {messages.accessExpiry.deadline}{' '}
+                <bdi dir="ltr">{batch.expiresOn}</bdi>
               </p>
             </div>
             {!error && !busy && active.length > 0 && (

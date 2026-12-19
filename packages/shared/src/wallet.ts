@@ -28,6 +28,7 @@ export type WalletTopUp = z.infer<typeof topUpSchema>;
 
 export const lecturePurchaseSchema = z.strictObject({
   expectedUserId: z.uuid(),
+  accessEndsOn: z.iso.date().optional(),
   lectureId: z.uuid(),
   pricePiasters: z.int32().positive(),
 });
@@ -44,7 +45,12 @@ export type PackagePurchase = z.infer<typeof packagePurchaseSchema>;
 
 export const studentWalletSchema = z.object({
   access: z
-    .object({ lectureIds: z.array(z.uuid()), packageIds: z.array(z.uuid()) })
+    .object({
+      lectureIds: z.array(z.uuid()),
+      packageIds: z.array(z.uuid()),
+      lectureExpiresAt: z.record(z.uuid(), z.iso.datetime()).optional(),
+      packageExpiresAt: z.record(z.uuid(), z.iso.datetime()).optional(),
+    })
     .optional(),
   balancePiasters: piastersSchema,
   topUpMethods: z.array(z.enum(TOP_UP_METHODS)).optional(),

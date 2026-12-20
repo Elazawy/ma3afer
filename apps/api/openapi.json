@@ -4001,6 +4001,46 @@
         ],
         "type": "object"
       },
+      "QuizAnswerDto": {
+        "properties": {
+          "optionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "questionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "questionId",
+          "optionId"
+        ],
+        "type": "object"
+      },
+      "QuizAttemptDto": {
+        "properties": {
+          "attemptId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "passingScorePercent": {
+            "type": "number"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/StudentQuizQuestionDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "attemptId",
+          "passingScorePercent",
+          "questions"
+        ],
+        "type": "object"
+      },
       "QuizImageAssetDto": {
         "properties": {
           "fileName": {
@@ -4227,6 +4267,50 @@
           "options",
           "createdAt",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "QuizResultDto": {
+        "properties": {
+          "attemptId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "correctCount": {
+            "type": "number"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "passingScorePercent": {
+            "type": "number"
+          },
+          "questionCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "attemptId",
+          "passingScorePercent",
+          "questionCount",
+          "correctCount",
+          "passed"
+        ],
+        "type": "object"
+      },
+      "QuizSubmissionDto": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/QuizAnswerDto"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "answers"
         ],
         "type": "object"
       },
@@ -5051,6 +5135,61 @@
         ],
         "type": "object"
       },
+      "StudentQuizOptionDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "imageUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "StudentQuizQuestionDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "imageUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/StudentQuizOptionDto"
+            },
+            "type": "array"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "MCQ",
+              "TRUE_FALSE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "prompt",
+          "options"
+        ],
+        "type": "object"
+      },
       "StudentVideoPlaybackDto": {
         "properties": {
           "drmEnabled": {
@@ -5153,6 +5292,12 @@
           "id": {
             "format": "uuid",
             "type": "string"
+          },
+          "quizAvailable": {
+            "type": "boolean"
+          },
+          "quizResult": {
+            "$ref": "#/components/schemas/QuizResultDto"
           },
           "remainingViews": {
             "minimum": 0,
@@ -9140,6 +9285,229 @@
           }
         },
         "summary": "Authorize a short-lived Bunny download for one ready PDF",
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/courses/{courseId}/lectures/{lectureId}/items/{itemId}/quiz/attempts": {
+      "post": {
+        "operationId": "startQuizAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizAttemptDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier or answers"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Student role required"
+          },
+          "404": {
+            "description": "No current access or unknown Quiz Attempt"
+          },
+          "409": {
+            "description": "Quiz unavailable"
+          }
+        },
+        "summary": "Start or resume a Quiz Attempt",
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/courses/{courseId}/lectures/{lectureId}/items/{itemId}/quiz/attempts/{attemptId}": {
+      "get": {
+        "operationId": "getQuizResult",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attemptId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizResultDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier or answers"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Student role required"
+          },
+          "404": {
+            "description": "No current access or unknown Quiz Attempt"
+          },
+          "409": {
+            "description": "Quiz unavailable"
+          }
+        },
+        "summary": "Read a completed Quiz Attempt",
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/courses/{courseId}/lectures/{lectureId}/items/{itemId}/quiz/attempts/{attemptId}/submit": {
+      "post": {
+        "operationId": "submitQuizAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attemptId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuizSubmissionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizResultDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier or answers"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Student role required"
+          },
+          "404": {
+            "description": "No current access or unknown Quiz Attempt"
+          },
+          "409": {
+            "description": "Quiz unavailable"
+          }
+        },
+        "summary": "Grade a Quiz Attempt once",
         "tags": [
           "student"
         ]

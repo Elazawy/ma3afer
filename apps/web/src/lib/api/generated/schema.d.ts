@@ -942,6 +942,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/student/courses/{courseId}/lectures/{lectureId}/items/{itemId}/quiz/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start or resume a Quiz Attempt */
+        post: operations["startQuizAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student/courses/{courseId}/lectures/{lectureId}/items/{itemId}/quiz/attempts/{attemptId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a completed Quiz Attempt */
+        get: operations["getQuizResult"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student/courses/{courseId}/lectures/{lectureId}/items/{itemId}/quiz/attempts/{attemptId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grade a Quiz Attempt once */
+        post: operations["submitQuizAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/student/courses/{courseId}/lectures/{lectureId}/items/{itemId}/video/playback": {
         parameters: {
             query?: never;
@@ -3226,6 +3277,18 @@ export interface components {
             /** @enum {string} */
             status: "COMPLETED";
         };
+        QuizAnswerDto: {
+            /** Format: uuid */
+            optionId: string;
+            /** Format: uuid */
+            questionId: string;
+        };
+        QuizAttemptDto: {
+            /** Format: uuid */
+            attemptId: string;
+            passingScorePercent: number;
+            questions: components["schemas"]["StudentQuizQuestionDto"][];
+        };
         QuizImageAssetDto: {
             /** @example circuit-diagram.png */
             fileName: string;
@@ -3309,6 +3372,17 @@ export interface components {
             type: "MCQ" | "TRUE_FALSE";
             /** Format: date-time */
             updatedAt: string;
+        };
+        QuizResultDto: {
+            /** Format: uuid */
+            attemptId: string;
+            correctCount: number;
+            passed: boolean;
+            passingScorePercent: number;
+            questionCount: number;
+        };
+        QuizSubmissionDto: {
+            answers: components["schemas"]["QuizAnswerDto"][];
         };
         RechargeCodeBatchDto: {
             codes: components["schemas"]["RechargeCodeDto"][];
@@ -3566,6 +3640,23 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        StudentQuizOptionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uri */
+            imageUrl?: string;
+            text: string;
+        };
+        StudentQuizQuestionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uri */
+            imageUrl?: string;
+            options: components["schemas"]["StudentQuizOptionDto"][];
+            prompt: string;
+            /** @enum {string} */
+            type: "MCQ" | "TRUE_FALSE";
+        };
         StudentVideoPlaybackDto: {
             drmEnabled: boolean;
             /** Format: uri */
@@ -3593,6 +3684,8 @@ export interface components {
             fileName?: string;
             /** Format: uuid */
             id: string;
+            quizAvailable?: boolean;
+            quizResult?: components["schemas"]["QuizResultDto"];
             remainingViews?: number;
             title: string;
             /** @enum {string} */
@@ -6926,6 +7019,186 @@ export interface operations {
             };
             /** @description Content unavailable or no current access */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startQuizAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+                lectureId: string;
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizAttemptDto"];
+                };
+            };
+            /** @description Invalid identifier or answers */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Student role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No current access or unknown Quiz Attempt */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quiz unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getQuizResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+                itemId: string;
+                lectureId: string;
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizResultDto"];
+                };
+            };
+            /** @description Invalid identifier or answers */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Student role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No current access or unknown Quiz Attempt */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quiz unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    submitQuizAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+                itemId: string;
+                lectureId: string;
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuizSubmissionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizResultDto"];
+                };
+            };
+            /** @description Invalid identifier or answers */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Student role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No current access or unknown Quiz Attempt */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quiz unavailable */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

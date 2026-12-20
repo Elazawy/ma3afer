@@ -945,6 +945,21 @@ export interface AppMessages {
     readonly deadline: string;
   };
   readonly study: {
+    readonly quiz: {
+      readonly unavailable: string;
+      readonly start: string;
+      readonly retry: string;
+      readonly submit: string;
+      readonly pending: string;
+      readonly passing: string;
+      readonly score: string;
+      readonly passed: string;
+      readonly failed: string;
+      readonly questionImage: string;
+      readonly optionImage: string;
+      readonly mcq: string;
+      readonly trueFalse: string;
+    };
     readonly open: string;
     readonly back: string;
     readonly loading: string;

@@ -32,6 +32,8 @@ import {
 } from '../ledger/entitlements';
 import { requireVerifiedPhone } from '../phone-verification/require-verified-phone';
 import { PrismaService } from '../prisma/prisma.service';
+import { publishedLecture } from './published-lecture';
+import { quizAvailable, quizResult, resultSelect } from './quiz-result';
 import {
   PLAYBACK_LEASE_MS,
   recordViewing,
@@ -61,14 +63,6 @@ function studyVideo(studentId: string) {
     bunnyLibraryId: true,
     bunnyVideoId: true,
   } satisfies Prisma.VideoSelect;
-}
-
-function publishedLecture(courseId: string, lectureId: string) {
-  return {
-    id: lectureId,
-    isPublished: true,
-    section: { courseId, course: { status: 'PUBLISHED' as const } },
-  };
 }
 
 @Injectable()
@@ -105,6 +99,19 @@ export class StudentLecturesService {
                 title: true,
                 type: true,
                 video: { select: studyVideo(studentId) },
+                quiz: {
+                  select: {
+                    timeLimitMinutes: true,
+                    shuffleOptions: true,
+                    shuffleQuestions: true,
+                    attempts: {
+                      where: { studentId, submittedAt: { not: null } },
+                      orderBy: { number: 'desc' },
+                      take: 1,
+                      select: resultSelect,
+                    },
+                  },
+                },
                 attachment: {
                   select: {
                     storageKey: true,
@@ -153,7 +160,11 @@ export class StudentLecturesService {
     if (expiresAt <= this.clock.now())
       throw new NotFoundException('المحاضرة غير متاحة.');
     const viewLimit = activeViewLimit(lecture, this.clock.now());
-    const items = lecture.items.map(({ attachment, video, ...item }) => ({
+    const items = lecture.items.map(({ attachment, video, quiz, ...item }) => ({
+      ...(item.type === 'QUIZ' && {
+        quizAvailable: !!quiz && quizAvailable(quiz),
+      }),
+      ...(quiz?.attempts[0] && { quizResult: quizResult(quiz.attempts[0]) }),
       ...(item.type === 'VIDEO' && {
         ...(!lecture.isFree &&
           viewAllowance(viewLimit, video ? consumedViews(video) : 0)),

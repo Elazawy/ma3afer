@@ -42,6 +42,7 @@ import { assertAllowedOrigin } from '../auth/origin-check';
 import { CurrentDeviceId, CurrentUser, Roles } from '../auth/decorators';
 import { parseWithZod } from '../common/zod-validation';
 import { UserRole } from '../generated/prisma/client';
+import { QuizResultDto } from './quiz-attempts.dto';
 import { StudentLecturesService } from './student-lectures.service';
 
 function studyPath(user: User, courseId: string, lectureId: string) {
@@ -53,6 +54,12 @@ function studyPath(user: User, courseId: string, lectureId: string) {
 }
 
 class StudyItemDto {
+  @ApiPropertyOptional()
+  quizAvailable?: boolean;
+
+  @ApiPropertyOptional({ type: QuizResultDto })
+  quizResult?: QuizResultDto;
+
   @ApiPropertyOptional({ type: 'integer', minimum: 1 })
   viewLimit?: number;
 

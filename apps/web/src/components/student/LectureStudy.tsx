@@ -16,6 +16,7 @@ import { PublicHeader } from '@/components/shell/PublicHeader';
 import { Button } from '@/components/ui/button';
 import { useAccessRefresh } from './use-access-refresh';
 import { AccessDeadline } from './AccessDeadline';
+import { LectureQuizAttempt } from './LectureQuizAttempt';
 import { PaidVideoPlayer, type VideoProgressUpdate } from './PaidVideoPlayer';
 import type { AppMessages } from '@/i18n';
 import type { components } from '@/lib/api/generated/schema';
@@ -276,6 +277,14 @@ export function LectureStudy({
                           <ActionIcon className="size-4" aria-hidden />
                           {action}
                         </Button>
+                      )}
+                      {item.type === 'QUIZ' && (
+                        <LectureQuizAttempt
+                          path={{ courseId, lectureId, itemId: item.id }}
+                          item={item}
+                          copy={copy}
+                          reload={reload}
+                        />
                       )}
                       {open && (
                         <PaidVideoPlayer

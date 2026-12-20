@@ -1120,6 +1120,22 @@ export const arMessages: AppMessages = {
     deadline: 'آخر يوم لتفعيل الكود',
   },
   study: {
+    quiz: {
+      unavailable:
+        'الاختبارات المحددة بوقت أو ذات الترتيب العشوائي غير متاحة حاليًا.',
+      start: 'ابدأ الاختبار',
+      retry: 'إعادة المحاولة',
+      submit: 'إرسال الإجابات',
+      pending: 'جارٍ الإرسال…',
+      passing: 'درجة النجاح {percent}٪',
+      score: 'درجتك {correct} من {total}',
+      passed: 'اجتزت الاختبار',
+      failed: 'لم تجتز الاختبار',
+      questionImage: 'صورة السؤال {number}',
+      optionImage: 'صورة الاختيار {option} للسؤال {number}',
+      mcq: 'اختر إجابة واحدة',
+      trueFalse: 'صح أم خطأ؟',
+    },
     open: 'فتح المحاضرة',
     back: 'العودة إلى الكورس',
     loading: 'جارٍ فتح المحاضرة…',

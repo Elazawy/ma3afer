@@ -88,7 +88,18 @@ describe('i18n catalog', () => {
       },
       study: {
         quiz: {
-          unavailable: 'Timed or shuffled quizzes are currently unavailable.',
+          locked:
+            'Pass “{title}” with at least {percent}% to open this Lecture.',
+          unlock:
+            'Pass this quiz with at least {percent}% to open the next Lecture.',
+          next: 'Open next Lecture',
+          needsAccess: 'First get access to the Lecture containing this quiz.',
+          viewLecture: 'View required Lecture',
+          returnToQuiz: 'Return to quiz',
+          unavailable: 'Quiz unavailable.',
+          remaining: 'Time remaining',
+          resume: 'Resume quiz',
+          timeout: 'Time expired. This attempt was not graded.',
           start: 'Start quiz',
           retry: 'Try again',
           submit: 'Submit answers',
@@ -734,6 +745,10 @@ describe('i18n catalog', () => {
           addLectureHeading: 'New Lecture in Section',
           editLectureCta: 'Edit Lecture',
           editLectureHeading: 'Edit Lecture',
+          quizGateOption: '{title} · {percent}%',
+          invalidQuizGate: 'Choose a quiz in this Lecture.',
+          quizGateLabel: 'Quiz Gate for the next paid Lecture',
+          noQuizGate: 'No gate',
           lectureTitleLabel: 'Lecture title',
           lectureTitlePlaceholder: 'Ohm law walkthrough',
           pricingModeLabel: 'Pricing mode',

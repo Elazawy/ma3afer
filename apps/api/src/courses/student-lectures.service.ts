@@ -32,8 +32,9 @@ import {
 } from '../ledger/entitlements';
 import { requireVerifiedPhone } from '../phone-verification/require-verified-phone';
 import { PrismaService } from '../prisma/prisma.service';
+import { studyAccess, type StudyPath } from './quiz-gate';
 import { publishedLecture } from './published-lecture';
-import { quizAvailable, quizResult, resultSelect } from './quiz-result';
+import { quizTimedOut, quizResult, resultSelect } from './quiz-result';
 import {
   PLAYBACK_LEASE_MS,
   recordViewing,
@@ -41,12 +42,6 @@ import {
   consumedViews,
   viewAllowance,
 } from './video-progress';
-
-type StudyPath = {
-  studentId: string;
-  courseId: string;
-  lectureId: string;
-};
 
 type PlaybackPath = StudyPath & { itemId: string; deviceId: string | null };
 
@@ -63,6 +58,16 @@ function studyVideo(studentId: string) {
     bunnyLibraryId: true,
     bunnyVideoId: true,
   } satisfies Prisma.VideoSelect;
+}
+
+function quizStatus(
+  attempt: Prisma.QuizAttemptGetPayload<{ select: typeof resultSelect }>,
+  now: Date,
+) {
+  if (attempt.passed !== null) return { quizResult: quizResult(attempt) };
+  return quizTimedOut(attempt, now)
+    ? { quizTimedOut: true }
+    : { activeAttemptId: attempt.id };
 }
 
 @Injectable()
@@ -82,52 +87,69 @@ export class StudentLecturesService {
     itemId?: string,
   ) {
     const now = this.clock.now();
-    const lecture = await this.prisma.$transaction(
-      (tx) =>
-        tx.lecture.findFirst({
-          where: publishedLecture(courseId, lectureId),
-          select: {
-            ...lectureGrants(studentId, now, courseId),
-            isFree: true,
-            title: true,
-            progress: { where: { studentId }, select: { quizPassed: true } },
-            items: {
-              where: { id: itemId },
-              orderBy: { sortOrder: 'asc' },
-              select: {
-                id: true,
-                title: true,
-                type: true,
-                video: { select: studyVideo(studentId) },
-                quiz: {
-                  select: {
-                    timeLimitMinutes: true,
-                    shuffleOptions: true,
-                    shuffleQuestions: true,
-                    attempts: {
-                      where: { studentId, submittedAt: { not: null } },
-                      orderBy: { number: 'desc' },
-                      take: 1,
-                      select: resultSelect,
+    const { lecture, expiresAt, unlocksLectureId, remainingGate } =
+      await this.prisma.$transaction(
+        async (tx) => {
+          const record = await tx.lecture.findFirst({
+            where: publishedLecture(courseId, lectureId),
+            select: {
+              ...lectureGrants(studentId, now, courseId),
+              isFree: true,
+              quizGate: {
+                select: { lectureItemId: true, passingScorePercent: true },
+              },
+              title: true,
+              progress: { where: { studentId }, select: { quizPassed: true } },
+              items: {
+                where: { id: itemId },
+                orderBy: { sortOrder: 'asc' },
+                select: {
+                  id: true,
+                  title: true,
+                  type: true,
+                  video: { select: studyVideo(studentId) },
+                  quiz: {
+                    select: {
+                      attempts: {
+                        where: { studentId },
+                        orderBy: { number: 'desc' },
+                        take: 1,
+                        select: resultSelect,
+                      },
                     },
                   },
-                },
-                attachment: {
-                  select: {
-                    storageKey: true,
-                    fileName: true,
-                    status: true,
-                    mimeType: true,
+                  attachment: {
+                    select: {
+                      storageKey: true,
+                      fileName: true,
+                      status: true,
+                      mimeType: true,
+                    },
                   },
                 },
               },
             },
-          },
-        }),
-      { isolationLevel: 'RepeatableRead' },
-    );
-    const expiresAt = lecture ? accessExpiry(lecture) : undefined;
-    if (!lecture || !expiresAt || expiresAt <= this.clock.now()) {
+          });
+          if (!record) throw new NotFoundException('المحاضرة غير متاحة.');
+          const access = await studyAccess(
+            tx,
+            { courseId, lectureId, studentId },
+            now,
+            {
+              expiry: accessExpiry(record),
+              isFree: record.isFree,
+              gateItemId: record.quizGate?.lectureItemId,
+            },
+          );
+          if (access.onlyItemId)
+            record.items = record.items.filter(
+              (item) => item.id === access.onlyItemId,
+            );
+          return { lecture: record, ...access };
+        },
+        { isolationLevel: 'RepeatableRead' },
+      );
+    if (!expiresAt || expiresAt <= this.clock.now()) {
       throw new NotFoundException('المحاضرة غير متاحة.');
     }
     // Some READY uploads lack a duration. Reconcile on return, outside the
@@ -162,9 +184,15 @@ export class StudentLecturesService {
     const viewLimit = activeViewLimit(lecture, this.clock.now());
     const items = lecture.items.map(({ attachment, video, quiz, ...item }) => ({
       ...(item.type === 'QUIZ' && {
-        quizAvailable: !!quiz && quizAvailable(quiz),
+        quizAvailable: !!quiz,
+        ...(unlocksLectureId &&
+          lecture.quizGate?.lectureItemId === item.id && {
+            unlocksLectureId,
+            remainingGate,
+            passingScorePercent: lecture.quizGate.passingScorePercent,
+          }),
       }),
-      ...(quiz?.attempts[0] && { quizResult: quizResult(quiz.attempts[0]) }),
+      ...(quiz?.attempts[0] && quizStatus(quiz.attempts[0], this.clock.now())),
       ...(item.type === 'VIDEO' && {
         ...(!lecture.isFree &&
           viewAllowance(viewLimit, video ? consumedViews(video) : 0)),
@@ -217,6 +245,12 @@ export class StudentLecturesService {
     const video = lecture?.items[0]?.video;
     if (!lecture || !expiry || !video)
       throw new NotFoundException('الفيديو غير متاح.');
+    await studyAccess(
+      tx,
+      { courseId, lectureId, studentId },
+      this.clock.now(),
+      { expiry, isFree: false },
+    );
     if (video.status !== 'READY' || !video.drmReady) {
       throw new ConflictException('الفيديو غير جاهز للمشاهدة بعد.');
     }

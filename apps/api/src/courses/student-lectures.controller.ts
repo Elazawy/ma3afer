@@ -41,6 +41,7 @@ import { AUTH_CONFIG, type AuthConfig } from '../auth/auth.config';
 import { assertAllowedOrigin } from '../auth/origin-check';
 import { CurrentDeviceId, CurrentUser, Roles } from '../auth/decorators';
 import { parseWithZod } from '../common/zod-validation';
+import { QuizGateDto, StudyForbiddenDto } from './study-forbidden.dto';
 import { UserRole } from '../generated/prisma/client';
 import { QuizResultDto } from './quiz-attempts.dto';
 import { StudentLecturesService } from './student-lectures.service';
@@ -54,6 +55,20 @@ function studyPath(user: User, courseId: string, lectureId: string) {
 }
 
 class StudyItemDto {
+  @ApiPropertyOptional({ type: QuizGateDto })
+  remainingGate?: QuizGateDto;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  unlocksLectureId?: string;
+  @ApiPropertyOptional()
+  passingScorePercent?: number;
+
+  @ApiPropertyOptional()
+  quizTimedOut?: boolean;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  activeAttemptId?: string;
+
   @ApiPropertyOptional()
   quizAvailable?: boolean;
 
@@ -109,21 +124,12 @@ class AttachmentLinkDto {
   expiresAt!: string;
 }
 
-class PlaybackForbiddenDto {
+class PlaybackForbiddenDto extends StudyForbiddenDto {
   @ApiPropertyOptional({ type: 'integer', minimum: 1 })
   viewLimit?: number;
 
   @ApiPropertyOptional({ type: 'integer', minimum: 0 })
   remainingViews?: number;
-
-  @ApiProperty()
-  statusCode!: number;
-
-  @ApiPropertyOptional()
-  code?: string;
-
-  @ApiProperty()
-  message!: string;
 }
 
 class WatchedSegmentDto {
@@ -194,7 +200,10 @@ class StudentVideoPlaybackDto extends PlaybackLeaseDto {
 @ApiParam({ name: 'lectureId', type: String, format: 'uuid' })
 @ApiBadRequestResponse({ description: 'Invalid identifier' })
 @ApiUnauthorizedResponse({ description: 'Authentication required' })
-@ApiForbiddenResponse({ description: 'Student role required' })
+@ApiForbiddenResponse({
+  description: 'Student role and any required Quiz pass',
+  type: StudyForbiddenDto,
+})
 @ApiNotFoundResponse({
   description: 'Content unavailable or no current access',
 })

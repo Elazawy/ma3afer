@@ -96,6 +96,12 @@ export function LectureFormPanel(
   const [values, setValues] = useState<LectureFormValues>(() =>
     buildInitialValues(props),
   );
+  const quizzes =
+    props.mode === 'edit'
+      ? props.existingLecture.items.filter(
+          (item) => item.type === 'QUIZ' && item.quiz,
+        )
+      : [];
   const [fieldErrors, setFieldErrors] = useState<LectureFormFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -122,7 +128,14 @@ export function LectureFormPanel(
         setFormError(validated.formError);
         return;
       }
-      result = await props.onSubmitPayload(validated.data);
+      const gate = new FormData(event.currentTarget).get('quizGateItemId');
+      result = await props.onSubmitPayload({
+        ...validated.data,
+        ...(typeof gate === 'string' &&
+          gate !== (props.existingLecture.quizGateItemId ?? '') && {
+            quizGateItemId: gate || null,
+          }),
+      });
     } else {
       const validated = validateLectureForm(
         values,
@@ -195,6 +208,43 @@ export function LectureFormPanel(
           setFormError(null);
         }}
       />
+
+      {props.mode === 'edit' && quizzes.length > 0 && (
+        <label className="block space-y-1.5 text-sm font-semibold text-muted">
+          <span>{copy.quizGateLabel}</span>
+          <select
+            className="studio-field"
+            name="quizGateItemId"
+            aria-invalid={!!fieldErrors.quizGateItemId}
+            aria-describedby={
+              fieldErrors.quizGateItemId ? idPrefix + '-gate-error' : undefined
+            }
+            onChange={() =>
+              setFieldErrors((prev) => ({ ...prev, quizGateItemId: undefined }))
+            }
+            disabled={busy}
+            defaultValue={props.existingLecture.quizGateItemId ?? ''}
+          >
+            <option value="">{copy.noQuizGate}</option>
+            {quizzes.map((item) => (
+              <option value={item.id} key={item.id}>
+                {copy.quizGateOption
+                  .replace('{percent}', String(item.quiz?.passingScorePercent))
+                  .replace('{title}', () => item.title)}
+              </option>
+            ))}
+          </select>
+          {fieldErrors.quizGateItemId && (
+            <span
+              className="block text-accent"
+              role="alert"
+              id={idPrefix + '-gate-error'}
+            >
+              {fieldErrors.quizGateItemId}
+            </span>
+          )}
+        </label>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" size="sm" disabled={busy}>

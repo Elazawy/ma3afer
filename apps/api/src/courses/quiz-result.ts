@@ -1,8 +1,10 @@
-import type { Prisma, Quiz } from '../generated/prisma/client';
+import type { Prisma } from '../generated/prisma/client';
 import type { QuizResultDto } from './quiz-attempts.dto';
 
 export const resultSelect = {
   id: true,
+  deadline: true,
+  timedOut: true,
   passingScorePercent: true,
   questionCount: true,
   correctCount: true,
@@ -25,12 +27,14 @@ export function quizResult(
   };
 }
 
-export function quizAvailable(
-  quiz: Pick<Quiz, 'timeLimitMinutes' | 'shuffleOptions' | 'shuffleQuestions'>,
+export function quizTimedOut(
+  attempt: { passed: boolean | null; deadline: Date | null; timedOut: boolean },
+  now: Date,
 ) {
   return (
-    quiz.timeLimitMinutes === null &&
-    !quiz.shuffleOptions &&
-    !quiz.shuffleQuestions
+    attempt.timedOut ||
+    (attempt.passed === null &&
+      attempt.deadline !== null &&
+      attempt.deadline <= now)
   );
 }

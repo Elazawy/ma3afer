@@ -623,6 +623,10 @@ export interface AppMessages {
       readonly addLectureHeading: string;
       readonly editLectureCta: string;
       readonly editLectureHeading: string;
+      readonly quizGateOption: string;
+      readonly invalidQuizGate: string;
+      readonly quizGateLabel: string;
+      readonly noQuizGate: string;
       readonly lectureTitleLabel: string;
       readonly lectureTitlePlaceholder: string;
       readonly pricingModeLabel: string;
@@ -946,6 +950,15 @@ export interface AppMessages {
   };
   readonly study: {
     readonly quiz: {
+      readonly unlock: string;
+      readonly next: string;
+      readonly locked: string;
+      readonly needsAccess: string;
+      readonly viewLecture: string;
+      readonly returnToQuiz: string;
+      readonly remaining: string;
+      readonly resume: string;
+      readonly timeout: string;
       readonly unavailable: string;
       readonly start: string;
       readonly retry: string;

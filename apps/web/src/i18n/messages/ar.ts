@@ -748,6 +748,10 @@ export const arMessages: AppMessages = {
       addLectureHeading: 'محاضرة جديدة داخل الوحدة',
       editLectureCta: 'تعديل المحاضرة',
       editLectureHeading: 'تعديل بيانات المحاضرة',
+      quizGateOption: '{title} · {percent}٪',
+      invalidQuizGate: 'اختر اختبارًا من هذه المحاضرة.',
+      quizGateLabel: 'شرط اجتياز الاختبار لفتح المحاضرة المدفوعة التالية',
+      noQuizGate: 'بدون شرط',
       lectureTitleLabel: 'عنوان المحاضرة',
       lectureTitlePlaceholder: 'مثال: شرح قانون أوم وحل مسائل كتاب المدرسة',
       pricingModeLabel: 'نوع المحاضرة والتسعير',
@@ -1121,8 +1125,18 @@ export const arMessages: AppMessages = {
   },
   study: {
     quiz: {
-      unavailable:
-        'الاختبارات المحددة بوقت أو ذات الترتيب العشوائي غير متاحة حاليًا.',
+      locked: 'لفتح هذه المحاضرة، اجتز «{title}» بنسبة {percent}٪ على الأقل.',
+      unlock:
+        'لفتح المحاضرة التالية، اجتز هذا الاختبار بنسبة {percent}٪ على الأقل.',
+      next: 'فتح المحاضرة التالية',
+      needsAccess:
+        'تحتاج أولًا إلى صلاحية الوصول للمحاضرة التي تضم هذا الاختبار.',
+      viewLecture: 'عرض المحاضرة المطلوبة',
+      returnToQuiz: 'العودة إلى الاختبار',
+      unavailable: 'الاختبار غير متاح حاليًا.',
+      remaining: 'الوقت المتبقي',
+      resume: 'متابعة الاختبار',
+      timeout: 'انتهى وقت الاختبار. لم تُسجّل درجة لهذه المحاولة.',
       start: 'ابدأ الاختبار',
       retry: 'إعادة المحاولة',
       submit: 'إرسال الإجابات',

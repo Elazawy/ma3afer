@@ -7,6 +7,7 @@ import {
   Inject,
   Param,
   Post,
+  Query,
   Req,
 } from '@nestjs/common';
 import {
@@ -14,10 +15,12 @@ import {
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiForbiddenResponse,
+  ApiGoneResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -33,6 +36,7 @@ import { AUTH_CONFIG, type AuthConfig } from '../auth/auth.config';
 import { assertAllowedOrigin } from '../auth/origin-check';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { parseWithZod } from '../common/zod-validation';
+import { StudyForbiddenDto } from './study-forbidden.dto';
 import { UserRole } from '../generated/prisma/client';
 import {
   QuizAttemptDto,
@@ -60,7 +64,10 @@ function quizPath(user: User, params: Record<string, string>) {
 @ApiParam({ name: 'lectureId', type: String, format: 'uuid' })
 @ApiParam({ name: 'itemId', type: String, format: 'uuid' })
 @ApiUnauthorizedResponse({ description: 'Authentication required' })
-@ApiForbiddenResponse({ description: 'Student role required' })
+@ApiForbiddenResponse({
+  description: 'Student role and any required Quiz pass',
+  type: StudyForbiddenDto,
+})
 @ApiBadRequestResponse({ description: 'Invalid identifier or answers' })
 @ApiNotFoundResponse({
   description: 'No current access or unknown Quiz Attempt',
@@ -79,17 +86,29 @@ export class QuizAttemptsController {
     operationId: 'startQuizAttempt',
     summary: 'Start or resume a Quiz Attempt',
   })
+  @ApiQuery({
+    name: 'resumeAttemptId',
+    type: String,
+    format: 'uuid',
+    required: false,
+  })
+  @ApiGoneResponse({ description: 'Quiz Attempt timed out' })
   @ApiOkResponse({ type: QuizAttemptDto })
   start(
     @Req() req: Request,
     @CurrentUser() user: User,
     @Param() params: Record<string, string>,
+    @Query('resumeAttemptId') resumeAttemptId?: string,
   ): Promise<QuizAttemptDto> {
     assertAllowedOrigin(req, this.config);
-    return this.attempts.start(quizPath(user, params));
+    return this.attempts.start(
+      quizPath(user, params),
+      parseWithZod(z.uuid().toLowerCase().optional(), resumeAttemptId),
+    );
   }
 
   @Post(':attemptId/submit')
+  @ApiGoneResponse({ description: 'Quiz Attempt timed out' })
   @HttpCode(200)
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({

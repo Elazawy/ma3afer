@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  GoneException,
   Inject,
   Injectable,
   NotFoundException,
@@ -18,18 +19,30 @@ import type { Prisma } from '../generated/prisma/client';
 import { accessExpiry, lectureGrants } from '../ledger/entitlements';
 import { PrismaService } from '../prisma/prisma.service';
 import type { QuizSubmission } from './quiz-attempts.dto';
-import { quizAvailable, quizResult, resultSelect } from './quiz-result';
+import { quizTimedOut, quizResult, resultSelect } from './quiz-result';
+import { studyAccess, type StudyPath } from './quiz-gate';
 import { publishedLecture } from './published-lecture';
 
-type QuizPath = {
-  studentId: string;
-  courseId: string;
-  lectureId: string;
-  itemId: string;
-};
+type QuizPath = StudyPath & { itemId: string };
 const image = {
   select: { storageKey: true, status: true, lectureId: true },
 } as const;
+
+function shuffledIds(rows: { id: string }[]) {
+  const ids = rows.map((row) => row.id);
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  return ids;
+}
+
+function displayOrder(ids: string[]) {
+  const rank = new Map(ids.map((id, i) => [id, i]));
+  // An empty order keeps the Teacher's original sort order.
+  return (a: { id: string }, b: { id: string }) =>
+    (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0);
+}
 
 @Injectable()
 export class QuizAttemptsService {
@@ -53,21 +66,31 @@ export class QuizAttemptsService {
       where: publishedLecture(courseId, lectureId),
       select: {
         ...lectureGrants(studentId, this.clock.now(), courseId),
+        isFree: true,
         items: { where: { id: itemId, type: 'QUIZ' }, select: { quiz: true } },
       },
     });
-    const expiry = lecture && accessExpiry(lecture);
     const quiz = lecture?.items[0]?.quiz;
-    if (!quiz || !expiry || expiry <= this.clock.now())
+    if (!lecture || !quiz) throw new NotFoundException('الاختبار غير متاح.');
+    const { expiresAt: expiry } = await studyAccess(
+      tx,
+      { courseId, lectureId, studentId },
+      this.clock.now(),
+      {
+        expiry: accessExpiry(lecture),
+        isFree: lecture.isFree,
+        gateItemId:
+          lecture.isFree && quiz.gateLectureId === lectureId.toLowerCase()
+            ? quiz.lectureItemId
+            : undefined,
+      },
+    );
+    if (expiry <= this.clock.now())
       throw new NotFoundException('الاختبار غير متاح.');
-    if (!quizAvailable(quiz))
-      throw new ConflictException(
-        'الاختبارات المؤقتة أو ذات الترتيب العشوائي غير متاحة حاليًا.',
-      );
     return { quiz, expiry };
   }
 
-  start(path: QuizPath) {
+  start(path: QuizPath, resumeAttemptId?: string) {
     return this.prisma.$transaction(async (tx) => {
       await this.lockStudent(tx, path.studentId);
       const { quiz, expiry } = await this.authorize(tx, path);
@@ -76,6 +99,11 @@ export class QuizAttemptsService {
         where: key,
         orderBy: { number: 'desc' },
       });
+      if (
+        resumeAttemptId &&
+        (latest?.id !== resumeAttemptId || latest.submittedAt)
+      )
+        throw new ConflictException('المحاولة لم تعد متاحة.');
       if (latest?.passed)
         throw new ConflictException('اجتزت هذا الاختبار بالفعل.');
       const questions = await tx.quizQuestion.findMany({
@@ -102,34 +130,66 @@ export class QuizAttemptsService {
       );
       const imageUrl = (asset: (typeof questions)[number]['image']) => {
         if (!asset) return undefined;
-        if (asset.status !== 'READY' || asset.lectureId !== path.lectureId)
+        if (
+          asset.status !== 'READY' ||
+          asset.lectureId !== path.lectureId.toLowerCase()
+        )
           throw new ConflictException('صورة الاختبار غير متاحة.');
         return this.bunny.createSignedAccessUrl({
           storageKey: asset.storageKey,
           expiresAt,
         }).url;
       };
+      const expired = latest && quizTimedOut(latest, startedAt);
+      if (expired && resumeAttemptId)
+        throw new GoneException('انتهى وقت الاختبار.');
+      // Retire an expired attempt only when the Student starts a retry.
+      if (expired)
+        await tx.quizAttempt.update({
+          where: { id: latest.id },
+          data: { timedOut: true },
+        });
       const attempt =
-        latest && !latest.submittedAt
+        latest && !latest.submittedAt && !expired
           ? latest
           : await tx.quizAttempt.create({
               data: {
                 ...key,
                 number: (latest?.number ?? 0) + 1,
                 startedAt,
+                questionOrder: quiz.shuffleQuestions
+                  ? shuffledIds(questions)
+                  : [],
+                optionOrder: quiz.shuffleOptions
+                  ? questions.flatMap((q) => shuffledIds(q.options))
+                  : [],
+                deadline:
+                  quiz.timeLimitMinutes === null
+                    ? null
+                    : new Date(
+                        startedAt.getTime() + quiz.timeLimitMinutes * 60_000,
+                      ),
                 passingScorePercent: quiz.passingScorePercent,
                 questionCount: questions.length,
               },
             });
+      questions.sort(displayOrder(attempt.questionOrder));
+      const optionOrder = displayOrder(attempt.optionOrder);
       return {
         attemptId: attempt.id,
+        ...(attempt.deadline && {
+          remainingMs: Math.max(
+            0,
+            attempt.deadline.getTime() - this.clock.now().getTime(),
+          ),
+        }),
         passingScorePercent: attempt.passingScorePercent,
         questions: questions.map(({ id, type, prompt, image, options }) => ({
           id,
           type,
           prompt,
           imageUrl: imageUrl(image),
-          options: options.map(({ id, text, image }) => ({
+          options: options.sort(optionOrder).map(({ id, text, image }) => ({
             id,
             text,
             imageUrl: imageUrl(image),
@@ -155,6 +215,9 @@ export class QuizAttemptsService {
         quiz.id,
       );
 
+      const submittedAt = this.clock.now();
+      if (quizTimedOut(attempt, submittedAt))
+        throw new GoneException('انتهى وقت الاختبار.');
       const questions = await tx.quizQuestion.findMany({
         where: { quizId: quiz.id },
         select: {
@@ -185,7 +248,7 @@ export class QuizAttemptsService {
         attempt.passingScorePercent * attempt.questionCount;
       const result = await tx.quizAttempt.update({
         where: { id: attemptId },
-        data: { answers, correctCount, passed, submittedAt: this.clock.now() },
+        data: { answers, correctCount, passed, submittedAt },
         select: resultSelect,
       });
       const key = { studentId, lectureId };

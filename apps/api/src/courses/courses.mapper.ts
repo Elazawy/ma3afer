@@ -611,7 +611,11 @@ export function toCourseLectureItem(
 }
 
 export function toCourseLecture(record: CourseLectureRecord): CourseLecture {
+  const gate = record.items.find(
+    (item) => item.quiz?.gateLectureId === record.id,
+  );
   return {
+    ...(gate && { quizGateItemId: gate.id }),
     id: record.id,
     sectionId: record.sectionId,
     title: record.title,

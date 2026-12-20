@@ -1844,6 +1844,10 @@
             "nullable": true,
             "type": "number"
           },
+          "quizGateItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "sectionId": {
             "format": "uuid",
             "type": "string"
@@ -3468,6 +3472,9 @@
           "code": {
             "type": "string"
           },
+          "gate": {
+            "$ref": "#/components/schemas/QuizGateDto"
+          },
           "message": {
             "type": "string"
           },
@@ -4032,12 +4039,49 @@
               "$ref": "#/components/schemas/StudentQuizQuestionDto"
             },
             "type": "array"
+          },
+          "remainingMs": {
+            "minimum": 0,
+            "type": "number"
           }
         },
         "required": [
           "attemptId",
           "passingScorePercent",
           "questions"
+        ],
+        "type": "object"
+      },
+      "QuizGateDto": {
+        "properties": {
+          "failed": {
+            "type": "boolean"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lectureId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "needsAccess": {
+            "type": "boolean"
+          },
+          "passingScorePercent": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lectureId",
+          "itemId",
+          "title",
+          "passingScorePercent",
+          "failed",
+          "needsAccess"
         ],
         "type": "object"
       },
@@ -5283,8 +5327,33 @@
         ],
         "type": "object"
       },
+      "StudyForbiddenDto": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "gate": {
+            "$ref": "#/components/schemas/QuizGateDto"
+          },
+          "message": {
+            "type": "string"
+          },
+          "statusCode": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ],
+        "type": "object"
+      },
       "StudyItemDto": {
         "properties": {
+          "activeAttemptId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "fileName": {
             "description": "Only available on a ready PDF Attachment",
             "type": "string"
@@ -5293,11 +5362,20 @@
             "format": "uuid",
             "type": "string"
           },
+          "passingScorePercent": {
+            "type": "number"
+          },
           "quizAvailable": {
             "type": "boolean"
           },
           "quizResult": {
             "$ref": "#/components/schemas/QuizResultDto"
+          },
+          "quizTimedOut": {
+            "type": "boolean"
+          },
+          "remainingGate": {
+            "$ref": "#/components/schemas/QuizGateDto"
           },
           "remainingViews": {
             "minimum": 0,
@@ -5312,6 +5390,10 @@
               "ATTACHMENT",
               "QUIZ"
             ],
+            "type": "string"
+          },
+          "unlocksLectureId": {
+            "format": "uuid",
             "type": "string"
           },
           "viewLimit": {
@@ -6197,6 +6279,12 @@
             "minimum": 1,
             "nullable": true,
             "type": "number"
+          },
+          "quizGateItemId": {
+            "description": "Select a Quiz in this Lecture, or null to remove the gate.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
           },
           "title": {
             "example": "قانون أوم للدائرة المغلقة — نسخة محدثة",
@@ -9216,7 +9304,14 @@
             "description": "Authentication required"
           },
           "403": {
-            "description": "Student role required"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyForbiddenDto"
+                }
+              }
+            },
+            "description": "Student role and any required Quiz pass"
           },
           "404": {
             "description": "Content unavailable or no current access"
@@ -9278,7 +9373,14 @@
             "description": "Authentication required"
           },
           "403": {
-            "description": "Student role required"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyForbiddenDto"
+                }
+              }
+            },
+            "description": "Student role and any required Quiz pass"
           },
           "404": {
             "description": "Content unavailable or no current access"
@@ -9294,6 +9396,15 @@
       "post": {
         "operationId": "startQuizAttempt",
         "parameters": [
+          {
+            "in": "query",
+            "name": "resumeAttemptId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "itemId",
@@ -9340,13 +9451,23 @@
             "description": "Authentication required"
           },
           "403": {
-            "description": "Student role required"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyForbiddenDto"
+                }
+              }
+            },
+            "description": "Student role and any required Quiz pass"
           },
           "404": {
             "description": "No current access or unknown Quiz Attempt"
           },
           "409": {
             "description": "Quiz unavailable"
+          },
+          "410": {
+            "description": "Quiz Attempt timed out"
           }
         },
         "summary": "Start or resume a Quiz Attempt",
@@ -9414,7 +9535,14 @@
             "description": "Authentication required"
           },
           "403": {
-            "description": "Student role required"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyForbiddenDto"
+                }
+              }
+            },
+            "description": "Student role and any required Quiz pass"
           },
           "404": {
             "description": "No current access or unknown Quiz Attempt"
@@ -9498,13 +9626,23 @@
             "description": "Authentication required"
           },
           "403": {
-            "description": "Student role required"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyForbiddenDto"
+                }
+              }
+            },
+            "description": "Student role and any required Quiz pass"
           },
           "404": {
             "description": "No current access or unknown Quiz Attempt"
           },
           "409": {
             "description": "Quiz unavailable"
+          },
+          "410": {
+            "description": "Quiz Attempt timed out"
           }
         },
         "summary": "Grade a Quiz Attempt once",

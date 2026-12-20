@@ -11,6 +11,7 @@ import {
   type SetAccessExpiry,
   type SetViewLimit,
   COURSE_ERROR_CODES,
+  ONBOARDING_ERROR_CODES,
   COURSE_OUTLINE_ERROR_CODES,
   FREE_PREVIEW_PRICE_FORBIDDEN_ERROR_AR,
   PAID_LECTURE_PRICE_REQUIRED_ERROR_AR,
@@ -570,6 +571,33 @@ export class TeacherCourseOutlineService {
           code: COURSE_OUTLINE_ERROR_CODES.LECTURE_NOT_FOUND,
           message: 'المحاضرة المطلوبة غير موجودة في هذه الوحدة.',
         });
+      }
+
+      const { quizGateItemId } = input;
+      if (quizGateItemId !== undefined) {
+        await tx.quiz.updateMany({
+          where: { gateLectureId: lectureId },
+          data: { gateLectureId: null },
+        });
+        if (quizGateItemId) {
+          const selected = await tx.quiz.updateMany({
+            where: {
+              lectureItemId: quizGateItemId,
+              lectureItem: { lectureId, type: 'QUIZ' },
+            },
+            data: { gateLectureId: lectureId },
+          });
+          if (!selected.count) {
+            const message = 'اختر اختبارًا من هذه المحاضرة.';
+            throw new BadRequestException({
+              statusCode: 400,
+              error: 'Bad Request',
+              code: ONBOARDING_ERROR_CODES.VALIDATION_ERROR,
+              message,
+              fieldErrors: { quizGateItemId: message },
+            });
+          }
+        }
       }
 
       const nextIsFree = input.isFree ?? existing.isFree;

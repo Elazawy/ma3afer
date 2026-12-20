@@ -1203,6 +1203,68 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
     expect(await status(draft.id)).toBe('FAILED');
   });
 
+  it('selects a Quiz Gate from the same Lecture, remaps it on clone and can remove it', async () => {
+    const { teacherCookie, cookie, id, section, server, open, clone } =
+      await setupCourse();
+    const paid = await addLecture(teacherCookie, id, section.id, {
+      title: 'الموجات',
+      isFree: false,
+      pricePiasters: 5000,
+    });
+    const path =
+      '/teacher/courses/' + id + '/sections/' + section.id + '/lectures/';
+    const addQuiz = async (lectureId: string, title: string) =>
+      teacherLectureQuizMutationResponseSchema.parse(
+        (
+          await server
+            .post(path + lectureId + '/items/quizzes')
+            .set('Cookie', cookie)
+            .send({
+              title,
+              passingScorePercent: 75,
+              timeLimitMinutes: null,
+              shuffleQuestions: false,
+              shuffleOptions: false,
+              questions: [
+                {
+                  type: 'TRUE_FALSE',
+                  prompt: 'الصوت موجة ميكانيكية',
+                  options: [
+                    { text: 'صح', isCorrect: true },
+                    { text: 'خطأ', isCorrect: false },
+                  ],
+                },
+              ],
+            })
+            .expect(201)
+        ).body,
+      ).item;
+    await addQuiz(paid.id, 'التدريب الأول');
+    const selected = await addQuiz(paid.id, 'التدريب الثاني');
+    const update = (lectureId: string, quizGateItemId: string | null) =>
+      server
+        .patch(path + lectureId)
+        .set('Cookie', cookie)
+        .send({ quizGateItemId });
+    expect((await update(paid.id, paid.id).expect(400)).body).toMatchObject({
+      code: 'VALIDATION_ERROR',
+      fieldErrors: { quizGateItemId: 'اختر اختبارًا من هذه المحاضرة.' },
+    });
+    await update(
+      (await open(id)).sections[0].lectures[0].id,
+      selected.id,
+    ).expect(400);
+    await update(paid.id, selected.id).expect(200);
+    const read = async (courseId: string) =>
+      (await open(courseId)).sections[0].lectures[1];
+    expect(await read(id)).toMatchObject({ quizGateItemId: selected.id });
+    const copy = await read((await clone()).id);
+    expect(copy.items[1].id).not.toBe(selected.id);
+    expect(copy).toMatchObject({ quizGateItemId: copy.items[1].id });
+    await update(paid.id, null).expect(200);
+    expect(await read(id)).not.toHaveProperty('quizGateItemId');
+  });
+
   it('keeps mixed Lecture Items and rich Quiz content independent when cloning', async () => {
     const { teacherCookie, cookie, id, section, free, server, open, clone } =
       await setupCourse();

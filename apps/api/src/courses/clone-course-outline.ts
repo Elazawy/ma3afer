@@ -120,6 +120,7 @@ export async function cloneCourseOutline(
         const quizId = randomUUID();
         quizzes.push({
           id: quizId,
+          gateLectureId: quiz.gateLectureId ? lectureId : null,
           lectureItemId,
           passingScorePercent: quiz.passingScorePercent,
           timeLimitMinutes: quiz.timeLimitMinutes,

@@ -221,6 +221,7 @@ export type CoursePackage = z.infer<typeof coursePackageSchema>;
 
 export const courseLectureSchema = z
   .object({
+    quizGateItemId: z.uuid().optional(),
     viewLimit: viewLimitSchema.optional(),
     accessEndOffsetDays: z.int().optional(),
     id: z.uuid(),
@@ -295,12 +296,14 @@ export type CreateSectionLectureInput = z.infer<
 
 export const updateSectionLectureInputSchema = z
   .object({
+    quizGateItemId: z.uuid().nullable().optional(),
     title: lectureTitleSchema.optional(),
     isFree: z.boolean({ error: LECTURE_FREE_FLAG_ERROR_AR }).optional(),
     pricePiasters: lecturePricePiastersSchema.nullable().optional(),
   })
   .superRefine((value, ctx) => {
     if (
+      value.quizGateItemId === undefined &&
       value.title === undefined &&
       value.isFree === undefined &&
       value.pricePiasters === undefined

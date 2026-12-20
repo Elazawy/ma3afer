@@ -11,7 +11,11 @@ import { resetTestDatabase } from './helpers/test-database';
 
 type Attempt = {
   attemptId: string;
-  questions: { id: string; options: { id: string }[] }[];
+  questions: {
+    id: string;
+    prompt: string;
+    options: { id: string; text: string }[];
+  }[];
 };
 
 describe('Student Quiz Attempts (PostgreSQL)', () => {
@@ -122,8 +126,188 @@ describe('Student Quiz Attempts (PostgreSQL)', () => {
         .post(path + '/' + attempt.attemptId + '/submit')
         .set('Cookie', owner.cookie)
         .send({ answers: answers(attempt, choices) });
-    return { study, path, teacher, owner, start, submit, lecture, item };
+    return {
+      study,
+      path,
+      teacher,
+      owner,
+      start,
+      submit,
+      lecture,
+      item,
+      courseId: coursePackage.courseId,
+    };
   }
+
+  it('gates the next protected Lecture across Sections only for Students without a pass on the selected Quiz', async () => {
+    const { owner, study, courseId, item, lecture, start, submit } =
+      await setup();
+    const other = await client.student('other', '01112345678');
+    const next = await prisma.lecture.create({
+      data: {
+        title: 'العجلة',
+        sortOrder: 1,
+        pricePiasters: 3005,
+        section: {
+          create: { courseId, title: 'الوحدة الثانية', sortOrder: 2 },
+        },
+      },
+    });
+    const target = await addQuiz(next.id);
+    const direct = '/student/courses/' + courseId + '/lectures/' + next.id;
+    const open = (cookie = owner.cookie) =>
+      http().get(direct).set('Cookie', cookie);
+    const toggle = async (enabled: boolean) =>
+      prisma.quiz.update({
+        where: { lectureItemId: item.id },
+        data: { gateLectureId: enabled ? lecture.id : null },
+      });
+    await toggle(true);
+    await open().expect(404);
+    await createLectureEntitlement(owner.id, next.id);
+    await createLectureEntitlement(other.id, next.id);
+    expect(
+      (await http().get(study).set('Cookie', owner.cookie).expect(200)).body,
+    ).toMatchObject({
+      items: [
+        { id: item.id, unlocksLectureId: next.id, passingScorePercent: 50 },
+      ],
+    });
+    const lock = {
+      code: 'QUIZ_GATE',
+      gate: {
+        lectureId: lecture.id,
+        itemId: item.id,
+        title: item.title,
+        passingScorePercent: 50,
+      },
+    };
+    expect((await open().expect(403)).body).toMatchObject(lock);
+    const targetQuiz = () =>
+      http()
+        .post(direct + '/items/' + target.id + '/quiz/attempts')
+        .set('Cookie', owner.cookie);
+    await targetQuiz().expect(403);
+    const extra = await addQuiz(lecture.id, 2);
+    const extraPath = study + '/items/' + extra.id + '/quiz/attempts';
+    const practice = (
+      await http().post(extraPath).set('Cookie', owner.cookie).expect(200)
+    ).body as Attempt;
+    await http()
+      .post(extraPath + '/' + practice.attemptId + '/submit')
+      .set('Cookie', owner.cookie)
+      .send({ answers: answers(practice, [0, 1]) })
+      .expect(200);
+    await open().expect(403);
+    const fail = (await start().expect(200)).body as Attempt;
+    expect((await submit(fail, [1, 0]).expect(200)).body).toMatchObject({
+      passed: false,
+    });
+    expect((await open().expect(403)).body).toMatchObject({
+      ...lock,
+      gate: { ...lock.gate, failed: true },
+    });
+    const retry = (await start().expect(200)).body as Attempt;
+    expect((await submit(retry, [0, 0]).expect(200)).body).toMatchObject({
+      passed: true,
+    });
+    expect((await open().expect(200)).body).toMatchObject({ title: 'العجلة' });
+    await targetQuiz().expect(200);
+    expect((await open(other.cookie).expect(403)).body).toMatchObject({
+      gate: { needsAccess: true, lectureId: lecture.id },
+    });
+    await toggle(false);
+    await open(other.cookie).expect(200);
+    await toggle(true);
+    await prisma.lecture.update({
+      where: { id: next.id },
+      data: { isPublished: false },
+    });
+    await open().expect(404);
+    await prisma.lecture.update({
+      where: { id: next.id },
+      data: { isPublished: true },
+    });
+    clock.advanceMs(60_000);
+    await open().expect(404);
+  });
+
+  it('lists outstanding gates in course order when a Free Preview also has a gate', async () => {
+    const { owner, lecture, item, courseId, start, submit, study } =
+      await setup();
+    const free = await prisma.lecture.findFirstOrThrow({
+      where: { sectionId: lecture.sectionId, isFree: true },
+    });
+    const second = await addQuiz(free.id);
+    for (const quiz of [item, second])
+      await prisma.quiz.update({
+        where: { lectureItemId: quiz.id },
+        data: { gateLectureId: quiz.lectureId },
+      });
+    const next = await prisma.lecture.create({
+      data: {
+        sectionId: lecture.sectionId,
+        title: 'العجلة',
+        sortOrder: 3,
+        pricePiasters: 3005,
+      },
+    });
+    await createLectureEntitlement(owner.id, next.id);
+    const open = () =>
+      http()
+        .get('/student/courses/' + courseId + '/lectures/' + next.id)
+        .set('Cookie', owner.cookie);
+    expect((await open().expect(403)).body).toMatchObject({
+      gate: { itemId: item.id },
+    });
+    expect(
+      (await http().get(study).set('Cookie', owner.cookie).expect(200)).body,
+    ).toMatchObject({
+      items: [{ remainingGate: { itemId: second.id, lectureId: free.id } }],
+    });
+    await submit((await start().expect(200)).body as Attempt, [0, 1]).expect(
+      200,
+    );
+    expect((await open().expect(403)).body).toMatchObject({
+      gate: { itemId: second.id },
+    });
+  });
+
+  it('lets a Student enrolled in the next Lecture take just the gate Quiz on a Free Preview', async () => {
+    const { owner, study, lecture, courseId } = await setup();
+    const preview = await prisma.lecture.findFirstOrThrow({
+      where: { isFree: true, sectionId: lecture.sectionId },
+    });
+    await prisma.lecture.update({
+      where: { id: lecture.id },
+      data: { sortOrder: 3 },
+    });
+    const gate = await addQuiz(preview.id);
+    const extra = await addQuiz(preview.id, 2);
+    await prisma.quiz.update({
+      where: { lectureItemId: gate.id },
+      data: { gateLectureId: preview.id },
+    });
+    const source = '/student/courses/' + courseId + '/lectures/' + preview.id;
+    const url = source + '/items/' + gate.id + '/quiz/attempts';
+    await http().get(study).set('Cookie', owner.cookie).expect(403);
+    expect(
+      (await http().get(source).set('Cookie', owner.cookie).expect(200)).body,
+    ).toMatchObject({ items: [{ id: gate.id, unlocksLectureId: lecture.id }] });
+    await http()
+      .post(source + '/items/' + extra.id + '/quiz/attempts')
+      .set('Cookie', owner.cookie)
+      .expect(404);
+    const attempt = (
+      await http().post(url).set('Cookie', owner.cookie).expect(200)
+    ).body as Attempt;
+    await http()
+      .post(url + '/' + attempt.attemptId + '/submit')
+      .set('Cookie', owner.cookie)
+      .send({ answers: answers(attempt, [0, 1]) })
+      .expect(200);
+    await http().get(study).set('Cookie', owner.cookie).expect(200);
+  });
 
   it('starts one ordered attempt with signed images and no answer keys, even across two tabs', async () => {
     const { start } = await setup();
@@ -225,28 +409,109 @@ describe('Student Quiz Attempts (PostgreSQL)', () => {
     expect(saved.body).toEqual(failed);
   });
 
+  it('resumes with server time remaining, refuses late answers and allows a fresh retry', async () => {
+    const { item, study, owner, start, submit } = await setup();
+    await prisma.entitlement.updateMany({
+      data: { expiresAt: new Date(clock.now().getTime() + 600_000) },
+    });
+    await prisma.quiz.update({
+      where: { lectureItemId: item.id },
+      data: { timeLimitMinutes: 1 },
+    });
+    const attempt = (await start().expect(200)).body as Attempt;
+    expect(attempt).toMatchObject({
+      remainingMs: 60_000,
+      questions: [
+        { prompt: 'احسب $v$', options: [{ text: '$2$' }, { text: '' }] },
+        { prompt: 'السرعة ثابتة' },
+      ],
+    });
+    clock.advanceMs(44_500);
+    expect((await start().expect(200)).body).toMatchObject({
+      attemptId: attempt.attemptId,
+      remainingMs: 15_500,
+    });
+    expect(
+      (await http().get(study).set('Cookie', owner.cookie).expect(200)).body,
+    ).toMatchObject({ items: [{ activeAttemptId: attempt.attemptId }] });
+    clock.advanceMs(15_500);
+    await start().query({ resumeAttemptId: attempt.attemptId }).expect(410);
+    await submit(attempt, [0, 1]).expect(410);
+    expect(
+      (await http().get(study).set('Cookie', owner.cookie).expect(200)).body,
+    ).toMatchObject({
+      quizPassed: false,
+      items: [{ quizAvailable: true, quizTimedOut: true }],
+    });
+    const retry = (await start().expect(200)).body as Attempt;
+    expect(retry.attemptId).not.toBe(attempt.attemptId);
+    expect(retry).toMatchObject({ remainingMs: 60_000 });
+    await submit(attempt, [0, 1]).expect(410);
+    clock.advanceMs(59_999);
+    expect((await submit(retry, [0, 1]).expect(200)).body).toMatchObject({
+      passed: true,
+    });
+    clock.advanceMs(2);
+    expect((await submit(retry, [1, 0]).expect(200)).body).toMatchObject({
+      passed: true,
+    });
+  });
+
   it.each([
-    { timeLimitMinutes: 10 },
-    { shuffleQuestions: true },
-    { shuffleOptions: true },
+    { shuffleQuestions: true, shuffleOptions: false, timeLimitMinutes: null },
+    { shuffleQuestions: false, shuffleOptions: true, timeLimitMinutes: null },
+    { shuffleQuestions: true, shuffleOptions: true, timeLimitMinutes: 1 },
   ])(
-    'marks an unsupported Quiz unavailable and blocks direct starts and submissions for %j',
+    'keeps displayed media, order and grading together on resume for %j',
     async (settings) => {
-      const { start, path, study, owner, item } = await setup();
-      const attempt = (await start().expect(200)).body as Attempt;
+      const { item, start, submit } = await setup();
       await prisma.quiz.update({
         where: { lectureItemId: item.id },
         data: settings,
       });
-      expect(
-        (await http().get(study).set('Cookie', owner.cookie).expect(200)).body,
-      ).toMatchObject({ items: [{ quizAvailable: false }] });
-      await start().expect(409);
-      await http()
-        .post(path + '/' + attempt.attemptId + '/submit')
-        .set('Cookie', owner.cookie)
-        .send({ answers: answers(attempt, [0, 1]) })
-        .expect(409);
+      // With two entries per list, drawing index zero swaps both entries.
+      const random = jest.spyOn(Math, 'random').mockReturnValue(0);
+      const first = await Promise.resolve(start().expect(200)).finally(() =>
+        random.mockRestore(),
+      );
+      const attempt = first.body as Attempt;
+      const imageUrl: unknown = expect.stringContaining('graph.png?');
+      const math = {
+        prompt: 'احسب $v$',
+        imageUrl,
+        options: [{ text: '$2$' }, { text: '', imageUrl }],
+      };
+      const truth = {
+        prompt: 'السرعة ثابتة',
+        options: [{ text: 'صح' }, { text: 'خطأ' }],
+      };
+      if (settings.shuffleOptions) {
+        math.options.reverse();
+        truth.options.reverse();
+      }
+      const questions = settings.shuffleQuestions
+        ? [truth, math]
+        : [math, truth];
+      expect(attempt.questions).toMatchObject(questions);
+      clock.advanceMs(12_000);
+      const resumed = (await start().expect(200)).body as Attempt;
+      expect(resumed.attemptId).toBe(attempt.attemptId);
+      expect(resumed.questions).toMatchObject(questions);
+      if (settings.timeLimitMinutes)
+        expect(resumed).toMatchObject({ remainingMs: 48_000 });
+      else expect(resumed).not.toHaveProperty('remainingMs');
+      const order = (attempt: Attempt) =>
+        attempt.questions.map((q) => [q.id, ...q.options.map((o) => o.id)]);
+      expect(order(resumed)).toEqual(order(attempt));
+      const choices = resumed.questions.map((q) =>
+        q.options.findIndex(
+          (o) => o.text === (q.prompt === 'احسب $v$' ? '$2$' : 'خطأ'),
+        ),
+      );
+      expect((await submit(resumed, choices).expect(200)).body).toMatchObject({
+        passed: true,
+        correctCount: 2,
+      });
     },
   );
 

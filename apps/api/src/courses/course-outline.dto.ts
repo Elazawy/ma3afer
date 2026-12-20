@@ -67,6 +67,9 @@ export class CoursePackageDto
 }
 
 export class CourseLectureDto implements CourseLecture {
+  @ApiPropertyOptional({ format: 'uuid' })
+  quizGateItemId?: string;
+
   @ApiPropertyOptional({ type: 'integer' })
   accessEndOffsetDays?: number;
 
@@ -189,6 +192,14 @@ export class CreateSectionLectureDto implements CreateSectionLectureInput {
 }
 
 export class UpdateSectionLectureDto implements UpdateSectionLectureInput {
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'Select a Quiz in this Lecture, or null to remove the gate.',
+  })
+  quizGateItemId?: string | null;
+
   @ApiPropertyOptional({
     minLength: MIN_LECTURE_TITLE_LENGTH,
     maxLength: MAX_LECTURE_TITLE_LENGTH,

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n';
 import { LectureStudy } from './LectureStudy';
@@ -47,12 +47,150 @@ const failed = {
   passed: false,
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+it('resumes a shuffled Quiz on server time and closes the form at timeout despite a clock change', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(study([{ ...item, activeAttemptId: 'first' }]))
+      .mockImplementationOnce(async (request: Request) => {
+        if (
+          new URL(request.url).searchParams.get('resumeAttemptId') !== 'first'
+        )
+          return new Response(null, { status: 400 });
+        vi.advanceTimersByTime(1000);
+        return Response.json({
+          ...attempt,
+          remainingMs: 3000,
+          questions: [
+            attempt.questions[1],
+            {
+              ...attempt.questions[0],
+              options: [...attempt.questions[0]!.options].reverse(),
+            },
+          ],
+        });
+      }),
+  );
+  const { container } = render(lecture);
+  const resume = await screen.findByRole('button', { name: /متابعة الاختبار/ });
+  vi.useFakeTimers();
+  await act(async () => {
+    fireEvent.click(resume);
+  });
+  expect(screen.getByRole('timer')).toHaveTextContent('الوقت المتبقي 00:02');
+  expect(screen.getByAltText('صورة السؤال 2')).toBeVisible();
+  expect(screen.getByAltText('صورة الاختيار 1 للسؤال 2')).toBeVisible();
+  expect(container.querySelectorAll('.katex')).toHaveLength(2);
+  vi.setSystemTime(Date.now() - 60000);
+  act(() => vi.advanceTimersByTime(1000));
+  expect(screen.getByRole('timer')).toHaveTextContent('00:01');
+  act(() => vi.advanceTimersByTime(1000));
+  expect(screen.getByText(/انتهى وقت الاختبار/)).toBeVisible();
+  expect(screen.queryByRole('radio')).toBeNull();
+  expect(screen.getByRole('button', { name: /إعادة المحاولة/ })).toBeEnabled();
+});
+
+it.each([false, true])(
+  'explains the required Quiz on a direct link and links back to the item, failed=%s',
+  async (failed) => {
+    vi.stubGlobal('fetch', async () =>
+      Response.json(
+        {
+          code: 'QUIZ_GATE',
+          gate: {
+            lectureId: 'first',
+            itemId: 'quiz',
+            title: 'اختبار الحركة',
+            passingScorePercent: 75,
+            failed,
+          },
+        },
+        { status: 403 },
+      ),
+    );
+    render(lecture);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/اختبار الحركة/);
+    expect(alert).toHaveTextContent(/75٪/);
+    if (failed) expect(alert).toHaveTextContent(/لم تجتز/);
+    expect(
+      screen.getByRole('link', { name: /العودة إلى الاختبار/ }),
+    ).toHaveAttribute(
+      'href',
+      '/student/courses/course/lectures/first#item-quiz',
+    );
+  },
+);
+
+it('links to prerequisite access when the required Quiz is in an unowned Lecture', async () => {
+  vi.stubGlobal('fetch', async () =>
+    Response.json(
+      {
+        code: 'QUIZ_GATE',
+        gate: {
+          lectureId: 'first',
+          itemId: 'quiz',
+          title: 'اختبار الحركة',
+          passingScorePercent: 75,
+          needsAccess: true,
+          failed: false,
+        },
+      },
+      { status: 403 },
+    ),
+  );
+  render(lecture);
+  expect(await screen.findByRole('alert')).toHaveTextContent(/صلاحية الوصول/);
+  expect(
+    screen.getByRole('link', { name: /عرض المحاضرة المطلوبة/ }),
+  ).toHaveAttribute('href', '/courses/course#lecture-first');
+});
+
+it('sends the Student to the remaining gate after passing the first one', async () => {
+  vi.stubGlobal('fetch', async () =>
+    study([
+      {
+        ...item,
+        quizResult: { ...failed, passed: true },
+        unlocksLectureId: 'next',
+        passingScorePercent: 75,
+        remainingGate: {
+          lectureId: 'preview',
+          itemId: 'second',
+          title: 'التدريب الثاني',
+          passingScorePercent: 80,
+          failed: false,
+          needsAccess: false,
+        },
+      },
+    ]),
+  );
+  render(lecture);
+  expect(
+    await screen.findByRole('link', { name: /العودة إلى الاختبار/ }),
+  ).toHaveAttribute(
+    'href',
+    '/student/courses/course/lectures/preview#item-second',
+  );
+  expect(screen.getByText(/التدريب الثاني/)).toHaveTextContent(/80٪/);
+  expect(
+    screen.queryByRole('link', { name: /فتح المحاضرة التالية/ }),
+  ).toBeNull();
+});
 
 it('answers an Arabic Quiz with images, math and both question types, then retries a failed attempt', async () => {
   const requests: unknown[] = [];
   const fetch = vi.fn(async (request: Request) => {
-    if (request.url.endsWith('/lectures/lecture')) return study([item]);
+    if (request.url.endsWith('/lectures/lecture'))
+      return study([
+        { ...item, unlocksLectureId: 'next', passingScorePercent: 75 },
+      ]);
     if (
       request.method === 'POST' &&
       request.url.endsWith('/items/quiz/quiz/attempts')
@@ -77,6 +215,7 @@ it('answers an Arabic Quiz with images, math and both question types, then retri
   vi.stubGlobal('fetch', fetch);
   const { container } = render(lecture);
   fireEvent.click(await screen.findByRole('button', { name: /ابدأ الاختبار/ }));
+  expect(screen.getByText(/لفتح المحاضرة التالية/)).toHaveTextContent(/75٪/);
   const prompt = await screen.findByText(/احسب/);
   expect(prompt.closest('[dir="rtl"]')).toBeTruthy();
   expect(container.querySelectorAll('[dir="ltr"] .katex')).toHaveLength(2);
@@ -91,6 +230,10 @@ it('answers an Arabic Quiz with images, math and both question types, then retri
   fireEvent.click(screen.getByRole('button', { name: 'إرسال الإجابات' }));
   expect(await screen.findByText(/لم تجتز الاختبار/)).toBeVisible();
   expect(screen.getByText(/1 من 2/)).toBeVisible();
+  expect(
+    screen.queryByRole('link', { name: /فتح المحاضرة التالية/ }),
+  ).toBeNull();
+  expect(screen.getByText(/لفتح المحاضرة التالية/)).toBeVisible();
   expect(requests).toEqual([
     {
       answers: [
@@ -106,11 +249,14 @@ it('answers an Arabic Quiz with images, math and both question types, then retri
   fireEvent.click(screen.getByText('خطأ'));
   fireEvent.click(screen.getByRole('button', { name: 'إرسال الإجابات' }));
   expect(await screen.findByText(/اجتزت الاختبار/)).toBeVisible();
+  expect(
+    screen.getByRole('link', { name: /فتح المحاضرة التالية/ }),
+  ).toHaveAttribute('href', '/student/courses/course/lectures/next');
   expect(screen.getByText(/2 من 2/)).toBeVisible();
   expect(screen.queryByRole('radio')).toBeNull();
 });
 
-it('shows the saved result on return and explains unavailable settings without offering a start', async () => {
+it('shows the saved result on return and explains an unavailable Quiz without offering a start', async () => {
   vi.stubGlobal('fetch', async () =>
     study([
       { ...item, quizResult: { ...failed, passed: true, correctCount: 2 } },
@@ -120,7 +266,7 @@ it('shows the saved result on return and explains unavailable settings without o
   render(lecture);
   expect(await screen.findByText(/اجتزت الاختبار/)).toBeVisible();
   expect(screen.getByText(/2 من 2/)).toBeVisible();
-  expect(screen.getByText(/الترتيب العشوائي/)).toBeVisible();
+  expect(screen.getByText(/الاختبار غير متاح/)).toBeVisible();
   expect(
     screen.queryByRole('button', { name: /ابدأ الاختبار|إعادة المحاولة/ }),
   ).toBeNull();

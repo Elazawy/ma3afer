@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, type SubmitEvent } from 'react';
+import { useEffect, useEffectEvent, useState, type SubmitEvent } from 'react';
+import Link from 'next/link';
+import { QuizGateNotice } from './QuizGateNotice';
 import { QuizRichText } from '@/components/quiz/QuizRichText';
 import { Button } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
@@ -28,10 +30,17 @@ export function LectureQuizAttempt({
   reload: () => void;
 }) {
   const quiz = copy.quiz;
-  const [attempt, setAttempt] = useState<Attempt>();
+  const [attempt, setAttempt] = useState<Attempt & { deadline?: number }>();
   const [result, setResult] = useState(item.quizResult);
+  const [timedOut, setTimedOut] = useState(item.quizTimedOut);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
+
+  function timeout() {
+    setAttempt(undefined);
+    setTimedOut(true);
+    setError(false);
+  }
 
   async function run(action: () => Promise<number>) {
     setError(false);
@@ -43,6 +52,7 @@ export function LectureQuizAttempt({
         if (session.state === 'error') return setError(true);
         if (session.state === 'authenticated') status = await action();
       }
+      if (status === 410) return timeout();
       if ([401, 403, 404, 409].includes(status)) reload();
       else if (status >= 400) setError(true);
     } catch {
@@ -52,16 +62,29 @@ export function LectureQuizAttempt({
     }
   }
 
+  const resumeAttemptId = timedOut || result ? undefined : item.activeAttemptId;
   function start() {
     void run(async () => {
+      // Count request time conservatively. A delayed response must not
+      // give the form more time than the server will accept.
+      const requestedAt = performance.now();
       const { data, response } = await buildBrowserApiClient().POST(
         attemptsPath,
         {
-          params: { path },
+          params: { path, query: { resumeAttemptId } },
           ...buildJsonRequestInit(),
         },
       );
-      if (data) setAttempt(data);
+      if (data) {
+        setResult(undefined);
+        setTimedOut(false);
+        const deadline =
+          data.remainingMs === undefined
+            ? undefined
+            : requestedAt + data.remainingMs;
+        if (deadline !== undefined && deadline <= performance.now()) return 410;
+        setAttempt({ ...data, deadline });
+      }
       return response.status;
     });
   }
@@ -84,6 +107,7 @@ export function LectureQuizAttempt({
         },
       );
       if (data) {
+        setTimedOut(false);
         setResult(data);
         setAttempt(undefined);
       }
@@ -91,7 +115,12 @@ export function LectureQuizAttempt({
     });
   }
 
-  const action = result ? quiz.retry : quiz.start;
+  const action =
+    result || timedOut
+      ? quiz.retry
+      : resumeAttemptId
+        ? quiz.resume
+        : quiz.start;
   const threshold = attempt?.passingScorePercent ?? result?.passingScorePercent;
   return (
     <>
@@ -109,6 +138,31 @@ export function LectureQuizAttempt({
         >
           {pending ? copy.loading : action}
         </Button>
+      )}
+      {item.unlocksLectureId &&
+        item.passingScorePercent !== undefined &&
+        (result?.passed && item.remainingGate ? (
+          <QuizGateNotice
+            gate={item.remainingGate}
+            courseId={path.courseId}
+            copy={copy}
+          />
+        ) : result?.passed ? (
+          <Link
+            href={`/student/courses/${path.courseId}/lectures/${item.unlocksLectureId}`}
+            className="inline-flex min-h-11 items-center text-sm font-bold text-accent underline underline-offset-4"
+          >
+            {quiz.next}
+          </Link>
+        ) : (
+          <p className="w-full text-sm font-semibold leading-loose text-muted">
+            {quiz.unlock.replace('{percent}', String(item.passingScorePercent))}
+          </p>
+        ))}
+      {timedOut && (
+        <p role="status" className="w-full text-sm font-semibold text-accent">
+          {quiz.timeout}
+        </p>
       )}
       {threshold !== undefined && (
         <div
@@ -136,6 +190,13 @@ export function LectureQuizAttempt({
           onSubmit={submit}
           className="w-full min-w-0 space-y-6"
         >
+          {attempt.deadline !== undefined && (
+            <QuizTimer
+              deadline={attempt.deadline}
+              label={quiz.remaining}
+              onTimeout={timeout}
+            />
+          )}
           {attempt.questions.map((question, index) => (
             <QuizQuestion
               key={question.id}
@@ -156,6 +217,48 @@ export function LectureQuizAttempt({
         </p>
       )}
     </>
+  );
+}
+
+function QuizTimer({
+  deadline,
+  label,
+  onTimeout,
+}: {
+  deadline: number;
+  label: string;
+  onTimeout: () => void;
+}) {
+  const [seconds, setSeconds] = useState(() =>
+    Math.ceil((deadline - performance.now()) / 1000),
+  );
+  const expire = useEffectEvent(onTimeout);
+  useEffect(() => {
+    let timer: number;
+    function tick() {
+      window.clearTimeout(timer);
+      const left = deadline - performance.now();
+      if (left <= 0) return expire();
+      setSeconds(Math.ceil(left / 1000));
+      timer = window.setTimeout(tick, left % 1000 || 1000);
+    }
+    tick();
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [deadline]);
+  const time = [Math.floor(seconds / 60), seconds % 60]
+    .map((value) => String(value).padStart(2, '0'))
+    .join(':');
+  return (
+    <p
+      role="timer"
+      className="sticky top-2 z-10 w-fit rounded-lg border border-line bg-canvas px-3 py-2 text-sm font-bold tabular-nums"
+    >
+      {label} <bdi dir="ltr">{time}</bdi>
+    </p>
   );
 }
 

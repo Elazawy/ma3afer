@@ -29,6 +29,9 @@ class StudentQuizQuestionDto {
 }
 
 export class QuizAttemptDto {
+  @ApiPropertyOptional({ minimum: 0 })
+  remainingMs?: number;
+
   @ApiProperty({ format: 'uuid' })
   attemptId!: string;
   @ApiProperty()

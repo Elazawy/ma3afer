@@ -24,7 +24,7 @@ export interface LectureFormValues {
   priceEgp: string;
 }
 
-export type LectureFormFieldKey = 'title' | 'pricePiasters';
+export type LectureFormFieldKey = 'title' | 'pricePiasters' | 'quizGateItemId';
 
 export type LectureFormFieldErrors = Partial<
   Record<LectureFormFieldKey, string>
@@ -265,7 +265,9 @@ export function mapOutlineMutationError(
     if (result.fieldErrors?.pricePiasters) {
       fieldErrors.pricePiasters = outlineCopy.errors.invalidPriceFormat;
     }
-    if (fieldErrors.title || fieldErrors.pricePiasters) {
+    if (result.fieldErrors?.quizGateItemId)
+      fieldErrors.quizGateItemId = outlineCopy.invalidQuizGate;
+    if (Object.keys(fieldErrors).length) {
       return { fieldErrors, formError: null, updatedMinPricePiasters };
     }
   }

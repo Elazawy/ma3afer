@@ -3,6 +3,7 @@
 import { lectureCompleted } from '@ma3afer/shared';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { QuizGateNotice } from './QuizGateNotice';
 import {
   ArrowRight,
   ClipboardCheck,
@@ -26,7 +27,9 @@ import {
 } from '@/lib/api/json-request';
 
 type Lecture = components['schemas']['StudyLectureDto'];
-type State = Lecture | 'loading' | 'unavailable' | 'signIn' | 'error';
+type Gate = components['schemas']['QuizGateDto'];
+type State =
+  Lecture | { gate: Gate } | 'loading' | 'unavailable' | 'signIn' | 'error';
 const icons = { ATTACHMENT: FileText, VIDEO: PlayCircle, QUIZ: ClipboardCheck };
 
 function failure(status: number) {
@@ -56,7 +59,8 @@ export function LectureStudy({
       { watchedPercent, remainingViews, viewLimit }: VideoProgressUpdate,
     ) => {
       setState((current) => {
-        if (typeof current !== 'object') return current;
+        if (typeof current !== 'object' || !('items' in current))
+          return current;
         const previous = current.items.find((item) => item.id === itemId);
         if (!previous) return current;
         // A delayed stop response must not undo a newer progress report.
@@ -100,7 +104,7 @@ export function LectureStudy({
     setAttempt((value) => value + 1);
   }
   useAccessRefresh(
-    typeof state === 'object' ? state.expiresAt : undefined,
+    typeof state === 'object' && 'items' in state ? state.expiresAt : undefined,
     reload,
   );
 
@@ -108,14 +112,17 @@ export function LectureStudy({
     let active = true;
     async function load() {
       try {
-        const { data, response } = await buildBrowserApiClient().GET(
+        const { data, error, response } = await buildBrowserApiClient().GET(
           '/student/courses/{courseId}/lectures/{lectureId}',
           {
             params: { path: { courseId, lectureId } },
             ...buildJsonRequestInit(),
           },
         );
-        if (active) setState(data ?? failure(response.status));
+        if (!active) return;
+        if (error?.code === 'QUIZ_GATE' && error.gate)
+          setState({ gate: error.gate });
+        else setState(data ?? failure(response.status));
       } catch {
         if (active) setState('error');
       }
@@ -125,6 +132,15 @@ export function LectureStudy({
       active = false;
     };
   }, [courseId, lectureId, attempt]);
+
+  const loaded = typeof state === 'object' && 'items' in state;
+  useEffect(() => {
+    if (loaded && window.location.hash.startsWith('#item-')) {
+      document
+        .getElementById(window.location.hash.slice(1))
+        ?.scrollIntoView?.();
+    }
+  }, [loaded]);
 
   async function download(itemId: string) {
     setFailedItem(undefined);
@@ -178,6 +194,8 @@ export function LectureStudy({
                 <Button onClick={reload}>{messages.workspace.retryCta}</Button>
               )}
             </div>
+          ) : 'gate' in state ? (
+            <QuizGateNotice gate={state.gate} courseId={courseId} copy={copy} />
           ) : (
             <>
               <header className="space-y-3 border-b border-line py-6">
@@ -206,6 +224,7 @@ export function LectureStudy({
                   return (
                     <li
                       key={item.id}
+                      id={`item-${item.id}`}
                       className="flex flex-wrap items-center justify-between gap-4 py-5"
                     >
                       <div className="flex min-w-0 items-start gap-3">

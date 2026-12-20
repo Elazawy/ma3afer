@@ -2562,6 +2562,8 @@ export interface components {
             /** @example 2500 */
             pricePiasters: number | null;
             /** Format: uuid */
+            quizGateItemId?: string;
+            /** Format: uuid */
             sectionId: string;
             /** @example 1 */
             sortOrder: number;
@@ -3125,6 +3127,7 @@ export interface components {
         };
         PlaybackForbiddenDto: {
             code?: string;
+            gate?: components["schemas"]["QuizGateDto"];
             message: string;
             remainingViews?: number;
             statusCode: number;
@@ -3288,6 +3291,17 @@ export interface components {
             attemptId: string;
             passingScorePercent: number;
             questions: components["schemas"]["StudentQuizQuestionDto"][];
+            remainingMs?: number;
+        };
+        QuizGateDto: {
+            failed: boolean;
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            lectureId: string;
+            needsAccess: boolean;
+            passingScorePercent: number;
+            title: string;
         };
         QuizImageAssetDto: {
             /** @example circuit-diagram.png */
@@ -3679,17 +3693,30 @@ export interface components {
             topUpMethods?: ("CARD" | "MOBILE_WALLET" | "KIOSK")[];
             topUps?: components["schemas"]["TopUpDto"][];
         };
+        StudyForbiddenDto: {
+            code?: string;
+            gate?: components["schemas"]["QuizGateDto"];
+            message: string;
+            statusCode: number;
+        };
         StudyItemDto: {
+            /** Format: uuid */
+            activeAttemptId?: string;
             /** @description Only available on a ready PDF Attachment */
             fileName?: string;
             /** Format: uuid */
             id: string;
+            passingScorePercent?: number;
             quizAvailable?: boolean;
             quizResult?: components["schemas"]["QuizResultDto"];
+            quizTimedOut?: boolean;
+            remainingGate?: components["schemas"]["QuizGateDto"];
             remainingViews?: number;
             title: string;
             /** @enum {string} */
             type: "VIDEO" | "ATTACHMENT" | "QUIZ";
+            /** Format: uuid */
+            unlocksLectureId?: string;
             viewLimit?: number;
             watchedPercent?: number;
         };
@@ -3988,6 +4015,11 @@ export interface components {
             isFree?: boolean;
             /** @example 3000 */
             pricePiasters?: number | null;
+            /**
+             * Format: uuid
+             * @description Select a Quiz in this Lecture, or null to remove the gate.
+             */
+            quizGateItemId?: string | null;
             /** @example قانون أوم للدائرة المغلقة — نسخة محدثة */
             title?: string;
         };
@@ -6959,12 +6991,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Student role required */
+            /** @description Student role and any required Quiz pass */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StudyForbiddenDto"];
+                };
             };
             /** @description Content unavailable or no current access */
             404: {
@@ -7010,12 +7044,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Student role required */
+            /** @description Student role and any required Quiz pass */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StudyForbiddenDto"];
+                };
             };
             /** @description Content unavailable or no current access */
             404: {
@@ -7028,7 +7064,9 @@ export interface operations {
     };
     startQuizAttempt: {
         parameters: {
-            query?: never;
+            query?: {
+                resumeAttemptId?: string;
+            };
             header?: never;
             path: {
                 itemId: string;
@@ -7061,12 +7099,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Student role required */
+            /** @description Student role and any required Quiz pass */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StudyForbiddenDto"];
+                };
             };
             /** @description No current access or unknown Quiz Attempt */
             404: {
@@ -7077,6 +7117,13 @@ export interface operations {
             };
             /** @description Quiz unavailable */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quiz Attempt timed out */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7120,12 +7167,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Student role required */
+            /** @description Student role and any required Quiz pass */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StudyForbiddenDto"];
+                };
             };
             /** @description No current access or unknown Quiz Attempt */
             404: {
@@ -7183,12 +7232,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Student role required */
+            /** @description Student role and any required Quiz pass */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StudyForbiddenDto"];
+                };
             };
             /** @description No current access or unknown Quiz Attempt */
             404: {
@@ -7199,6 +7250,13 @@ export interface operations {
             };
             /** @description Quiz unavailable */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quiz Attempt timed out */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };

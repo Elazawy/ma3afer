@@ -412,6 +412,51 @@ describe('Student Lecture access (PostgreSQL)', () => {
     await check(100, true);
   });
 
+  it('rechecks the Quiz Gate for PDFs and Video starts and renewals while previews stay public', async () => {
+    const { lecture, study, path, free, pdf, video } =
+      await courseWithStudyItems();
+    const owner = await fundedStudent();
+    await buy(owner, lecture.id).expect(200);
+    const session = await startPlayback(study, video.id, owner.cookie);
+    const preview = await addVideo(free.id, 1);
+    await prisma.lecture.update({
+      where: { id: lecture.id },
+      data: { sortOrder: 3 },
+    });
+    const source = await prisma.lecture.create({
+      data: {
+        sectionId: lecture.sectionId,
+        title: 'تمهيد',
+        sortOrder: 1,
+        pricePiasters: 3005,
+      },
+    });
+    await prisma.lectureItem.create({
+      data: {
+        lectureId: source.id,
+        title: 'اختبار',
+        sortOrder: 1,
+        type: 'QUIZ',
+        quiz: { create: { gateLectureId: source.id } },
+      },
+    });
+    await http()
+      .post(
+        path.replace(lecture.id, free.id) +
+          '/items/' +
+          preview.video.id +
+          '/video/playback',
+      )
+      .expect(200);
+    const uppercase = study.replace(lecture.id, lecture.id.toUpperCase());
+    await http()
+      .get(uppercase + '/items/' + pdf.id + '/attachment')
+      .set('Cookie', owner.cookie)
+      .expect(403);
+    await playback(study, video.id, owner.cookie).expect(403);
+    await update(study, video.id, owner.cookie, session).expect(403);
+  });
+
   it('requires coverage of every Video and keeps Quiz pass status independent of viewing', async () => {
     const { lecture, video, study, free, path } = await courseWithStudyItems();
     const owner = await fundedStudent();

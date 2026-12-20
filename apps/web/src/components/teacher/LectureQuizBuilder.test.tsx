@@ -38,6 +38,7 @@ import type {
   BunnyStorageUploadResult,
   UploadFileToBunnyStorageParams,
 } from '@/lib/media/bunny-storage-upload';
+import { LectureFormPanel } from './LectureFormPanel';
 import { TeacherCourseEditorView } from './TeacherCourseEditorView';
 
 const mockReplace = vi.fn();
@@ -441,6 +442,61 @@ describe('Quiz Lecture Item builder and Arabic RTL preview', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     cleanup();
+  });
+
+  it('offers only the Lecture’s Quizzes for its Quiz Gate and lets the Teacher remove the selection', async () => {
+    const sections = makeSections([makeAttachmentItem(), makeQuizItem(2)]);
+    const lecture = sections[0]!.lectures[0]!;
+    const save = vi
+      .fn()
+      .mockResolvedValue({ ok: true, data: { lecture, sections } });
+    const panel = (existingLecture: CourseLecture) => (
+      <LectureFormPanel
+        mode="edit"
+        existingLecture={existingLecture}
+        idPrefix="edit"
+        heading={copy.editLectureHeading}
+        submitLabel={copy.saveLectureChangesCta}
+        submittingLabel="…"
+        copy={copy}
+        minLecturePricePiasters={1000}
+        busy={false}
+        onSubmitPayload={save}
+        onSuccess={vi.fn()}
+        onMinPriceUpdated={vi.fn()}
+        onCancel={vi.fn()}
+        onInteractionStart={vi.fn()}
+      />
+    );
+    const { unmount } = render(panel(lecture));
+    const select = () =>
+      screen.getByRole('combobox', { name: /شرط اجتياز الاختبار/ });
+    expect(within(select()).getAllByRole('option')).toHaveLength(2);
+    expect(within(select()).getByText(/اختبار قانون أوم/)).toBeInTheDocument();
+    const change = (value: string) => {
+      fireEvent.change(select(), { target: { value } });
+      fireEvent.click(
+        screen.getByRole('button', { name: copy.saveLectureChangesCta }),
+      );
+      expect(save).toHaveBeenLastCalledWith(
+        expect.objectContaining({ quizGateItemId: value || null }),
+      );
+    };
+    save.mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      code: 'VALIDATION_ERROR',
+      fieldErrors: { quizGateItemId: 'invalid' },
+    });
+    change(QUIZ_ITEM_ID);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /اختر اختبارًا من هذه المحاضرة/,
+    );
+    expect(select()).toHaveAttribute('aria-invalid', 'true');
+    unmount();
+    render(panel({ ...lecture, quizGateItemId: QUIZ_ITEM_ID }));
+    expect(select()).toHaveValue(QUIZ_ITEM_ID);
+    change('');
   });
 
   it('validates answer keys client-side and creates a Quiz with MCQ and TRUE_FALSE questions, passing score, time limit, and independent shuffle settings', async () => {

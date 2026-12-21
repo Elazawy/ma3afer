@@ -1,5 +1,6 @@
 'use client';
 
+import { MAX_LECTURE_MESSAGE_LENGTH } from '@ma3afer/shared';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { EyeOff, RefreshCw, Send } from 'lucide-react';
 import type { AppMessages } from '@/i18n';
@@ -26,6 +27,10 @@ const studentPath =
 const teacherPath =
   '/teacher/courses/{courseId}/lectures/{lectureId}/questions';
 
+function accessDenied(status: number) {
+  return status === 401 || status === 403 || status === 404;
+}
+
 function MessageForm({
   copy,
   answering,
@@ -51,7 +56,7 @@ function MessageForm({
         <textarea
           rows={2}
           required
-          maxLength={2000}
+          maxLength={MAX_LECTURE_MESSAGE_LENGTH}
           disabled={busy}
           placeholder={answering ? undefined : copy.placeholder}
           className="studio-field mt-2 block resize-y leading-loose"
@@ -137,8 +142,7 @@ export function LectureQuestions(props: Props) {
           ...buildJsonRequestInit(),
         });
         if (!active) return;
-        if (!teacher && [401, 403, 404].includes(response.status))
-          return accessLost();
+        if (!teacher && accessDenied(response.status)) return accessLost();
         setQuestions(data);
       } catch {
         if (active) setQuestions(undefined);
@@ -179,7 +183,7 @@ export function LectureQuestions(props: Props) {
         refresh();
         return true;
       }
-      if ([401, 403, 404].includes(response.status)) {
+      if (accessDenied(response.status)) {
         if (!props.teacher) props.reload();
         else refresh();
       } else {
@@ -330,9 +334,19 @@ export function LectureQuestions(props: Props) {
                   />
                 ))}
               {failure?.id === id && (
-                <p role="alert" className="text-accent">
-                  {failure.message}
-                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <p role="alert" className="text-accent">
+                    {failure.message}
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={refresh}
+                  >
+                    {copy.refresh}
+                  </Button>
+                </div>
               )}
             </li>
           );

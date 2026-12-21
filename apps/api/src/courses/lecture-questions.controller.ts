@@ -25,7 +25,9 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
+  MAX_LECTURE_MESSAGE_LENGTH,
   courseIdSchema,
+  lectureMessageSchema,
   lectureIdSchema,
   type CurrentUser as User,
 } from '@ma3afer/shared';
@@ -42,17 +44,10 @@ const pathSchema = z.object({
   courseId: courseIdSchema,
   lectureId: lectureIdSchema,
 });
-const messageSchema = z.strictObject({
-  text: z
-    .string()
-    .trim()
-    .min(1)
-    .max(2000)
-    .refine((text) => !text.includes('\0')),
-});
+const questionPath = pathSchema.extend({ questionId: z.uuid() });
 
 class LectureMessageDto {
-  @ApiProperty({ minLength: 1, maxLength: 2000 })
+  @ApiProperty({ minLength: 1, maxLength: MAX_LECTURE_MESSAGE_LENGTH })
   text!: string;
 }
 
@@ -96,11 +91,9 @@ export class StudentQuestionsController {
   @ApiOperation({ operationId: 'getLectureQuestion' })
   @ApiParam({ name: 'questionId', type: String, format: 'uuid' })
   @ApiOkResponse({ type: LectureQuestionDto })
-  read(@CurrentUser() user: User, @Param() params: Record<string, string>) {
-    return this.questions.read(
-      { ...parseWithZod(pathSchema, params), studentId: user.id },
-      parseWithZod(z.uuid(), params.questionId),
-    );
+  read(@CurrentUser() user: User, @Param() params: unknown) {
+    const { questionId, ...path } = parseWithZod(questionPath, params);
+    return this.questions.read({ ...path, studentId: user.id }, questionId);
   }
 
   @Post()
@@ -117,7 +110,7 @@ export class StudentQuestionsController {
     assertAllowedOrigin(req, this.config);
     return this.questions.ask(
       { ...parseWithZod(pathSchema, params), studentId: user.id },
-      parseWithZod(messageSchema, body).text,
+      parseWithZod(lectureMessageSchema, body).text,
     );
   }
 }
@@ -126,8 +119,6 @@ class TeacherLectureQuestionDto extends LectureQuestionDto {
   @ApiProperty()
   hidden!: boolean;
 }
-
-const questionPath = pathSchema.extend({ questionId: z.uuid() });
 
 @ApiTags('teacher-courses')
 @Roles(UserRole.TEACHER)
@@ -172,7 +163,7 @@ export class TeacherQuestionsController {
     assertAllowedOrigin(req, this.config);
     return this.questions.answer(
       { ...parseWithZod(questionPath, params), teacherId: user.id },
-      parseWithZod(messageSchema, body).text,
+      parseWithZod(lectureMessageSchema, body).text,
     );
   }
 

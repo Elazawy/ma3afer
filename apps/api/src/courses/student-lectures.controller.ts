@@ -101,6 +101,9 @@ class StudyItemDto {
 
 class StudyLectureDto {
   @ApiProperty()
+  questionsAvailable!: boolean;
+
+  @ApiProperty()
   completed!: boolean;
 
   @ApiProperty()

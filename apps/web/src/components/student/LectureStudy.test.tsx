@@ -270,3 +270,36 @@ it('cancels a delayed start on close so it cannot take over a later player', asy
   expect(start.signal.aborted).toBe(true);
   pending.resolve(grant('late'));
 });
+
+it('refreshes Lecture Q&A when returning to the tab and removes hidden answers without losing the draft', async () => {
+  const question = {
+    id: 'id',
+    text: 'ما السرعة اللحظية؟',
+    answer: { text: 'قراءة عداد السرعة.' },
+  };
+  let hidden = false;
+  vi.stubGlobal('fetch', async (request: Request) => {
+    if (request.url.endsWith('/questions'))
+      return Response.json(hidden ? [] : [question]);
+    return Response.json({
+      title: 'السرعة',
+      items: [],
+      questionsAvailable: true,
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    });
+  });
+  render(
+    <LectureStudy courseId="course" lectureId="lecture" messages={messages} />,
+  );
+  expect(await screen.findByText(question.answer.text)).toBeVisible();
+  const input = screen.getByLabelText('سؤالك');
+  fireEvent.change(input, { target: { value: 'هل يمكن توضيح ذلك بمثال؟' } });
+  hidden = true;
+  fireEvent(document, new Event('visibilitychange'));
+  expect(await screen.findByText('لا توجد أسئلة بعد.')).toBeVisible();
+  expect(screen.queryByText(question.text)).toBeNull();
+  expect(screen.queryByText(question.answer.text)).toBeNull();
+  expect(screen.getByLabelText('سؤالك')).toHaveValue(
+    'هل يمكن توضيح ذلك بمثال؟',
+  );
+});

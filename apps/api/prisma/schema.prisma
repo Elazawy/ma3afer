@@ -108,6 +108,8 @@ model User {
   videoProgress               VideoProgress[]
   lectureProgress             LectureProgress[]
   quizAttempts                QuizAttempt[]
+  lectureQuestions            LectureQuestion[]
+  lectureAnswers              LectureAnswer[]
 
   @@map("users")
 }
@@ -452,11 +454,40 @@ model Lecture {
   contentCodeBatches ContentCodeBatch[]
 
   progress         LectureProgress[]
+  questions        LectureQuestion[]
 
   @@unique([sectionId, sortOrder])
   @@index([sectionId, isPublished, sortOrder])
   @@index([unpublishedById])
   @@map("lectures")
+}
+
+model LectureQuestion {
+  id        String   @id @default(uuid()) @db.Uuid
+  lectureId String   @map("lecture_id") @db.Uuid
+  studentId String   @map("student_id") @db.Uuid
+  text      String
+  createdAt DateTime @default(now()) @map("created_at")
+  lecture   Lecture  @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  hidden    Boolean  @default(false)
+  answer    LectureAnswer?
+
+  @@index([lectureId, createdAt])
+  @@index([studentId])
+  @@map("lecture_questions")
+}
+
+model LectureAnswer {
+  questionId String          @id @map("question_id") @db.Uuid
+  teacherId  String          @map("teacher_id") @db.Uuid
+  text       String
+  createdAt  DateTime        @default(now()) @map("created_at")
+  question   LectureQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  teacher    User            @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([teacherId])
+  @@map("lecture_answers")
 }
 
 model Package {

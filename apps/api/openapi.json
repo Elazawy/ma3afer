@@ -2985,6 +2985,19 @@
         ],
         "type": "object"
       },
+      "LectureMessageDto": {
+        "properties": {
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "LecturePurchaseDto": {
         "properties": {
           "accessEndsOn": {
@@ -3011,6 +3024,34 @@
           "expectedUserId",
           "pricePiasters",
           "lectureId"
+        ],
+        "type": "object"
+      },
+      "LectureQuestionDto": {
+        "properties": {
+          "answer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LectureMessageDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "id",
+          "answer"
         ],
         "type": "object"
       },
@@ -5428,6 +5469,9 @@
             },
             "type": "array"
           },
+          "questionsAvailable": {
+            "type": "boolean"
+          },
           "quizPassed": {
             "type": "boolean"
           },
@@ -5436,6 +5480,7 @@
           }
         },
         "required": [
+          "questionsAvailable",
           "completed",
           "quizPassed",
           "expiresAt",
@@ -5948,6 +5993,38 @@
           "profile",
           "application",
           "permissions"
+        ],
+        "type": "object"
+      },
+      "TeacherLectureQuestionDto": {
+        "properties": {
+          "answer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LectureMessageDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "id",
+          "answer",
+          "hidden"
         ],
         "type": "object"
       },
@@ -9813,6 +9890,185 @@
         ]
       }
     },
+    "/student/courses/{courseId}/lectures/{lectureId}/questions": {
+      "get": {
+        "operationId": "listLectureQuestions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LectureQuestionDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier or message"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Student role and any required Quiz pass"
+          },
+          "404": {
+            "description": "No current access or unknown question"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "student"
+        ]
+      },
+      "post": {
+        "operationId": "askLectureQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LectureMessageDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureQuestionDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier or message"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Student role and any required Quiz pass"
+          },
+          "404": {
+            "description": "No current access or unknown question"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/courses/{courseId}/lectures/{lectureId}/questions/{questionId}": {
+      "get": {
+        "operationId": "getLectureQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureQuestionDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier or message"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Student role and any required Quiz pass"
+          },
+          "404": {
+            "description": "No current access or unknown question"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "student"
+        ]
+      }
+    },
     "/student/home": {
       "get": {
         "operationId": "getStudentHome",
@@ -11001,6 +11257,192 @@
           }
         },
         "summary": "Copy an owned Course to a draft for another Academic Year",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/lectures/{lectureId}/questions": {
+      "get": {
+        "operationId": "listTeacherLectureQuestions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TeacherLectureQuestionDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier or message"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher required"
+          },
+          "404": {
+            "description": "Owned Lecture or question not found"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/lectures/{lectureId}/questions/{questionId}/answer": {
+      "post": {
+        "operationId": "answerLectureQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LectureMessageDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureMessageDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier or message"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher required"
+          },
+          "404": {
+            "description": "Owned Lecture or question not found"
+          },
+          "409": {
+            "description": "Already answered"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/lectures/{lectureId}/questions/{questionId}/hide": {
+      "post": {
+        "operationId": "hideLectureQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hidden from Students"
+          },
+          "400": {
+            "description": "Invalid identifier or message"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher required"
+          },
+          "404": {
+            "description": "Owned Lecture or question not found"
+          }
+        },
+        "summary": "",
         "tags": [
           "teacher-courses"
         ]

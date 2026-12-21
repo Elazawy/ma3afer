@@ -84,6 +84,12 @@ Send the reviewed `accessEndsOn` at checkout to detect a changed deadline. Walle
 
 Run `STUDY_BROWSER=1 pnpm --filter @ma3afer/api test:e2e study.e2e-spec.ts` with an isolated test database, Chrome, port 3000 free and the web dev server running on 3001. The tests use a fake Bunny adapter.
 
+## Lecture Q&A
+
+Students with current Lecture or Package access can ask questions on the study page. In the Course editor, the owning Teacher opens **أسئلة المحاضرة** beside a Lecture to answer once or hide a question and its answer. Hidden questions remain visible to that Teacher.
+
+With the same browser setup described above, run `STUDY_BROWSER=1 pnpm --filter @ma3afer/api test:e2e lecture-questions.e2e-spec.ts` to exercise both enrolled Students, an outsider, the owning Teacher and an unrelated Teacher.
+
 ## Student Wallet
 
 Run `psql "$DATABASE_URL" -f apps/api/prisma/reconcile-ledger.sql` from the repository root to check the ledger. A transaction or total with `valid = false` needs investigation. Account balances are signed integer piasters.

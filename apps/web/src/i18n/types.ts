@@ -948,6 +948,28 @@ export interface AppMessages {
     readonly changed: string;
     readonly deadline: string;
   };
+  readonly lectureQuestions: {
+    readonly heading: string;
+    readonly hint: string;
+    readonly question: string;
+    readonly placeholder: string;
+    readonly post: string;
+    readonly answer: string;
+    readonly reply: string;
+    readonly answered: string;
+    readonly waiting: string;
+    readonly hide: string;
+    readonly confirm: string;
+    readonly warning: string;
+    readonly cancel: string;
+    readonly hidden: string;
+    readonly empty: string;
+    readonly refresh: string;
+    readonly loading: string;
+    readonly error: string;
+    readonly failed: string;
+    readonly conflict: string;
+  };
   readonly study: {
     readonly quiz: {
       readonly unlock: string;

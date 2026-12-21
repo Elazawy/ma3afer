@@ -716,6 +716,7 @@ export function TeacherCourseEditorView({
             sections={state.sections}
             minLecturePricePiasters={state.minLecturePricePiasters}
             copy={copy.outline}
+            questionsCopy={messages.lectureQuestions}
             apiBaseUrl={apiBaseUrl}
             onOutlineChange={(updater) =>
               setState((prev) => {

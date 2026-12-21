@@ -293,7 +293,18 @@ describe('Student Quiz Attempts (PostgreSQL)', () => {
     await http().get(study).set('Cookie', owner.cookie).expect(403);
     expect(
       (await http().get(source).set('Cookie', owner.cookie).expect(200)).body,
-    ).toMatchObject({ items: [{ id: gate.id, unlocksLectureId: lecture.id }] });
+    ).toMatchObject({
+      questionsAvailable: false,
+      items: [{ id: gate.id, unlocksLectureId: lecture.id }],
+    });
+    await http()
+      .get(source + '/questions')
+      .set('Cookie', owner.cookie)
+      .expect(404);
+    await http()
+      .get(study + '/questions')
+      .set('Cookie', owner.cookie)
+      .expect(403);
     await http()
       .post(source + '/items/' + extra.id + '/quiz/attempts')
       .set('Cookie', owner.cookie)

@@ -8,13 +8,24 @@ import {
   type CreateSectionLectureInput,
   type UpdateSectionLectureInput,
 } from '@ma3afer/shared';
-import { ArrowDown, ArrowUp, Film, Pencil, Plus, Save, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Film,
+  MessagesSquare,
+  Pencil,
+  Plus,
+  Save,
+  X,
+} from 'lucide-react';
+import type { AppMessages } from '@/i18n';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type {
   CourseLectureMutationApiResult,
   CourseSectionMutationApiResult,
 } from '@/lib/api/teacher-courses';
+import { LectureQuestions } from '@/components/LectureQuestions';
 import { LectureFormPanel } from './LectureFormPanel';
 import { LectureItemsPanel } from './LectureItemsPanel';
 import {
@@ -34,6 +45,7 @@ interface CourseSectionCardProps {
   busy: boolean;
   minLecturePricePiasters: number;
   copy: CourseOutlineCopy;
+  questionsCopy: AppMessages['lectureQuestions'];
   isEditingSection: boolean;
   isAddingLecture: boolean;
   editingLectureId: string | null;
@@ -83,6 +95,7 @@ export function CourseSectionCard({
   busy,
   minLecturePricePiasters,
   copy,
+  questionsCopy,
   isEditingSection,
   isAddingLecture,
   editingLectureId,
@@ -104,6 +117,7 @@ export function CourseSectionCard({
   onInteractionStart,
 }: CourseSectionCardProps): React.JSX.Element {
   const allowAdd = canAddOutlineContent ?? isDraft;
+  const [questionsLectureId, setQuestionsLectureId] = useState<string>();
   const [editSectionTitle, setEditSectionTitle] = useState(section.title);
   const [editSectionError, setEditSectionError] = useState<string | null>(null);
   const [expandedItemsByLecture, setExpandedItemsByLecture] = useState<
@@ -295,6 +309,7 @@ export function CourseSectionCard({
         >
           {section.lectures.map((lecture, lectureIndex) => {
             const isEditingThisLecture = editingLectureId === lecture.id;
+            const questionsOpen = questionsLectureId === lecture.id;
             const isItemsExpanded =
               expandedItemsByLecture[lecture.id] ?? lecture.items.length > 0;
             const isItemsMounted =
@@ -348,6 +363,22 @@ export function CourseSectionCard({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {!isDraft && (
+                      <Button
+                        size="sm"
+                        variant={questionsOpen ? 'default' : 'outline'}
+                        aria-expanded={questionsOpen}
+                        aria-label={`${questionsCopy.heading}: ${lecture.title}`}
+                        onClick={() =>
+                          setQuestionsLectureId(
+                            questionsOpen ? undefined : lecture.id,
+                          )
+                        }
+                      >
+                        <MessagesSquare className="size-4" aria-hidden />
+                        {questionsCopy.heading}
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       size="sm"
@@ -448,6 +479,16 @@ export function CourseSectionCard({
                     onCancel={onCancelEditLecture}
                   />
                 ) : null}
+
+                {questionsOpen && !isDraft && (
+                  <LectureQuestions
+                    courseId={courseId}
+                    lectureId={lecture.id}
+                    teacher
+                    copy={questionsCopy}
+                    apiBaseUrl={apiBaseUrl}
+                  />
+                )}
 
                 {isItemsMounted ? (
                   <div className={isItemsExpanded ? undefined : 'hidden'}>

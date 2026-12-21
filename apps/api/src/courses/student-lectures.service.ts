@@ -87,7 +87,7 @@ export class StudentLecturesService {
     itemId?: string,
   ) {
     const now = this.clock.now();
-    const { lecture, expiresAt, unlocksLectureId, remainingGate } =
+    const { lecture, expiresAt, unlocksLectureId, remainingGate, onlyItemId } =
       await this.prisma.$transaction(
         async (tx) => {
           const record = await tx.lecture.findFirst({
@@ -209,6 +209,7 @@ export class StudentLecturesService {
     return {
       title: lecture.title,
       items,
+      questionsAvailable: !onlyItemId,
       expiresAt,
       quizPassed: lecture.progress[0]?.quizPassed ?? false,
     };
@@ -431,6 +432,7 @@ export class StudentLecturesService {
     return {
       title: lecture.title,
       quizPassed: lecture.quizPassed,
+      questionsAvailable: lecture.questionsAvailable,
       completed: lectureCompleted(lecture.items),
       expiresAt: lecture.expiresAt.toISOString(),
       items: lecture.items.map(({ pdf, ...item }) => ({

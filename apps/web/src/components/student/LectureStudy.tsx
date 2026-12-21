@@ -13,6 +13,7 @@ import {
   PlayCircle,
   X,
 } from 'lucide-react';
+import { LectureQuestions } from '@/components/LectureQuestions';
 import { PublicHeader } from '@/components/shell/PublicHeader';
 import { Button } from '@/components/ui/button';
 import { useAccessRefresh } from './use-access-refresh';
@@ -339,6 +340,15 @@ export function LectureStudy({
             </>
           )}
         </section>
+        {loaded && state.questionsAvailable && (
+          <LectureQuestions
+            courseId={courseId}
+            lectureId={lectureId}
+            copy={messages.lectureQuestions}
+            teacher={false}
+            reload={reload}
+          />
+        )}
       </main>
     </div>
   );

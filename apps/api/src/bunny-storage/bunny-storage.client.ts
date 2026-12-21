@@ -34,6 +34,7 @@ export interface BunnyStorageClient {
     now: Date;
     expiresAt: Date;
   }): BunnyStorageDirectUploadAuthorization;
+  readImage(storageKey: string, sizeBytes: number): Promise<Buffer>;
   statObject(params: {
     storageKey: string;
   }): Promise<BunnyStorageObjectMetadata | null>;
@@ -359,6 +360,42 @@ export class HttpBunnyStorageClient implements BunnyStorageClient {
       maxSizeBytes: params.maxSizeBytes,
       expiresAt: params.expiresAt.toISOString(),
     };
+  }
+
+  // Keep bearer URLs server-side so each browser read checks current Q&A access.
+  async readImage(storageKey: string, sizeBytes: number): Promise<Buffer> {
+    const { url } = this.createSignedAccessUrl({
+      storageKey,
+      expiresAt: new Date(Date.now() + 30_000),
+    });
+    try {
+      const response = await fetch(url, {
+        redirect: 'error',
+        signal: AbortSignal.timeout(STORAGE_HTTP_TIMEOUT_MS),
+      });
+      if (!response.ok || !response.body) {
+        await response.body?.cancel();
+        throw new Error();
+      }
+      const reader = response.body.getReader();
+      const bytes = Buffer.alloc(sizeBytes);
+      let offset = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (offset + value.length > sizeBytes) throw new Error();
+          bytes.set(value, offset);
+          offset += value.length;
+        }
+        if (offset !== sizeBytes) throw new Error();
+        return bytes;
+      } finally {
+        await reader.cancel();
+      }
+    } catch {
+      throwStorageUnavailable('تعذر تحميل الصورة.');
+    }
   }
 
   async statObject(params: {

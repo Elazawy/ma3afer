@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { sectionTitleSchema, type CourseSection } from '@ma3afer/shared';
 import { Layers, Plus } from 'lucide-react';
+import type { AppMessages } from '@/i18n';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,6 +30,7 @@ interface TeacherCourseOutlineSectionProps {
   sections: readonly CourseSection[];
   minLecturePricePiasters: number;
   copy: CourseOutlineCopy;
+  questionsCopy: AppMessages['lectureQuestions'];
   apiBaseUrl?: string;
   onOutlineChange: (
     updater:
@@ -44,6 +46,7 @@ export function TeacherCourseOutlineSection({
   sections,
   minLecturePricePiasters,
   copy,
+  questionsCopy,
   apiBaseUrl,
   onOutlineChange,
   onMinPriceUpdated,
@@ -303,6 +306,7 @@ export function TeacherCourseOutlineSection({
               busy={busy}
               minLecturePricePiasters={minLecturePricePiasters}
               copy={copy}
+              questionsCopy={questionsCopy}
               isEditingSection={editingSectionId === section.id}
               isAddingLecture={addingLectureSectionId === section.id}
               editingLectureId={

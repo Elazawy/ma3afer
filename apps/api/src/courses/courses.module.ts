@@ -6,6 +6,12 @@ import { AccessBoundsController } from './access-bounds.controller';
 import { AdminCoursesController } from './admin-courses.controller';
 import { AdminCoursesService } from './admin-courses.service';
 import { BunnyStreamWebhookController } from './bunny-stream-webhook.controller';
+import {
+  StudentQuestionsController,
+  TeacherQuestionsController,
+} from './lecture-questions.controller';
+import { LectureMessageImagesService } from './lecture-message-images.service';
+import { LectureQuestionsService } from './lecture-questions.service';
 import { PublicCoursesController } from './public-courses.controller';
 import { PublicCoursesService } from './public-courses.service';
 import { QuizAttemptsController } from './quiz-attempts.controller';
@@ -27,6 +33,8 @@ import { TeacherLectureVideosService } from './teacher-lecture-videos.service';
   imports: [AuthCoreModule, BunnyStorageModule, BunnyStreamModule],
   controllers: [
     StudentLecturesController,
+    StudentQuestionsController,
+    TeacherQuestionsController,
     QuizAttemptsController,
     TeacherCoursesController,
     TeacherCourseOutlineController,
@@ -40,6 +48,8 @@ import { TeacherLectureVideosService } from './teacher-lecture-videos.service';
   ],
   providers: [
     StudentLecturesService,
+    LectureQuestionsService,
+    LectureMessageImagesService,
     QuizAttemptsService,
     TeacherCoursesService,
     TeacherCourseOutlineService,
@@ -50,6 +60,7 @@ import { TeacherLectureVideosService } from './teacher-lecture-videos.service';
     PublicCoursesService,
   ],
   exports: [
+    LectureMessageImagesService,
     TeacherCoursesService,
     TeacherCourseOutlineService,
     TeacherLectureAttachmentsService,

@@ -107,6 +107,17 @@ export class FakeBunnyStorageClient implements BunnyStorageClient {
     };
   }
 
+  readImage(storageKey: string, sizeBytes: number) {
+    const { url } = this.createSignedAccessUrl({
+      storageKey,
+      expiresAt: new Date(Date.now() + 30000),
+    });
+    const { body } = this.requestCdnUrl(url, new Date());
+    if (!body || body.length !== sizeBytes)
+      return Promise.reject(new Error('Image unavailable'));
+    return Promise.resolve(body);
+  }
+
   statObject(params: {
     storageKey: string;
   }): Promise<BunnyStorageObjectMetadata | null> {

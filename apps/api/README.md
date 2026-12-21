@@ -84,6 +84,16 @@ Send the reviewed `accessEndsOn` at checkout to detect a changed deadline. Walle
 
 Run `STUDY_BROWSER=1 pnpm --filter @ma3afer/api test:e2e study.e2e-spec.ts` with an isolated test database, Chrome, port 3000 free and the web dev server running on 3001. The tests use a fake Bunny adapter.
 
+## Lecture Q&A
+
+Students with current Lecture or Package access can ask questions on the study page. In the Course editor, the owning Teacher opens **أسئلة المحاضرة** beside a Lecture to answer once or hide a question and its answer. Hidden questions remain visible to that Teacher.
+
+Questions and answers accept text, up to four images, or both. JPEG, PNG and WebP images use the Bunny Storage configuration above, with a 5 MiB limit per image. The API checks size, type and successful decoding before publishing. Use still images up to 25 megapixels. The browser uploads directly to storage and can retry without publishing a partial message.
+
+The API checks the parent question and current access on every image request, fetches the bytes from Bunny using an internal signed URL and serves them with private, no-store caching. Hiding the question or losing access blocks new Student reads immediately. The pg-boss cleanup job runs every 15 minutes and removes unclaimed uploads at least an hour after their upload windows expire.
+
+With the same browser setup described above, run `STUDY_BROWSER=1 pnpm --filter @ma3afer/api test:e2e lecture-questions.e2e-spec.ts` to exercise both enrolled Students, an outsider, the owning Teacher and an unrelated Teacher.
+
 ## Student Wallet
 
 Run `psql "$DATABASE_URL" -f apps/api/prisma/reconcile-ledger.sql` from the repository root to check the ledger. A transaction or total with `valid = false` needs investigation. Account balances are signed integer piasters.

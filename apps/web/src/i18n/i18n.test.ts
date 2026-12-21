@@ -86,6 +86,42 @@ describe('i18n catalog', () => {
         changed: 'Access changed or expired. Reload before paying.',
         deadline: 'Last day to redeem the code',
       },
+      lectureQuestions: {
+        attach: 'Attach images',
+        limits:
+          'Up to {count} still JPEG, PNG or WebP images, {size} MiB and 25 megapixels each.',
+        removeImage: 'Remove image {n}',
+        questionImage: 'Question image {n}',
+        answerImage: 'Answer image {n}',
+        closeImage: 'Close image',
+        uploading: 'Uploading images…',
+        uploadFailed: 'Upload failed. Check the files and try again.',
+        imageFailed: 'Image unavailable. Retry',
+        invalidImage:
+          'Images were not added. Check their number, size and format.',
+        heading: 'Lecture Q&A',
+        hint: 'Students in this Lecture can see your question and the Teacher’s answer.',
+        question: 'Your question',
+        placeholder: 'What would you like to understand about this Lecture?',
+        post: 'Post question',
+        answer: 'Your answer',
+        reply: 'Post answer',
+        answered: 'Teacher’s answer',
+        waiting: 'Waiting for the Teacher',
+        hide: 'Hide question',
+        confirm: 'Confirm hide',
+        warning:
+          'All Students will lose access to this question and its answer.',
+        cancel: 'Cancel',
+        hidden: 'Hidden from Students',
+        empty: 'No questions yet.',
+        refresh: 'Refresh questions',
+        loading: 'Loading questions…',
+        error: 'Could not load questions. Try again.',
+        failed:
+          'Could not save. Refresh the questions and check before trying again.',
+        conflict: 'Already answered. Refresh to see the answer.',
+      },
       study: {
         quiz: {
           locked:

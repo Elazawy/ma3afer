@@ -8,7 +8,6 @@ import {
   Param,
   Post,
   Req,
-  Redirect,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -23,7 +22,7 @@ import {
   ApiParam,
   ApiProperty,
   ApiPropertyOptional,
-  ApiResponse,
+  ApiProduces,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -153,12 +152,13 @@ export class StudentQuestionsController {
   }
 
   @Get(':questionId/images/:imageId')
-  @Redirect()
+  @Header('X-Content-Type-Options', 'nosniff')
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({ operationId: 'getStudentLectureImage' })
   @ApiParam({ name: 'questionId', type: String, format: 'uuid' })
   @ApiParam({ name: 'imageId', type: String, format: 'uuid' })
-  @ApiResponse({ status: 302, description: 'Short-lived signed image URL' })
+  @ApiProduces(...LECTURE_MESSAGE_IMAGE_TYPES)
+  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
   image(@CurrentUser() user: User, @Param() params: unknown) {
     const { questionId, imageId, ...path } = parseWithZod(imagePath, params);
     return this.questions.studentImage(
@@ -240,12 +240,13 @@ export class TeacherQuestionsController {
   }
 
   @Get(':questionId/images/:imageId')
-  @Redirect()
+  @Header('X-Content-Type-Options', 'nosniff')
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({ operationId: 'getTeacherLectureImage' })
   @ApiParam({ name: 'questionId', type: String, format: 'uuid' })
   @ApiParam({ name: 'imageId', type: String, format: 'uuid' })
-  @ApiResponse({ status: 302, description: 'Short-lived signed image URL' })
+  @ApiProduces(...LECTURE_MESSAGE_IMAGE_TYPES)
+  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
   image(@CurrentUser() user: User, @Param() params: unknown) {
     const { questionId, imageId, ...path } = parseWithZod(imagePath, params);
     return this.questions.teacherImage(

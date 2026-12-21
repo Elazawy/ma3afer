@@ -10236,8 +10236,28 @@
           }
         ],
         "responses": {
-          "302": {
-            "description": "Short-lived signed image URL"
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": ""
           },
           "400": {
             "description": "Invalid identifier or message"
@@ -11754,8 +11774,28 @@
           }
         ],
         "responses": {
-          "302": {
-            "description": "Short-lived signed image URL"
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": ""
           },
           "400": {
             "description": "Invalid identifier or message"

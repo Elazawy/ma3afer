@@ -4,6 +4,7 @@ import { FakeBunnyStorageClient } from './helpers/fake-bunny-storage.client';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { LectureMessageImagesService } from '../src/courses/lecture-message-images.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { FakeClock, FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
 import { createTestApp } from './helpers/create-test-app';
@@ -213,21 +214,6 @@ describe('Lecture Q&A (PostgreSQL)', () => {
             headers: { 'access-control-allow-origin': url },
           });
         });
-        // Playwright routes only the initial request in a redirect chain.
-        // Keep the API request real and resolve its signed Location with the fake CDN.
-        await context.route('**/questions/*/images/*', async (route) => {
-          const response = await route.fetch({ maxRedirects: 0 });
-          if (response.status() !== 302) return route.fulfill({ response });
-          const { status, body, contentType } = bunny.requestCdnUrl(
-            response.headers().location,
-            clock.now(),
-          );
-          await route.fulfill({
-            status,
-            body,
-            contentType: contentType ?? undefined,
-          });
-        });
         const page = await context.newPage();
         await page.goto(url + path);
         return page;
@@ -351,20 +337,15 @@ describe('Lecture Q&A (PostgreSQL)', () => {
     const image = path + '/' + posted.id + '/images/' + first;
     await http().get(image).expect(401);
     await read(outsider.cookie, image).expect(404);
-    const result = await read(peer.cookie, image).expect(302);
+    const result = await read(peer.cookie, image).expect(200);
     expect(result.headers['cache-control']).toContain('no-store');
-    expect(
-      bunny.requestCdnUrl(result.headers.location as string, clock.now()).body,
-    ).toEqual(png);
+    expect(result.headers.location).toBeUndefined();
+    expect(result.headers['content-type']).toBe('image/png');
+    expect(result.body).toEqual(png);
     await prisma.packageLecture.deleteMany({
       where: { packageId: coursePackage.id },
     });
     await read(peer.cookie, image).expect(404);
-    clock.advanceMs(30000);
-    expect(
-      bunny.requestCdnUrl(result.headers.location as string, clock.now())
-        .status,
-    ).toBe(403);
   });
 
   it('binds answer images to the owning Teacher and the exact question, then hides both sets from Students', async () => {
@@ -389,7 +370,13 @@ describe('Lecture Q&A (PostgreSQL)', () => {
     await reserve(answer, other.cookie).expect(404);
     await reserve(answer, peer.cookie).expect(403);
     await read(other.cookie, target + '/images/' + photo).expect(404);
-    await read(teacher, target + '/images/' + photo).expect(302);
+    await read(teacher, target + '/images/' + photo).expect(200);
+    const corrupt = await upload(answer, teacher, png.subarray(0, 32));
+    await http()
+      .post(answer)
+      .set('Cookie', teacher)
+      .send({ imageIds: [corrupt] })
+      .expect(400);
     const solution = await upload(answer, teacher);
     const graph = await upload(answer, teacher);
     const body = { text: 'انظر إلى الرسم.', imageIds: [solution, graph] };
@@ -410,7 +397,7 @@ describe('Lecture Q&A (PostgreSQL)', () => {
       expect.objectContaining({ id, answer: body }),
     );
     for (const image of [photo, solution, graph]) {
-      await read(peer.cookie, direct + '/images/' + image).expect(302);
+      await read(peer.cookie, direct + '/images/' + image).expect(200);
       await read(
         author.cookie,
         path + '/' + second.id + '/images/' + image,
@@ -422,7 +409,7 @@ describe('Lecture Q&A (PostgreSQL)', () => {
       .expect(204);
     for (const image of [photo, solution, graph]) {
       await read(author.cookie, direct + '/images/' + image).expect(404);
-      await read(teacher, target + '/images/' + image).expect(302);
+      await read(teacher, target + '/images/' + image).expect(200);
     }
   });
 
@@ -460,6 +447,34 @@ describe('Lecture Q&A (PostgreSQL)', () => {
     expect((await read(author.cookie).expect(200)).body).toEqual([]);
     await post(ids.slice(0, 4)).expect(201);
     await ask(author.cookie).expect(201);
+  });
+
+  it('clears abandoned uploads after expiry without removing published images', async () => {
+    const { author, path, teacher, course, lecture, read } = await setup();
+    const saved = await upload(path, author.cookie);
+    const abandoned = await upload(path, author.cookie);
+    const { id } = (
+      await http()
+        .post(path)
+        .set('Cookie', author.cookie)
+        .send({ imageIds: [saved] })
+        .expect(201)
+    ).body as { id: string };
+    const cleanup = app.get(LectureMessageImagesService);
+    await cleanup.removeAbandonedUploads();
+    expect(bunny.objects.size).toBe(2);
+    await prisma.lectureMessageImage.updateMany({
+      where: { id: { in: [saved, abandoned] } },
+      data: { expiresAt: new Date(start.getTime() - 2 * 60 * 60_000) },
+    });
+    await cleanup.removeAbandonedUploads();
+    expect(bunny.objects.size).toBe(1);
+    expect(
+      await prisma.lectureMessageImage.findUnique({ where: { id: abandoned } }),
+    ).toBeNull();
+    const manage =
+      '/teacher' + course + '/lectures/' + lecture.id + '/questions/' + id;
+    await read(teacher, manage + '/images/' + saved).expect(200);
   });
 
   it('publishes a single question when two tabs submit the same upload together', async () => {

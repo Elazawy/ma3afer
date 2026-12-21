@@ -60,6 +60,7 @@ import { TeacherLectureVideosService } from './teacher-lecture-videos.service';
     PublicCoursesService,
   ],
   exports: [
+    LectureMessageImagesService,
     TeacherCoursesService,
     TeacherCourseOutlineService,
     TeacherLectureAttachmentsService,

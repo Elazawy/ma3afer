@@ -22,8 +22,8 @@ function Preview({ file }: { file: File }) {
     return () => URL.revokeObjectURL(url);
   }, [file]);
   // Local object URLs never go through the image optimizer.
-  // eslint-disable-next-line @next/next/no-img-element
   return (
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       ref={ref}
       alt={file.name}

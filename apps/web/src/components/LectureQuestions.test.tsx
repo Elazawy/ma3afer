@@ -62,20 +62,23 @@ it('keeps the draft after a failed upload and retries without publishing a parti
       maxSizeBytes: 1024,
     },
   };
-  const fetch = vi
-    .fn()
-    .mockResolvedValueOnce(Response.json([]))
-    .mockResolvedValueOnce(Response.json(auth))
-    .mockResolvedValueOnce(new Response(null, { status: 503 }))
-    .mockResolvedValueOnce(Response.json(auth))
-    .mockResolvedValueOnce(new Response(null, { status: 200 }))
-    .mockResolvedValueOnce(Response.json({ id: 'q' }))
-    .mockResolvedValueOnce(
-      Response.json([
-        { id: 'q', text: 'سؤال', imageIds: ['photo'], answer: null },
-      ]),
-    );
-  vi.stubGlobal('fetch', fetch);
+  const posts: { text: string; imageIds: string[] }[] = [];
+  let uploadAttempts = 0;
+  vi.stubGlobal('fetch', async (input: Request | string) => {
+    if (typeof input === 'string') {
+      if (input !== auth.upload.uploadUrl)
+        throw new Error('Unexpected upload destination');
+      return new Response(null, { status: ++uploadAttempts === 1 ? 503 : 200 });
+    }
+    if (input.method === 'GET') {
+      return Response.json(
+        posts.map((post) => ({ ...post, id: 'q', answer: null })),
+      );
+    }
+    if (input.url.endsWith('/images')) return Response.json(auth);
+    posts.push(await input.json());
+    return Response.json({ id: 'q' });
+  });
   render(
     <LectureQuestions
       courseId="c"
@@ -99,14 +102,23 @@ it('keeps the draft after a failed upload and retries without publishing a parti
   });
   fireEvent.click(post);
   expect(await screen.findByRole('alert')).toHaveTextContent(copy.uploadFailed);
-  expect(fetch).toHaveBeenCalledTimes(3);
+  expect(posts).toEqual([]);
   expect(screen.getByLabelText(copy.question)).toHaveValue('سؤال');
   expect(screen.getByAltText('page.png')).toBeVisible();
   fireEvent.click(post);
-  expect(await screen.findByText('سؤال')).toBeVisible();
-  expect(await (fetch.mock.calls[5][0] as Request).json()).toEqual({
-    text: 'سؤال',
-    imageIds: ['photo'],
-  });
+  const label = copy.questionImage.replace('{n}', '1');
+  const thumbnail = await screen.findByRole('button', { name: label });
+  expect(screen.getByText('سؤال')).toBeVisible();
+  expect(posts).toEqual([
+    {
+      text: 'سؤال',
+      imageIds: ['photo'],
+    },
+  ]);
   expect(screen.queryByAltText('page.png')).toBeNull();
+  fireEvent.error(within(thumbnail).getByRole('img'));
+  fireEvent.click(
+    screen.getByRole('button', { name: copy.imageFailed + ' ' + label }),
+  );
+  expect(within(thumbnail).getByRole('img')).toBeVisible();
 });

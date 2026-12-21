@@ -18,6 +18,13 @@ export async function publishLectureMessage(
   files: File[],
   questionId?: string,
 ) {
+  const destination = questionId
+    ? {
+        endpoint: `${teacherPath}/{questionId}/answer` as const,
+        path: { ...path, questionId },
+      }
+    : ({ endpoint: studentPath, path } as const);
+  const params = { path: destination.path };
   const imageIds: string[] = [];
   try {
     for (const file of files) {
@@ -26,17 +33,14 @@ export async function publishLectureMessage(
         fileSizeBytes: file.size,
         checksumSha256: await computeFileChecksumSha256(file),
       });
-      const { data, response } = questionId
-        ? await api.POST(`${teacherPath}/{questionId}/answer/images`, {
-            params: { path: { ...path, questionId } },
-            body,
-            ...buildJsonRequestInit(),
-          })
-        : await api.POST(`${studentPath}/images`, {
-            params: { path },
-            body,
-            ...buildJsonRequestInit(),
-          });
+      const { data, response } = await api.POST(
+        `${destination.endpoint}/images`,
+        {
+          params,
+          body,
+          ...buildJsonRequestInit(),
+        },
+      );
       if (!data) {
         if ([401, 403, 404, 409].includes(response.status)) return { response };
         throw new LectureImageUploadError();
@@ -56,11 +60,5 @@ export async function publishLectureMessage(
   const init = buildJsonRequestInit({
     timeoutMs: imageIds.length ? 40_000 : undefined,
   });
-  return questionId
-    ? api.POST(`${teacherPath}/{questionId}/answer`, {
-        params: { path: { ...path, questionId } },
-        body,
-        ...init,
-      })
-    : api.POST(studentPath, { params: { path }, body, ...init });
+  return api.POST(destination.endpoint, { params, body, ...init });
 }

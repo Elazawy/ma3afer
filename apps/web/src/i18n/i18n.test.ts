@@ -88,14 +88,15 @@ describe('i18n catalog', () => {
       },
       lectureQuestions: {
         attach: 'Attach images',
-        limits: 'Up to {count} JPEG, PNG or WebP images, {size} MiB each.',
+        limits:
+          'Up to {count} still JPEG, PNG or WebP images, {size} MiB and 25 megapixels each.',
         removeImage: 'Remove image {n}',
         questionImage: 'Question image {n}',
         answerImage: 'Answer image {n}',
         closeImage: 'Close image',
         uploading: 'Uploading images…',
         uploadFailed: 'Upload failed. Check the files and try again.',
-        imageFailed: 'Image unavailable.',
+        imageFailed: 'Image unavailable. Retry',
         invalidImage:
           'Images were not added. Check their number, size and format.',
         heading: 'Lecture Q&A',

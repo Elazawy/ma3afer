@@ -7795,12 +7795,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Short-lived signed image URL */
-            302: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
             };
             /** @description Invalid identifier or message */
             400: {
@@ -9356,12 +9359,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Short-lived signed image URL */
-            302: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
             };
             /** @description Invalid identifier or message */
             400: {

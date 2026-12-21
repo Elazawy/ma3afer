@@ -7,22 +7,23 @@ import {
 } from '@nestjs/common';
 import type { PoolConfig } from 'pg';
 import type { PgBoss } from 'pg-boss';
-import { DB_POOL_CONFIG } from '../prisma/db-pool.config';
-import { EarningsSettlementService } from './earnings-settlement.service';
+import { DB_POOL_CONFIG } from './prisma/db-pool.config';
+import { EarningsSettlementService } from './ledger/earnings-settlement.service';
+import { LectureMessageImagesService } from './courses/lecture-message-images.service';
 
-const queue = 'settle-teacher-earnings';
+const settlementQueue = 'settle-teacher-earnings';
+const cleanupQueue = 'remove-expired-lecture-images';
 
 @Injectable()
-export class EarningsSettlementJob
-  implements OnApplicationBootstrap, OnModuleDestroy
-{
-  private readonly logger = new Logger(EarningsSettlementJob.name);
+export class BackgroundJobs implements OnApplicationBootstrap, OnModuleDestroy {
+  private readonly logger = new Logger(BackgroundJobs.name);
   private boss?: PgBoss;
   private retry?: NodeJS.Timeout;
 
   constructor(
     @Inject(DB_POOL_CONFIG) private readonly pool: PoolConfig,
     private readonly settlement: EarningsSettlementService,
+    private readonly images: LectureMessageImagesService,
   ) {}
 
   async onApplicationBootstrap() {
@@ -36,14 +37,18 @@ export class EarningsSettlementJob
   private async start(boss: PgBoss) {
     try {
       await boss.start();
-      await boss.createQueue(queue, { retryLimit: 3, retryDelay: 60 });
-      await boss.schedule(queue, '0 * * * *');
-      await boss.work(queue, () => this.settlement.run(new Date()));
+      for (const queue of [settlementQueue, cleanupQueue]) {
+        await boss.createQueue(queue, { retryLimit: 3, retryDelay: 60 });
+      }
+      await boss.schedule(settlementQueue, '0 * * * *');
+      await boss.schedule(cleanupQueue, '*/15 * * * *');
+      await boss.work(settlementQueue, () => this.settlement.run(new Date()));
+      await boss.work(cleanupQueue, () => this.images.removeAbandonedUploads());
     } catch (error) {
       // Keep the API available in degraded mode during a database outage.
       if (!this.boss) return;
       this.logger.error(
-        'Failed to start Earning settlement, retrying in one minute',
+        'Failed to start background jobs, retrying in one minute',
         error,
       );
       this.retry = setTimeout(() => void this.start(boss), 60_000).unref();

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { BackgroundJobs } from './background-jobs';
 import { AuthModule } from './auth/auth.module';
 import { BunnyStorageModule } from './bunny-storage/bunny-storage.module';
 import { BunnyStreamModule } from './bunny-stream/bunny-stream.module';
@@ -16,6 +17,7 @@ import { StorageModule } from './storage/storage.module';
 import { TeacherApplicationModule } from './teacher-applications/teacher-application.module';
 
 @Module({
+  providers: [BackgroundJobs],
   imports: [
     PrismaModule,
     RechargeCodesModule,

@@ -1,11 +1,10 @@
+import sharp from 'sharp';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   Inject,
   Injectable,
-  Logger,
-  type OnModuleInit,
-  type OnModuleDestroy,
+  StreamableFile,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -33,24 +32,14 @@ const extensions = {
 const invalidImage = () =>
   new BadRequestException('الصورة غير صالحة أو لم يكتمل رفعها. أعد المحاولة.');
 
-function imageType(header: Buffer) {
-  if (header.subarray(0, 8).toString('hex') === '89504e470d0a1a0a')
-    return 'image/png';
-  if (header.subarray(0, 3).toString('hex') === 'ffd8ff') return 'image/jpeg';
-  if (
-    header.toString('latin1', 0, 4) === 'RIFF' &&
-    header.toString('latin1', 8, 12) === 'WEBP'
-  )
-    return 'image/webp';
-}
+type StoredImage = {
+  storageKey: string;
+  mimeType: string;
+  fileSizeBytes: number;
+};
 
 @Injectable()
-export class LectureMessageImagesService
-  implements OnModuleInit, OnModuleDestroy
-{
-  private readonly logger = new Logger(LectureMessageImagesService.name);
-  private sweep?: NodeJS.Timeout;
-
+export class LectureMessageImagesService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
@@ -58,19 +47,7 @@ export class LectureMessageImagesService
     @Inject(BUNNY_STORAGE_CONFIG) private readonly config: BunnyStorageConfig,
   ) {}
 
-  onModuleInit() {
-    this.sweep = setInterval(() => {
-      void this.removeAbandonedUploads().catch((error: unknown) =>
-        this.logger.error('Could not clear expired Lecture Q&A uploads', error),
-      );
-    }, 15 * 60_000).unref();
-  }
-
-  onModuleDestroy() {
-    clearInterval(this.sweep);
-  }
-
-  private async removeAbandonedUploads() {
+  async removeAbandonedUploads() {
     // Wait until signed PUTs have expired, including time for in-flight requests.
     const expired = {
       sortOrder: null,
@@ -155,24 +132,34 @@ export class LectureMessageImagesService
       where: { ...this.pending(target), id: { in: ids } },
     });
     if (images.length !== ids.length) throw invalidImage();
-    await Promise.all(
-      images.map(async (image) => {
-        const actual = await this.bunny.statObject({
-          storageKey: image.storageKey,
+    // Decode one at a time. A small compressed file can still contain millions of pixels.
+    for (const image of images) {
+      const actual = await this.bunny.statObject({
+        storageKey: image.storageKey,
+      });
+      if (
+        !actual ||
+        actual.contentType !== image.mimeType ||
+        actual.sizeBytes !== image.fileSizeBytes
+      )
+        throw invalidImage();
+      const bytes = await this.bunny.readImage(
+        image.storageKey,
+        image.fileSizeBytes,
+      );
+      try {
+        const decoder = sharp(bytes, {
+          limitInputPixels: 25_000_000,
+          failOn: 'warning',
         });
-        if (
-          !actual ||
-          actual.contentType !== image.mimeType ||
-          actual.sizeBytes !== image.fileSizeBytes
-        )
+        const { format, pages } = await decoder.metadata();
+        if ('image/' + format !== image.mimeType || (pages ?? 1) !== 1)
           throw invalidImage();
-        if (
-          imageType(await this.bunny.readImageHeader(image.storageKey)) !==
-          image.mimeType
-        )
-          throw invalidImage();
-      }),
-    );
+        await decoder.resize(1, 1).toBuffer();
+      } catch {
+        throw invalidImage();
+      }
+    }
   }
 
   async attach(
@@ -200,26 +187,24 @@ export class LectureMessageImagesService
     }
   }
 
-  async access(
+  async find(
     tx: Prisma.TransactionClient,
     id: string,
     question: Prisma.LectureQuestionWhereInput,
-    deadline?: Date,
   ) {
     const image = await tx.lectureMessageImage.findFirst({
       where: { id, sortOrder: { not: null }, question },
-      select: { storageKey: true },
+      select: { storageKey: true, mimeType: true, fileSizeBytes: true },
     });
     if (!image) throw new NotFoundException('الصورة غير متاحة.');
-    const expiresAt = new Date(
-      Math.min(
-        this.clock.now().getTime() + 30_000,
-        deadline?.getTime() ?? Infinity,
-      ),
+    return image;
+  }
+
+  async open(image: StoredImage) {
+    const bytes = await this.bunny.readImage(
+      image.storageKey,
+      image.fileSizeBytes,
     );
-    return this.bunny.createSignedAccessUrl({
-      storageKey: image.storageKey,
-      expiresAt,
-    });
+    return new StreamableFile(bytes, { type: image.mimeType });
   }
 }

@@ -24,6 +24,11 @@ const select = {
     select: { id: true, isAnswer: true },
   },
 } as const;
+
+function messageImages(imageIds: string[]) {
+  return imageIds.length ? { imageIds } : {};
+}
+
 function withImages<
   T extends Prisma.LectureQuestionGetPayload<{ select: typeof select }>,
 >({ images, answer, ...question }: T) {
@@ -35,10 +40,10 @@ function withImages<
     .map((image) => image.id);
   return {
     ...question,
-    ...(imageIds.length && { imageIds }),
+    ...messageImages(imageIds),
     answer: answer && {
       ...answer,
-      ...(answerIds.length && { imageIds: answerIds }),
+      ...messageImages(answerIds),
     },
   };
 }
@@ -122,11 +127,12 @@ export class LectureQuestionsService {
     });
   }
 
-  teacherImage(path: QuestionPath, imageId: string) {
-    return this.images.access(this.prisma, imageId, {
+  async teacherImage(path: QuestionPath, imageId: string) {
+    const image = await this.images.find(this.prisma, imageId, {
       id: path.questionId,
       lecture: ownedLecture(path),
     });
+    return this.images.open(image);
   }
 
   async answer(path: QuestionPath, { text, imageIds }: LectureMessage) {
@@ -143,7 +149,7 @@ export class LectureQuestionsService {
           },
         });
         await this.images.attach(tx, target, imageIds, path.questionId);
-        return { text, ...(imageIds.length && { imageIds }) };
+        return { text, ...messageImages(imageIds) };
       });
     } catch (error) {
       if (isPrismaUniqueViolation(error))
@@ -171,19 +177,15 @@ export class LectureQuestionsService {
     );
   }
 
-  studentImage(path: StudyPath, questionId: string, imageId: string) {
-    return this.withStudentAccess(path, (tx, expiresAt) =>
-      this.images.access(
-        tx,
-        imageId,
-        {
-          id: questionId,
-          hidden: false,
-          lecture: publishedLecture(path.courseId, path.lectureId),
-        },
-        expiresAt,
-      ),
+  async studentImage(path: StudyPath, questionId: string, imageId: string) {
+    const image = await this.withStudentAccess(path, (tx) =>
+      this.images.find(tx, imageId, {
+        id: questionId,
+        hidden: false,
+        lectureId: path.lectureId,
+      }),
     );
+    return this.images.open(image);
   }
 
   async ask(path: StudyPath, { text, imageIds }: LectureMessage) {
@@ -199,7 +201,7 @@ export class LectureQuestionsService {
       return {
         ...question,
         answer: null,
-        ...(imageIds.length && { imageIds }),
+        ...messageImages(imageIds),
       };
     });
   }

@@ -34,7 +34,7 @@ export interface BunnyStorageClient {
     now: Date;
     expiresAt: Date;
   }): BunnyStorageDirectUploadAuthorization;
-  readImageHeader(storageKey: string): Promise<Buffer>;
+  readImage(storageKey: string, sizeBytes: number): Promise<Buffer>;
   statObject(params: {
     storageKey: string;
   }): Promise<BunnyStorageObjectMetadata | null>;
@@ -220,11 +220,11 @@ export function createAwsSigV4PresignedPutUrl(params: {
 }
 
 /**
- * Computes AWS Signature Version 4 request headers for server-side `GET`, `HEAD` and
+ * Computes AWS Signature Version 4 request headers for server-side `HEAD` and
  * `DELETE` requests with an empty payload body.
  */
 export function createAwsSigV4AuthHeaders(params: {
-  method: 'HEAD' | 'DELETE' | 'GET';
+  method: 'HEAD' | 'DELETE';
   url: URL;
   region: string;
   accessKeyId: string;
@@ -362,45 +362,39 @@ export class HttpBunnyStorageClient implements BunnyStorageClient {
     };
   }
 
-  // Validate direct uploads without moving the entire file through the API.
-  async readImageHeader(storageKey: string): Promise<Buffer> {
-    const { storageZone, storageAccessKey } = this.requireStorageCredentials();
-    const { url } = buildS3ObjectUrl(
-      this.config.s3Endpoint,
-      storageZone,
+  // Keep bearer URLs server-side so each browser read checks current Q&A access.
+  async readImage(storageKey: string, sizeBytes: number): Promise<Buffer> {
+    const { url } = this.createSignedAccessUrl({
       storageKey,
-    );
-    const headers = createAwsSigV4AuthHeaders({
-      method: 'GET',
-      url,
-      region: this.config.storageRegion,
-      accessKeyId: storageZone,
-      secretAccessKey: storageAccessKey,
-      now: new Date(),
+      expiresAt: new Date(Date.now() + 30_000),
     });
     try {
       const response = await fetch(url, {
-        headers: { ...headers, Range: 'bytes=0-11' },
+        redirect: 'error',
         signal: AbortSignal.timeout(STORAGE_HTTP_TIMEOUT_MS),
       });
-      if (!response.ok || !response.body) throw new Error();
+      if (!response.ok || !response.body) {
+        await response.body?.cancel();
+        throw new Error();
+      }
       const reader = response.body.getReader();
-      const header = Buffer.alloc(12);
+      const bytes = Buffer.alloc(sizeBytes);
       let offset = 0;
       try {
-        while (offset < header.length) {
+        while (true) {
           const { done, value } = await reader.read();
           if (done) break;
-          const chunk = value.subarray(0, header.length - offset);
-          header.set(chunk, offset);
-          offset += chunk.length;
+          if (offset + value.length > sizeBytes) throw new Error();
+          bytes.set(value, offset);
+          offset += value.length;
         }
-        return header.subarray(0, offset);
+        if (offset !== sizeBytes) throw new Error();
+        return bytes;
       } finally {
         await reader.cancel();
       }
     } catch {
-      throwStorageUnavailable('تعذر التحقق من نوع الصورة المرفوعة.');
+      throwStorageUnavailable('تعذر تحميل الصورة.');
     }
   }
 

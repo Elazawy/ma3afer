@@ -23,7 +23,7 @@ import {
 } from '../../src/bunny-stream/bunny-stream.client';
 import { WhatsAppClient } from '../../src/phone-verification/whatsapp.client';
 import { configureApp } from '../../src/configure-app';
-import { EarningsSettlementJob } from '../../src/ledger/earnings-settlement.job';
+import { BackgroundJobs } from '../../src/background-jobs';
 import {
   DB_POOL_CONFIG,
   resolveDbPoolConfig,
@@ -68,7 +68,7 @@ export async function createTestApp(
     imports: [AppModule],
   })
     // Tests run settlement explicitly at a controlled time.
-    .overrideProvider(EarningsSettlementJob)
+    .overrideProvider(BackgroundJobs)
     .useValue({})
     .overrideProvider(DB_POOL_CONFIG)
     .useValue(poolConfig);

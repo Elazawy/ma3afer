@@ -18,16 +18,20 @@ function ImageViewer({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [failed, setFailed] = useState(false);
-  // The authenticated endpoint redirects to a short-lived Bunny URL.
+  const [dialogFailed, setDialogFailed] = useState(false);
   // The optimizer cannot send the current user's session cookie.
   return (
     <>
       <button
         type="button"
-        aria-label={alt}
-        aria-haspopup="dialog"
-        className="rounded-xl border border-line bg-subtle p-1 focus-visible:outline-accent"
-        onClick={() => dialog.current?.showModal()}
+        aria-label={failed ? copy.imageFailed + ' ' + alt : alt}
+        aria-haspopup={failed ? undefined : 'dialog'}
+        className="min-h-11 min-w-11 rounded-xl border border-line bg-subtle p-1 focus-visible:outline-accent"
+        onClick={() => {
+          if (failed) return setFailed(false);
+          setDialogFailed(false);
+          dialog.current?.showModal();
+        }}
       >
         {failed ? (
           <span className="p-2 text-sm text-accent">{copy.imageFailed}</span>
@@ -52,19 +56,31 @@ function ImageViewer({
           <Button
             variant="outline"
             size="sm"
+            className="size-11 p-0"
             aria-label={copy.closeImage}
             onClick={() => dialog.current?.close()}
           >
             <X aria-hidden className="size-4" />
           </Button>
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={src}
-          loading="lazy"
-          alt={alt}
-          className="mx-auto max-h-[75dvh] max-w-full object-contain"
-        />
+        {dialogFailed ? (
+          <Button
+            variant="outline"
+            className="min-h-11"
+            onClick={() => setDialogFailed(false)}
+          >
+            {copy.imageFailed}
+          </Button>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            onError={() => setDialogFailed(true)}
+            src={src}
+            loading="lazy"
+            alt={alt}
+            className="mx-auto max-h-[75dvh] max-w-full object-contain"
+          />
+        )}
       </dialog>
     </>
   );

@@ -5,6 +5,8 @@ import { studentWalletSchema, topUpSchema } from '@ma3afer/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { NotificationEmails } from '../src/notifications/notification-emails';
+import { FakeEmailClient } from './helpers/fake-email-client';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { FakeClock, FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
 import { createTestApp } from './helpers/create-test-app';
@@ -20,6 +22,7 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
   const topUpMethods = ['CARD', 'MOBILE_WALLET', 'KIOSK'];
   const card = { method: 'CARD', amountPiasters: 12550 };
   const paymob = jest.fn<Promise<Response>, Parameters<typeof fetch>>();
+  const email = new FakeEmailClient();
   const originalEnv = process.env;
 
   beforeAll(async () => {
@@ -35,11 +38,17 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
       PAYMOB_KIOSK_INTEGRATION_ID: '73',
     };
     jest.spyOn(global, 'fetch').mockImplementation(paymob);
-    app = await createTestApp({ googleOAuthClient: google, clock, whatsapp });
+    app = await createTestApp({
+      googleOAuthClient: google,
+      clock,
+      whatsapp,
+      email,
+    });
     client = studentClient(app, google);
   });
   beforeEach(async () => {
     await resetTestDatabase(app.get(PrismaService));
+    email.reset();
     paymob.mockReset().mockImplementation(() =>
       Promise.resolve(
         Response.json(
@@ -206,6 +215,33 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
     expect(wallet.topUps).toEqual([
       { ...pending, checkoutUrl: undefined, status: 'PAID', transactionId },
     ]);
+    const inbox = await client
+      .notifications(cookie)
+      .expect('Cache-Control', 'no-store')
+      .expect(200);
+    const stringField: unknown = expect.any(String);
+    expect(inbox.body).toEqual([
+      {
+        id: stringField,
+        createdAt: stringField,
+        messageAr: 'تم شحن محفظتك بمبلغ 125.50 ج.م.',
+        href: '/student#wallet-activity',
+        linkLabelAr: 'عرض سجل المحفظة',
+      },
+    ]);
+    await client
+      .notifications(await client.signIn('owner'))
+      .expect(200, inbox.body);
+    const other = await client.student('other', '01111111111');
+    await client
+      .notifications(other.cookie)
+      .query({ userId: id })
+      .expect(200, []);
+    await client
+      .notifications(cookie)
+      .query({ expectedUserId: other.id })
+      .expect(409);
+    await client.notifications('').expect(401);
     const report = await reconcile();
     expect(report).toEqual(
       expect.arrayContaining([
@@ -232,6 +268,116 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
           valid: true,
         }),
       ]),
+    );
+  });
+
+  it('retries only the failed email using the verified Google identity and a stable delivery key', async () => {
+    const { cookie, id } = await verifiedStudent();
+    await start(cookie).expect(201);
+    await notify().expect(200);
+    await app.get(PrismaService).user.update({
+      where: { id },
+      data: { email: 'unverified@example.test' },
+    });
+    const job = app.get(NotificationEmails);
+    const now = new Date();
+    email.send.mockRejectedValueOnce(new Error('offline'));
+    await expect(job.run(now)).rejects.toThrow();
+    const inbox = await client.notifications(cookie).expect(200);
+    expect(inbox.body).toHaveLength(1);
+    expect((await client.wallet(cookie).expect(200)).body).toMatchObject({
+      balancePiasters: 12550,
+    });
+    await notify().expect(200);
+    const retry = new Date(now.getTime() + 120000);
+    await Promise.all([job.run(retry), job.run(retry)]);
+    await job.run(new Date(retry.getTime() + 60000));
+    const message = {
+      to: 'owner@mo3afer.com',
+      idempotencyKey: (inbox.body as { id: string }[])[0].id,
+      text: 'تم شحن محفظتك بمبلغ 125.50 ج.م.\n\nعرض سجل المحفظة\nhttp://localhost:3001/student#wallet-activity',
+    };
+    expect(email.send.mock.calls).toEqual([[message], [message]]);
+    await client.notifications(cookie).expect(200, inbox.body);
+    expect((await client.wallet(cookie).expect(200)).body).toMatchObject({
+      balancePiasters: 12550,
+      activity: [{ amountPiasters: 12550 }],
+    });
+  });
+
+  it('waits for an accepted email and retries only after a confirmed provider failure', async () => {
+    const { cookie } = await verifiedStudent();
+    await start(cookie).expect(201);
+    await notify().expect(200);
+    const job = app.get(NotificationEmails);
+    const now = Date.now();
+    email.send
+      .mockResolvedValueOnce('first-id')
+      .mockResolvedValueOnce('second-id');
+    email.status
+      .mockResolvedValueOnce('pending')
+      .mockResolvedValueOnce('failed');
+    const run = (minutes: number) => job.run(new Date(now + minutes * 60000));
+    await run(0);
+    await run(2);
+    expect(email.send).toHaveBeenCalledTimes(1);
+    // A status lookup is safe even after the send key has expired.
+    await run(24 * 60 + 4);
+    await run(24 * 60 + 6);
+    await run(24 * 60 + 8);
+    expect(email.status.mock.calls).toEqual([
+      ['first-id'],
+      ['first-id'],
+      ['second-id'],
+    ]);
+    expect(email.send).toHaveBeenCalledTimes(2);
+    const [[first], [retry]] = email.send.mock.calls;
+    expect(retry.idempotencyKey).not.toBe(first.idempotencyKey);
+    expect(retry.text).toBe(first.text);
+    expect((await client.notifications(cookie).expect(200)).body).toHaveLength(
+      1,
+    );
+    expect((await client.wallet(cookie).expect(200)).body).toMatchObject({
+      balancePiasters: 12550,
+    });
+  });
+
+  it('does not resend an accepted email after losing its acknowledgement beyond the provider deduplication window', async () => {
+    const { cookie } = await verifiedStudent();
+    await start(cookie).expect(201);
+    await notify().expect(200);
+    const prisma = app.get(PrismaService);
+    const job = app.get(NotificationEmails);
+    const now = new Date();
+    await prisma.$executeRaw`
+      CREATE TRIGGER fail_email_ack BEFORE UPDATE ON notifications
+      FOR EACH ROW WHEN (NEW.email_provider_id IS NOT NULL)
+      EXECUTE FUNCTION reject_ledger_mutation()
+    `;
+    try {
+      await expect(job.run(now)).rejects.toThrow();
+    } finally {
+      await prisma.$executeRaw`DROP TRIGGER fail_email_ack ON notifications`;
+    }
+    await job.run(new Date(now.getTime() + 25 * 3600000));
+    expect(email.send).toHaveBeenCalledTimes(1);
+    expect((await client.notifications(cookie).expect(200)).body).toHaveLength(
+      1,
+    );
+  });
+
+  it('keeps the inbox confirmation without falling back to the account email if Google email is absent', async () => {
+    const { cookie, id } = await verifiedStudent();
+    await start(cookie).expect(201);
+    await notify().expect(200);
+    await app.get(PrismaService).authIdentity.updateMany({
+      where: { userId: id },
+      data: { email: null },
+    });
+    await app.get(NotificationEmails).run(new Date());
+    expect(email.send).not.toHaveBeenCalled();
+    expect((await client.notifications(cookie).expect(200)).body).toHaveLength(
+      1,
     );
   });
 
@@ -266,6 +412,7 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
     await notify({ ...event, is_capture: true }).expect(200);
     await notify({ ...event, is_refunded: true }).expect(200);
     await notify({ ...event, is_voided: true }).expect(200);
+    await email.expectNoConfirmation(app, cookie);
     await client.wallet(cookie).expect(200, {
       topUpMethods,
       balancePiasters: 0,
@@ -299,6 +446,7 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
         { id: first.id, status: 'FAILED' },
       ],
     });
+    await email.expectNoConfirmation(app, session);
     for (const topUp of wallet.topUps!) {
       expect(topUp.checkoutUrl).toBeUndefined();
       expect(topUp.transactionId).toBeUndefined();
@@ -475,6 +623,7 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
     } finally {
       await prisma.$executeRaw`DROP TRIGGER fail_paymob_credit ON ledger_entries`;
     }
+    await email.expectNoConfirmation(app, cookie);
     await client.wallet(cookie).expect(200, {
       topUpMethods,
       balancePiasters: 0,

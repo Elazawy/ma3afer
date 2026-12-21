@@ -1109,6 +1109,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/student/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the signed-in Student’s notifications, newest first */
+        get: operations["getStudentNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/student/package-purchases": {
         parameters: {
             query?: never;
@@ -3247,6 +3264,15 @@ export interface components {
             sizeBytes: number;
             /** Format: date-time */
             uploadedAt: string;
+        };
+        NotificationDto: {
+            /** Format: date-time */
+            createdAt: string;
+            href: string;
+            /** Format: uuid */
+            id: string;
+            linkLabelAr: string;
+            messageAr: string;
         };
         PackagePurchaseDto: {
             /**
@@ -7911,6 +7937,48 @@ export interface operations {
                 content?: never;
             };
             /** @description Changed account or price, unavailable Lecture or insufficient Wallet balance */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getStudentNotifications: {
+        parameters: {
+            query?: {
+                expectedUserId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationDto"][];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Onboarded Student required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Session changed since Student home loaded */
             409: {
                 headers: {
                     [name: string]: unknown;

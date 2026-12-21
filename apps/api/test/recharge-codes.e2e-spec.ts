@@ -8,6 +8,8 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { promoteUserToAdmin } from '../src/auth/promote-admin';
+import { NotificationEmails } from '../src/notifications/notification-emails';
+import { FakeEmailClient } from './helpers/fake-email-client';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { FakeClock, FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
 import { createTestApp } from './helpers/create-test-app';
@@ -25,6 +27,7 @@ describe('Recharge Codes (PostgreSQL)', () => {
   const google = new FakeGoogleOAuthClient();
   const start = new Date('2026-12-18T21:59:59Z');
   const clock = new FakeClock(start);
+  const email = new FakeEmailClient();
   const whatsapp = {
     sendCode: jest
       .fn<Promise<void>, [string, string]>()
@@ -35,12 +38,18 @@ describe('Recharge Codes (PostgreSQL)', () => {
     http().post(path).set('Cookie', admin).send(body);
 
   beforeAll(async () => {
-    app = await createTestApp({ googleOAuthClient: google, clock, whatsapp });
+    app = await createTestApp({
+      googleOAuthClient: google,
+      clock,
+      whatsapp,
+      email,
+    });
     prisma = app.get(PrismaService);
     client = studentClient(app, google);
   });
   beforeEach(async () => {
     clock.advanceMs(start.getTime() - clock.now().getTime());
+    email.reset();
     await resetTestDatabase(prisma);
     admin = await client.signIn('admin');
     await promoteUserToAdmin(prisma, 'admin@mo3afer.com');
@@ -78,6 +87,7 @@ describe('Recharge Codes (PostgreSQL)', () => {
       .expect(400);
     await blocked();
     await client.wallet(cookie).expect(200, emptyWallet);
+    await email.expectNoConfirmation(app, cookie);
     await http()
       .get(path + '/' + batch.id)
       .set('Cookie', admin)
@@ -102,6 +112,56 @@ describe('Recharge Codes (PostgreSQL)', () => {
     const teacherId = teacherOnboardingResponseSchema.parse(onboarding.body)
       .user.id;
     return { teacher, teacherId };
+  }
+
+  if (process.env.WALLET_BROWSER === '1') {
+    it('opens Wallet activity from the RTL confirmation after redemption and reload', async () => {
+      const { chromium } = await import('playwright-core');
+      const owner = await verifiedStudent('browser');
+      const { codes } = await issueBatch();
+      await app.listen(3000, '127.0.0.1');
+      const browser = await chromium.launch({ channel: 'chrome' });
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 375, height: 812 },
+        });
+        await page.context().addCookies([
+          {
+            name: 'ma3afer_access',
+            value: owner.cookie.slice('ma3afer_access='.length),
+            url: 'http://localhost:3001',
+          },
+        ]);
+        await page.goto('http://localhost:3001/student');
+        await page.getByLabel('كود الشحن', { exact: true }).fill(codes[0].code);
+        await page.getByRole('button', { name: 'اشحن بالكود' }).click();
+        const inbox = page.getByRole('region', { name: 'الإشعارات' });
+        const confirmation = inbox.getByText('تم شحن محفظتك بمبلغ 125.50 ج.م.');
+        await confirmation.waitFor({ timeout: 5000 });
+        expect(await inbox.getAttribute('dir')).toBe('rtl');
+        await page.reload();
+        await confirmation.waitFor();
+        await page.getByText('سجل الحركات', { exact: true }).click();
+        await inbox.getByRole('link', { name: 'عرض سجل المحفظة' }).click();
+        await page.waitForURL('**/student#wallet-activity');
+        const receipt = page.locator('#wallet-activity').getByText('+125.50');
+        await receipt.waitFor();
+        await page.reload();
+        await receipt.waitFor();
+        await page.waitForFunction(
+          () => {
+            const activity = document.getElementById('wallet-activity');
+            if (!activity) return false;
+            const { top, bottom } = activity.getBoundingClientRect();
+            return top >= 0 && bottom <= window.innerHeight;
+          },
+          undefined,
+          { timeout: 5000 },
+        );
+      } finally {
+        await browser.close();
+      }
+    }, 60000);
   }
 
   it('credits the fixed amount against Recharge Code Liability and keeps the receipt linked to the tagged batch', async () => {
@@ -186,6 +246,19 @@ describe('Recharge Codes (PostgreSQL)', () => {
       .wallet(students[winner].cookie)
       .expect(200, studentWalletSchema.parse(results[winner].body));
     await client.wallet(students[loser].cookie).expect(200, emptyWallet);
+    const inbox = await client
+      .notifications(students[winner].cookie)
+      .expect(200);
+    expect(inbox.body).toMatchObject([
+      { messageAr: 'تم شحن محفظتك بمبلغ 125.50 ج.م.' },
+    ]);
+    await client.notifications(students[loser].cookie).expect(200, []);
+    await client.notifications(admin).expect(403);
+    await app.get(NotificationEmails).run(new Date());
+    expect(email.send.mock.calls).toHaveLength(1);
+    const [message] = email.send.mock.calls[0];
+    expect(message.to).toBe(winner === 0 ? 'a@mo3afer.com' : 'b@mo3afer.com');
+    expect(message.text).toContain('تم شحن محفظتك بمبلغ 125.50 ج.م.');
     expect(await prisma.ledgerTransaction.count()).toBe(1);
     expect(await prisma.ledgerEntry.count()).toBe(2);
   });
@@ -209,6 +282,7 @@ describe('Recharge Codes (PostgreSQL)', () => {
       expect(result.text).toMatch(/\p{Script=Arabic}/u);
     }
     await client.wallet(cookie).expect(200, emptyWallet);
+    await email.expectNoConfirmation(app, cookie);
     expect(await prisma.ledgerEntry.count()).toBe(0);
   });
 
@@ -231,6 +305,7 @@ describe('Recharge Codes (PostgreSQL)', () => {
       .set('Cookie', admin)
       .expect(200, batch);
     await client.wallet(cookie).expect(200, emptyWallet);
+    await email.expectNoConfirmation(app, cookie);
     expect(await prisma.ledgerTransaction.count()).toBe(0);
     expect(await prisma.ledgerEntry.count()).toBe(0);
     await redeem(cookie, code).expect(201);

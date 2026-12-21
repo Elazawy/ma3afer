@@ -17,6 +17,7 @@ import { fetchCurrentSession } from '@/lib/api/auth';
 import { fetchStudentHome } from '@/lib/api/onboarding';
 import { cn } from '@/lib/utils';
 import { StudentContentCodes } from './StudentContentCodes';
+import { StudentNotifications } from './StudentNotifications';
 import { StudentWalletPanel } from './StudentWalletPanel';
 
 interface StudentHomeViewProps {
@@ -36,6 +37,7 @@ export function StudentHomeView({
 }: StudentHomeViewProps): React.JSX.Element {
   const router = useRouter();
   const { signingOut, handleSignOut } = useWorkspaceSignOut(apiBaseUrl);
+  const [inboxVersion, setInboxVersion] = useState(0);
   const [state, setState] = useState<ViewState>({ kind: 'loading' });
 
   const resolveHomeState = useCallback(async (): Promise<ViewState> => {
@@ -240,7 +242,17 @@ export function StudentHomeView({
               expectedUserId={state.data.user.id}
               {...studentActions}
             />
-            <StudentWalletPanel {...studentActions} />
+            <StudentNotifications
+              key={inboxVersion}
+              expectedUserId={state.data.user.id}
+              onSessionChange={handleRetry}
+              messages={messages}
+              apiBaseUrl={apiBaseUrl}
+            />
+            <StudentWalletPanel
+              {...studentActions}
+              onWalletChange={() => setInboxVersion((version) => version + 1)}
+            />
             <section
               aria-labelledby="student-devices-heading"
               className="rounded-2xl border border-line bg-canvas p-4 sm:p-5"

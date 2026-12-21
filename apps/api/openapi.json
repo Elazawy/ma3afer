@@ -3439,6 +3439,35 @@
         ],
         "type": "object"
       },
+      "NotificationDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "linkLabelAr": {
+            "type": "string"
+          },
+          "messageAr": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "messageAr",
+          "href",
+          "linkLabelAr",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "PackagePurchaseDto": {
         "properties": {
           "accessEndsOn": {
@@ -10345,6 +10374,50 @@
           }
         },
         "summary": "Confirm the displayed Lecture price and return the Wallet with receipt",
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/notifications": {
+      "get": {
+        "operationId": "getStudentNotifications",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "expectedUserId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Onboarded Student required"
+          },
+          "409": {
+            "description": "Session changed since Student home loaded"
+          }
+        },
+        "summary": "List the signed-in Student’s notifications, newest first",
         "tags": [
           "student"
         ]

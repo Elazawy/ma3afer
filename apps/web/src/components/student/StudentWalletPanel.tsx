@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import {
   formatPiastersToEgpString,
   MAX_RECHARGE_CODE_LENGTH,
@@ -133,7 +133,9 @@ function RechargeCodeForm({
   );
 }
 
-export function StudentWalletPanel(props: WalletProps) {
+export function StudentWalletPanel(
+  props: WalletProps & { onWalletChange?: () => void },
+) {
   const { messages, apiBaseUrl } = props;
   const copy = messages.studentHome.wallet;
   const [attempt, setAttempt] = useState(0);
@@ -152,6 +154,24 @@ export function StudentWalletPanel(props: WalletProps) {
           .map((row) => [row.transactionId, row.method])
       : [],
   );
+  const onReload = useEffectEvent(() => props.onWalletChange?.());
+
+  useEffect(() => {
+    if (typeof wallet !== 'object') return;
+    function revealActivity() {
+      if (window.location.hash !== '#wallet-activity') return;
+      const activity =
+        document.querySelector<HTMLDetailsElement>('#wallet-activity');
+      if (activity) {
+        activity.open = true;
+        activity.scrollIntoView();
+      }
+    }
+    revealActivity();
+    window.addEventListener('hashchange', revealActivity);
+    return () => window.removeEventListener('hashchange', revealActivity);
+  }, [wallet]);
+
   function refresh() {
     setWallet('loading');
     setAttempt((value) => value + 1);
@@ -161,7 +181,9 @@ export function StudentWalletPanel(props: WalletProps) {
     let active = true;
     void fetchStudentWallet(apiBaseUrl).then(
       (data) => {
-        if (active) setWallet(data);
+        if (!active) return;
+        setWallet(data);
+        if (attempt > 0) onReload();
       },
       () => {
         if (active) setWallet('error');
@@ -224,10 +246,26 @@ export function StudentWalletPanel(props: WalletProps) {
           />
           <RechargeCodeForm
             {...props}
-            onRedeemed={setWallet}
+            onRedeemed={(data) => {
+              setWallet(data);
+              props.onWalletChange?.();
+            }}
             onRefresh={refresh}
           />
           <details
+            id="wallet-activity"
+            onToggle={(event) => {
+              if (
+                !event.currentTarget.open &&
+                window.location.hash === '#wallet-activity'
+              ) {
+                window.history.replaceState(
+                  window.history.state,
+                  '',
+                  window.location.pathname + window.location.search,
+                );
+              }
+            }}
             key={wallet.activity[0]?.transactionId}
             open
             className="group border-t border-line"

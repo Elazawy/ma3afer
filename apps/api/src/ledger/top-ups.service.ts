@@ -10,6 +10,7 @@ import { asPiasters, type CurrentUser, type StartTopUp } from '@ma3afer/shared';
 import { Prisma } from '../generated/prisma/client';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import { requireVerifiedPhone } from '../phone-verification/require-verified-phone';
+import { notifyWalletTopUp } from '../notifications/notify';
 import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService } from './ledger.service';
 import { verifyPaymobWebhook } from './paymob-webhook';
@@ -114,6 +115,7 @@ export class TopUpsService {
           });
           return;
         }
+        const amount = asPiasters(topUp.amountPiasters);
         const receipt = await this.ledger.postInTransaction(
           tx,
           'شحن المحفظة عبر باي موب',
@@ -121,7 +123,7 @@ export class TopUpsService {
             {
               kind: 'STUDENT_WALLET',
               userId: topUp.userId,
-              amountPiasters: asPiasters(topUp.amountPiasters),
+              amountPiasters: amount,
             },
             {
               kind: 'PAYMOB_CLEARING',
@@ -138,6 +140,7 @@ export class TopUpsService {
             transactionId: receipt.id,
           },
         });
+        await notifyWalletTopUp(tx, topUp.userId, receipt.id, amount);
       });
     } catch (error) {
       if (

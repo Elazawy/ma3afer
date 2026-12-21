@@ -57,5 +57,11 @@ export function studentClient(
       .set('Cookie', cookie);
   }
 
-  return { signIn, student, requestCode, confirm, wallet };
+  function notifications(cookie: string) {
+    return request(app.getHttpServer())
+      .get('/student/notifications')
+      .set('Cookie', cookie);
+  }
+
+  return { signIn, student, requestCode, confirm, wallet, notifications };
 }

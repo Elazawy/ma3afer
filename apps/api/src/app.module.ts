@@ -9,6 +9,7 @@ import { CoursesModule } from './courses/courses.module';
 import { DevicesModule } from './devices/devices.module';
 import { HealthModule } from './health/health.module';
 import { LedgerModule } from './ledger/ledger.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { PhoneVerificationModule } from './phone-verification/phone-verification.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -22,6 +23,7 @@ import { TeacherApplicationModule } from './teacher-applications/teacher-applica
     PrismaModule,
     RechargeCodesModule,
     LedgerModule,
+    NotificationsModule,
     StorageModule,
     BunnyStorageModule,
     BunnyStreamModule,

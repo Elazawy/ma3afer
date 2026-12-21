@@ -20,6 +20,7 @@ import type {
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import { LedgerService } from '../ledger/ledger.service';
 import { requireVerifiedPhone } from '../phone-verification/require-verified-phone';
+import { notifyWalletTopUp } from '../notifications/notify';
 import { PrismaService } from '../prisma/prisma.service';
 
 function summary(row: BatchRow, quantity: number): RechargeCodeBatchSummary {
@@ -90,19 +91,19 @@ export class RechargeCodesService {
           code: 'RECHARGE_CODE_' + status,
           message: unavailableMessages[status],
         });
-      const amount = row.valuePiasters;
+      const amount = asPiasters(row.valuePiasters);
       const posting = await this.ledger.postInTransaction(
         tx,
         'شحن المحفظة بكود شحن',
         [
           {
             kind: 'RECHARGE_CODE_LIABILITY',
-            amountPiasters: asPiasters(-amount),
+            amountPiasters: asPiasters(-row.valuePiasters),
           },
           {
             kind: 'STUDENT_WALLET',
             userId,
-            amountPiasters: asPiasters(amount),
+            amountPiasters: amount,
           },
         ],
       );
@@ -110,6 +111,7 @@ export class RechargeCodesService {
         where: { code },
         data: { redeemedAt, redeemedById: userId, transactionId: posting.id },
       });
+      await notifyWalletTopUp(tx, userId, posting.id, amount);
     });
     return this.ledger.wallet(userId);
   }

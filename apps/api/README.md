@@ -101,8 +101,18 @@ Run `psql "$DATABASE_URL" -f apps/api/prisma/reconcile-ledger.sql` from the repo
 The PostgreSQL suite covers postings and direct Wallet requests. For the browser reload check, start the web dev server on port 3001 with `pnpm --filter @ma3afer/web dev`. With Chrome installed, port 3000 free, and an isolated `TEST_DATABASE_URL` configured, run this from the repository root in another terminal.
 
 ```bash
-WALLET_BROWSER=1 pnpm --filter @ma3afer/api test:e2e wallet.e2e-spec.ts
+WALLET_BROWSER=1 pnpm --filter @ma3afer/api test:e2e wallet.e2e-spec.ts recharge-codes.e2e-spec.ts
 ```
+
+## Student notifications
+
+Set `RESEND_API_KEY` and `NOTIFICATION_EMAIL_FROM` to a Resend API key that can send and retrieve emails and a sender on a verified domain. Set `WEB_BASE_URL` to the Student site for email links. The PostgreSQL integration tests use a fake email client.
+
+A paid Paymob Top-Up or redeemed Recharge Code creates a private confirmation in the Wallet transaction. `GET /student/notifications` lists the signed-in Student’s messages newest first. To add an event, call `notify(tx, notice)` inside its transaction with a stable event key, recipient, Arabic message, local path and Arabic link label.
+
+The pg-boss job `send-notification-emails` checks for due messages every minute. It uses the recipient’s Google identity email and leaves messages pending if that address is absent. Failed sends remain due for retry, including when the sender is unconfigured. The worker records the provider ID on acceptance and checks [delivery status](https://resend.com/docs/api-reference/emails/retrieve-email) on subsequent runs. It waits for pending mail and resubmits only after an explicit send failure. A null `email_due_at` ends processing, including for permanent bounces and suppressions.
+
+Retries reuse a [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) based on the notification ID. A confirmed failure adds the failed provider ID to the next key. Resend retains keys for 24 hours. Automatic retries stop after 23 hours for a send with an uncertain outcome. Check rows with `email_due_at IS NOT NULL AND email_retry_until <= now()` against the provider log before resuming delivery. Explicit rejections without any prior uncertain attempt remain eligible for retry. Monitor subsequent delivery or bounce events in Resend using the provider ID.
 
 ## Lecture and Package Purchases
 

@@ -112,6 +112,51 @@ describe('StudentHomeView', () => {
     });
   }
 
+  function stubStudentApi(api: (request: Request) => Promise<Response>) {
+    vi.stubGlobal('fetch', (request: Request) =>
+      new URL(request.url).pathname === '/student/notifications'
+        ? Promise.resolve(Response.json([]))
+        : api(request),
+    );
+  }
+
+  it('retries a failed private inbox read and links the Arabic confirmation to Wallet activity', async () => {
+    readyStudent(true);
+    let requestCount = 0;
+    vi.stubGlobal('fetch', async (request: Request) => {
+      if (new URL(request.url).pathname === '/student/wallet')
+        return Response.json({ balancePiasters: 12550, activity: [] });
+      if (
+        new URL(request.url).searchParams.get('expectedUserId') !==
+          '550e8400-e29b-41d4-a716-446655440000' ||
+        request.credentials !== 'include' ||
+        request.cache !== 'no-store' ||
+        ++requestCount === 1
+      )
+        return new Response(null, { status: 503 });
+      return Response.json([
+        {
+          id: '550e8400-e29b-41d4-a716-446655440010',
+          messageAr: 'تم شحن محفظتك بمبلغ 125.50 ج.م.',
+          createdAt: '2026-12-21T12:00:00.000Z',
+          href: '/student#wallet-activity',
+          linkLabelAr: 'سجل الحركات',
+        },
+      ]);
+    });
+    render(<StudentHomeView messages={messages} />);
+    await screen.findByText('تعذّر تحميل الإشعارات.');
+    fireEvent.click(
+      screen.getByRole('button', { name: messages.workspace.retryCta }),
+    );
+    const link = await screen.findByRole('link', { name: 'عرض سجل المحفظة' });
+    expect(link).toHaveAttribute('href', '/student#wallet-activity');
+    const inbox = screen.getByRole('region', { name: 'الإشعارات' });
+    expect(inbox).toHaveAttribute('dir', 'rtl');
+    expect(inbox).toHaveTextContent('تم شحن محفظتك بمبلغ 125.50 ج.م.');
+    expect(document.getElementById('wallet-activity')).toBeVisible();
+  });
+
   it.each([
     ['LECTURE', 'السرعة', 'محاضرة'],
     ['PACKAGE', 'مراجعة الحركة', 'باقة'],
@@ -148,7 +193,7 @@ describe('StudentHomeView', () => {
             { status: 201 },
           ),
         );
-      vi.stubGlobal('fetch', api);
+      stubStudentApi(api);
       render(<StudentHomeView messages={messages} />);
       await screen.findByText(messages.studentHome.wallet.empty);
       const code = 'CC-ABCDE-FGHJK-LMNPQ-RSTUV';
@@ -200,8 +245,7 @@ describe('StudentHomeView', () => {
 
   it('explains a previously redeemed code in Arabic and leaves it editable', async () => {
     readyStudent(true);
-    vi.stubGlobal(
-      'fetch',
+    stubStudentApi(
       vi
         .fn()
         .mockResolvedValueOnce(
@@ -225,7 +269,7 @@ describe('StudentHomeView', () => {
   });
 
   it('renders Student profile, unverified phone badge, Baccalaureate track, and devices link', async () => {
-    vi.stubGlobal('fetch', async () =>
+    stubStudentApi(async () =>
       Response.json({ balancePiasters: 0, activity: [] }),
     );
     readyStudent();

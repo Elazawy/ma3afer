@@ -278,6 +278,13 @@ export interface AppMessages {
       readonly unavailable: string;
       readonly error: string;
     };
+    readonly notifications: {
+      readonly links: Readonly<Record<string, string>>;
+      readonly heading: string;
+      readonly loading: string;
+      readonly empty: string;
+      readonly loadError: string;
+    };
     readonly wallet: {
       readonly online: {
         readonly description: string;

@@ -103,6 +103,7 @@ model User {
   rechargeCodeBatches         RechargeCodeBatch[]
   contentCodeBatches          ContentCodeBatch[]
   topUps                      TopUp[]
+  notifications               Notification[]
   sales                       Purchase[]
   playbackSession             PlaybackSession?
   videoProgress               VideoProgress[]
@@ -113,6 +114,25 @@ model User {
   lectureImages               LectureMessageImage[]
 
   @@map("users")
+}
+
+model Notification {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  eventKey       String    @map("event_key")
+  messageAr      String    @map("message_ar")
+  href           String
+  linkLabelAr    String    @map("link_label_ar")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  emailRetryUntil DateTime? @map("email_retry_until") @db.Timestamptz(3)
+  emailProviderId String?   @map("email_provider_id")
+  emailDueAt     DateTime? @default(now()) @map("email_due_at") @db.Timestamptz(3)
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventKey])
+  @@index([userId, createdAt, id])
+  @@index([emailDueAt])
+  @@map("notifications")
 }
 
 model AuthIdentity {

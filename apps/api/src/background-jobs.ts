@@ -10,7 +10,9 @@ import type { PgBoss } from 'pg-boss';
 import { DB_POOL_CONFIG } from './prisma/db-pool.config';
 import { EarningsSettlementService } from './ledger/earnings-settlement.service';
 import { LectureMessageImagesService } from './courses/lecture-message-images.service';
+import { NotificationEmails } from './notifications/notification-emails';
 
+const emailQueue = 'send-notification-emails';
 const settlementQueue = 'settle-teacher-earnings';
 const cleanupQueue = 'remove-expired-lecture-images';
 
@@ -23,6 +25,7 @@ export class BackgroundJobs implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(
     @Inject(DB_POOL_CONFIG) private readonly pool: PoolConfig,
     private readonly settlement: EarningsSettlementService,
+    private readonly emails: NotificationEmails,
     private readonly images: LectureMessageImagesService,
   ) {}
 
@@ -37,11 +40,13 @@ export class BackgroundJobs implements OnApplicationBootstrap, OnModuleDestroy {
   private async start(boss: PgBoss) {
     try {
       await boss.start();
-      for (const queue of [settlementQueue, cleanupQueue]) {
+      for (const queue of [settlementQueue, cleanupQueue, emailQueue]) {
         await boss.createQueue(queue, { retryLimit: 3, retryDelay: 60 });
       }
       await boss.schedule(settlementQueue, '0 * * * *');
       await boss.schedule(cleanupQueue, '*/15 * * * *');
+      await boss.schedule(emailQueue, '* * * * *');
+      await boss.work(emailQueue, () => this.emails.run(new Date()));
       await boss.work(settlementQueue, () => this.settlement.run(new Date()));
       await boss.work(cleanupQueue, () => this.images.removeAbandonedUploads());
     } catch (error) {

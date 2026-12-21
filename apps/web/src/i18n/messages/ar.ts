@@ -343,6 +343,13 @@ export const arMessages: AppMessages = {
       unavailable: 'المحتوى غير متاح حاليًا. لم يُستخدم الكود.',
       error: 'تعذّر تأكيد تفعيل الكود. تحقّق من اتصالك وحاول مرة أخرى.',
     },
+    notifications: {
+      links: { '/student#wallet-activity': 'عرض سجل المحفظة' },
+      heading: 'الإشعارات',
+      loading: 'جارٍ تحميل الإشعارات...',
+      empty: 'لا توجد إشعارات بعد.',
+      loadError: 'تعذّر تحميل الإشعارات.',
+    },
     wallet: {
       online: {
         description: 'شحن المحفظة عبر باي موب',

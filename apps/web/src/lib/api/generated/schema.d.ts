@@ -1027,6 +1027,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/student/courses/{courseId}/lectures/{lectureId}/questions/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["uploadLectureQuestionImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/student/courses/{courseId}/lectures/{lectureId}/questions/{questionId}": {
         parameters: {
             query?: never;
@@ -1035,6 +1051,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getLectureQuestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/student/courses/{courseId}/lectures/{lectureId}/questions/{questionId}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStudentLectureImage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1433,6 +1465,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/courses/{courseId}/lectures/{lectureId}/questions/{questionId}/answer/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["uploadLectureAnswerImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/courses/{courseId}/lectures/{lectureId}/questions/{questionId}/hide": {
         parameters: {
             query?: never;
@@ -1443,6 +1491,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["hideLectureQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teacher/courses/{courseId}/lectures/{lectureId}/questions/{questionId}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTeacherLectureImage"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3038,12 +3102,24 @@ export interface components {
             sections: components["schemas"]["CourseSectionDto"][];
             upload: components["schemas"]["BunnyStorageDirectUploadAuthorizationDto"];
         };
+        LectureImageInputDto: {
+            checksumSha256: string;
+            fileSizeBytes: number;
+            /** @enum {string} */
+            mimeType: "image/jpeg" | "image/png" | "image/webp";
+        };
+        LectureImageUploadDto: {
+            /** Format: uuid */
+            id: string;
+            upload: components["schemas"]["BunnyStorageDirectUploadAuthorizationDto"];
+        };
         LectureItemMutationResponseDto: {
             item: components["schemas"]["CourseLectureItemDto"];
             sections: components["schemas"]["CourseSectionDto"][];
         };
         LectureMessageDto: {
-            text: string;
+            imageIds?: string[];
+            text?: string;
         };
         LecturePurchaseDto: {
             /**
@@ -3064,7 +3140,8 @@ export interface components {
             answer: components["schemas"]["LectureMessageDto"] | null;
             /** Format: uuid */
             id: string;
-            text: string;
+            imageIds?: string[];
+            text?: string;
         };
         LectureQuizDetailDto: {
             /** Format: date-time */
@@ -3992,7 +4069,8 @@ export interface components {
             hidden: boolean;
             /** Format: uuid */
             id: string;
-            text: string;
+            imageIds?: string[];
+            text?: string;
         };
         TeacherLectureQuizDetailResponseDto: {
             item: components["schemas"]["CourseLectureItemDto"];
@@ -7598,6 +7676,60 @@ export interface operations {
             };
         };
     };
+    uploadLectureQuestionImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lectureId: string;
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LectureImageInputDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureImageUploadDto"];
+                };
+            };
+            /** @description Invalid identifier or message */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Student role and any required Quiz pass */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No current access or unknown question */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getLectureQuestion: {
         parameters: {
             query?: never;
@@ -7618,6 +7750,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LectureQuestionDto"];
                 };
+            };
+            /** @description Invalid identifier or message */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Student role and any required Quiz pass */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No current access or unknown question */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getStudentLectureImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                imageId: string;
+                questionId: string;
+                lectureId: string;
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Short-lived signed image URL */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Invalid identifier or message */
             400: {
@@ -9047,6 +9230,68 @@ export interface operations {
             };
         };
     };
+    uploadLectureAnswerImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                questionId: string;
+                lectureId: string;
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LectureImageInputDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureImageUploadDto"];
+                };
+            };
+            /** @description Invalid identifier or message */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Lecture or question not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already answered */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     hideLectureQuestion: {
         parameters: {
             query?: never;
@@ -9062,6 +9307,57 @@ export interface operations {
         responses: {
             /** @description Hidden from Students */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid identifier or message */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Lecture or question not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getTeacherLectureImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                imageId: string;
+                questionId: string;
+                lectureId: string;
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Short-lived signed image URL */
+            302: {
                 headers: {
                     [name: string]: unknown;
                 };

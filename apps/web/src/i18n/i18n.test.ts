@@ -87,6 +87,17 @@ describe('i18n catalog', () => {
         deadline: 'Last day to redeem the code',
       },
       lectureQuestions: {
+        attach: 'Attach images',
+        limits: 'Up to {count} JPEG, PNG or WebP images, {size} MiB each.',
+        removeImage: 'Remove image {n}',
+        questionImage: 'Question image {n}',
+        answerImage: 'Answer image {n}',
+        closeImage: 'Close image',
+        uploading: 'Uploading images…',
+        uploadFailed: 'Upload failed. Check the files and try again.',
+        imageFailed: 'Image unavailable.',
+        invalidImage:
+          'Images were not added. Check their number, size and format.',
         heading: 'Lecture Q&A',
         hint: 'Students in this Lecture can see your question and the Teacher’s answer.',
         question: 'Your question',

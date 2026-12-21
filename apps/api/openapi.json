@@ -2967,6 +2967,49 @@
         ],
         "type": "object"
       },
+      "LectureImageInputDto": {
+        "properties": {
+          "checksumSha256": {
+            "pattern": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$",
+            "type": "string"
+          },
+          "fileSizeBytes": {
+            "maximum": 5242880,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "mimeType": {
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mimeType",
+          "fileSizeBytes",
+          "checksumSha256"
+        ],
+        "type": "object"
+      },
+      "LectureImageUploadDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/BunnyStorageDirectUploadAuthorizationDto"
+          }
+        },
+        "required": [
+          "id",
+          "upload"
+        ],
+        "type": "object"
+      },
       "LectureItemMutationResponseDto": {
         "properties": {
           "item": {
@@ -2987,15 +3030,20 @@
       },
       "LectureMessageDto": {
         "properties": {
+          "imageIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "type": "array",
+            "uniqueItems": true
+          },
           "text": {
             "maxLength": 2000,
-            "minLength": 1,
             "type": "string"
           }
         },
-        "required": [
-          "text"
-        ],
         "type": "object"
       },
       "LecturePurchaseDto": {
@@ -3042,14 +3090,21 @@
             "format": "uuid",
             "type": "string"
           },
+          "imageIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "type": "array",
+            "uniqueItems": true
+          },
           "text": {
             "maxLength": 2000,
-            "minLength": 1,
             "type": "string"
           }
         },
         "required": [
-          "text",
           "id",
           "answer"
         ],
@@ -6014,14 +6069,21 @@
             "format": "uuid",
             "type": "string"
           },
+          "imageIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "type": "array",
+            "uniqueItems": true
+          },
           "text": {
             "maxLength": 2000,
-            "minLength": 1,
             "type": "string"
           }
         },
         "required": [
-          "text",
           "id",
           "answer",
           "hidden"
@@ -10007,6 +10069,69 @@
         ]
       }
     },
+    "/student/courses/{courseId}/lectures/{lectureId}/questions/images": {
+      "post": {
+        "operationId": "uploadLectureQuestionImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LectureImageInputDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureImageUploadDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier or message"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Student role and any required Quiz pass"
+          },
+          "404": {
+            "description": "No current access or unknown question"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "student"
+        ]
+      }
+    },
     "/student/courses/{courseId}/lectures/{lectureId}/questions/{questionId}": {
       "get": {
         "operationId": "getLectureQuestion",
@@ -10049,6 +10174,70 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier or message"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Student role and any required Quiz pass"
+          },
+          "404": {
+            "description": "No current access or unknown question"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "student"
+        ]
+      }
+    },
+    "/student/courses/{courseId}/lectures/{lectureId}/questions/{questionId}/images/{imageId}": {
+      "get": {
+        "operationId": "getStudentLectureImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "imageId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Short-lived signed image URL"
           },
           "400": {
             "description": "Invalid identifier or message"
@@ -11393,6 +11582,81 @@
         ]
       }
     },
+    "/teacher/courses/{courseId}/lectures/{lectureId}/questions/{questionId}/answer/images": {
+      "post": {
+        "operationId": "uploadLectureAnswerImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LectureImageInputDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureImageUploadDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid identifier or message"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher required"
+          },
+          "404": {
+            "description": "Owned Lecture or question not found"
+          },
+          "409": {
+            "description": "Already answered"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
     "/teacher/courses/{courseId}/lectures/{lectureId}/questions/{questionId}/hide": {
       "post": {
         "operationId": "hideLectureQuestion",
@@ -11428,6 +11692,70 @@
         "responses": {
           "204": {
             "description": "Hidden from Students"
+          },
+          "400": {
+            "description": "Invalid identifier or message"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher required"
+          },
+          "404": {
+            "description": "Owned Lecture or question not found"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/lectures/{lectureId}/questions/{questionId}/images/{imageId}": {
+      "get": {
+        "operationId": "getTeacherLectureImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "imageId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Short-lived signed image URL"
           },
           "400": {
             "description": "Invalid identifier or message"

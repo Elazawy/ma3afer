@@ -4,6 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { LectureMessage, LectureImageUpload } from '@ma3afer/shared';
+import { LectureMessageImagesService } from './lecture-message-images.service';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import type { Prisma } from '../generated/prisma/client';
 import { accessExpiry, lectureGrants } from '../ledger/entitlements';
@@ -16,13 +18,41 @@ const select = {
   id: true,
   text: true,
   answer: { select: { text: true } },
+  images: {
+    where: { sortOrder: { not: null } },
+    orderBy: { sortOrder: 'asc' },
+    select: { id: true, isAnswer: true },
+  },
 } as const;
+function withImages<
+  T extends Prisma.LectureQuestionGetPayload<{ select: typeof select }>,
+>({ images, answer, ...question }: T) {
+  const imageIds = images
+    .filter((image) => !image.isAnswer)
+    .map((image) => image.id);
+  const answerIds = images
+    .filter((image) => image.isAnswer)
+    .map((image) => image.id);
+  return {
+    ...question,
+    ...(imageIds.length && { imageIds }),
+    answer: answer && {
+      ...answer,
+      ...(answerIds.length && { imageIds: answerIds }),
+    },
+  };
+}
+
 const orderBy = [
   { createdAt: 'desc' },
   { id: 'desc' },
 ] satisfies Prisma.LectureQuestionOrderByWithRelationInput[];
 type TeacherPath = { courseId: string; lectureId: string; teacherId: string };
 type QuestionPath = TeacherPath & { questionId: string };
+
+function answerTarget({ lectureId, teacherId, questionId }: QuestionPath) {
+  return { lectureId, uploaderId: teacherId, questionId };
+}
 
 function ownedLecture({ courseId, lectureId, teacherId }: TeacherPath) {
   return { id: lectureId, section: { courseId, course: { teacherId } } };
@@ -32,12 +62,13 @@ function ownedLecture({ courseId, lectureId, teacherId }: TeacherPath) {
 export class LectureQuestionsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly images: LectureMessageImagesService,
     @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
   ) {}
 
   private withStudentAccess<T>(
     path: StudyPath,
-    action: (tx: Prisma.TransactionClient) => Promise<T>,
+    action: (tx: Prisma.TransactionClient, expiresAt: Date) => Promise<T>,
   ) {
     return this.prisma.$transaction(
       async (tx) => {
@@ -52,7 +83,7 @@ export class LectureQuestionsService {
           expiry: accessExpiry(lecture),
           isFree: lecture.isFree,
         });
-        const result = await action(tx);
+        const result = await action(tx, expiresAt);
         if (expiresAt <= this.clock.now())
           throw new NotFoundException('المحاضرة غير متاحة.');
         return result;
@@ -67,25 +98,52 @@ export class LectureQuestionsService {
       select: { questions: { orderBy, select: { ...select, hidden: true } } },
     });
     if (!lecture) throw new NotFoundException('المحاضرة غير متاحة.');
-    return lecture.questions;
+    return lecture.questions.map(withImages);
   }
 
-  async answer(path: QuestionPath, text: string) {
+  private async unanswered(tx: Prisma.TransactionClient, path: QuestionPath) {
+    const question = await tx.lectureQuestion.findFirst({
+      where: {
+        id: path.questionId,
+        lecture: ownedLecture(path),
+        hidden: false,
+      },
+      select: { answer: { select: { questionId: true } } },
+    });
+    if (!question) throw new NotFoundException('السؤال غير متاح.');
+    if (question.answer)
+      throw new ConflictException('تمت الإجابة عن هذا السؤال بالفعل.');
+  }
+
+  reserveAnswerImage(path: QuestionPath, input: LectureImageUpload) {
+    return this.prisma.$transaction(async (tx) => {
+      await this.unanswered(tx, path);
+      return this.images.reserve(tx, answerTarget(path), input);
+    });
+  }
+
+  teacherImage(path: QuestionPath, imageId: string) {
+    return this.images.access(this.prisma, imageId, {
+      id: path.questionId,
+      lecture: ownedLecture(path),
+    });
+  }
+
+  async answer(path: QuestionPath, { text, imageIds }: LectureMessage) {
+    const target = answerTarget(path);
+    await this.images.verify(target, imageIds);
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const question = await tx.lectureQuestion.findFirst({
-          where: {
-            id: path.questionId,
-            lecture: ownedLecture(path),
-            hidden: false,
+        await this.unanswered(tx, path);
+        await tx.lectureAnswer.create({
+          data: {
+            questionId: path.questionId,
+            teacherId: path.teacherId,
+            text,
           },
-          select: { id: true },
         });
-        if (!question) throw new NotFoundException('السؤال غير متاح.');
-        return tx.lectureAnswer.create({
-          data: { questionId: question.id, teacherId: path.teacherId, text },
-          select: { text: true },
-        });
+        await this.images.attach(tx, target, imageIds, path.questionId);
+        return { text, ...(imageIds.length && { imageIds }) };
       });
     } catch (error) {
       if (isPrismaUniqueViolation(error))
@@ -102,14 +160,48 @@ export class LectureQuestionsService {
     if (!count) throw new NotFoundException('السؤال غير متاح.');
   }
 
-  ask(path: StudyPath, text: string) {
-    const { studentId, lectureId } = path;
-    return this.withStudentAccess(path, (tx) =>
-      tx.lectureQuestion.create({
-        data: { studentId, lectureId, text },
-        select,
-      }),
+  reserveQuestionImage(path: StudyPath, input: LectureImageUpload) {
+    return this.withStudentAccess(path, (tx, expiresAt) =>
+      this.images.reserve(
+        tx,
+        { lectureId: path.lectureId, uploaderId: path.studentId },
+        input,
+        expiresAt,
+      ),
     );
+  }
+
+  studentImage(path: StudyPath, questionId: string, imageId: string) {
+    return this.withStudentAccess(path, (tx, expiresAt) =>
+      this.images.access(
+        tx,
+        imageId,
+        {
+          id: questionId,
+          hidden: false,
+          lecture: publishedLecture(path.courseId, path.lectureId),
+        },
+        expiresAt,
+      ),
+    );
+  }
+
+  async ask(path: StudyPath, { text, imageIds }: LectureMessage) {
+    const { studentId, lectureId } = path;
+    const target = { lectureId, uploaderId: studentId };
+    await this.images.verify(target, imageIds);
+    return this.withStudentAccess(path, async (tx) => {
+      const question = await tx.lectureQuestion.create({
+        data: { studentId, lectureId, text },
+        select: { id: true, text: true },
+      });
+      await this.images.attach(tx, target, imageIds, question.id);
+      return {
+        ...question,
+        answer: null,
+        ...(imageIds.length && { imageIds }),
+      };
+    });
   }
 
   list(path: StudyPath) {
@@ -119,7 +211,7 @@ export class LectureQuestionsService {
         orderBy,
         select,
       }),
-    );
+    ).then((questions) => questions.map(withImages));
   }
 
   read(path: StudyPath, id: string) {
@@ -129,7 +221,7 @@ export class LectureQuestionsService {
         select,
       });
       if (!question) throw new NotFoundException('السؤال غير متاح.');
-      return question;
+      return withImages(question);
     });
   }
 }

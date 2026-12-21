@@ -1,12 +1,20 @@
 'use client';
 
-import { MAX_LECTURE_MESSAGE_LENGTH } from '@ma3afer/shared';
+import { LectureMessageForm } from './LectureMessageForm';
+import { LectureMessageImages } from './LectureMessageImages';
+import {
+  LectureImageUploadError,
+  publishLectureMessage,
+  studentPath,
+  teacherPath,
+} from '@/lib/api/lecture-questions';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { EyeOff, RefreshCw, Send } from 'lucide-react';
+import { EyeOff, RefreshCw } from 'lucide-react';
 import type { AppMessages } from '@/i18n';
 import type { components } from '@/lib/api/generated/schema';
 import {
   buildBrowserApiClient,
+  resolveBrowserApiBaseUrl,
   buildJsonRequestInit,
 } from '@/lib/api/json-request';
 import { Button } from './ui/button';
@@ -22,59 +30,8 @@ type Props = {
   apiBaseUrl?: string;
 } & ({ teacher: true } | { teacher: false; reload: () => void });
 
-const studentPath =
-  '/student/courses/{courseId}/lectures/{lectureId}/questions';
-const teacherPath =
-  '/teacher/courses/{courseId}/lectures/{lectureId}/questions';
-
 function accessDenied(status: number) {
   return status === 401 || status === 403 || status === 404;
-}
-
-function MessageForm({
-  copy,
-  answering,
-  busy,
-  submit,
-}: {
-  copy: Copy;
-  answering: boolean;
-  busy: boolean;
-  submit: (text: string) => Promise<boolean>;
-}) {
-  const [text, setText] = useState('');
-  return (
-    <form
-      className="space-y-3"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (!busy && text.trim() && (await submit(text.trim()))) setText('');
-      }}
-    >
-      <label className="block text-sm font-bold">
-        {answering ? copy.answer : copy.question}
-        <textarea
-          rows={2}
-          required
-          maxLength={MAX_LECTURE_MESSAGE_LENGTH}
-          disabled={busy}
-          placeholder={answering ? undefined : copy.placeholder}
-          className="studio-field mt-2 block resize-y leading-loose"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </label>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {!answering && (
-          <p className="text-sm leading-loose text-muted">{copy.hint}</p>
-        )}
-        <Button type="submit" size="sm" disabled={busy || !text.trim()}>
-          <Send className="size-4 rtl:-scale-x-100" aria-hidden />
-          {answering ? copy.reply : copy.post}
-        </Button>
-      </div>
-    </form>
-  );
 }
 
 function HideQuestion({
@@ -189,11 +146,22 @@ export function LectureQuestions(props: Props) {
       } else {
         setFailure({
           id,
-          message: response.status === 409 ? copy.conflict : copy.failed,
+          message:
+            response.status === 409
+              ? copy.conflict
+              : response.status === 400
+                ? copy.uploadFailed
+                : copy.failed,
         });
       }
-    } catch {
-      setFailure({ id, message: copy.failed });
+    } catch (error) {
+      setFailure({
+        id,
+        message:
+          error instanceof LectureImageUploadError
+            ? copy.uploadFailed
+            : copy.failed,
+      });
     } finally {
       setSaving(false);
     }
@@ -202,23 +170,14 @@ export function LectureQuestions(props: Props) {
 
   const api = buildBrowserApiClient({ baseUrl: apiBaseUrl });
   const path = { courseId, lectureId };
-  function ask(text: string) {
-    return save(() =>
-      api.POST(studentPath, {
-        params: { path },
-        body: { text },
-        ...buildJsonRequestInit(),
-      }),
-    );
-  }
-  function answer(questionId: string, text: string) {
+  const base =
+    resolveBrowserApiBaseUrl(apiBaseUrl) +
+    (teacher ? teacherPath : studentPath)
+      .replace('{courseId}', courseId)
+      .replace('{lectureId}', lectureId);
+  function post(text: string, files: File[], questionId?: string) {
     return save(
-      () =>
-        api.POST(`${teacherPath}/{questionId}/answer`, {
-          params: { path: { ...path, questionId } },
-          body: { text },
-          ...buildJsonRequestInit(),
-        }),
+      () => publishLectureMessage(api, path, text, files, questionId),
       questionId,
     );
   }
@@ -268,7 +227,12 @@ export function LectureQuestions(props: Props) {
         </p>
       )}
       {questions && !teacher && (
-        <MessageForm copy={copy} busy={busy} answering={false} submit={ask} />
+        <LectureMessageForm
+          copy={copy}
+          busy={busy}
+          answering={false}
+          submit={post}
+        />
       )}
       {failure && !failure.id && (
         <p role="alert" className="mt-3 text-accent">
@@ -282,6 +246,7 @@ export function LectureQuestions(props: Props) {
       )}
       <ul className="divide-y divide-line">
         {questions?.map(({ id, ...question }) => {
+          const imageBase = base + '/' + id + '/images';
           const hidden = 'hidden' in question && question.hidden;
           return (
             <li
@@ -294,6 +259,12 @@ export function LectureQuestions(props: Props) {
               >
                 {question.text}
               </p>
+              <LectureMessageImages
+                base={imageBase}
+                ids={question.imageIds}
+                label={copy.questionImage}
+                copy={copy}
+              />
               {question.answer ? (
                 <div className="space-y-1 border-s-2 border-accent ps-4">
                   <p className="text-sm font-bold text-accent">
@@ -305,6 +276,12 @@ export function LectureQuestions(props: Props) {
                   >
                     {question.answer.text}
                   </p>
+                  <LectureMessageImages
+                    base={imageBase}
+                    ids={question.answer.imageIds}
+                    label={copy.answerImage}
+                    copy={copy}
+                  />
                 </div>
               ) : !teacher ? (
                 <p className="text-sm font-semibold text-muted">
@@ -312,11 +289,11 @@ export function LectureQuestions(props: Props) {
                 </p>
               ) : (
                 !hidden && (
-                  <MessageForm
+                  <LectureMessageForm
                     copy={copy}
                     busy={busy}
                     answering
-                    submit={(text) => answer(id, text)}
+                    submit={(text, files) => post(text, files, id)}
                   />
                 )
               )}

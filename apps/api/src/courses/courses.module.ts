@@ -10,6 +10,7 @@ import {
   StudentQuestionsController,
   TeacherQuestionsController,
 } from './lecture-questions.controller';
+import { LectureMessageImagesService } from './lecture-message-images.service';
 import { LectureQuestionsService } from './lecture-questions.service';
 import { PublicCoursesController } from './public-courses.controller';
 import { PublicCoursesService } from './public-courses.service';
@@ -48,6 +49,7 @@ import { TeacherLectureVideosService } from './teacher-lecture-videos.service';
   providers: [
     StudentLecturesService,
     LectureQuestionsService,
+    LectureMessageImagesService,
     QuizAttemptsService,
     TeacherCoursesService,
     TeacherCourseOutlineService,

@@ -88,6 +88,10 @@ Run `STUDY_BROWSER=1 pnpm --filter @ma3afer/api test:e2e study.e2e-spec.ts` with
 
 Students with current Lecture or Package access can ask questions on the study page. In the Course editor, the owning Teacher opens **أسئلة المحاضرة** beside a Lecture to answer once or hide a question and its answer. Hidden questions remain visible to that Teacher.
 
+Questions and answers accept text, up to four images, or both. JPEG, PNG and WebP images use the Bunny Storage configuration above, with a 5 MiB limit per image. The API checks size, content type and the file signature before publishing. Allow S3 range reads for header verification. The browser uploads directly to storage and can retry without publishing a partial message.
+
+Each image request checks the parent question and current access before redirecting to a signed CDN URL. Hiding or losing access blocks new Student links immediately. Existing links expire within 30 seconds and never extend beyond the Student's access deadline. The API periodically removes unclaimed uploads after their upload windows expire.
+
 With the same browser setup described above, run `STUDY_BROWSER=1 pnpm --filter @ma3afer/api test:e2e lecture-questions.e2e-spec.ts` to exercise both enrolled Students, an outsider, the owning Teacher and an unrelated Teacher.
 
 ## Student Wallet

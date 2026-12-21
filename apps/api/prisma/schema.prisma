@@ -110,6 +110,7 @@ model User {
   quizAttempts                QuizAttempt[]
   lectureQuestions            LectureQuestion[]
   lectureAnswers              LectureAnswer[]
+  lectureImages               LectureMessageImage[]
 
   @@map("users")
 }
@@ -455,6 +456,7 @@ model Lecture {
 
   progress         LectureProgress[]
   questions        LectureQuestion[]
+  messageImages    LectureMessageImage[]
 
   @@unique([sectionId, sortOrder])
   @@index([sectionId, isPublished, sortOrder])
@@ -472,10 +474,35 @@ model LectureQuestion {
   student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
   hidden    Boolean  @default(false)
   answer    LectureAnswer?
+  images    LectureMessageImage[]
 
   @@index([lectureId, createdAt])
   @@index([studentId])
   @@map("lecture_questions")
+}
+
+// A null sortOrder marks an unclaimed direct upload. Answer uploads
+// are bound to the intended question even before the answer is posted.
+model LectureMessageImage {
+  id           String   @id @default(uuid()) @db.Uuid
+  lectureId    String   @map("lecture_id") @db.Uuid
+  uploaderId   String   @map("uploader_id") @db.Uuid
+  questionId   String?  @map("question_id") @db.Uuid
+  isAnswer     Boolean  @map("is_answer")
+  sortOrder    Int?     @map("sort_order")
+  storageKey   String   @unique @map("storage_key")
+  mimeType     String   @map("mime_type")
+  fileSizeBytes Int     @map("file_size_bytes")
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(3)
+  lecture      Lecture  @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  uploader     User     @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  question     LectureQuestion? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, isAnswer, sortOrder])
+  @@index([lectureId])
+  @@index([uploaderId])
+  @@index([sortOrder, expiresAt])
+  @@map("lecture_message_images")
 }
 
 model LectureAnswer {

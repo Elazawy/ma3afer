@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import type { BunnyStorageDirectUploadAuthorization } from '@ma3afer/shared';
+import { FakeBunnyStorageClient } from './helpers/fake-bunny-storage.client';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -12,6 +15,7 @@ describe('Lecture Q&A (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let client: ReturnType<typeof studentClient>;
+  const bunny = new FakeBunnyStorageClient();
   const google = new FakeGoogleOAuthClient();
   const start = new Date('2026-12-21T12:00:00Z');
   const clock = new FakeClock(start);
@@ -19,13 +23,18 @@ describe('Lecture Q&A (PostgreSQL)', () => {
   const question = 'ما الفرق بين السرعة المتوسطة والسرعة اللحظية؟';
 
   beforeAll(async () => {
-    app = await createTestApp({ googleOAuthClient: google, clock });
+    app = await createTestApp({
+      googleOAuthClient: google,
+      clock,
+      bunnyStorageClient: bunny,
+    });
     if (process.env.STUDY_BROWSER === '1') await app.listen(3000, '127.0.0.1');
     prisma = app.get(PrismaService);
     client = studentClient(app, google);
   });
   beforeEach(async () => {
     clock.advanceMs(start.getTime() - clock.now().getTime());
+    bunny.clear();
     await resetTestDatabase(prisma);
   });
   afterAll(async () => app.close());
@@ -180,6 +189,45 @@ describe('Lecture Q&A (PostgreSQL)', () => {
           },
         ]);
         await context.clock.install({ time: start });
+        await context.route(bunny.s3Endpoint + '/**', async (route) => {
+          const req = route.request();
+          const headers = req.headers();
+          const bytes = req.postDataBuffer()!;
+          const { status } = bunny.simulateBrowserDirectPut(
+            {
+              provider: 'BUNNY_STORAGE',
+              method: 'PUT',
+              uploadUrl: req.url(),
+              headers: {
+                'Content-Type': headers['content-type'],
+                'x-amz-checksum-sha256': headers['x-amz-checksum-sha256'],
+              },
+              maxSizeBytes: 5242880,
+              expiresAt: start.toISOString(),
+            },
+            bytes,
+            clock.now(),
+          );
+          await route.fulfill({
+            status,
+            headers: { 'access-control-allow-origin': url },
+          });
+        });
+        // Playwright routes only the initial request in a redirect chain.
+        // Keep the API request real and resolve its signed Location with the fake CDN.
+        await context.route('**/questions/*/images/*', async (route) => {
+          const response = await route.fetch({ maxRedirects: 0 });
+          if (response.status() !== 302) return route.fulfill({ response });
+          const { status, body, contentType } = bunny.requestCdnUrl(
+            response.headers().location,
+            clock.now(),
+          );
+          await route.fulfill({
+            status,
+            body,
+            contentType: contentType ?? undefined,
+          });
+        });
         const page = await context.newPage();
         await page.goto(url + path);
         return page;
@@ -187,6 +235,10 @@ describe('Lecture Q&A (PostgreSQL)', () => {
 
       try {
         const student = await visit(author.cookie, study);
+        const photo = { name: 'graph.png', mimeType: 'image/png', buffer: png };
+        const picker = student.getByLabel('إرفاق صور');
+        await picker.setInputFiles([photo, { ...photo, name: 'notes.png' }]);
+        await student.getByRole('button', { name: 'إزالة الصورة 2' }).click();
         await student.getByLabel('سؤالك').fill(question);
         await student.getByRole('button', { name: 'نشر السؤال' }).click();
         await student.getByText(question).waitFor();
@@ -194,6 +246,12 @@ describe('Lecture Q&A (PostgreSQL)', () => {
         await student.getByText(question).waitFor();
         const enrolled = await visit(peer.cookie, study);
         await enrolled.getByText(question).waitFor();
+        await enrolled.getByRole('button', { name: 'صورة السؤال 1' }).click();
+        await enrolled
+          .getByRole('dialog')
+          .locator('img')
+          .evaluate((image: HTMLImageElement) => image.decode());
+        await enrolled.keyboard.press('Escape');
         expect(await enrolled.getByLabel('إجابتك').count()).toBe(0);
         const visitor = await visit(outsider.cookie, study);
         await visitor.getByText(/انتهت صلاحية الوصول/).waitFor();
@@ -210,11 +268,18 @@ describe('Lecture Q&A (PostgreSQL)', () => {
         await owner.getByText(question).waitFor();
         const answer =
           'السرعة المتوسطة هي المسافة الكلية مقسومة على الزمن الكلي، أما اللحظية فهي قراءة عداد السرعة في لحظة معينة.';
+        await owner
+          .getByLabel('إرفاق صور')
+          .setInputFiles([photo, { ...photo, name: 'solution.png' }]);
         await owner.getByLabel('إجابتك').fill(answer);
         await owner.getByRole('button', { name: 'نشر الإجابة' }).click();
         await owner.getByText(answer).waitFor();
         await enrolled.reload();
         await enrolled.getByText(answer).waitFor();
+        await enrolled
+          .getByRole('button', { name: 'صورة الإجابة 2' })
+          .locator('img')
+          .evaluate((image: HTMLImageElement) => image.decode());
         await prisma.entitlement.updateMany({
           where: { packageId: coursePackage.id },
           data: { revokedAt: clock.now(), supersededAt: clock.now() },
@@ -228,6 +293,11 @@ describe('Lecture Q&A (PostgreSQL)', () => {
         await owner.getByText('مخفي عن الطلاب').waitFor();
         await student.reload();
         await student.getByText('لا توجد أسئلة بعد.').waitFor();
+        expect(
+          await student
+            .getByRole('button', { name: /صورة السؤال|صورة الإجابة/ })
+            .count(),
+        ).toBe(0);
         expect(await student.getByText(answer).count()).toBe(0);
         expect(await student.getByText(question).count()).toBe(0);
       } finally {
@@ -235,4 +305,173 @@ describe('Lecture Q&A (PostgreSQL)', () => {
       }
     }, 90000);
   }
+
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64',
+  );
+  const metadata = (bytes: Buffer) => ({
+    mimeType: 'image/png',
+    fileSizeBytes: bytes.length,
+    checksumSha256: createHash('sha256').update(bytes).digest('base64'),
+  });
+  function reserve(path: string, cookie: string, bytes = png) {
+    return http()
+      .post(path + '/images')
+      .set('Cookie', cookie)
+      .send(metadata(bytes));
+  }
+  async function upload(path: string, cookie: string, bytes = png) {
+    const { id, upload } = (await reserve(path, cookie, bytes).expect(201))
+      .body as { id: string; upload: BunnyStorageDirectUploadAuthorization };
+    expect(
+      bunny.simulateBrowserDirectPut(upload, bytes, clock.now()).stored,
+    ).toBe(true);
+    return id;
+  }
+
+  it('publishes ordered question images once and checks access on every image request', async () => {
+    const { path, author, peer, outsider, teacher, read, coursePackage } =
+      await setup();
+    await reserve(path, outsider.cookie).expect(404);
+    await reserve(path, teacher).expect(403);
+    const first = await upload(path, author.cookie);
+    const second = await upload(path, author.cookie);
+    const imageIds = [second, first];
+    const post = (cookie: string, ids = imageIds) =>
+      http().post(path).set('Cookie', cookie).send({ imageIds: ids });
+    await post(peer.cookie).expect(400);
+    await post(author.cookie, [first, first]).expect(400);
+    const posted = (await post(author.cookie).expect(201)).body as {
+      id: string;
+    };
+    expect(posted).toMatchObject({ text: '', imageIds });
+    await post(author.cookie).expect(400);
+    expect((await read(peer.cookie).expect(200)).body).toEqual([posted]);
+    const image = path + '/' + posted.id + '/images/' + first;
+    await http().get(image).expect(401);
+    await read(outsider.cookie, image).expect(404);
+    const result = await read(peer.cookie, image).expect(302);
+    expect(result.headers['cache-control']).toContain('no-store');
+    expect(
+      bunny.requestCdnUrl(result.headers.location as string, clock.now()).body,
+    ).toEqual(png);
+    await prisma.packageLecture.deleteMany({
+      where: { packageId: coursePackage.id },
+    });
+    await read(peer.cookie, image).expect(404);
+    clock.advanceMs(30000);
+    expect(
+      bunny.requestCdnUrl(result.headers.location as string, clock.now())
+        .status,
+    ).toBe(403);
+  });
+
+  it('binds answer images to the owning Teacher and the exact question, then hides both sets from Students', async () => {
+    const { path, author, peer, teacher, course, lecture, ask, read } =
+      await setup();
+    const other = await publishedCourse(prisma, client, 'other');
+    const photo = await upload(path, author.cookie);
+    const { id } = (
+      await http()
+        .post(path)
+        .set('Cookie', author.cookie)
+        .send({ text: question, imageIds: [photo] })
+        .expect(201)
+    ).body as { id: string };
+    const second = (await ask(author.cookie, 'سؤال آخر').expect(201)).body as {
+      id: string;
+    };
+    const manage =
+      '/teacher' + course + '/lectures/' + lecture.id + '/questions';
+    const target = manage + '/' + id;
+    const answer = target + '/answer';
+    await reserve(answer, other.cookie).expect(404);
+    await reserve(answer, peer.cookie).expect(403);
+    await read(other.cookie, target + '/images/' + photo).expect(404);
+    await read(teacher, target + '/images/' + photo).expect(302);
+    const solution = await upload(answer, teacher);
+    const graph = await upload(answer, teacher);
+    const body = { text: 'انظر إلى الرسم.', imageIds: [solution, graph] };
+    const direct = path + '/' + id;
+    await read(peer.cookie, direct + '/images/' + solution).expect(404);
+    await http()
+      .post(manage + '/' + second.id + '/answer')
+      .set('Cookie', teacher)
+      .send(body)
+      .expect(400);
+    await http().post(answer).set('Cookie', teacher).send(body).expect(201);
+    await reserve(answer, teacher).expect(409);
+    expect((await read(peer.cookie, direct).expect(200)).body).toMatchObject({
+      imageIds: [photo],
+      answer: body,
+    });
+    expect((await read(teacher, manage).expect(200)).body).toContainEqual(
+      expect.objectContaining({ id, answer: body }),
+    );
+    for (const image of [photo, solution, graph]) {
+      await read(peer.cookie, direct + '/images/' + image).expect(302);
+      await read(
+        author.cookie,
+        path + '/' + second.id + '/images/' + image,
+      ).expect(404);
+    }
+    await http()
+      .post(target + '/hide')
+      .set('Cookie', teacher)
+      .expect(204);
+    for (const image of [photo, solution, graph]) {
+      await read(author.cookie, direct + '/images/' + image).expect(404);
+      await read(teacher, target + '/images/' + image).expect(302);
+    }
+  });
+
+  it('rejects missing, oversized, mislabeled and excessive images without publishing partial questions', async () => {
+    const { author, ask, read, path } = await setup();
+    const post = (imageIds: string[]) =>
+      http()
+        .post(path)
+        .set('Cookie', author.cookie)
+        .send({ text: question, imageIds });
+    for (const override of [
+      { mimeType: 'image/svg+xml' },
+      { fileSizeBytes: 5242881 },
+    ]) {
+      await http()
+        .post(path + '/images')
+        .set('Cookie', author.cookie)
+        .send({ ...metadata(png), ...override })
+        .expect(400);
+    }
+    const pending = (await reserve(path, author.cookie).expect(201)).body as {
+      id: string;
+    };
+    await post([pending.id]).expect(400);
+    const ids = await Promise.all(
+      Array.from({ length: 5 }, () => upload(path, author.cookie)),
+    );
+    await post(ids).expect(400);
+    const fake = await upload(
+      path,
+      author.cookie,
+      Buffer.from('<html>not an image</html>'),
+    );
+    await post([ids[0], fake]).expect(400);
+    expect((await read(author.cookie).expect(200)).body).toEqual([]);
+    await post(ids.slice(0, 4)).expect(201);
+    await ask(author.cookie).expect(201);
+  });
+
+  it('publishes a single question when two tabs submit the same upload together', async () => {
+    const { author, path, read } = await setup();
+    const image = await upload(path, author.cookie);
+    const submit = () =>
+      http()
+        .post(path)
+        .set('Cookie', author.cookie)
+        .send({ imageIds: [image] });
+    const replies = await Promise.all([submit(), submit()]);
+    expect(replies.map((r) => r.status).sort()).toEqual([201, 400]);
+    expect((await read(author.cookie).expect(200)).body).toHaveLength(1);
+  });
 });

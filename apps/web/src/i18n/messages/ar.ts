@@ -1124,6 +1124,17 @@ export const arMessages: AppMessages = {
     deadline: 'آخر يوم لتفعيل الكود',
   },
   lectureQuestions: {
+    attach: 'إرفاق صور',
+    limits:
+      'حتى {count} صور بصيغة JPG أو PNG أو WebP، بحد أقصى {size} ميجابايت للصورة.',
+    removeImage: 'إزالة الصورة {n}',
+    questionImage: 'صورة السؤال {n}',
+    answerImage: 'صورة الإجابة {n}',
+    closeImage: 'إغلاق الصورة',
+    uploading: 'جارٍ رفع الصور…',
+    uploadFailed: 'تعذّر رفع الصور. تحقق من الملفات ثم حاول مرة أخرى.',
+    imageFailed: 'تعذر عرض الصورة.',
+    invalidImage: 'لم تتم إضافة الصور. تحقق من العدد والحجم والصيغة.',
     heading: 'أسئلة المحاضرة',
     hint: 'يرى طلاب المحاضرة سؤالك وإجابة المعلّم.',
     question: 'سؤالك',

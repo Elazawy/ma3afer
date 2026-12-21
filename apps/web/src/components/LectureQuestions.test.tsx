@@ -37,3 +37,76 @@ it('lets the Teacher recover from an answer posted in another tab at the affecte
   expect(await row.findByText(answer.text)).toBeVisible();
   expect(row.queryByLabelText(copy.answer)).toBeNull();
 });
+
+it('keeps the draft after a failed upload and retries without publishing a partial question', async () => {
+  const { File } = await import('node:buffer');
+  const { webcrypto } = await import('node:crypto');
+  vi.stubGlobal('crypto', webcrypto);
+  vi.stubGlobal(
+    'URL',
+    class extends URL {
+      static createObjectURL() {
+        return 'blob:preview';
+      }
+      static revokeObjectURL() {}
+    },
+  );
+  const copy = getMessages().lectureQuestions;
+  const image = new File(['photo'], 'page.png', { type: 'image/png' });
+  const auth = {
+    id: 'photo',
+    upload: {
+      uploadUrl: 'https://storage.test/upload',
+      method: 'PUT',
+      headers: {},
+      maxSizeBytes: 1024,
+    },
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(Response.json(auth))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json(auth))
+    .mockResolvedValueOnce(new Response(null, { status: 200 }))
+    .mockResolvedValueOnce(Response.json({ id: 'q' }))
+    .mockResolvedValueOnce(
+      Response.json([
+        { id: 'q', text: 'سؤال', imageIds: ['photo'], answer: null },
+      ]),
+    );
+  vi.stubGlobal('fetch', fetch);
+  render(
+    <LectureQuestions
+      courseId="c"
+      lectureId="l"
+      teacher={false}
+      reload={vi.fn()}
+      copy={copy}
+    />,
+  );
+  const picker = await screen.findByLabelText(copy.attach);
+  const post = screen.getByRole('button', { name: copy.post });
+  fireEvent.change(picker, {
+    target: { files: [new File(['x'], 'bad.svg', { type: 'image/svg+xml' })] },
+  });
+  expect(screen.getByRole('alert')).toHaveTextContent(copy.invalidImage);
+  expect(post).toBeDisabled();
+  fireEvent.change(picker, { target: { files: [image] } });
+  expect(post).toBeEnabled();
+  fireEvent.change(screen.getByLabelText(copy.question), {
+    target: { value: 'سؤال' },
+  });
+  fireEvent.click(post);
+  expect(await screen.findByRole('alert')).toHaveTextContent(copy.uploadFailed);
+  expect(fetch).toHaveBeenCalledTimes(3);
+  expect(screen.getByLabelText(copy.question)).toHaveValue('سؤال');
+  expect(screen.getByAltText('page.png')).toBeVisible();
+  fireEvent.click(post);
+  expect(await screen.findByText('سؤال')).toBeVisible();
+  expect(await (fetch.mock.calls[5][0] as Request).json()).toEqual({
+    text: 'سؤال',
+    imageIds: ['photo'],
+  });
+  expect(screen.queryByAltText('page.png')).toBeNull();
+});

@@ -8,6 +8,7 @@ import {
   Param,
   Post,
   Req,
+  Redirect,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -21,11 +22,18 @@ import {
   ApiOperation,
   ApiParam,
   ApiProperty,
+  ApiPropertyOptional,
+  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
   MAX_LECTURE_MESSAGE_LENGTH,
+  MAX_LECTURE_MESSAGE_IMAGES,
+  MAX_LECTURE_MESSAGE_IMAGE_BYTES,
+  LECTURE_MESSAGE_IMAGE_TYPES,
+  BUNNY_STORAGE_CHECKSUM_PATTERN,
+  lectureImageUploadSchema,
   courseIdSchema,
   lectureMessageSchema,
   lectureIdSchema,
@@ -38,6 +46,7 @@ import { CurrentUser, RequireApprovedTeacher, Roles } from '../auth/decorators';
 import { assertAllowedOrigin } from '../auth/origin-check';
 import { parseWithZod } from '../common/zod-validation';
 import { UserRole } from '../generated/prisma/client';
+import { BunnyStorageDirectUploadAuthorizationDto } from './lecture-item.dto';
 import { LectureQuestionsService } from './lecture-questions.service';
 
 const pathSchema = z.object({
@@ -46,9 +55,38 @@ const pathSchema = z.object({
 });
 const questionPath = pathSchema.extend({ questionId: z.uuid() });
 
+const imagePath = questionPath.extend({ imageId: z.uuid() });
+
+class LectureImageInputDto {
+  @ApiProperty({ enum: [...LECTURE_MESSAGE_IMAGE_TYPES] })
+  mimeType!: string;
+  @ApiProperty({
+    type: 'integer',
+    minimum: 1,
+    maximum: MAX_LECTURE_MESSAGE_IMAGE_BYTES,
+  })
+  fileSizeBytes!: number;
+  @ApiProperty({ pattern: BUNNY_STORAGE_CHECKSUM_PATTERN })
+  checksumSha256!: string;
+}
+
+class LectureImageUploadDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+  @ApiProperty({ type: BunnyStorageDirectUploadAuthorizationDto })
+  upload!: BunnyStorageDirectUploadAuthorizationDto;
+}
+
 class LectureMessageDto {
-  @ApiProperty({ minLength: 1, maxLength: MAX_LECTURE_MESSAGE_LENGTH })
-  text!: string;
+  @ApiPropertyOptional({ maxLength: MAX_LECTURE_MESSAGE_LENGTH })
+  text?: string;
+  @ApiPropertyOptional({
+    type: 'array',
+    items: { type: 'string', format: 'uuid' },
+    maxItems: MAX_LECTURE_MESSAGE_IMAGES,
+    uniqueItems: true,
+  })
+  imageIds?: string[];
 }
 
 class LectureQuestionDto extends LectureMessageDto {
@@ -96,6 +134,40 @@ export class StudentQuestionsController {
     return this.questions.read({ ...path, studentId: user.id }, questionId);
   }
 
+  @Post('images')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ operationId: 'uploadLectureQuestionImage' })
+  @ApiBody({ type: LectureImageInputDto })
+  @ApiCreatedResponse({ type: LectureImageUploadDto })
+  reserve(
+    @Req() req: Request,
+    @CurrentUser() user: User,
+    @Param() params: unknown,
+    @Body() body: unknown,
+  ) {
+    assertAllowedOrigin(req, this.config);
+    return this.questions.reserveQuestionImage(
+      { ...parseWithZod(pathSchema, params), studentId: user.id },
+      parseWithZod(lectureImageUploadSchema, body),
+    );
+  }
+
+  @Get(':questionId/images/:imageId')
+  @Redirect()
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ operationId: 'getStudentLectureImage' })
+  @ApiParam({ name: 'questionId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'imageId', type: String, format: 'uuid' })
+  @ApiResponse({ status: 302, description: 'Short-lived signed image URL' })
+  image(@CurrentUser() user: User, @Param() params: unknown) {
+    const { questionId, imageId, ...path } = parseWithZod(imagePath, params);
+    return this.questions.studentImage(
+      { ...path, studentId: user.id },
+      questionId,
+      imageId,
+    );
+  }
+
   @Post()
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({ operationId: 'askLectureQuestion' })
@@ -110,7 +182,7 @@ export class StudentQuestionsController {
     assertAllowedOrigin(req, this.config);
     return this.questions.ask(
       { ...parseWithZod(pathSchema, params), studentId: user.id },
-      parseWithZod(lectureMessageSchema, body).text,
+      parseWithZod(lectureMessageSchema, body),
     );
   }
 }
@@ -147,6 +219,41 @@ export class TeacherQuestionsController {
     });
   }
 
+  @Post(':questionId/answer/images')
+  @ApiParam({ name: 'questionId', type: String, format: 'uuid' })
+  @ApiConflictResponse({ description: 'Already answered' })
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ operationId: 'uploadLectureAnswerImage' })
+  @ApiBody({ type: LectureImageInputDto })
+  @ApiCreatedResponse({ type: LectureImageUploadDto })
+  reserve(
+    @Req() req: Request,
+    @CurrentUser() user: User,
+    @Param() params: unknown,
+    @Body() body: unknown,
+  ) {
+    assertAllowedOrigin(req, this.config);
+    return this.questions.reserveAnswerImage(
+      { ...parseWithZod(questionPath, params), teacherId: user.id },
+      parseWithZod(lectureImageUploadSchema, body),
+    );
+  }
+
+  @Get(':questionId/images/:imageId')
+  @Redirect()
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ operationId: 'getTeacherLectureImage' })
+  @ApiParam({ name: 'questionId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'imageId', type: String, format: 'uuid' })
+  @ApiResponse({ status: 302, description: 'Short-lived signed image URL' })
+  image(@CurrentUser() user: User, @Param() params: unknown) {
+    const { questionId, imageId, ...path } = parseWithZod(imagePath, params);
+    return this.questions.teacherImage(
+      { ...path, teacherId: user.id, questionId },
+      imageId,
+    );
+  }
+
   @Post(':questionId/answer')
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({ operationId: 'answerLectureQuestion' })
@@ -163,7 +270,7 @@ export class TeacherQuestionsController {
     assertAllowedOrigin(req, this.config);
     return this.questions.answer(
       { ...parseWithZod(questionPath, params), teacherId: user.id },
-      parseWithZod(lectureMessageSchema, body).text,
+      parseWithZod(lectureMessageSchema, body),
     );
   }
 

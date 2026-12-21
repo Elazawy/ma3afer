@@ -107,6 +107,12 @@ export class FakeBunnyStorageClient implements BunnyStorageClient {
     };
   }
 
+  readImageHeader(storageKey: string) {
+    return Promise.resolve(
+      this.objects.get(storageKey)?.bytes.subarray(0, 12) ?? Buffer.alloc(0),
+    );
+  }
+
   statObject(params: {
     storageKey: string;
   }): Promise<BunnyStorageObjectMetadata | null> {

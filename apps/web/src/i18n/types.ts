@@ -949,6 +949,16 @@ export interface AppMessages {
     readonly deadline: string;
   };
   readonly lectureQuestions: {
+    readonly attach: string;
+    readonly limits: string;
+    readonly removeImage: string;
+    readonly questionImage: string;
+    readonly answerImage: string;
+    readonly closeImage: string;
+    readonly uploading: string;
+    readonly uploadFailed: string;
+    readonly imageFailed: string;
+    readonly invalidImage: string;
     readonly heading: string;
     readonly hint: string;
     readonly question: string;

@@ -13,6 +13,7 @@ import {
   type FreePreviewPlaybackResponse,
   type LectureItemMutationResponse,
   type LectureVideoUploadResponse,
+  type LectureVideoViewCount,
   type ReorderLectureItemsInput,
   type ReportLectureVideoUploadFailureInput,
   type RetryLectureVideoUploadInput,
@@ -25,6 +26,17 @@ import {
   BunnyDirectUploadAuthorizationDto,
   CourseLectureItemDto,
 } from './lecture-item.dto';
+
+export class LectureVideoViewCountDto implements LectureVideoViewCount {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty({ type: 'integer', minimum: 0 })
+  viewCount!: number;
+}
 
 export class CreateLectureVideoItemDto implements CreateLectureVideoItemInput {
   @ApiProperty({

@@ -1,6 +1,8 @@
 import {
   Body,
   Controller,
+  Get,
+  Header,
   HttpCode,
   Inject,
   Param,
@@ -24,6 +26,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
+  courseIdSchema,
+  lectureIdSchema,
   lectureItemIdSchema,
   type CurrentUser as SharedCurrentUser,
 } from '@ma3afer/shared';
@@ -39,6 +43,7 @@ import {
   CreateLectureVideoItemDto,
   LectureItemMutationResponseDto,
   LectureVideoUploadResponseDto,
+  LectureVideoViewCountDto,
   ReorderLectureItemsDto,
   ReportLectureVideoUploadFailureDto,
   RetryLectureVideoUploadDto,
@@ -55,6 +60,31 @@ export class TeacherLectureVideosController {
     private readonly lectureVideosService: TeacherLectureVideosService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
+
+  @Get(':courseId/lectures/:lectureId/view-counts')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({
+    operationId: 'listLectureVideoViewCounts',
+    summary: 'List qualifying Video View Counts for an owned Lecture',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'lectureId', type: String, format: 'uuid' })
+  @ApiOkResponse({ type: [LectureVideoViewCountDto] })
+  @ApiBadRequestResponse({ description: 'Invalid Course or Lecture ID' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Approved Teacher role required' })
+  @ApiNotFoundResponse({ description: 'Owned Lecture not found' })
+  listLectureVideoViewCounts(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') courseId: string,
+    @Param('lectureId') lectureId: string,
+  ): Promise<LectureVideoViewCountDto[]> {
+    return this.lectureVideosService.listViewCounts(
+      user.id,
+      parseWithZod(courseIdSchema, courseId),
+      parseWithZod(lectureIdSchema, lectureId),
+    );
+  }
 
   @Post(':courseId/sections/:sectionId/lectures/:lectureId/items/videos')
   @ApiOperation({

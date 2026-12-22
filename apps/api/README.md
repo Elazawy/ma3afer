@@ -90,6 +90,12 @@ In the Course editor, expand **الطلاب المسجلون** to see everyone w
 
 `GET /teacher/courses/:courseId/students` accepts an optional `packageId` and requires the approved Teacher who owns the Course. It returns a distinct count and a list of Student profile IDs and Arabic names. The list refreshes when opened or filtered.
 
+## Video View Counts
+
+In the Course editor, open **مشاهدات الفيديوهات** beside a Lecture. Each opening fetches the current totals in Lecture Item order, including Videos with zero views. A Lecture with no Videos returns an empty list.
+
+`GET /teacher/courses/:courseId/lectures/:lectureId/view-counts` requires the approved Teacher who owns the Course. Each row contains the Lecture Item `id`, `title` and `viewCount`. The report sums the same qualifying viewings used by Student playback across all Students, independent of how many Entitlements cover the Lecture. Reading it leaves Playback Sessions and view allowances unchanged.
+
 ## Lecture Q&A
 
 Students with current Lecture or Package access can ask questions on the study page. In the Course editor, the owning Teacher opens **أسئلة المحاضرة** beside a Lecture to answer once or hide a question and its answer. Hidden questions remain visible to that Teacher.

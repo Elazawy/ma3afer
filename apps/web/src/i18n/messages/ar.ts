@@ -799,6 +799,15 @@ export const arMessages: AppMessages = {
       saveLectureChangesCta: 'حفظ تعديل المحاضرة',
       moveLectureUpLabel: 'تحريك المحاضرة لأعلى',
       moveLectureDownLabel: 'تحريك المحاضرة لأسفل',
+      viewCounts: {
+        heading: 'مشاهدات الفيديوهات',
+        video: 'الفيديو',
+        count: 'عدد المشاهدات',
+        empty: 'لا توجد فيديوهات في هذه المحاضرة.',
+        loading: 'جارٍ تحميل المشاهدات...',
+        error: 'تعذّر تحميل المشاهدات.',
+        retry: 'إعادة المحاولة',
+      },
       videos: {
         toggleItemsCta: 'محتوى المحاضرة',
         closeItemsCta: 'إخفاء المحتوى',

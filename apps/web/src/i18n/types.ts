@@ -673,6 +673,15 @@ export interface AppMessages {
       readonly saveLectureChangesCta: string;
       readonly moveLectureUpLabel: string;
       readonly moveLectureDownLabel: string;
+      readonly viewCounts: {
+        readonly heading: string;
+        readonly video: string;
+        readonly count: string;
+        readonly empty: string;
+        readonly loading: string;
+        readonly error: string;
+        readonly retry: string;
+      };
       readonly videos: {
         readonly toggleItemsCta: string;
         readonly closeItemsCta: string;

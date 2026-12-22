@@ -5,13 +5,14 @@ import type { Prisma } from '../generated/prisma/client';
 export const PLAYBACK_LEASE_MS = 30_000;
 const VIEW_THRESHOLD_PERCENT = 70;
 
+type ViewProgress = {
+  pendingSegments: Prisma.JsonValue;
+  viewCount: number;
+};
+
 type Progress = {
   durationSeconds: number | null;
-  progress: {
-    segments: Prisma.JsonValue;
-    pendingSegments: Prisma.JsonValue;
-    viewCount: number;
-  }[];
+  progress: (ViewProgress & { segments: Prisma.JsonValue })[];
 };
 
 // Only this module writes the sorted, disjoint intervals in video_progress.
@@ -42,24 +43,30 @@ export function watchedPercent(video: Progress) {
   return percent(saved(video), video.durationSeconds);
 }
 
-function pendingCoverage(video: Progress) {
-  return clip(
-    (video.progress[0]?.pendingSegments ?? []) as WatchedSegments,
-    video.durationSeconds,
-  );
+function pendingCoverage(
+  progress: ViewProgress | undefined,
+  seconds: number | null,
+) {
+  return clip((progress?.pendingSegments ?? []) as WatchedSegments, seconds);
 }
 
 function qualifiesForView(segments: WatchedSegments, seconds: number | null) {
   return percent(segments, seconds) >= VIEW_THRESHOLD_PERCENT;
 }
 
-// Duration may have arrived after the final report. Include qualifying saved
-// coverage before deciding whether another session can start.
-export function consumedViews(video: Progress) {
-  const count = video.progress[0]?.viewCount ?? 0;
-  return qualifiesForView(pendingCoverage(video), video.durationSeconds)
-    ? count + 1
-    : count;
+// Student playback selects one row, the Teacher report selects all Students.
+// Duration may have arrived after the final report, before the next start.
+export function consumedViews(video: {
+  durationSeconds: number | null;
+  progress: ViewProgress[];
+}) {
+  const { durationSeconds, progress } = video;
+  return progress.reduce((total, row) => {
+    const pending = pendingCoverage(row, durationSeconds);
+    return (
+      total + row.viewCount + Number(qualifiesForView(pending, durationSeconds))
+    );
+  }, 0);
 }
 
 export function viewAllowance(viewLimit: number, viewCount: number) {
@@ -100,7 +107,7 @@ export function recordViewing(
   // Unfinished coverage survives a stop or device change. Once counted, the
   // rest of this session contributes only to lifetime Lecture progress.
   const previous = video.progress[0];
-  const pending = pendingCoverage(video);
+  const pending = pendingCoverage(previous, video.durationSeconds);
   const viewing = session.counted ? [] : merge(pending, intervals);
   const countView =
     !session.counted && qualifiesForView(viewing, video.durationSeconds);

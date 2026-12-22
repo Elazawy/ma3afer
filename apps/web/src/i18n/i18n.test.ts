@@ -833,6 +833,15 @@ describe('i18n catalog', () => {
           saveLectureChangesCta: 'Save Lecture changes',
           moveLectureUpLabel: 'Move Lecture up',
           moveLectureDownLabel: 'Move Lecture down',
+          viewCounts: {
+            heading: 'Video views',
+            video: 'Video',
+            count: 'View count',
+            empty: 'No videos in this Lecture.',
+            loading: 'Loading views...',
+            error: 'Could not load views.',
+            retry: 'Retry',
+          },
           videos: {
             toggleItemsCta: 'Lecture Items',
             closeItemsCta: 'Hide Items',

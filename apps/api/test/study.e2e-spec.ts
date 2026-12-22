@@ -58,14 +58,18 @@ describe('Student Lecture access (PostgreSQL)', () => {
     await app.close();
   });
 
-  async function addVideo(lectureId: string, sortOrder: number) {
+  async function addVideo(
+    lectureId: string,
+    sortOrder: number,
+    title = 'الشرح',
+  ) {
     const { videoId: bunnyVideoId } = await stream.createVideo({
-      title: 'الشرح',
+      title,
     });
     const video = await prisma.lectureItem.create({
       data: {
         lectureId,
-        title: 'الشرح',
+        title,
         type: 'VIDEO',
         sortOrder,
         video: {
@@ -197,6 +201,12 @@ describe('Student Lecture access (PostgreSQL)', () => {
     }
   });
 
+  function getViewCounts(courseId: string, lectureId: string) {
+    return http().get(
+      `/teacher/courses/${courseId}/lectures/${lectureId}/view-counts`,
+    );
+  }
+
   function playback(study: string, itemId: string, cookie: string) {
     return http()
       .post(study + '/items/' + itemId + '/video/playback')
@@ -277,6 +287,78 @@ describe('Student Lecture access (PostgreSQL)', () => {
       .expect(200);
     await update(study, next.video.id, second, secondSession).expect(401);
     await startPlayback(study, video.id, owner.cookie);
+  });
+
+  it('reports ordered Video View Counts only to the Teacher who owns the Lecture', async () => {
+    const teacher = await courseWithStudyItems();
+    const other = await publishedCourse(prisma, client, 'other');
+    const student = await client.student('student');
+    const { courseId, lecture, video, free, cookie } = teacher;
+    await getViewCounts(courseId, lecture.id).expect(401);
+    await getViewCounts(courseId, lecture.id)
+      .set('Cookie', student.cookie)
+      .expect(403);
+    await getViewCounts(courseId, lecture.id)
+      .set('Cookie', other.cookie)
+      .expect(404);
+    await getViewCounts(other.courseId, lecture.id)
+      .set('Cookie', other.cookie)
+      .expect(404);
+    await getViewCounts(courseId, free.id)
+      .set('Cookie', cookie)
+      .expect(200, []);
+    await getViewCounts(courseId, lecture.id)
+      .set('Cookie', cookie)
+      .expect('Cache-Control', /no-store/)
+      .expect(200, [{ id: video.id, title: video.title, viewCount: 0 }]);
+  });
+
+  it('sums qualifying viewings across Students without double-counting overlapping Entitlements or retries', async () => {
+    const { lecture, coursePackage, courseId, video, study, cookie } =
+      await courseWithStudyItems();
+    const { video: second } = await addVideo(lecture.id, 3, 'المراجعة');
+    const first = await fundedStudent();
+    const peer = await fundedStudent('peer', '01112345678');
+    await buy(first, lecture.id).expect(200);
+    await prisma.entitlement.createMany({
+      data: [first, peer].map(({ id }) => ({
+        studentId: id,
+        packageId: coursePackage.id,
+        expiresAt: new Date('2027-01-01'),
+      })),
+    });
+    const counts = (viewCount: number) =>
+      getViewCounts(courseId, lecture.id)
+        .set('Cookie', cookie)
+        .expect(200, [
+          { id: video.id, title: video.title, viewCount },
+          { id: second.id, title: second.title, viewCount: 0 },
+        ]);
+    const session = await startPlayback(study, video.id, first.cookie);
+    await counts(0);
+    clock.advanceMs(8000);
+    const reportPlayback = (endMs: number) =>
+      update(study, video.id, first.cookie, session, {
+        segments: [{ startMs: 0, endMs }],
+      }).expect(200);
+    await reportPlayback(13_999);
+    await counts(0);
+    await reportPlayback(14_000);
+    await reportPlayback(14_000);
+    await counts(1);
+    await counts(1);
+    expect((await reportPlayback(14_000)).body).toMatchObject({
+      remainingViews: 3,
+    });
+    for (const student of [first, peer]) {
+      const id = await startPlayback(study, video.id, student.cookie);
+      clock.advanceMs(7000);
+      await update(study, video.id, student.cookie, id, {
+        segments: [{ startMs: 0, endMs: 14_000 }],
+        stop: true,
+      }).expect(200);
+    }
+    await counts(3);
   });
 
   it('counts 70% once per viewing across concurrent reports, retries and replacement', async () => {
@@ -597,6 +679,9 @@ describe('Student Lecture access (PostgreSQL)', () => {
           { type: 'ATTACHMENT' },
         ],
       });
+      await getViewCounts(teacher.courseId, lecture.id)
+        .set('Cookie', teacher.cookie)
+        .expect(200, [{ id: video.id, title: video.title, viewCount: 1 }]);
       await playback(study, video.id, owner.cookie).expect(403);
       await setLimit(teacher, 2).expect(200);
       const next = await startPlayback(study, video.id, owner.cookie);
@@ -967,6 +1052,14 @@ describe('Student Lecture access (PostgreSQL)', () => {
   });
 
   if (process.env.STUDY_BROWSER === '1') {
+    function accessCookie(cookie: string) {
+      return {
+        name: 'ma3afer_access',
+        value: cookie.slice('ma3afer_access='.length),
+        url: 'http://localhost:3001',
+      };
+    }
+
     async function openBrowser(cookie: string) {
       const { chromium } = await import('playwright-core');
       const browser = await chromium.launch({ channel: 'chrome' });
@@ -974,18 +1067,12 @@ describe('Student Lecture access (PostgreSQL)', () => {
         viewport: { width: 375, height: 812 },
       });
       context.setDefaultTimeout(10000);
-      await context.addCookies([
-        {
-          name: 'ma3afer_access',
-          value: cookie.slice('ma3afer_access='.length),
-          url: 'http://localhost:3001',
-        },
-      ]);
+      await context.addCookies([accessCookie(cookie)]);
       await context.clock.install({ time: start });
       return { browser, context };
     }
 
-    it('counts fake player intervals at 70% and keeps the final embed until closed', async () => {
+    it('counts a fake player viewing at 70% for the Teacher and keeps the final embed until closed', async () => {
       const teacher = await courseWithStudyItems();
       const owner = await fundedStudent();
       await setLimit(teacher, 1).expect(200);
@@ -1030,13 +1117,32 @@ describe('Student Lecture access (PostgreSQL)', () => {
         await page.reload();
         await play.waitFor();
         expect(await play.isDisabled()).toBe(true);
+
+        await addVideo(teacher.lecture.id, 3, 'المراجعة');
+        await context.addCookies([accessCookie(teacher.cookie)]);
+        await page.goto('http://localhost:3001/teacher' + teacher.coursePath);
+        await page
+          .getByRole('button', { name: /مشاهدات الفيديوهات.*السرعة/ })
+          .click();
+        const report = page.getByRole('table', { name: 'مشاهدات الفيديوهات' });
+        await report.getByRole('row', { name: 'الشرح 1' }).waitFor();
+        await report.getByRole('row', { name: 'المراجعة 0' }).waitFor();
+        expect(
+          await report.evaluate((table) => getComputedStyle(table).direction),
+        ).toBe('rtl');
+        await page
+          .getByRole('button', { name: /مشاهدات الفيديوهات.*مقدمة/ })
+          .click();
+        await page.getByText('لا توجد فيديوهات في هذه المحاضرة.').waitFor();
+        expect(await report.count()).toBe(0);
       } finally {
         await browser.close();
       }
     }, 60000);
 
     it('hands the paid player to another device and reloads progress without crediting a seek', async () => {
-      const { lecture, study } = await courseWithStudyItems();
+      const { lecture, study, cookie, video, courseId } =
+        await courseWithStudyItems();
       const owner = await fundedStudent();
       await buy(owner, lecture.id).expect(200);
       const first = await openBrowser(owner.cookie);
@@ -1080,6 +1186,9 @@ describe('Student Lecture access (PostgreSQL)', () => {
         await secondPage.getByRole('button', { name: play }).click();
         await secondPage.getByTitle('الشرح').waitFor();
         clock.advanceMs(10_000);
+        await getViewCounts(courseId, lecture.id)
+          .set('Cookie', cookie)
+          .expect(200, [{ id: video.id, title: video.title, viewCount: 0 }]);
         await first.context.clock.fastForward(5100);
         await firstPage.getByText(/جهاز آخر أو علامة تبويب أخرى/).waitFor();
         expect(await firstPage.getByTitle('الشرح').count()).toBe(0);

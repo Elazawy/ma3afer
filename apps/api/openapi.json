@@ -3403,6 +3403,27 @@
         ],
         "type": "object"
       },
+      "LectureVideoViewCountDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "viewCount": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "viewCount"
+        ],
+        "type": "object"
+      },
       "LogoutResponseDto": {
         "properties": {
           "ok": {
@@ -12067,6 +12088,62 @@
           }
         },
         "summary": "",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/lectures/{lectureId}/view-counts": {
+      "get": {
+        "operationId": "listLectureVideoViewCounts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lectureId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LectureVideoViewCountDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid Course or Lecture ID"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher role required"
+          },
+          "404": {
+            "description": "Owned Lecture not found"
+          }
+        },
+        "summary": "List qualifying Video View Counts for an owned Lecture",
         "tags": [
           "teacher-courses"
         ]

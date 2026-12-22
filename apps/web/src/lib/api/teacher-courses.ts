@@ -13,6 +13,7 @@ import {
   lectureQuizImageFailResponseSchema,
   lectureQuizImageUploadResponseSchema,
   lectureVideoUploadResponseSchema,
+  lectureVideoViewCountSchema,
   teacherAttachmentAccessResponseSchema,
   teacherCourseDetailResponseSchema,
   teacherCourseMutationResponseSchema,
@@ -310,6 +311,25 @@ export async function fetchTeacherCourse(
   } catch {
     return { state: 'error' };
   }
+}
+
+export function fetchLectureVideoViewCounts(
+  courseId: string,
+  lectureId: string,
+  options: AuthRequestOptions = {},
+) {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.GET(
+        '/teacher/courses/{courseId}/lectures/{lectureId}/view-counts',
+        {
+          params: { path: { courseId, lectureId } },
+          ...buildJsonRequestInit(options),
+        },
+      ),
+    lectureVideoViewCountSchema.array(),
+  );
 }
 
 export function fetchTeacherCourseStudents(

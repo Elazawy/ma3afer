@@ -15,6 +15,7 @@ import type {
   CoursePackage,
   CourseSection,
   CurrentUser,
+  LectureVideoViewCount,
   PermittedSubjectOfferingItem,
   TeacherCourse,
 } from '@ma3afer/shared';
@@ -643,6 +644,54 @@ describe('TeacherCourseEditorView', () => {
       return Promise.resolve(mutation(request));
     });
   }
+
+  it('retries a failed Video View Count report and refreshes it on reopening the Lecture', async () => {
+    const path = `/teacher/courses/${COURSE_ID}/lectures/${LECTURE_2_ID}/view-counts`;
+    let viewCount: number | undefined;
+    await stubCourseEditorApi(
+      (request) => {
+        if (request.method !== 'GET' || new URL(request.url).pathname !== path)
+          return new Response(null, { status: 404 });
+        if (viewCount === undefined) return new Response(null, { status: 503 });
+        return Response.json([
+          {
+            id: 'a0000000-0000-4000-8000-000000000001',
+            title: 'المقاومة',
+            viewCount,
+          },
+          {
+            id: 'a0000000-0000-4000-8000-000000000002',
+            title: 'فرق الجهد',
+            viewCount: 0,
+          },
+        ]);
+      },
+      { course: { ...SAMPLE_COURSE, status: 'PUBLISHED' } },
+    );
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+    const toggle = await screen.findByRole('button', {
+      name: /مشاهدات الفيديوهات.*قانون أوم/,
+    });
+    fireEvent.click(toggle);
+    expect(await screen.findByText('تعذّر تحميل المشاهدات.')).toBeVisible();
+    viewCount = 3;
+    fireEvent.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    expect(
+      await screen.findByRole('row', { name: 'المقاومة 3' }),
+    ).toBeVisible();
+    expect(screen.getByRole('row', { name: 'فرق الجهد 0' })).toBeVisible();
+    fireEvent.click(toggle);
+    expect(
+      screen.queryByRole('table', { name: 'مشاهدات الفيديوهات' }),
+    ).toBeNull();
+    viewCount = 4;
+    fireEvent.click(toggle);
+    expect(
+      await screen.findByRole('row', { name: 'المقاومة 4' }),
+    ).toBeVisible();
+  });
 
   it('shows current Students and counts when switching between the Course and Packages', async () => {
     const first = {
@@ -1593,6 +1642,8 @@ describe('TeacherCourseEditorView', () => {
       },
     });
 
+    let counts: LectureVideoViewCount[] = [];
+    vi.stubGlobal('fetch', () => Promise.resolve(Response.json(counts)));
     render(
       <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
     );
@@ -1605,6 +1656,18 @@ describe('TeacherCourseEditorView', () => {
         name: `${copy.outline.videos.toggleItemsCta}: ${SAMPLE_FREE_LECTURE.title}`,
       }),
     );
+
+    fireEvent.click(
+      within(outlineSection).getByRole('button', {
+        name: `${copy.outline.viewCounts.heading}: ${SAMPLE_FREE_LECTURE.title}`,
+      }),
+    );
+    expect(
+      await screen.findByText(copy.outline.viewCounts.empty),
+    ).toBeVisible();
+    counts = [
+      { id: itemUploading.id, title: itemUploading.title, viewCount: 0 },
+    ];
 
     const videoFile = new File([new Uint8Array(1024)], 'part-1.mp4', {
       type: 'video/mp4',
@@ -1664,6 +1727,9 @@ describe('TeacherCourseEditorView', () => {
     expect(
       within(outlineSection).getByText(copy.outline.videos.statuses.PROCESSING),
     ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('row', { name: 'الجزء الأول — شرح التيار 0' }),
+    ).toBeVisible();
   });
 
   it('reflects UPLOADING, PROCESSING, READY, and FAILED, recovers failed uploads without duplicates, reorders Video items, and opens ready DRM playback', async () => {

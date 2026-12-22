@@ -18,6 +18,7 @@ import {
   type CourseOutlineResponse,
   type LectureItemMutationResponse,
   type LectureVideoUploadResponse,
+  type LectureVideoViewCount,
   type TeacherVideoPlaybackResponse,
 } from '@ma3afer/shared';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
@@ -53,6 +54,7 @@ import {
   applyTwoPhaseSortOrder,
   validateReorderPermutation,
 } from './reorder.helpers';
+import { consumedViews } from './video-progress';
 import {
   mergeWebhookAndSnapshot,
   reconcileVideoState,
@@ -68,6 +70,40 @@ export class TeacherLectureVideosService {
     @Inject(BUNNY_STREAM_CONFIG)
     private readonly bunnyConfig: BunnyStreamConfig,
   ) {}
+
+  async listViewCounts(
+    teacherId: string,
+    courseId: string,
+    lectureId: string,
+  ): Promise<LectureVideoViewCount[]> {
+    const lecture = await this.prisma.lecture.findFirst({
+      where: { id: lectureId, section: { courseId, course: { teacherId } } },
+      select: {
+        items: {
+          where: { type: LectureItemType.VIDEO },
+          orderBy: { sortOrder: 'asc' },
+          select: {
+            id: true,
+            title: true,
+            video: {
+              select: {
+                durationSeconds: true,
+                progress: {
+                  select: { viewCount: true, pendingSegments: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!lecture) throw new NotFoundException('المحاضرة غير موجودة.');
+    return lecture.items.map(({ id, title, video }) => ({
+      id,
+      title,
+      viewCount: video ? consumedViews(video) : 0,
+    }));
+  }
 
   private buildUploadExpiry(now: Date): Date {
     return new Date(now.getTime() + this.bunnyConfig.uploadTtlSeconds * 1000);

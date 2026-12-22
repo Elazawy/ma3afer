@@ -11,6 +11,7 @@ import {
 import {
   ArrowDown,
   ArrowUp,
+  Eye,
   Film,
   MessagesSquare,
   Pencil,
@@ -26,6 +27,7 @@ import type {
   CourseSectionMutationApiResult,
 } from '@/lib/api/teacher-courses';
 import { LectureQuestions } from '@/components/LectureQuestions';
+import { LectureVideoViewCounts } from './LectureVideoViewCounts';
 import { LectureFormPanel } from './LectureFormPanel';
 import { LectureItemsPanel } from './LectureItemsPanel';
 import {
@@ -117,6 +119,7 @@ export function CourseSectionCard({
   onInteractionStart,
 }: CourseSectionCardProps): React.JSX.Element {
   const allowAdd = canAddOutlineContent ?? isDraft;
+  const [viewsLectureId, setViewsLectureId] = useState<string>();
   const [questionsLectureId, setQuestionsLectureId] = useState<string>();
   const [editSectionTitle, setEditSectionTitle] = useState(section.title);
   const [editSectionError, setEditSectionError] = useState<string | null>(null);
@@ -309,6 +312,7 @@ export function CourseSectionCard({
         >
           {section.lectures.map((lecture, lectureIndex) => {
             const isEditingThisLecture = editingLectureId === lecture.id;
+            const viewsOpen = viewsLectureId === lecture.id;
             const questionsOpen = questionsLectureId === lecture.id;
             const isItemsExpanded =
               expandedItemsByLecture[lecture.id] ?? lecture.items.length > 0;
@@ -363,6 +367,18 @@ export function CourseSectionCard({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant={viewsOpen ? 'default' : 'outline'}
+                      aria-expanded={viewsOpen}
+                      aria-label={`${copy.viewCounts.heading}: ${lecture.title}`}
+                      onClick={() =>
+                        setViewsLectureId(viewsOpen ? undefined : lecture.id)
+                      }
+                    >
+                      <Eye className="size-4" aria-hidden />
+                      {copy.viewCounts.heading}
+                    </Button>
                     {!isDraft && (
                       <Button
                         size="sm"
@@ -479,6 +495,19 @@ export function CourseSectionCard({
                     onCancel={onCancelEditLecture}
                   />
                 ) : null}
+
+                {viewsOpen && (
+                  <LectureVideoViewCounts
+                    key={lecture.items
+                      .filter((item) => item.type === 'VIDEO')
+                      .map((item) => item.id)
+                      .join(',')}
+                    courseId={courseId}
+                    lectureId={lecture.id}
+                    copy={copy.viewCounts}
+                    apiBaseUrl={apiBaseUrl}
+                  />
+                )}
 
                 {questionsOpen && !isDraft && (
                   <LectureQuestions

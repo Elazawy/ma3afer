@@ -32,6 +32,13 @@ export {
   type LectureItemType,
 };
 
+export const lectureVideoViewCountSchema = z.object({
+  id: lectureItemIdSchema,
+  title: lectureItemTitleSchema,
+  viewCount: z.int().nonnegative(),
+});
+export type LectureVideoViewCount = z.infer<typeof lectureVideoViewCountSchema>;
+
 export const VIDEO_STATUSES = [
   'UPLOADING',
   'PROCESSING',

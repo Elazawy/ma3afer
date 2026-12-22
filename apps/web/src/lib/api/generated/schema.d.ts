@@ -1547,6 +1547,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/courses/{courseId}/lectures/{lectureId}/view-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List qualifying Video View Counts for an owned Lecture */
+        get: operations["listLectureVideoViewCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/courses/{courseId}/packages": {
         parameters: {
             query?: never;
@@ -3286,6 +3303,12 @@ export interface components {
             item: components["schemas"]["CourseLectureItemDto"];
             sections: components["schemas"]["CourseSectionDto"][];
             upload: components["schemas"]["BunnyDirectUploadAuthorizationDto"];
+        };
+        LectureVideoViewCountDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            viewCount: number;
         };
         LogoutResponseDto: {
             /** @example true */
@@ -9573,6 +9596,56 @@ export interface operations {
                 content?: never;
             };
             /** @description Owned Lecture or question not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listLectureVideoViewCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                lectureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureVideoViewCountDto"][];
+                };
+            };
+            /** @description Invalid Course or Lecture ID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Lecture not found */
             404: {
                 headers: {
                     [name: string]: unknown;

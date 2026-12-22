@@ -186,3 +186,86 @@ it('keeps the affected code in view if revocation fails', async () => {
   expect(alert.closest('li')).toHaveTextContent(codes[0].code);
   expect(screen.getByText(codes[1].code)).toBeVisible();
 });
+
+it('dismisses a stale batch preview on OFFER_CHANGED, reloads the updated rate, and requires re-review before issuance', async () => {
+  let currentRateBps = 1250;
+  const requests: Array<{ commissionRateBps: number; requestId: string }> = [];
+  open(async (req, route) => {
+    if (route === path && req.method === 'GET') {
+      return Response.json({ ...workspace, commissionRateBps: currentRateBps });
+    }
+    if (route === path && req.method === 'POST') {
+      const body = (await req.json()) as {
+        commissionRateBps: number;
+        requestId: string;
+      };
+      requests.push(body);
+      if (body.commissionRateBps !== currentRateBps) {
+        return Response.json({ code: 'OFFER_CHANGED' }, { status: 409 });
+      }
+      return Response.json(
+        {
+          ...summary,
+          commissionRateBps: currentRateBps,
+          commissionPiasters: 1202,
+          codes,
+        },
+        { status: 201 },
+      );
+    }
+    return Response.json(workspace);
+  });
+
+  await review();
+  expect(screen.getByText('10.01 ج.م')).toBeVisible();
+  expect(screen.getByText(/12.5%/)).toBeVisible();
+
+  // Admin changes the Teacher's rate to 15% before confirmation
+  currentRateBps = 1500;
+  click('تأكيد الإصدار والخصم');
+
+  // Stale confirmation is dismissed and alert prompts re-review
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'تغيّر المحتوى أو السعر أو العمولة',
+  );
+  expect(
+    screen.queryByRole('button', { name: 'تأكيد الإصدار والخصم' }),
+  ).toBeNull();
+  expect(requests).toHaveLength(1);
+  expect(requests[0]?.commissionRateBps).toBe(1250);
+
+  // Teacher reviews the updated charge (15% -> 12.02 EGP) and confirms with a fresh requestId
+  click('مراجعة العمولة');
+  expect(screen.getByText(/15%/)).toBeVisible();
+  expect(screen.getByText('12.02 ج.م')).toBeVisible();
+  click('تأكيد الإصدار والخصم');
+
+  expect(await screen.findByText(codes[0].code)).toBeVisible();
+  expect(requests).toHaveLength(2);
+  expect(requests[1]?.commissionRateBps).toBe(1500);
+  expect(requests[1]?.requestId).not.toBe(requests[0]?.requestId);
+});
+
+it('clears stale workspace terms and prompts refresh when reloading after OFFER_CHANGED fails', async () => {
+  let getCount = 0;
+  open((req, route) => {
+    if (route === path && req.method === 'GET') {
+      getCount += 1;
+      if (getCount === 1) return Response.json(workspace);
+      return Response.json({}, { status: 500 });
+    }
+    if (route === path && req.method === 'POST') {
+      return Response.json({ code: 'OFFER_CHANGED' }, { status: 409 });
+    }
+    return Response.json(workspace);
+  });
+
+  await review();
+  click('تأكيد الإصدار والخصم');
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'تغيّر المحتوى أو السعر أو العمولة',
+  );
+  expect(screen.queryByRole('button', { name: 'مراجعة العمولة' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'تحديث' })).toBeEnabled();
+});

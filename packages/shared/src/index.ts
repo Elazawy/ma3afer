@@ -23,3 +23,4 @@ export * from './lecture-videos.js';
 export * from './wallet.js';
 export * from './recharge-codes.js';
 export * from './content-codes.js';
+export * from './platform-commission.js';

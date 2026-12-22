@@ -3693,6 +3693,26 @@
         ],
         "type": "object"
       },
+      "PlatformCommissionSettingsDto": {
+        "properties": {
+          "globalCommissionRateBps": {
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "teachers": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherCommissionSummaryDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "globalCommissionRateBps",
+          "teachers"
+        ],
+        "type": "object"
+      },
       "PlaybackForbiddenDto": {
         "properties": {
           "code": {
@@ -5328,6 +5348,37 @@
         ],
         "type": "object"
       },
+      "SetGlobalCommissionDto": {
+        "properties": {
+          "commissionRateBps": {
+            "description": "Default Platform Commission rate in whole basis points (0–10000).",
+            "example": 1000,
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "commissionRateBps"
+        ],
+        "type": "object"
+      },
+      "SetTeacherCommissionDto": {
+        "properties": {
+          "commissionRateBps": {
+            "description": "Per-Teacher Platform Commission override in whole basis points (0–10000), or null to clear and restore the global default.",
+            "example": 1250,
+            "maximum": 10000,
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "commissionRateBps"
+        ],
+        "type": "object"
+      },
       "SetViewLimitDto": {
         "properties": {
           "targetId": {
@@ -6030,6 +6081,41 @@
         ],
         "type": "object"
       },
+      "TeacherCommissionSummaryDto": {
+        "properties": {
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "effectiveCommissionRateBps": {
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "overrideCommissionRateBps": {
+            "maximum": 10000,
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "email",
+          "overrideCommissionRateBps",
+          "effectiveCommissionRateBps"
+        ],
+        "type": "object"
+      },
       "TeacherCourseDetailResponseDto": {
         "properties": {
           "accessExpiryBounds": {
@@ -6445,6 +6531,23 @@
         "required": [
           "user",
           "nextRoute"
+        ],
+        "type": "object"
+      },
+      "TeacherPlatformCommissionResponseDto": {
+        "properties": {
+          "globalCommissionRateBps": {
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "teacher": {
+            "$ref": "#/components/schemas/TeacherCommissionSummaryDto"
+          }
+        },
+        "required": [
+          "globalCommissionRateBps",
+          "teacher"
         ],
         "type": "object"
       },
@@ -8356,6 +8459,130 @@
         "summary": "Unpublish any PUBLISHED Course as an Admin override",
         "tags": [
           "admin-courses"
+        ]
+      }
+    },
+    "/admin/platform-commission": {
+      "get": {
+        "operationId": "getPlatformCommissionSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformCommissionSettingsDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Read global Platform Commission rate and per-Teacher overrides/effective rates (Admin)",
+        "tags": [
+          "admin-platform-commission"
+        ]
+      },
+      "put": {
+        "operationId": "setGlobalPlatformCommission",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetGlobalCommissionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformCommissionSettingsDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid Platform Commission rate in basis points"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Update the global default Platform Commission rate (Admin)",
+        "tags": [
+          "admin-platform-commission"
+        ]
+      }
+    },
+    "/admin/platform-commission/teachers/{teacherId}": {
+      "put": {
+        "operationId": "setTeacherPlatformCommission",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "teacherId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTeacherCommissionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherPlatformCommissionResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid teacherId or Platform Commission rate"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          },
+          "404": {
+            "description": "Teacher account not found"
+          },
+          "409": {
+            "description": "Teacher Application is not in APPROVED status"
+          }
+        },
+        "summary": "Add, update, or clear (null) a per-Teacher Platform Commission override (Admin)",
+        "tags": [
+          "admin-platform-commission"
         ]
       }
     },

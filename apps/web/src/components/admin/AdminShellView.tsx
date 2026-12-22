@@ -15,6 +15,7 @@ import type { AppMessages } from '@/i18n';
 import { fetchCurrentSession } from '@/lib/api/auth';
 import { cn } from '@/lib/utils';
 import { AdminContentLimits } from './AdminContentLimits';
+import { AdminPlatformCommission } from './AdminPlatformCommission';
 import { AdminCatalogWorkspace } from './AdminCatalogWorkspace';
 import { AdminRechargeCodesWorkspace } from './AdminRechargeCodesWorkspace';
 import { AdminCoursesWorkspace } from './AdminCoursesWorkspace';
@@ -28,6 +29,7 @@ const TAB_ID_BY_SECTION = {
   courses: 'admin-section-tab-courses',
   rechargeCodes: 'admin-section-tab-recharge-codes',
   contentLimits: 'admin-section-tab-content-limits',
+  platformCommission: 'admin-section-tab-platform-commission',
 };
 
 export type AdminSection = keyof typeof TAB_ID_BY_SECTION;
@@ -200,6 +202,11 @@ export function AdminShellView({
               />
             ) : activeSection === 'contentLimits' ? (
               <AdminContentLimits messages={messages} apiBaseUrl={apiBaseUrl} />
+            ) : activeSection === 'platformCommission' ? (
+              <AdminPlatformCommission
+                messages={messages}
+                apiBaseUrl={apiBaseUrl}
+              />
             ) : activeSection === 'rechargeCodes' ? (
               <AdminRechargeCodesWorkspace
                 messages={messages}

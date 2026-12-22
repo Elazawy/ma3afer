@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthCoreModule } from '../auth/auth-core.module';
+import { AdminPlatformCommissionController } from './admin-platform-commission.controller';
+import { AdminPlatformCommissionService } from './admin-platform-commission.service';
 import { EarningsSettlementService } from './earnings-settlement.service';
 import { PurchasesController } from './purchases.controller';
 import { PurchasesService } from './purchases.service';
@@ -11,8 +13,14 @@ import { WalletController } from './wallet.controller';
 
 @Module({
   imports: [AuthCoreModule],
-  controllers: [PurchasesController, WalletController, TopUpsController],
+  controllers: [
+    AdminPlatformCommissionController,
+    PurchasesController,
+    WalletController,
+    TopUpsController,
+  ],
   providers: [
+    AdminPlatformCommissionService,
     EarningsSettlementService,
     PurchasesService,
     LedgerService,

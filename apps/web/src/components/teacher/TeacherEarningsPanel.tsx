@@ -1,4 +1,5 @@
 import {
+  formatCommissionRateBps,
   formatPiastersToEgpString,
   type TeacherEarnings,
 } from '@ma3afer/shared';
@@ -105,7 +106,9 @@ export function TeacherEarningsPanel({
                   <div className="row-span-2 grid grid-rows-subgrid">
                     <dt className="text-xs text-muted">
                       {copy.commission}{' '}
-                      <bdi dir="ltr">({sale.commissionRateBps / 100}%)</bdi>
+                      <bdi dir="ltr">
+                        ({formatCommissionRateBps(sale.commissionRateBps)}%)
+                      </bdi>
                     </dt>
                     <dd>{amount(sale.commissionPiasters)}</dd>
                   </div>

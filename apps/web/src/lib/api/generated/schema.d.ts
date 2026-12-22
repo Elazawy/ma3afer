@@ -351,6 +351,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/platform-commission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read global Platform Commission rate and per-Teacher overrides/effective rates (Admin) */
+        get: operations["getPlatformCommissionSettings"];
+        /** Update the global default Platform Commission rate (Admin) */
+        put: operations["setGlobalPlatformCommission"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/platform-commission/teachers/{teacherId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add, update, or clear (null) a per-Teacher Platform Commission override (Admin) */
+        put: operations["setTeacherPlatformCommission"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/recharge-code-batches": {
         parameters: {
             query?: never;
@@ -3428,6 +3463,10 @@ export interface components {
             message: string;
             statusCode: number;
         };
+        PlatformCommissionSettingsDto: {
+            globalCommissionRateBps: number;
+            teachers: components["schemas"]["TeacherCommissionSummaryDto"][];
+        };
         PlaybackForbiddenDto: {
             code?: string;
             gate?: components["schemas"]["QuizGateDto"];
@@ -3933,6 +3972,20 @@ export interface components {
             /** @enum {string} */
             targetType: "LECTURE" | "PACKAGE";
         };
+        SetGlobalCommissionDto: {
+            /**
+             * @description Default Platform Commission rate in whole basis points (0–10000).
+             * @example 1000
+             */
+            commissionRateBps: number;
+        };
+        SetTeacherCommissionDto: {
+            /**
+             * @description Per-Teacher Platform Commission override in whole basis points (0–10000), or null to clear and restore the global default.
+             * @example 1250
+             */
+            commissionRateBps: number | null;
+        };
         SetViewLimitDto: {
             /** Format: uuid */
             targetId: string;
@@ -4149,6 +4202,14 @@ export interface components {
              */
             url: string;
         };
+        TeacherCommissionSummaryDto: {
+            displayName: string | null;
+            effectiveCommissionRateBps: number;
+            email: string | null;
+            /** Format: uuid */
+            id: string;
+            overrideCommissionRateBps: number | null;
+        };
         TeacherCourseDetailResponseDto: {
             accessExpiryBounds?: components["schemas"]["AccessExpiryBoundsDto"];
             /** @example 1 */
@@ -4268,6 +4329,10 @@ export interface components {
              */
             nextRoute: "/teacher/apply";
             user: components["schemas"]["CurrentUserResponseDto"];
+        };
+        TeacherPlatformCommissionResponseDto: {
+            globalCommissionRateBps: number;
+            teacher: components["schemas"]["TeacherCommissionSummaryDto"];
         };
         TeacherProfileDto: {
             bio: string | null;
@@ -5980,6 +6045,143 @@ export interface operations {
                 content?: never;
             };
             /** @description Course is not in PUBLISHED status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPlatformCommissionSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformCommissionSettingsDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setGlobalPlatformCommission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetGlobalCommissionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformCommissionSettingsDto"];
+                };
+            };
+            /** @description Invalid Platform Commission rate in basis points */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setTeacherPlatformCommission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teacherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTeacherCommissionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherPlatformCommissionResponseDto"];
+                };
+            };
+            /** @description Invalid teacherId or Platform Commission rate */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher account not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Teacher Application is not in APPROVED status */
             409: {
                 headers: {
                     [name: string]: unknown;

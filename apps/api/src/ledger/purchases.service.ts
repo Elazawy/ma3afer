@@ -1,6 +1,7 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import {
   asPiasters,
+  PLATFORM_SETTING_DEFAULT_ID,
   rechargeDateInCairo,
   type LecturePurchase,
   type PackagePurchase,
@@ -45,7 +46,8 @@ export class PurchasesService {
       FROM (${content}) item
       LEFT JOIN teacher_profiles tp ON tp.user_id = item.teacher_id
       CROSS JOIN platform_settings settings
-      WHERE item.price_piasters >= settings.min_price_piasters
+      WHERE settings.id = ${PLATFORM_SETTING_DEFAULT_ID}
+        AND item.price_piasters >= settings.min_price_piasters
       FOR SHARE OF settings
     `;
     return offer;

@@ -150,6 +150,10 @@ A single Package Entitlement covers all current members. Teacher edits and Purch
 
 The initial `platform_settings.commission_rate_bps` is 1,000 (10%). A non-null `teacher_profiles.commission_rate_bps` overrides it, including zero. The Purchase stores the applied rate, rounds Platform Commission to the nearest piaster with ties rounded up, and credits the exact remainder to pending Earnings. Zero-value legs are omitted. The reconciliation report checks each split against its saved rate and the accounts credited and debited.
 
+### Platform Commission
+
+Admins can open **عمولة المنصة** at `/admin/platform-commission` to view and change the global default rate and per-Teacher overrides. `GET /admin/platform-commission` returns the current global rate and every approved Teacher’s override (`null` when absent) and effective rate from a single snapshot. `PUT /admin/platform-commission` updates the global rate with `{ "commissionRateBps": 0..10000 }`. `PUT /admin/platform-commission/teachers/:teacherId` adds or updates an approved Teacher’s override (`0..10000`, where `0` is distinct from `null`) or clears it (`null`) to restore the current global rate. Changes apply only to future Lecture and Package Purchases and Content Code batches, leaving previously recorded rates, Ledger Entries and pending Earnings intact.
+
 ## Teacher Earnings
 
 `GET /teacher/dashboard` returns the signed-in Teacher’s Wallet sales and Earnings in integer piasters. Each Purchase appears once with its recorded price, Platform Commission and net Earning. Pending and available balances come from the Teacher’s Ledger Accounts. Withdrawals count the Teacher’s available Earnings debited in transfers paid entirely to Payout Clearing. Content Code batch debits appear separately.

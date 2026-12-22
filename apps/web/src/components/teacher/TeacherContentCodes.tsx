@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Tickets } from 'lucide-react';
 import {
   batchCommissionPiasters,
+  formatCommissionRateBps,
   formatPiastersToEgpString,
   issueContentCodeBatchSchema,
   MAX_CONTENT_CODES_PER_BATCH,
@@ -50,6 +51,21 @@ export function TeacherContentCodes({
     setBusy(false);
     if (result.ok) setWorkspace(result.data);
     else setError(common.error);
+  }
+
+  async function refreshInPlace(): Promise<boolean> {
+    const result = await fetchContentCodes(apiBaseUrl);
+    if (!result.ok) {
+      setWorkspace(null);
+      setBatch(null);
+      setError(copy.changed);
+      return false;
+    }
+    setWorkspace(result.data);
+    if (!result.data.targets.length) {
+      setError(copy.changed);
+    }
+    return true;
   }
 
   function issued(next: ContentCodeBatch) {
@@ -118,6 +134,7 @@ export function TeacherContentCodes({
                   busy={busy}
                   setBusy={setBusy}
                   onIssued={issued}
+                  onOfferChanged={refreshInPlace}
                 />
               ) : (
                 <p>{copy.empty}</p>
@@ -147,11 +164,13 @@ function IssueForm({
   busy,
   setBusy,
   onIssued,
+  onOfferChanged,
 }: Props & {
   workspace: ContentCodeWorkspace;
   busy: boolean;
   setBusy: (value: boolean) => void;
   onIssued: (batch: ContentCodeBatch) => void;
+  onOfferChanged: () => Promise<boolean>;
 }) {
   const copy = messages.contentCodes;
   const common = messages.rechargeCodes;
@@ -213,7 +232,14 @@ function IssueForm({
       }
       if (result.code === 'INSUFFICIENT_EARNINGS')
         return setError(copy.insufficient);
-      if (result.code === 'OFFER_CHANGED') return setError(copy.changed);
+      if (result.code === 'OFFER_CHANGED') {
+        setOffer(null);
+        setError(copy.changed);
+        setBusy(true);
+        await onOfferChanged();
+        setBusy(false);
+        return;
+      }
       return setError(result.status === 400 ? copy.invalid : copy.retry);
     }
     setOffer(null);
@@ -314,7 +340,10 @@ function IssueForm({
           >
             <span>
               {copy.total} (
-              <bdi dir="ltr">{review.commissionRateBps / 100}%</bdi>)
+              <bdi dir="ltr">
+                {formatCommissionRateBps(review.commissionRateBps)}%
+              </bdi>
+              )
             </span>
             <bdi>
               {formatPiastersToEgpString(commission)} {common.currency}
@@ -431,7 +460,10 @@ function BatchHistory({
               <strong className="break-words">{batch.title}</strong>
               <p>
                 {copy.total} (
-                <bdi dir="ltr">{batch.commissionRateBps / 100}%</bdi>) ·{' '}
+                <bdi dir="ltr">
+                  {formatCommissionRateBps(batch.commissionRateBps)}%
+                </bdi>
+                ) ·{' '}
                 <bdi>
                   {formatPiastersToEgpString(batch.commissionPiasters)}{' '}
                   {common.currency}

@@ -1,10 +1,12 @@
 import type { Piasters } from '@ma3afer/shared';
 import type {
+  Course,
   Notification,
   Prisma,
   TeacherApplication,
 } from '../generated/prisma/client';
 import { notificationMessagesAr } from '../i18n/notifications.ar';
+import { courseEntitlements } from '../ledger/entitlements';
 
 type Notice = Pick<
   Notification,
@@ -13,8 +15,50 @@ type Notice = Pick<
 
 // The inbox doubles as a transactional outbox. Both channels become
 // visible only when the caller's domain transaction commits.
-export function notify(tx: Prisma.TransactionClient, data: Notice) {
+export function notify(tx: Prisma.TransactionClient, data: Notice | Notice[]) {
   return tx.notification.createMany({ data, skipDuplicates: true });
+}
+
+export async function recordFirstPublicationAndNotifyStudents(
+  tx: Prisma.TransactionClient,
+  course: Pick<Course, 'id' | 'title' | 'status'>,
+  now: Date,
+  lectureId?: string,
+) {
+  if (course.status !== 'PUBLISHED') return;
+  // Record first visibility even with no recipients. Students who enroll
+  // later should not get old announcements when moderation restores access.
+  const lectures = await tx.lecture.updateManyAndReturn({
+    where: {
+      id: lectureId,
+      section: { courseId: course.id },
+      isPublished: true,
+      hasBeenPublic: false,
+    },
+    data: { hasBeenPublic: true, updatedAt: now },
+    select: { id: true, title: true },
+  });
+  if (!lectures.length) return;
+  const students = await tx.entitlement.groupBy({
+    by: ['studentId'],
+    where: courseEntitlements(course.id, now),
+  });
+  if (!students.length) return;
+  for (const lecture of lectures) {
+    const message = notificationMessagesAr.lecturePublished(
+      course.title,
+      lecture.title,
+    );
+    await notify(
+      tx,
+      students.map(({ studentId }) => ({
+        userId: studentId,
+        eventKey: 'lecture-published/' + lecture.id,
+        ...message,
+        href: '/courses/' + course.id,
+      })),
+    );
+  }
 }
 
 export function notifyTeacherApplicationDecision(

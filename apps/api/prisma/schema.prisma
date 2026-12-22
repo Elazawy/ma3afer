@@ -462,6 +462,7 @@ model Lecture {
   pricePiasters   Int?          @map("price_piasters")
   sortOrder       Int           @map("sort_order")
   isPublished     Boolean       @default(true) @map("is_published")
+  hasBeenPublic   Boolean       @default(false) @map("has_been_public")
   unpublishedAt   DateTime?     @map("unpublished_at")
   unpublishedById String?       @map("unpublished_by_id") @db.Uuid
   unpublishReason String?       @map("unpublish_reason")

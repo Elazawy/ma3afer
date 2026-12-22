@@ -20,6 +20,7 @@ import {
   UserRole,
   type Prisma,
 } from '../generated/prisma/client';
+import { recordFirstPublicationAndNotifyStudents } from '../notifications/notify';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   countDistinctAdminApprovedCourses,
@@ -218,8 +219,6 @@ export class AdminCoursesService {
     adminUserId: string,
     courseId: string,
   ): Promise<AdminCourseDetailResponse> {
-    const now = this.clock.now();
-
     return this.prisma.$transaction(async (tx) => {
       const existing = await this.lockNonDraftCourseForModeration(tx, courseId);
       this.assertExpectedStatus(
@@ -228,6 +227,7 @@ export class AdminCoursesService {
         'يمكن اعتماد الكورسات قيد المراجعة فقط.',
       );
 
+      const now = this.clock.now();
       const updated = await tx.course.update({
         where: { id: existing.id },
         data: {
@@ -247,6 +247,7 @@ export class AdminCoursesService {
         include: ADMIN_COURSE_DETAIL_INCLUDE,
       });
 
+      await recordFirstPublicationAndNotifyStudents(tx, updated, now);
       return this.buildDetailResponse(tx, updated);
     });
   }
@@ -326,8 +327,6 @@ export class AdminCoursesService {
    * Republishes an `UNPUBLISHED` Course as an Admin without modifying its approval history.
    */
   async republishCourse(courseId: string): Promise<AdminCourseDetailResponse> {
-    const now = this.clock.now();
-
     return this.prisma.$transaction(async (tx) => {
       const existing = await this.lockNonDraftCourseForModeration(tx, courseId);
       this.assertExpectedStatus(
@@ -336,6 +335,7 @@ export class AdminCoursesService {
         'يمكن إعادة نشر الكورس غير المنشور فقط.',
       );
 
+      const now = this.clock.now();
       const updated = await tx.course.update({
         where: { id: existing.id },
         data: {
@@ -350,6 +350,7 @@ export class AdminCoursesService {
         include: ADMIN_COURSE_DETAIL_INCLUDE,
       });
 
+      await recordFirstPublicationAndNotifyStudents(tx, updated, now);
       return this.buildDetailResponse(tx, updated);
     });
   }
@@ -361,8 +362,6 @@ export class AdminCoursesService {
     adminUserId?: string;
     reason?: string | null;
   }): Promise<AdminCourseDetailResponse> {
-    const now = this.clock.now();
-
     return this.prisma.$transaction(async (tx) => {
       await this.lockNonDraftCourseForModeration(tx, params.courseId);
 
@@ -395,6 +394,7 @@ export class AdminCoursesService {
         });
       }
 
+      const now = this.clock.now();
       await tx.lecture.update({
         where: { id: lecture.id },
         data: params.isPublished
@@ -420,6 +420,14 @@ export class AdminCoursesService {
         include: ADMIN_COURSE_DETAIL_INCLUDE,
       });
 
+      if (params.isPublished) {
+        await recordFirstPublicationAndNotifyStudents(
+          tx,
+          updatedCourse,
+          now,
+          lecture.id,
+        );
+      }
       return this.buildDetailResponse(tx, updatedCourse);
     });
   }

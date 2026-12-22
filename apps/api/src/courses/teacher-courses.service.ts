@@ -24,6 +24,7 @@ import {
   UserRole,
   type Prisma,
 } from '../generated/prisma/client';
+import { recordFirstPublicationAndNotifyStudents } from '../notifications/notify';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertApprovedTeacherInDb,
@@ -395,8 +396,6 @@ export class TeacherCoursesService {
     teacherId: string,
     courseId: string,
   ): Promise<TeacherCourseMutationResponse> {
-    const now = this.clock.now();
-
     return this.prisma.$transaction(async (tx) => {
       const existing = await this.lockOwnedCourseWithStatus(
         tx,
@@ -413,6 +412,7 @@ export class TeacherCoursesService {
       const shouldAutoPublish =
         approvedCount >= COURSE_AUTO_PUBLISH_APPROVAL_THRESHOLD;
 
+      const now = this.clock.now();
       const updated = await tx.course.update({
         where: { id: existing.id },
         data: shouldAutoPublish
@@ -440,6 +440,7 @@ export class TeacherCoursesService {
         include: COURSE_INCLUDE,
       });
 
+      await recordFirstPublicationAndNotifyStudents(tx, updated, now);
       return {
         course: toTeacherCourse(updated),
       };
@@ -526,8 +527,6 @@ export class TeacherCoursesService {
     teacherId: string,
     courseId: string,
   ): Promise<TeacherCourseMutationResponse> {
-    const now = this.clock.now();
-
     return this.prisma.$transaction(async (tx) => {
       const existing = await this.lockOwnedCourseWithStatus(
         tx,
@@ -547,6 +546,7 @@ export class TeacherCoursesService {
         });
       }
 
+      const now = this.clock.now();
       const updated = await tx.course.update({
         where: { id: existing.id },
         data: {
@@ -561,6 +561,7 @@ export class TeacherCoursesService {
         include: COURSE_INCLUDE,
       });
 
+      await recordFirstPublicationAndNotifyStudents(tx, updated, now);
       return {
         course: toTeacherCourse(updated),
       };

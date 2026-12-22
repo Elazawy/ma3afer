@@ -1,14 +1,28 @@
 import type { Prisma } from '../generated/prisma/client';
 
-export function validEntitlement(
-  studentId: string,
-  now: Date,
-): Prisma.EntitlementWhereInput {
+function currentEntitlement(now: Date): Prisma.EntitlementWhereInput {
   return {
-    studentId,
     revokedAt: null,
     supersededAt: null,
     expiresAt: { gt: now },
+  };
+}
+
+export function validEntitlement(studentId: string, now: Date) {
+  return { studentId, ...currentEntitlement(now) };
+}
+
+export function courseEntitlements(
+  courseId: string,
+  now: Date,
+): Prisma.EntitlementWhereInput {
+  return {
+    ...currentEntitlement(now),
+    student: { user: { role: 'STUDENT' } },
+    OR: [
+      { lecture: { isPublished: true, section: { courseId } } },
+      { package: { courseId } },
+    ],
   };
 }
 

@@ -3,6 +3,10 @@ import { formatPiastersToEgpString, type Piasters } from '@ma3afer/shared';
 // Render the same localized content for both channels at event time.
 export const notificationMessagesAr = {
   subject: 'إشعار من معافر',
+  lecturePublished: (course: string, lecture: string) => ({
+    messageAr: `نُشرت محاضرة جديدة «${lecture}» في كورس «${course}».`,
+    linkLabelAr: 'عرض الكورس',
+  }),
   teacherApplicationApproved: {
     messageAr: 'تم قبول طلب انضمامك كمعلم في معافر.',
     linkLabelAr: 'فتح لوحة تحكم المعلم',

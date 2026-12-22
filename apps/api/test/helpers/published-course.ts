@@ -1,11 +1,21 @@
 import type { PrismaService } from '../../src/prisma/prisma.service';
 import type { studentClient } from './student-client';
 
-export async function publishedCourse(
+export function publishedCourse(
   prisma: PrismaService,
   client: ReturnType<typeof studentClient>,
   name = 'teacher',
 ) {
+  return courseFixture(prisma, client, 'PUBLISHED', name);
+}
+
+export async function courseFixture(
+  prisma: PrismaService,
+  client: ReturnType<typeof studentClient>,
+  status: 'DRAFT' | 'PUBLISHED',
+  name = 'teacher',
+) {
+  const hasBeenPublic = status === 'PUBLISHED';
   const cookie = await client.signIn(name);
   const { id } = await prisma.user.update({
     where: { email: name + '@mo3afer.com' },
@@ -22,7 +32,7 @@ export async function publishedCourse(
       teacher: { connect: { id } },
       academicYear: '2026/2027',
       title: 'الفيزياء',
-      status: 'PUBLISHED',
+      status,
       subjectOffering: {
         create: {
           gradeId,
@@ -41,8 +51,13 @@ export async function publishedCourse(
           sortOrder: 1,
           lectures: {
             create: [
-              { title: 'السرعة', sortOrder: 1, pricePiasters: 3005 },
-              { title: 'مقدمة', sortOrder: 2, isFree: true },
+              {
+                title: 'السرعة',
+                sortOrder: 1,
+                pricePiasters: 3005,
+                hasBeenPublic,
+              },
+              { title: 'مقدمة', sortOrder: 2, isFree: true, hasBeenPublic },
             ],
           },
         },
@@ -61,5 +76,5 @@ export async function publishedCourse(
       lectures: { create: { lectureId: lecture.id } },
     },
   });
-  return { id, cookie, lecture, free, coursePackage };
+  return { id, cookie, courseId: course.id, lecture, free, coursePackage };
 }

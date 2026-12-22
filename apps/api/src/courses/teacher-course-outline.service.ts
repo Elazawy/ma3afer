@@ -32,6 +32,7 @@ import {
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import { parseWithZod } from '../common/zod-validation';
 import { CourseStatus, type Prisma } from '../generated/prisma/client';
+import { recordFirstPublicationAndNotifyStudents } from '../notifications/notify';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertApprovedTeacherInDb,
@@ -487,8 +488,6 @@ export class TeacherCourseOutlineService {
     rawBody: unknown,
   ): Promise<CourseLectureMutationResponse> {
     const input = parseWithZod(createSectionLectureInputSchema, rawBody);
-    const now = this.clock.now();
-
     return this.prisma.$transaction(async (tx) => {
       await this.lockAndAssertCourseStatus(
         tx,
@@ -515,6 +514,7 @@ export class TeacherCourseOutlineService {
       });
       const nextSortOrder = (lastLecture?.sortOrder ?? 0) + 1;
 
+      const now = this.clock.now();
       const created = await tx.lecture.create({
         data: {
           sectionId,
@@ -530,10 +530,16 @@ export class TeacherCourseOutlineService {
         include: COURSE_LECTURE_INCLUDE,
       });
 
-      await tx.course.update({
+      const course = await tx.course.update({
         where: { id: courseId },
         data: { updatedAt: now },
       });
+      await recordFirstPublicationAndNotifyStudents(
+        tx,
+        course,
+        now,
+        created.id,
+      );
 
       const sections = await loadOrderedCourseSections(tx, courseId);
       return {

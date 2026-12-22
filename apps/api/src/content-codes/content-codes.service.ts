@@ -8,6 +8,10 @@ import {
 } from '@ma3afer/shared';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import { generateCode } from '../common/generate-code';
+import {
+  lockTeacherEarnings,
+  spendableEarnings,
+} from '../ledger/spendable-earnings';
 import { LedgerService } from '../ledger/ledger.service';
 import {
   BadRequestException,
@@ -83,14 +87,6 @@ export class ContentCodesService {
     `;
   }
 
-  private async available(tx: Prisma.TransactionClient, teacherId: string) {
-    const balance = await tx.ledgerEntry.aggregate({
-      where: { account: { kind: 'TEACHER_AVAILABLE', userId: teacherId } },
-      _sum: { amountPiasters: true },
-    });
-    return balance._sum.amountPiasters ?? 0;
-  }
-
   async list(teacherId: string): Promise<ContentCodeWorkspace> {
     // History and the available balance must reflect the same set of charges.
     return this.prisma.$transaction(
@@ -105,7 +101,8 @@ export class ContentCodesService {
         });
         return {
           commissionRateBps,
-          availablePiasters: await this.available(tx, teacherId),
+          availablePiasters: (await spendableEarnings(tx, teacherId))
+            .spendablePiasters,
           targets: await this.targets(tx, teacherId, minimum),
           batches: batches.map(summary),
         };
@@ -182,9 +179,7 @@ export class ContentCodesService {
     } = input;
     return this.prisma.$transaction(
       async (tx) => {
-        // Serialize issuance even before this Teacher has an available account.
-        // Read the balance in a fresh snapshot after the previous issuer commits.
-        await tx.$executeRaw`SELECT id FROM users WHERE id=${teacherId}::uuid FOR NO KEY UPDATE`;
+        await lockTeacherEarnings(tx, teacherId);
         const previous = await tx.contentCodeBatch.findUnique({
           where: { teacherId_requestId: { teacherId, requestId } },
           include: { codes: { orderBy: { code: 'asc' } } },
@@ -228,7 +223,8 @@ export class ContentCodesService {
         );
         if (commissionPiasters > 2147483647)
           throw new BadRequestException('قلّل عدد الأكواد.');
-        if ((await this.available(tx, teacherId)) < commissionPiasters) {
+        const { spendablePiasters } = await spendableEarnings(tx, teacherId);
+        if (spendablePiasters < commissionPiasters) {
           throw new ConflictException({
             code: 'INSUFFICIENT_EARNINGS',
             message: 'الأرباح المتاحة لا تكفي لسداد العمولة.',

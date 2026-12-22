@@ -173,6 +173,205 @@ describe('TeacherDashboardView', () => {
     expect(panel).toHaveTextContent('لا توجد مبيعات عبر المحفظة حتى الآن.');
   });
 
+  it('explains why monthly payout is unavailable before configuration and below the minimum', async () => {
+    mockFetchTeacherDashboard
+      .mockResolvedValueOnce({ state: 'ok', data: sampleDashboard })
+      .mockResolvedValueOnce({
+        state: 'ok',
+        data: {
+          ...sampleDashboard,
+          earnings: {
+            ...emptyTeacherEarnings,
+            minimumPayoutPiasters: 500,
+            pendingPiasters: 9000,
+            availablePiasters: 499,
+            spendablePiasters: 499,
+          },
+        },
+      });
+    const first = render(<TeacherDashboardView messages={messages} />);
+    expect(
+      await screen.findByText('لم تحدد الإدارة الحد الأدنى للسحب بعد.'),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'مراجعة طلب السحب' }),
+    ).toBeNull();
+    first.unmount();
+    render(<TeacherDashboardView messages={messages} />);
+    const panel = await screen.findByRole('region', {
+      name: 'سحب الأرباح الشهري',
+    });
+    expect(panel).toHaveAttribute('dir', 'rtl');
+    expect(panel).toHaveTextContent('المبلغ المتاح للسحب أقل من الحد الأدنى.');
+    expect(panel).toHaveTextContent('4.99 ج.م');
+    expect(panel).toHaveTextContent('5 ج.م');
+    expect(
+      screen.queryByRole('button', { name: 'مراجعة طلب السحب' }),
+    ).toBeNull();
+  });
+
+  it('confirms the chosen amount and method, retries a lost response and shows one requested payout', async () => {
+    const receipt = {
+      id: '550e8400-e29b-41d4-a716-446655440012',
+      status: 'REQUESTED',
+      amountPiasters: 505,
+      method: 'MOBILE_WALLET',
+      submittedAt: '2026-12-22T09:00:00.000Z',
+    } as const;
+    const earnings = {
+      ...emptyTeacherEarnings,
+      minimumPayoutPiasters: 505,
+      availablePiasters: 1500,
+      spendablePiasters: 1500,
+    };
+    mockFetchTeacherDashboard
+      .mockResolvedValueOnce({
+        state: 'ok',
+        data: { ...sampleDashboard, earnings },
+      })
+      .mockResolvedValueOnce({
+        state: 'ok',
+        data: {
+          ...sampleDashboard,
+          earnings: {
+            ...earnings,
+            requestedPiasters: 505,
+            spendablePiasters: 995,
+            payoutRequests: [receipt],
+          },
+        },
+      });
+    const submissions: unknown[] = [];
+    vi.stubGlobal('fetch', async (req: Request) => {
+      if (new URL(req.url).pathname !== '/teacher/payout-requests')
+        return Response.json([]);
+      submissions.push(await req.json());
+      if (submissions.length === 1) throw new TypeError('lost response');
+      return Response.json(receipt, { status: 201 });
+    });
+    render(<TeacherDashboardView messages={messages} />);
+    const amount = await screen.findByLabelText('مبلغ السحب بالجنيه');
+    fireEvent.change(amount, { target: { value: '١٥٫٠١' } });
+    fireEvent.change(screen.getByLabelText('طريقة استلام الأرباح'), {
+      target: { value: 'MOBILE_WALLET' },
+    });
+    const review = screen.getByRole('button', { name: 'مراجعة طلب السحب' });
+    fireEvent.click(review);
+    expect(screen.getByRole('alert')).toHaveTextContent('اختر مبلغًا');
+    fireEvent.change(amount, { target: { value: '٥٫٠٥' } });
+    fireEvent.click(review);
+    expect(submissions).toHaveLength(0);
+    const confirm = screen.getByRole('button', { name: 'تأكيد طلب السحب' });
+    fireEvent.click(confirm);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'أعد تأكيد الطلب نفسه',
+    );
+    fireEvent.click(confirm);
+    const history = await screen.findByRole('list', {
+      name: 'سجل طلبات السحب',
+    });
+    expect(within(history).getAllByRole('listitem')).toHaveLength(1);
+    expect(history).toHaveTextContent(/5.05 ج.م.*محفظة إلكترونية.*قيد الطلب/);
+    expect(submissions).toEqual([
+      expect.objectContaining({
+        amountPiasters: 505,
+        method: 'MOBILE_WALLET',
+        requestId: expect.any(String),
+      }),
+      submissions[0],
+    ]);
+    expect(screen.getByText('9.95 ج.م')).toBeVisible();
+  });
+
+  it('keeps a batch retry intact and suspends the old quote if the dashboard fails to refresh after a payout', async () => {
+    const earnings = {
+      ...emptyTeacherEarnings,
+      minimumPayoutPiasters: 500,
+      availablePiasters: 2000,
+      spendablePiasters: 2000,
+    };
+    const receipt = {
+      id: '550e8400-e29b-41d4-a716-446655440012',
+      status: 'REQUESTED',
+      amountPiasters: 1200,
+      method: 'BANK_TRANSFER',
+      submittedAt: '2026-12-22T09:00:00.000Z',
+    } as const;
+    mockFetchTeacherDashboard
+      .mockResolvedValueOnce({
+        state: 'ok',
+        data: { ...sampleDashboard, earnings },
+      })
+      .mockResolvedValueOnce({ state: 'error' })
+      .mockResolvedValueOnce({
+        state: 'ok',
+        data: {
+          ...sampleDashboard,
+          earnings: {
+            ...earnings,
+            requestedPiasters: 1200,
+            spendablePiasters: 800,
+            payoutRequests: [receipt],
+          },
+        },
+      });
+    const target = {
+      targetId: '70000000-0000-4000-8000-000000000001',
+      targetType: 'LECTURE',
+      pricePiasters: 3005,
+      title: 'السرعة',
+      courseTitle: 'الفيزياء',
+    };
+    const batches: unknown[] = [];
+    vi.stubGlobal('fetch', async (req: Request) => {
+      const path = new URL(req.url).pathname;
+      if (path === '/teacher/payout-requests')
+        return Response.json(receipt, { status: 201 });
+      if (path !== '/teacher/content-code-batches') return Response.json([]);
+      if (req.method === 'GET')
+        return Response.json({
+          targets: [target],
+          batches: [],
+          availablePiasters: 2000,
+          commissionRateBps: 1000,
+        });
+      batches.push(await req.json());
+      throw new TypeError('lost response');
+    });
+    render(<TeacherDashboardView messages={messages} />);
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole('button', { name }));
+    const change = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    const codes = within(
+      await screen.findByRole('region', { name: 'أكواد المحتوى' }),
+    );
+    click('إدارة الأكواد');
+    const option = await codes.findByRole<HTMLOptionElement>('option', {
+      name: /السرعة/,
+    });
+    change('المحاضرة أو الباقة', option.value);
+    change('عدد الأكواد', '3');
+    change('آخر يوم لتفعيل الكود', '2099-01-01');
+    click('مراجعة العمولة');
+    click('تأكيد الإصدار والخصم');
+    await codes.findByRole('alert');
+    change('مبلغ السحب بالجنيه', '12');
+    change('طريقة استلام الأرباح', 'BANK_TRANSFER');
+    click('مراجعة طلب السحب');
+    click('تأكيد طلب السحب');
+    await screen.findByText(/تعذر تحديث الأرباح/);
+    expect(codes.queryByText('20 ج.م')).toBeNull();
+    expect(
+      codes.getByRole('button', { name: 'تأكيد الإصدار والخصم' }),
+    ).toBeDisabled();
+    click('إعادة المحاولة');
+    expect(await codes.findByText('8 ج.م')).toBeVisible();
+    click('تأكيد الإصدار والخصم');
+    await waitFor(() => expect(batches).toHaveLength(2));
+    expect(batches[1]).toEqual(batches[0]);
+  });
+
   it('separates paid withdrawals and batch deductions and shows the recorded EGP split per Wallet sale', async () => {
     mockFetchTeacherDashboard.mockResolvedValueOnce({
       state: 'ok',
@@ -182,6 +381,10 @@ describe('TeacherDashboardView', () => {
           pendingPiasters: 3604,
           availablePiasters: 869,
           withdrawnPiasters: 1234,
+          minimumPayoutPiasters: null,
+          requestedPiasters: 0,
+          spendablePiasters: 869,
+          payoutRequests: [],
           batchDeductionsPiasters: 601,
           sales: [
             {
@@ -236,7 +439,11 @@ describe('TeacherDashboardView', () => {
   it('retries a failed Earnings refresh without losing the issued codes', async () => {
     const data = {
       ...sampleDashboard,
-      earnings: { ...sampleDashboard.earnings, availablePiasters: 2704 },
+      earnings: {
+        ...sampleDashboard.earnings,
+        availablePiasters: 2704,
+        spendablePiasters: 2704,
+      },
     };
     mockFetchTeacherDashboard
       .mockResolvedValueOnce({ state: 'ok', data })
@@ -248,6 +455,7 @@ describe('TeacherDashboardView', () => {
           earnings: {
             ...data.earnings,
             availablePiasters: 2403,
+            spendablePiasters: 2403,
             batchDeductionsPiasters: 301,
           },
         },

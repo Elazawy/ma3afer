@@ -19,6 +19,15 @@ import { damagedPurchase } from './helpers/damaged-purchase';
 import { studentClient } from './helpers/student-client';
 import { resetTestDatabase } from './helpers/test-database';
 
+function withoutPayoutRequests(spendablePiasters: number) {
+  return {
+    minimumPayoutPiasters: null,
+    requestedPiasters: 0,
+    spendablePiasters,
+    payoutRequests: [],
+  };
+}
+
 describe('Lecture and Package Purchases (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let client: ReturnType<typeof studentClient>;
@@ -207,6 +216,7 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
       pendingPiasters: 0,
       availablePiasters: 0,
       withdrawnPiasters: 0,
+      ...withoutPayoutRequests(0),
       batchDeductionsPiasters: 0,
       sales: [],
     });
@@ -326,6 +336,7 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
       pendingPiasters: 3604,
       availablePiasters: 869,
       withdrawnPiasters: 1234,
+      ...withoutPayoutRequests(869),
       batchDeductionsPiasters: 601,
       sales: [{ targetId: offer.packageId }, { targetId: owner.first.id }],
     });
@@ -336,6 +347,7 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
       pendingPiasters: 0,
       availablePiasters: 2204,
       withdrawnPiasters: 500,
+      ...withoutPayoutRequests(2204),
       batchDeductionsPiasters: 0,
       sales: [{ targetId: other.second.id }],
     });
@@ -466,6 +478,7 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
       pendingPiasters: 7,
       availablePiasters: 766,
       withdrawnPiasters: 1234,
+      ...withoutPayoutRequests(766),
       batchDeductionsPiasters: 0,
       sales: [],
     });

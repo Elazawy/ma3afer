@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { payoutMinimumSchema, payoutRequestSchema } from './payouts.js';
 import { purchaseStatusSchema } from './wallet.js';
 import { teacherProfileSchema } from './teacher-profile.js';
 import { currentUserSchema } from './auth.js';
@@ -41,6 +42,10 @@ export const teacherSaleSchema = z.object({
 export type TeacherSale = z.infer<typeof teacherSaleSchema>;
 
 export const teacherEarningsSchema = z.object({
+  ...payoutMinimumSchema.shape,
+  requestedPiasters: z.int().nonnegative(),
+  spendablePiasters: z.int(),
+  payoutRequests: z.array(payoutRequestSchema),
   pendingPiasters: z.int(),
   availablePiasters: z.int(),
   withdrawnPiasters: z.int().nonnegative(),

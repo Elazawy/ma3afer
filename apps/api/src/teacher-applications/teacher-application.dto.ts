@@ -34,6 +34,7 @@ import {
 import { TeacherProfileDto } from './teacher-profile.dto';
 import { CurrentUserResponseDto } from '../auth/auth.dto';
 import { GradeSummaryDto, SubjectItemDto } from '../catalog/catalog.dto';
+import { PayoutMinimumDto, PayoutRequestDto } from '../ledger/payouts.dto';
 
 export class TeacherApplicationSelectionInputDto implements TeacherApplicationSelectionInput {
   @ApiProperty({ format: 'uuid' })
@@ -396,7 +397,16 @@ class TeacherSaleDto implements TeacherSale {
   earningPiasters!: number;
 }
 
-class TeacherEarningsDto implements TeacherEarnings {
+class TeacherEarningsDto extends PayoutMinimumDto implements TeacherEarnings {
+  @ApiProperty({ type: 'integer', minimum: 0 })
+  requestedPiasters!: number;
+
+  @ApiProperty({ type: 'integer' })
+  spendablePiasters!: number;
+
+  @ApiProperty({ type: [PayoutRequestDto] })
+  payoutRequests!: PayoutRequestDto[];
+
   @ApiProperty({ type: 'integer' })
   pendingPiasters!: number;
 

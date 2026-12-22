@@ -1,4 +1,4 @@
-import type { WalletTopUp } from '@ma3afer/shared';
+import type { PayoutRequest, WalletTopUp } from '@ma3afer/shared';
 
 export interface CatalogGradePreview {
   readonly label: string;
@@ -454,6 +454,39 @@ export interface AppMessages {
     readonly download: string;
     readonly revoke: string;
     readonly permanent: string;
+  };
+  readonly payouts: {
+    readonly minimumInput: string;
+    readonly save: string;
+    readonly saved: string;
+    readonly invalidMinimum: string;
+    readonly failed: string;
+    readonly loadFailed: string;
+    readonly loading: string;
+
+    readonly methods: Readonly<Record<PayoutRequest['method'], string>>;
+    readonly amount: string;
+    readonly method: string;
+    readonly choose: string;
+    readonly review: string;
+    readonly confirm: string;
+    readonly edit: string;
+    readonly invalid: string;
+    readonly manual: string;
+    readonly retry: string;
+    readonly changed: string;
+    readonly refresh: string;
+    readonly history: string;
+    readonly empty: string;
+    readonly requested: string;
+
+    readonly heading: string;
+    readonly minimum: string;
+    readonly reserved: string;
+    readonly spendable: string;
+    readonly unset: string;
+    readonly unconfigured: string;
+    readonly below: string;
   };
   readonly teacherEarnings: {
     readonly refreshing: string;
@@ -1180,6 +1213,7 @@ export interface AppMessages {
       readonly rechargeCodes: string;
       readonly contentLimits: string;
       readonly platformCommission: string;
+      readonly payouts: string;
       readonly refunds: string;
       readonly courses: string;
     };

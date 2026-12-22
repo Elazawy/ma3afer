@@ -351,6 +351,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/payouts/minimum": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminPayoutsController_minimum"];
+        put: operations["AdminPayoutsController_setMinimum"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/platform-commission": {
         parameters: {
             query?: never;
@@ -2229,6 +2245,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/payout-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TeacherPayoutsController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/profile": {
         parameters: {
             query?: never;
@@ -2888,6 +2920,7 @@ export interface components {
             title: string;
         };
         ContentCodeWorkspaceDto: {
+            /** @description Spendable Earnings after reserving open Payout Requests. */
             availablePiasters: number;
             batches: components["schemas"]["ContentCodeSummaryDto"][];
             commissionRateBps: number;
@@ -3494,6 +3527,20 @@ export interface components {
             /** Format: uuid */
             packageId: string;
             pricePiasters: number;
+        };
+        PayoutMinimumDto: {
+            minimumPayoutPiasters: number | null;
+        };
+        PayoutRequestDto: {
+            amountPiasters: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "BANK_TRANSFER" | "INSTAPAY" | "MOBILE_WALLET";
+            /** @enum {string} */
+            status: "REQUESTED";
+            /** Format: date-time */
+            submittedAt: string;
         };
         PermittedSubjectOfferingItemDto: {
             grade: components["schemas"]["GradeSummaryDto"];
@@ -4134,6 +4181,9 @@ export interface components {
              */
             commissionRateBps: number;
         };
+        SetPayoutMinimumDto: {
+            minimumPayoutPiasters: number;
+        };
         SetTeacherCommissionDto: {
             /**
              * @description Per-Teacher Platform Commission override in whole basis points (0–10000), or null to clear and restore the global default.
@@ -4280,6 +4330,17 @@ export interface components {
             slug: string;
             /** @example 1 */
             sortOrder: number;
+        };
+        SubmitPayoutDto: {
+            amountPiasters: number;
+            /** @enum {string} */
+            method: "BANK_TRANSFER" | "INSTAPAY" | "MOBILE_WALLET";
+            minimumPayoutPiasters: number;
+            /** Format: uuid */
+            requestId: string;
+            spendablePiasters: number;
+            /** Format: uuid */
+            teacherId: string;
         };
         TeacherApplicationDto: {
             /** Format: date-time */
@@ -4456,8 +4517,12 @@ export interface components {
         TeacherEarningsDto: {
             availablePiasters: number;
             batchDeductionsPiasters: number;
+            minimumPayoutPiasters: number | null;
+            payoutRequests: components["schemas"]["PayoutRequestDto"][];
             pendingPiasters: number;
+            requestedPiasters: number;
             sales: components["schemas"]["TeacherSaleDto"][];
+            spendablePiasters: number;
             withdrawnPiasters: number;
         };
         TeacherLectureQuestionDto: {
@@ -6217,6 +6282,83 @@ export interface operations {
             };
             /** @description Course is not in PUBLISHED status */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminPayoutsController_minimum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutMinimumDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminPayoutsController_setMinimum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPayoutMinimumDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutMinimumDto"];
+                };
+            };
+            /** @description Expected a positive minimum in integer piasters */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12445,6 +12587,57 @@ export interface operations {
             };
             /** @description Teacher role and APPROVED Teacher Application status required */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TeacherPayoutsController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitPayoutDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutRequestDto"];
+                };
+            };
+            /** @description Invalid Payout Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher submitting their own request required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Changed terms, ineligible amount or conflicting retry */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

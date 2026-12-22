@@ -25,3 +25,4 @@ export * from './recharge-codes.js';
 export * from './content-codes.js';
 export * from './platform-commission.js';
 export * from './refund-policy.js';
+export * from './payouts.js';

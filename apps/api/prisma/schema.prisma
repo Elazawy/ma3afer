@@ -102,6 +102,7 @@ model User {
   ledgerAccounts              LedgerAccount[]
   rechargeCodeBatches         RechargeCodeBatch[]
   contentCodeBatches          ContentCodeBatch[]
+  payoutRequests             PayoutRequest[]
   topUps                      TopUp[]
   notifications               Notification[]
   sales                       Purchase[]
@@ -433,6 +434,7 @@ model PlatformSetting {
   earningHoldDays             Int      @default(7) @map("earning_hold_days")
   refundWatchThresholdPercent Int?     @map("refund_watch_threshold_percent")
   minPricePiasters            Int      @default(1000) @map("min_price_piasters")
+  minimumPayoutPiasters       Int?     @map("minimum_payout_piasters")
   createdAt                   DateTime @default(now()) @map("created_at")
   updatedAt                   DateTime @updatedAt @map("updated_at")
 
@@ -998,4 +1000,32 @@ model LectureProgress {
   @@id([studentId, lectureId])
   @@index([lectureId])
   @@map("lecture_progress")
+}
+
+enum PayoutMethod {
+  BANK_TRANSFER
+  INSTAPAY
+  MOBILE_WALLET
+}
+
+enum PayoutRequestStatus {
+  REQUESTED
+}
+
+model PayoutRequest {
+  id                    String              @id @default(uuid()) @db.Uuid
+  teacherId             String              @map("teacher_id") @db.Uuid
+  requestId             String              @map("request_id") @db.Uuid
+  amountPiasters        Int                 @map("amount_piasters")
+  method                PayoutMethod
+  status                PayoutRequestStatus @default(REQUESTED)
+  submittedAt           DateTime            @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  // Terms confirmed on submission, retained for exact retries.
+  minimumPayoutPiasters Int                 @map("minimum_payout_piasters")
+  spendablePiasters     BigInt              @map("spendable_piasters")
+  teacher               User                @relation(fields: [teacherId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([teacherId, requestId])
+  @@index([teacherId, submittedAt])
+  @@map("payout_requests")
 }

@@ -59,7 +59,10 @@ class ContentCodeSummaryDto extends ContentCodeTermsDto {
 export class ContentCodeWorkspaceDto {
   @ApiProperty({ type: 'integer', minimum: 0, maximum: 10000 })
   commissionRateBps!: number;
-  @ApiProperty({ type: 'integer' })
+  @ApiProperty({
+    type: 'integer',
+    description: 'Spendable Earnings after reserving open Payout Requests.',
+  })
   availablePiasters!: number;
   @ApiProperty({ type: [ContentCodeOfferDto] })
   targets!: ContentCodeOfferDto[];

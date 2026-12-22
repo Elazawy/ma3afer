@@ -1825,6 +1825,7 @@
       "ContentCodeWorkspaceDto": {
         "properties": {
           "availablePiasters": {
+            "description": "Spendable Earnings after reserving open Payout Requests.",
             "type": "integer"
           },
           "batches": {
@@ -3624,6 +3625,59 @@
           "packageId",
           "lectureIds",
           "overlapLectureIds"
+        ],
+        "type": "object"
+      },
+      "PayoutMinimumDto": {
+        "properties": {
+          "minimumPayoutPiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minimumPayoutPiasters"
+        ],
+        "type": "object"
+      },
+      "PayoutRequestDto": {
+        "properties": {
+          "amountPiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "BANK_TRANSFER",
+              "INSTAPAY",
+              "MOBILE_WALLET"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "REQUESTED"
+            ],
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amountPiasters",
+          "method",
+          "id",
+          "submittedAt",
+          "status"
         ],
         "type": "object"
       },
@@ -5741,6 +5795,19 @@
         ],
         "type": "object"
       },
+      "SetPayoutMinimumDto": {
+        "properties": {
+          "minimumPayoutPiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minimumPayoutPiasters"
+        ],
+        "type": "object"
+      },
       "SetTeacherCommissionDto": {
         "properties": {
           "commissionRateBps": {
@@ -6246,6 +6313,49 @@
           "slug",
           "nameAr",
           "sortOrder"
+        ],
+        "type": "object"
+      },
+      "SubmitPayoutDto": {
+        "properties": {
+          "amountPiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "method": {
+            "enum": [
+              "BANK_TRANSFER",
+              "INSTAPAY",
+              "MOBILE_WALLET"
+            ],
+            "type": "string"
+          },
+          "minimumPayoutPiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "requestId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "spendablePiasters": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "teacherId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amountPiasters",
+          "method",
+          "teacherId",
+          "requestId",
+          "minimumPayoutPiasters",
+          "spendablePiasters"
         ],
         "type": "object"
       },
@@ -6795,7 +6905,23 @@
           "batchDeductionsPiasters": {
             "type": "integer"
           },
+          "minimumPayoutPiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "nullable": true,
+            "type": "integer"
+          },
+          "payoutRequests": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutRequestDto"
+            },
+            "type": "array"
+          },
           "pendingPiasters": {
+            "type": "integer"
+          },
+          "requestedPiasters": {
+            "minimum": 0,
             "type": "integer"
           },
           "sales": {
@@ -6804,11 +6930,18 @@
             },
             "type": "array"
           },
+          "spendablePiasters": {
+            "type": "integer"
+          },
           "withdrawnPiasters": {
             "type": "integer"
           }
         },
         "required": [
+          "minimumPayoutPiasters",
+          "requestedPiasters",
+          "spendablePiasters",
+          "payoutRequests",
           "pendingPiasters",
           "availablePiasters",
           "withdrawnPiasters",
@@ -8873,6 +9006,71 @@
         "summary": "Unpublish any PUBLISHED Course as an Admin override",
         "tags": [
           "admin-courses"
+        ]
+      }
+    },
+    "/admin/payouts/minimum": {
+      "get": {
+        "operationId": "AdminPayoutsController_minimum",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutMinimumDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "tags": [
+          "admin-payouts"
+        ]
+      },
+      "put": {
+        "operationId": "AdminPayoutsController_setMinimum",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPayoutMinimumDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutMinimumDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Expected a positive minimum in integer piasters"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "tags": [
+          "admin-payouts"
         ]
       }
     },
@@ -15561,6 +15759,49 @@
         "summary": "Retrieve the approved Teacher’s profile, Teaching Permissions, Wallet sales and Earnings",
         "tags": [
           "teacher-dashboard"
+        ]
+      }
+    },
+    "/teacher/payout-requests": {
+      "post": {
+        "operationId": "TeacherPayoutsController_submit",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitPayoutDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutRequestDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid Payout Request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher submitting their own request required"
+          },
+          "409": {
+            "description": "Changed terms, ineligible amount or conflicting retry"
+          }
+        },
+        "tags": [
+          "teacher-payouts"
         ]
       }
     },

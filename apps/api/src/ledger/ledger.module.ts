@@ -5,6 +5,11 @@ import { AdminPlatformCommissionService } from './admin-platform-commission.serv
 import { AdminRefundsController } from './admin-refunds.controller';
 import { AdminRefundsService } from './admin-refunds.service';
 import { EarningsSettlementService } from './earnings-settlement.service';
+import {
+  TeacherPayoutsController,
+  AdminPayoutsController,
+} from './payouts.controller';
+import { PayoutsService } from './payouts.service';
 import { PurchasesController } from './purchases.controller';
 import { PurchasesService } from './purchases.service';
 import { LedgerService } from './ledger.service';
@@ -18,6 +23,8 @@ import { WalletController } from './wallet.controller';
   controllers: [
     AdminPlatformCommissionController,
     AdminRefundsController,
+    AdminPayoutsController,
+    TeacherPayoutsController,
     PurchasesController,
     WalletController,
     TopUpsController,
@@ -25,6 +32,7 @@ import { WalletController } from './wallet.controller';
   providers: [
     AdminPlatformCommissionService,
     AdminRefundsService,
+    PayoutsService,
     EarningsSettlementService,
     PurchasesService,
     LedgerService,

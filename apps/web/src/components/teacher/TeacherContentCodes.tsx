@@ -31,37 +31,56 @@ interface Props {
 export function TeacherContentCodes({
   messages,
   apiBaseUrl,
-  onBatchIssued,
-}: Props & { onBatchIssued?: () => void }) {
+  spendablePiasters,
+  onEarningsChanged,
+}: Props & {
+  spendablePiasters?: number | null;
+  onEarningsChanged?: () => void;
+}) {
   const copy = messages.contentCodes;
   const common = messages.rechargeCodes;
   const [expanded, setExpanded] = useState(false);
-  const [workspace, setWorkspace] = useState<ContentCodeWorkspace | null>(null);
+  const [loadedWorkspace, setLoadedWorkspace] =
+    useState<ContentCodeWorkspace | null>(null);
   const [batch, setBatch] = useState<ContentCodeBatch | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  // Keep the form and any retry ID mounted across dashboard refreshes.
+  const workspace =
+    loadedWorkspace && typeof spendablePiasters === 'number'
+      ? { ...loadedWorkspace, availablePiasters: spendablePiasters }
+      : loadedWorkspace;
+  function acceptWorkspace(data: ContentCodeWorkspace) {
+    setLoadedWorkspace(data);
+    if (
+      typeof spendablePiasters === 'number' &&
+      data.availablePiasters !== spendablePiasters
+    )
+      onEarningsChanged?.();
+  }
+
   async function load() {
     setExpanded(true);
-    setWorkspace(null);
+    setLoadedWorkspace(null);
     setBatch(null);
     setError('');
     setBusy(true);
     const result = await fetchContentCodes(apiBaseUrl);
     setBusy(false);
-    if (result.ok) setWorkspace(result.data);
+    if (result.ok) acceptWorkspace(result.data);
     else setError(common.error);
   }
 
   async function refreshInPlace(): Promise<boolean> {
     const result = await fetchContentCodes(apiBaseUrl);
     if (!result.ok) {
-      setWorkspace(null);
+      setLoadedWorkspace(null);
       setBatch(null);
       setError(copy.changed);
       return false;
     }
-    setWorkspace(result.data);
+    acceptWorkspace(result.data);
     if (!result.data.targets.length) {
       setError(copy.changed);
     }
@@ -72,12 +91,15 @@ export function TeacherContentCodes({
     if (!workspace) return;
     const { codes, ...receipt } = next;
     setBatch({ ...receipt, codes });
-    setWorkspace({
+    setLoadedWorkspace({
       ...workspace,
-      availablePiasters: workspace.availablePiasters - next.commissionPiasters,
+      availablePiasters:
+        spendablePiasters === undefined
+          ? workspace.availablePiasters - next.commissionPiasters
+          : workspace.availablePiasters,
       batches: [receipt, ...workspace.batches],
     });
-    onBatchIssued?.();
+    onEarningsChanged?.();
   }
 
   return (
@@ -109,7 +131,7 @@ export function TeacherContentCodes({
       {expanded && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            {workspace && (
+            {workspace && spendablePiasters !== null && (
               <p className="font-bold">
                 {copy.available}{' '}
                 <bdi className="text-accent">
@@ -131,7 +153,7 @@ export function TeacherContentCodes({
                   messages={messages}
                   apiBaseUrl={apiBaseUrl}
                   workspace={workspace}
-                  busy={busy}
+                  busy={busy || spendablePiasters === null}
                   setBusy={setBusy}
                   onIssued={issued}
                   onOfferChanged={refreshInPlace}
@@ -181,7 +203,9 @@ function IssueForm({
   } | null>(null);
   const review = offer?.input;
   const [expired, setExpired] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<
+    'retry' | 'invalid' | 'insufficient' | 'changed' | null
+  >(null);
   const commission = review
     ? batchCommissionPiasters(
         review.pricePiasters,
@@ -189,7 +213,11 @@ function IssueForm({
         review.commissionRateBps,
       )
     : 0;
-  const insufficient = commission > workspace.availablePiasters;
+  // A lost response may already have debited the commission. Retry that
+  // same request ID even when a fresh batch would now exceed the balance.
+  const insufficient =
+    error === 'insufficient' ||
+    (error !== 'retry' && commission > workspace.availablePiasters);
   const oversized = commission > 2147483647;
 
   function preview(event: FormEvent<HTMLFormElement>) {
@@ -208,8 +236,8 @@ function IssueForm({
       expiresOn: data.get('expiresOn'),
       requestId: crypto.randomUUID(),
     });
-    if (!target || !input.success) return setError(copy.invalid);
-    setError('');
+    if (!target || !input.success) return setError('invalid');
+    setError(null);
     setExpired(false);
     setOffer({
       input: input.data,
@@ -221,7 +249,7 @@ function IssueForm({
   async function confirm(form: HTMLFormElement) {
     if (!review || busy || insufficient || oversized) return;
     setBusy(true);
-    setError('');
+    setError(null);
     const result = await issueContentCodes(review, apiBaseUrl);
     setBusy(false);
     if (!result.ok) {
@@ -231,16 +259,16 @@ function IssueForm({
         return;
       }
       if (result.code === 'INSUFFICIENT_EARNINGS')
-        return setError(copy.insufficient);
+        return setError('insufficient');
       if (result.code === 'OFFER_CHANGED') {
         setOffer(null);
-        setError(copy.changed);
+        setError('changed');
         setBusy(true);
         await onOfferChanged();
         setBusy(false);
         return;
       }
-      return setError(result.status === 400 ? copy.invalid : copy.retry);
+      return setError(result.status === 400 ? 'invalid' : 'retry');
     }
     setOffer(null);
     form.reset();
@@ -365,7 +393,7 @@ function IssueForm({
               disabled={busy}
               onClick={() => {
                 setOffer(null);
-                setError('');
+                setError(null);
               }}
             >
               {common.cancel}
@@ -377,9 +405,9 @@ function IssueForm({
           {copy.review}
         </Button>
       )}
-      {error && (
+      {error && error !== 'insufficient' && (
         <p role="alert" className="font-bold text-accent">
-          {error}
+          {copy[error]}
         </p>
       )}
     </form>

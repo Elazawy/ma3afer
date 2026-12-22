@@ -23,6 +23,7 @@ import { fetchTeacherDashboard } from '@/lib/api/teacher-dashboard';
 import { TeacherProfileForm } from './TeacherProfileForm';
 import { TeacherContentCodes } from './TeacherContentCodes';
 import { TeacherEarningsPanel } from './TeacherEarningsPanel';
+import { TeacherPayouts } from './TeacherPayouts';
 import { TeacherCoursesSection } from './TeacherCoursesSection';
 import { resolveTeacherGateRedirect } from './course-form-helpers';
 
@@ -237,10 +238,24 @@ export function TeacherDashboardView({
               refresh={state.earningsRefresh}
               onRetry={refreshEarnings}
             />
+            {!state.earningsRefresh && (
+              <TeacherPayouts
+                teacherId={state.data.user.id}
+                apiBaseUrl={apiBaseUrl}
+                onRefresh={refreshEarnings}
+                messages={messages}
+                earnings={state.data.earnings}
+              />
+            )}
             <TeacherContentCodes
+              spendablePiasters={
+                state.earningsRefresh
+                  ? null
+                  : state.data.earnings.spendablePiasters
+              }
               messages={messages}
               apiBaseUrl={apiBaseUrl}
-              onBatchIssued={refreshEarnings}
+              onEarningsChanged={refreshEarnings}
             />
             <TeacherCoursesSection
               messages={messages}

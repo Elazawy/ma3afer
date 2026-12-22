@@ -182,6 +182,16 @@ Set `platform_settings.earning_hold_days` in whole 24-hour periods. It defaults 
 
 Only completed Purchases with unrevoked access and a matching positive pending credit qualify. Each transfer debits pending and credits available for the same Teacher. The Purchase links to that transfer through `settlement_transaction_id`. The reconciliation report checks both amounts against the recorded Earning.
 
+## Monthly Payout Requests
+
+Admins set a positive whole number of piasters at `/admin/payouts` using `PUT /admin/payouts/minimum`. The initial `minimumPayoutPiasters` is null, so requests are disabled until an Admin sets the minimum.
+
+The Teacher Dashboard shows the available Ledger Account balance, the amount reserved by open requests (`requestedPiasters`), the remainder (`spendablePiasters`) and the Teacher’s request history. The Content Code workspace reports that same remainder as `availablePiasters`. Both operations serialize on the Teacher’s user row. Requesting a payout leaves the Ledger Accounts unchanged.
+
+Send the signed-in `teacherId`, reviewed `minimumPayoutPiasters` and `spendablePiasters`, `amountPiasters`, `method` (`BANK_TRANSFER`, `INSTAPAY` or `MOBILE_WALLET`) and a new UUID `requestId` to `POST /teacher/payout-requests`. Retry the identical body after an uncertain result to retrieve the original receipt. On a conflict, refresh the dashboard before confirming updated terms.
+
+With the Student Wallet browser setup, run `WALLET_BROWSER=1 pnpm --filter @ma3afer/api test:e2e payout-requests.e2e-spec.ts` to exercise Admin configuration, a lost response, retry and history after reload in Chrome.
+
 ## Teacher Content Codes
 
 Approved Teachers open أكواد المحتوى on `/teacher`. `GET /teacher/content-code-batches` lists eligible published content, available Earnings, the effective commission rate and the Teacher's batch history. Review the unit price, quantity (1–1,000), rate and inclusive Cairo expiry before issuing. Send the reviewed terms and a fresh UUID as `requestId` to `POST /teacher/content-code-batches`. Reuse that UUID for retries of the same confirmation.

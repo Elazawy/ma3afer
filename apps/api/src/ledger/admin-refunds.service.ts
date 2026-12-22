@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -17,6 +18,8 @@ import { z } from 'zod';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import { VideoStatus, type Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { purchaseEntries } from './purchase-entries';
+import { LedgerService } from './ledger.service';
 import { validEntitlement } from './entitlements';
 import {
   computeWatchCoverage,
@@ -95,6 +98,7 @@ function collectInScopeVideos(
 export class AdminRefundsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly ledger: LedgerService,
     @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
   ) {}
 
@@ -120,96 +124,211 @@ export class AdminRefundsService {
     const receipt = rawReceipt.trim();
     return this.prisma.$transaction(
       async (tx) => {
-        const purchase = await this.resolvePurchaseByReceipt(tx, receipt);
-        const policy = await tx.platformSetting.findUniqueOrThrow({
-          where: { id: PLATFORM_SETTING_DEFAULT_ID },
-          select: policySelect,
-        });
+        const { review } = await this.review(tx, receipt);
+        return review;
+      },
+      {
+        isolationLevel: 'RepeatableRead',
+      },
+    );
+  }
 
-        const now = this.clock.now();
-        const studentId = purchase.entitlement.studentId;
-        const targetScope = await this.resolveTargetScope(
+  confirmRefund(
+    adminId: string,
+    purchaseId: string,
+  ): Promise<RefundEligibilityResponse> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        // Serialize with settlement and other Refunds. Playback updates lock
+        // the Student row even when no VideoProgress exists yet.
+        const [locked] = await tx.$queryRaw<{ id: string }[]>`
+          SELECT p.id FROM purchases p
+          JOIN entitlements access ON access.id = p.entitlement_id
+          JOIN users student ON student.id = access.student_id
+          WHERE p.id = ${purchaseId}::uuid
+          FOR UPDATE OF p, access, student
+        `;
+        if (!locked) throwPurchaseNotFound();
+
+        const [admin] = await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM users WHERE id = ${adminId}::uuid AND role = 'ADMIN' FOR SHARE
+        `;
+        if (!admin) throw new ForbiddenException();
+        await tx.$executeRaw`
+          SELECT id FROM platform_settings WHERE id = ${PLATFORM_SETTING_DEFAULT_ID} FOR SHARE
+        `;
+
+        // Use a fresh snapshot after any lock wait.
+        const { review, sale } = await this.review(tx, locked.id);
+        const { purchase, student } = review;
+        if (purchase.id !== locked.id) throwPurchaseNotFound();
+        if (!review.eligible) {
+          throw new ConflictException({
+            code: review.reasonCode,
+            message: 'عملية الشراء غير مؤهلة للاسترداد.',
+          });
+        }
+
+        const reversal = await this.ledger.reversePurchaseInTransaction(
           tx,
-          studentId,
-          purchase.entitlement.lectureId,
-          purchase.entitlement.packageId,
-          purchase.transaction.descriptionAr,
+          student.id,
+          sale,
         );
-
-        const overlappingLectureCount = await this.countOverlappingLectures(
-          tx,
-          studentId,
-          purchase.entitlementId,
-          targetScope.lectureIds,
-          now,
-        );
-
-        const coverage = computeWatchCoverage(targetScope.videos);
-        const decision = evaluatePurchaseRefundEligibility({
-          purchaseStatus: purchase.status,
-          hasContentCode: purchase.entitlement.contentCode !== null,
-          earningSettled: purchase.settlementTransactionId !== null,
-          purchasedAt: purchase.transaction.postedAt,
-          now,
-          refundWatchThresholdPercent: policy.refundWatchThresholdPercent,
-          watchCoverage: coverage,
+        await tx.purchase.update({
+          where: { id: purchase.id },
+          data: { status: 'REFUNDED' },
         });
-
+        await tx.entitlement.update({
+          where: { id: purchase.entitlementId },
+          data: { revokedAt: reversal.postedAt },
+        });
+        await tx.refund.create({
+          data: {
+            purchaseId: purchase.id,
+            transactionId: reversal.id,
+            adminId,
+          },
+        });
+        // Posting can block on another writer until the window closes.
+        if (
+          this.clock.now().getTime() >= Date.parse(purchase.refundWindowEndsAt)
+        ) {
+          throw new ConflictException({
+            code: 'REFUND_WINDOW_EXPIRED',
+            message: 'انتهت مهلة الاسترداد.',
+          });
+        }
         return {
-          eligible: decision.eligible,
-          reasonCode: decision.reasonCode,
-          ineligibilityReasons: decision.ineligibilityReasons,
-          evaluatedAt: now.toISOString(),
-          purchase: {
-            id: purchase.id,
-            receiptTransactionId: purchase.transactionId,
-            entitlementId: purchase.entitlementId,
-            status: purchase.status,
-            pricePiasters: asPiasters(purchase.pricePiasters),
-            commissionRateBps: purchase.commissionRateBps,
-            commissionPiasters: purchase.commissionPiasters,
-            earningPiasters: purchase.earningPiasters,
-            purchasedAt: purchase.transaction.postedAt.toISOString(),
-            refundWindowEndsAt: decision.refundWindowEndsAt.toISOString(),
-            withinRefundWindow: decision.withinRefundWindow,
-            earningSettled: purchase.settlementTransactionId !== null,
-            settledAt:
-              purchase.settlementTransaction?.postedAt.toISOString() ?? null,
-          },
-          student: {
-            id: purchase.entitlement.student.userId,
-            fullNameAr: purchase.entitlement.student.fullNameAr,
-            email: purchase.entitlement.student.user.email,
-            verifiedPhone: purchase.entitlement.student.verifiedPhone,
-          },
-          teacher: {
-            id: purchase.teacher.id,
-            displayName: purchase.teacher.displayName,
-            email: purchase.teacher.email,
-          },
-          target: {
-            type: targetScope.type,
-            id: targetScope.id,
-            title: targetScope.title,
-            recordedTitle: purchase.transaction.descriptionAr,
-            courseId: targetScope.courseId,
-            courseTitle: targetScope.courseTitle,
-            lectureCount: targetScope.lectureIds.length,
-          },
-          policy: {
-            earningHoldDays: policy.earningHoldDays,
-            refundWindowDays: REFUND_WINDOW_DAYS,
-            refundWatchThresholdPercent: policy.refundWatchThresholdPercent,
-          },
-          watchCoverage: {
-            ...coverage,
-            hasOverlappingAccess: overlappingLectureCount > 0,
-            overlappingLectureCount,
+          ...review,
+          purchase: { ...purchase, status: 'REFUNDED' as const },
+          eligible: false,
+          reasonCode: 'ALREADY_REFUNDED' as const,
+          ineligibilityReasons: ['ALREADY_REFUNDED' as const],
+          refund: {
+            transactionId: reversal.id,
+            adminId,
+            refundedAt: reversal.postedAt.toISOString(),
           },
         };
       },
-      { isolationLevel: 'RepeatableRead' },
+      { isolationLevel: 'ReadCommitted' },
     );
+  }
+
+  private async review(tx: Prisma.TransactionClient, receipt: string) {
+    const purchase = await this.resolvePurchaseByReceipt(tx, receipt);
+    const policy = await tx.platformSetting.findUniqueOrThrow({
+      where: { id: PLATFORM_SETTING_DEFAULT_ID },
+      select: policySelect,
+    });
+
+    const now = this.clock.now();
+    const studentId = purchase.entitlement.studentId;
+    const expected = purchaseEntries(studentId, purchase.teacher.id, purchase);
+    const sale = purchase.transaction.entries;
+    if (
+      sale.length !== expected.length ||
+      !expected.every((entry) =>
+        sale.some(
+          ({ account, amountPiasters }) =>
+            account.kind === entry.kind &&
+            account.userId === ('userId' in entry ? entry.userId : null) &&
+            amountPiasters === entry.amountPiasters,
+        ),
+      )
+    ) {
+      throw new ConflictException({
+        code: REFUND_ERROR_CODES.SALE_MISMATCH,
+        message: 'بيانات الشراء لا تطابق قيود المحفظة. راجع إيصال الشراء.',
+      });
+    }
+    const targetScope = await this.resolveTargetScope(
+      tx,
+      studentId,
+      purchase.entitlement.lectureId,
+      purchase.entitlement.packageId,
+      purchase.transaction.descriptionAr,
+    );
+
+    const overlappingLectureCount = await this.countOverlappingLectures(
+      tx,
+      studentId,
+      purchase.entitlementId,
+      targetScope.lectureIds,
+      now,
+    );
+
+    const coverage = computeWatchCoverage(targetScope.videos);
+    const decision = evaluatePurchaseRefundEligibility({
+      purchaseStatus: purchase.status,
+      hasContentCode: purchase.entitlement.contentCode !== null,
+      earningSettled: purchase.settlementTransactionId !== null,
+      purchasedAt: purchase.transaction.postedAt,
+      now,
+      refundWatchThresholdPercent: policy.refundWatchThresholdPercent,
+      watchCoverage: coverage,
+    });
+
+    const review: RefundEligibilityResponse = {
+      eligible: decision.eligible,
+      reasonCode: decision.reasonCode,
+      ineligibilityReasons: decision.ineligibilityReasons,
+      evaluatedAt: now.toISOString(),
+      ...(purchase.refund && {
+        refund: {
+          transactionId: purchase.refund.transactionId,
+          adminId: purchase.refund.adminId,
+          refundedAt: purchase.refund.transaction.postedAt.toISOString(),
+        },
+      }),
+      purchase: {
+        id: purchase.id,
+        receiptTransactionId: purchase.transactionId,
+        entitlementId: purchase.entitlementId,
+        status: purchase.status,
+        pricePiasters: asPiasters(purchase.pricePiasters),
+        commissionRateBps: purchase.commissionRateBps,
+        commissionPiasters: purchase.commissionPiasters,
+        earningPiasters: purchase.earningPiasters,
+        purchasedAt: purchase.transaction.postedAt.toISOString(),
+        refundWindowEndsAt: decision.refundWindowEndsAt.toISOString(),
+        withinRefundWindow: decision.withinRefundWindow,
+        earningSettled: purchase.settlementTransactionId !== null,
+        settledAt:
+          purchase.settlementTransaction?.postedAt.toISOString() ?? null,
+      },
+      student: {
+        id: purchase.entitlement.student.userId,
+        fullNameAr: purchase.entitlement.student.fullNameAr,
+        email: purchase.entitlement.student.user.email,
+        verifiedPhone: purchase.entitlement.student.verifiedPhone,
+      },
+      teacher: {
+        id: purchase.teacher.id,
+        displayName: purchase.teacher.displayName,
+        email: purchase.teacher.email,
+      },
+      target: {
+        type: targetScope.type,
+        id: targetScope.id,
+        title: targetScope.title,
+        recordedTitle: purchase.transaction.descriptionAr,
+        courseId: targetScope.courseId,
+        courseTitle: targetScope.courseTitle,
+        lectureCount: targetScope.lectureIds.length,
+      },
+      policy: {
+        earningHoldDays: policy.earningHoldDays,
+        refundWindowDays: REFUND_WINDOW_DAYS,
+        refundWatchThresholdPercent: policy.refundWatchThresholdPercent,
+      },
+      watchCoverage: {
+        ...coverage,
+        hasOverlappingAccess: overlappingLectureCount > 0,
+        overlappingLectureCount,
+      },
+    };
+    return { review, sale: purchase.transaction };
   }
 
   private async resolvePurchaseByReceipt(
@@ -231,8 +350,25 @@ export class AdminRefundsService {
           commissionPiasters: true,
           earningPiasters: true,
           settlementTransactionId: true,
+          refund: {
+            select: {
+              adminId: true,
+              transactionId: true,
+              transaction: { select: { postedAt: true } },
+            },
+          },
           transaction: {
-            select: { postedAt: true, descriptionAr: true },
+            select: {
+              postedAt: true,
+              descriptionAr: true,
+              entries: {
+                select: {
+                  accountId: true,
+                  amountPiasters: true,
+                  account: { select: { kind: true, userId: true } },
+                },
+              },
+            },
           },
           settlementTransaction: {
             select: { postedAt: true },

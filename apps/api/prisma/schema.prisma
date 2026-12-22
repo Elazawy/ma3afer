@@ -105,6 +105,7 @@ model User {
   topUps                      TopUp[]
   notifications               Notification[]
   sales                       Purchase[]
+  refunds                     Refund[]
   playbackSession             PlaybackSession?
   videoProgress               VideoProgress[]
   lectureProgress             LectureProgress[]
@@ -773,6 +774,7 @@ model LedgerTransaction {
   contentCodeBatch ContentCodeBatch?
   topUp         TopUp?
   purchase      Purchase? @relation("PurchasePosting")
+  refund          Refund?
   settledPurchase Purchase? @relation("EarningSettlement")
 
   @@map("ledger_transactions")
@@ -858,10 +860,22 @@ model Purchase {
   teacher            User              @relation(fields: [teacherId], references: [id], onDelete: Restrict)
   entitlement        Entitlement       @relation(fields: [entitlementId], references: [id], onDelete: Restrict)
   transaction        LedgerTransaction @relation("PurchasePosting", fields: [transactionId], references: [id], onDelete: Restrict)
+  refund             Refund?
   settlementTransaction LedgerTransaction? @relation("EarningSettlement", fields: [settlementTransactionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([teacherId])
   @@map("purchases")
+}
+
+model Refund {
+  purchaseId    String            @id @map("purchase_id") @db.Uuid
+  transactionId String            @unique @map("transaction_id") @db.Uuid
+  adminId       String            @map("admin_id") @db.Uuid
+  purchase      Purchase          @relation(fields: [purchaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  transaction   LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  admin         User              @relation(fields: [adminId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("refunds")
 }
 
 enum TopUpMethod {

@@ -1347,6 +1347,18 @@ describe('i18n catalog', () => {
         unconfiguredThresholdValue: 'Not configured',
         statusCompleted: 'Completed',
         statusRefunded: 'Refunded',
+        refunded: 'Refunded to Wallet',
+        refundReceipt: 'Refund receipt',
+        originalReceipt: 'Original Purchase receipt ID',
+        confirmRefund: 'Confirm Wallet Refund',
+        confirming: 'Refunding…',
+        refundNotice:
+          'The full amount returns to the Student Wallet. Only access granted by this Purchase will be revoked.',
+        confirmFailed: 'Could not confirm the Refund. Check the receipt again.',
+        earningReversed: 'Pending Earning reversed',
+        refundDescription: 'Refund for',
+        saleMismatch:
+          'The Purchase does not match its Ledger Entries. Check the receipt.',
         earningPending: 'Pending',
         earningSettled: 'Settled',
         targetTypes: {

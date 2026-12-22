@@ -294,6 +294,8 @@ export function StudentWalletPanel(
                     >
                       <div className="min-w-0">
                         <p className="font-bold wrap-anywhere">
+                          {entry.refundOfTransactionId &&
+                            messages.refunds.refundDescription + ' '}
                           {purchase &&
                             (isPackage
                               ? purchaseCopy.packageDescription
@@ -313,15 +315,32 @@ export function StudentWalletPanel(
                         {amount(entry.amountPiasters, true)}{' '}
                         <span className="text-sm">{copy.currency}</span>
                       </strong>
-                      {(entry.purchase ||
+                      {(purchase ||
+                        entry.refundOfTransactionId ||
                         entry.topUpMethod === 'RECHARGE_CODE' ||
                         method) && (
                         <div className="w-full rounded-xl bg-subtle px-3 py-2 text-sm">
                           <p className="font-bold">
-                            {entry.purchase
+                            {purchase
                               ? purchaseCopy.receipt
-                              : copy.receipt}
+                              : entry.refundOfTransactionId
+                                ? messages.refunds.refundReceipt
+                                : copy.receipt}
                           </p>
+                          {purchase?.status === 'REFUNDED' && (
+                            <p>{messages.refunds.refunded}</p>
+                          )}
+                          {entry.refundOfTransactionId && (
+                            <p className="text-xs text-muted">
+                              {messages.refunds.originalReceipt}{' '}
+                              <bdi
+                                dir="ltr"
+                                className="block wrap-anywhere tabular-nums"
+                              >
+                                {entry.refundOfTransactionId}
+                              </bdi>
+                            </p>
+                          )}
                           {accessible && (
                             <p>
                               {isPackage

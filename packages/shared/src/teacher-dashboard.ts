@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { purchaseStatusSchema } from './wallet.js';
 import { teacherProfileSchema } from './teacher-profile.js';
 import { currentUserSchema } from './auth.js';
 import {
@@ -26,6 +27,7 @@ export type TeacherDashboardApplicationSummary = z.infer<
 
 export const teacherSaleSchema = z.object({
   id: z.uuid(),
+  status: purchaseStatusSchema,
   postedAt: z.iso.datetime(),
   targetType: z.enum(['LECTURE', 'PACKAGE']),
   targetId: z.uuid(),

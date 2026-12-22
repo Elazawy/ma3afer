@@ -466,6 +466,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recheck eligibility and refund a Purchase to the Student Wallet (Admin) */
+        post: operations["confirmPurchaseRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/refunds/eligibility": {
         parameters: {
             query?: never;
@@ -2796,6 +2813,10 @@ export interface components {
         ConfirmPhoneDto: {
             code: string;
         };
+        ConfirmRefundDto: {
+            /** Format: uuid */
+            purchaseId: string;
+        };
         ContentCodeBatchDto: {
             codes: components["schemas"]["ContentCodeDto"][];
             commissionPiasters: number;
@@ -3841,6 +3862,7 @@ export interface components {
             purchase: components["schemas"]["RefundPurchaseSummaryDto"];
             /** @enum {string} */
             reasonCode: "ELIGIBLE" | "ALREADY_REFUNDED" | "CONTENT_CODE_REDEMPTION" | "EARNING_ALREADY_SETTLED" | "REFUND_WINDOW_EXPIRED" | "WATCH_THRESHOLD_NOT_CONFIGURED" | "MISSING_VIDEO_DURATION" | "WATCH_THRESHOLD_REACHED";
+            refund?: components["schemas"]["RefundReceiptDto"];
             student: components["schemas"]["RefundStudentSummaryDto"];
             target: components["schemas"]["RefundTargetSummaryDto"];
             teacher: components["schemas"]["RefundTeacherSummaryDto"];
@@ -3879,6 +3901,14 @@ export interface components {
             /** @enum {string} */
             status: "COMPLETED" | "REFUNDED";
             withinRefundWindow: boolean;
+        };
+        RefundReceiptDto: {
+            /** Format: uuid */
+            adminId: string;
+            /** Format: date-time */
+            refundedAt: string;
+            /** Format: uuid */
+            transactionId: string;
         };
         RefundStudentSummaryDto: {
             email: string | null;
@@ -4474,6 +4504,8 @@ export interface components {
             /** Format: date-time */
             postedAt: string;
             pricePiasters: number;
+            /** @enum {string} */
+            status: "COMPLETED" | "REFUNDED";
             /** Format: uuid */
             targetId: string;
             /** @enum {string} */
@@ -4647,6 +4679,8 @@ export interface components {
             /** Format: date-time */
             postedAt: string;
             purchase?: components["schemas"]["PurchaseReceiptDto"];
+            /** Format: uuid */
+            refundOfTransactionId?: string;
             /** @enum {string} */
             topUpMethod?: "RECHARGE_CODE";
             /** Format: uuid */
@@ -6537,6 +6571,64 @@ export interface operations {
             };
         };
     };
+    confirmPurchaseRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmRefundDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundEligibilityResponseDto"];
+                };
+            };
+            /** @description Invalid Purchase ID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Purchase not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Purchase no longer eligible for a Refund */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     checkPurchaseRefundEligibility: {
         parameters: {
             query: {
@@ -6585,7 +6677,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Content Code redemptions are excluded from Refunds */
+            /** @description Content Code redemption or Purchase inconsistent with its Ledger Entries */
             409: {
                 headers: {
                     [name: string]: unknown;

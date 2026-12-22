@@ -7,7 +7,8 @@ SELECT 'transaction' AS scope, t.id AS transaction_id, NULL::uuid AS account_id,
        coalesce(sum(e.amount_piasters), 0) AS net_piasters,
        count(e.account_id) = t.entry_count AND sum(e.amount_piasters) = 0
        AND (p.id IS NULL OR (
-           p.commission_piasters = round(p.price_piasters::numeric * p.commission_rate_bps / 10000)
+           (p.status = 'REFUNDED') = EXISTS (SELECT 1 FROM refunds WHERE purchase_id = p.id)
+           AND p.commission_piasters = round(p.price_piasters::numeric * p.commission_rate_bps / 10000)
            AND sum(e.amount_piasters) FILTER (
                WHERE a.kind = 'STUDENT_WALLET' AND a.user_id = access.student_id
            ) IS NOT DISTINCT FROM -p.price_piasters
@@ -17,6 +18,14 @@ SELECT 'transaction' AS scope, t.id AS transaction_id, NULL::uuid AS account_id,
            AND coalesce(sum(e.amount_piasters) FILTER (
                WHERE a.kind = 'PLATFORM_REVENUE'
            ), 0) = p.commission_piasters
+       ))
+       -- Each Refund leg must exactly negate the original account's entry.
+       AND (refunded.id IS NULL OR (
+           refunded.status = 'REFUNDED' AND refunded.settlement_transaction_id IS NULL
+           AND revoked.revoked_at IS NOT NULL
+           AND t.entry_count = sale.entry_count
+           AND count(original.account_id) = t.entry_count
+           AND bool_and(e.amount_piasters = -original.amount_piasters)
        ))
        AND (settled.id IS NULL OR (
            t.entry_count = 2
@@ -36,15 +45,20 @@ SELECT 'transaction' AS scope, t.id AS transaction_id, NULL::uuid AS account_id,
            AND sum(e.amount_piasters) FILTER (
                WHERE a.kind = 'PLATFORM_REVENUE'
            ) IS NOT DISTINCT FROM batch.commission_piasters
-       )) AS valid, coalesce(p.commission_rate_bps, batch.commission_rate_bps) AS commission_rate_bps
+       )) AS valid, coalesce(p.commission_rate_bps, refunded.commission_rate_bps, batch.commission_rate_bps) AS commission_rate_bps
 FROM ledger_transactions t
 LEFT JOIN ledger_entries e ON e.transaction_id = t.id
 LEFT JOIN ledger_accounts a ON a.id = e.account_id
 LEFT JOIN purchases p ON p.transaction_id = t.id
+LEFT JOIN refunds r ON r.transaction_id = t.id
+LEFT JOIN purchases refunded ON refunded.id = r.purchase_id
+LEFT JOIN entitlements revoked ON revoked.id = refunded.entitlement_id
+LEFT JOIN ledger_transactions sale ON sale.id = refunded.transaction_id
+LEFT JOIN ledger_entries original ON original.transaction_id = sale.id AND original.account_id = e.account_id
 LEFT JOIN purchases settled ON settled.settlement_transaction_id = t.id
 LEFT JOIN entitlements access ON access.id = p.entitlement_id
 LEFT JOIN content_code_batches batch ON batch.transaction_id = t.id
-GROUP BY t.id, p.id, settled.id, access.student_id, batch.id
+GROUP BY t.id, p.id, settled.id, access.student_id, batch.id, refunded.id, revoked.revoked_at, sale.entry_count
 UNION ALL
 -- A zero-rate batch has no Ledger Transaction to join above.
 SELECT 'batch', NULL, NULL, 'CONTENT_CODE', b.teacher_id, 0,

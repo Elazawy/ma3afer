@@ -3,6 +3,7 @@ import {
   ADMIN_TEACHER_APPLICATION_FILTER_STATUSES,
   MAX_REJECTION_REASON_LENGTH,
   NATIONAL_ID_ALLOWED_MIME_TYPES,
+  PURCHASE_STATUSES,
   TEACHER_APPLICATION_STATUSES,
   type AdminTeacherApplicationApplicant,
   type AdminTeacherApplicationCounts,
@@ -361,6 +362,9 @@ export class TeacherDashboardApplicationSummaryDto implements TeacherDashboardAp
 }
 
 class TeacherSaleDto implements TeacherSale {
+  @ApiProperty({ enum: PURCHASE_STATUSES })
+  status!: TeacherSale['status'];
+
   @ApiProperty({ format: 'uuid' })
   id!: string;
 

@@ -70,6 +70,35 @@ export class LedgerService {
       if (!match) throw new Error('Ledger Account not found');
       return { accountId: match.id, amountPiasters };
     });
+    return this.postToAccounts(tx, descriptionAr, data);
+  }
+
+  async reversePurchaseInTransaction(
+    tx: Prisma.TransactionClient,
+    studentId: string,
+    sale: {
+      descriptionAr: string;
+      entries: { accountId: string; amountPiasters: number }[];
+    },
+  ) {
+    await requireVerifiedPhone(tx, studentId);
+    // Reverse the validated sale on its original accounts, even if the
+    // Teacher has since changed roles and cannot open new Teacher accounts.
+    return this.postToAccounts(
+      tx,
+      sale.descriptionAr,
+      sale.entries.map(({ accountId, amountPiasters }) => ({
+        accountId,
+        amountPiasters: asPiasters(-amountPiasters),
+      })),
+    );
+  }
+
+  private postToAccounts(
+    tx: Prisma.TransactionClient,
+    descriptionAr: string,
+    data: { accountId: string; amountPiasters: Piasters }[],
+  ) {
     return tx.ledgerTransaction.create({
       data: {
         descriptionAr,
@@ -109,6 +138,9 @@ export class LedgerService {
                         select: { lectureId: true, packageId: true },
                       },
                     },
+                  },
+                  refund: {
+                    select: { purchase: { select: { transactionId: true } } },
                   },
                   rechargeCode: { select: { transactionId: true } },
                 },
@@ -187,6 +219,9 @@ export class LedgerService {
               ? { packageId: transaction.purchase.entitlement.packageId }
               : { lectureId: transaction.purchase.entitlement.lectureId! }),
           },
+        }),
+        ...(transaction.refund && {
+          refundOfTransactionId: transaction.refund.purchase.transactionId,
         }),
         ...(transaction.rechargeCode && {
           topUpMethod: 'RECHARGE_CODE' as const,

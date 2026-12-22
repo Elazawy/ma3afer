@@ -4,8 +4,9 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, assert, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n';
 import { StudentWalletPanel } from './StudentWalletPanel';
 
@@ -139,6 +140,52 @@ it('shows the Lecture Entitlement and receipt in Wallet activity after the Stude
   ).toBeVisible();
   expect(screen.getByText(transactionId)).toBeVisible();
 });
+it('links the Wallet credit to the refunded receipt and keeps independent access visible', async () => {
+  const lectureId = '550e8400-e29b-41d4-a716-446655440004';
+  const creditId = '550e8400-e29b-41d4-a716-446655440006';
+  vi.stubGlobal('fetch', async () =>
+    Response.json({
+      balancePiasters: 5000,
+      access: { lectureIds: [lectureId], packageIds: [] },
+      activity: [
+        {
+          transactionId: creditId,
+          refundOfTransactionId: transactionId,
+          postedAt: '2026-12-20T10:00:00.000Z',
+          amountPiasters: 3005,
+          descriptionAr: 'السرعة',
+        },
+        {
+          transactionId,
+          postedAt: '2026-12-19T10:00:00.000Z',
+          amountPiasters: -3005,
+          descriptionAr: 'السرعة',
+          purchase: {
+            id: '550e8400-e29b-41d4-a716-446655440003',
+            status: 'REFUNDED',
+            lectureId,
+            entitlementId: '550e8400-e29b-41d4-a716-446655440005',
+          },
+        },
+      ],
+    }),
+  );
+  render(<StudentWalletPanel messages={messages} profile={profile} />);
+  expect(await screen.findByText('استرداد قيمة السرعة')).toBeVisible();
+  const [credit, sale] = screen.getAllByRole('listitem');
+  assert(credit && sale, 'Expected both the Refund and the original Purchase');
+  expect(within(credit).getByText('إيصال الاسترداد')).toBeVisible();
+  expect(within(credit).getByText(transactionId)).toBeVisible();
+  expect(within(credit).getByText(creditId)).toBeVisible();
+  expect(within(credit).getByText('+30.05')).toHaveAttribute('dir', 'ltr');
+  expect(within(sale).getByText('إيصال الشراء')).toBeVisible();
+  expect(within(sale).getByText('تم ردّ المبلغ إلى المحفظة')).toBeVisible();
+  expect(within(sale).getByText('-30.05')).toBeVisible();
+  expect(
+    screen.getByText('لديك صلاحية الوصول إلى هذه المحاضرة.'),
+  ).toBeVisible();
+});
+
 const toppedUpWallet = {
   balancePiasters: 12550,
   activity: [

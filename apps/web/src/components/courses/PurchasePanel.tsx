@@ -274,6 +274,9 @@ export function PurchasePanel({
                 {formatLocalizedTimestamp(receipt.postedAt)}
               </time>
             </p>
+            {receipt.purchase?.status === 'REFUNDED' && (
+              <p className="font-bold">{messages.refunds.refunded}</p>
+            )}
             <p className="text-xs text-muted">
               {walletCopy.transactionId}{' '}
               <bdi dir="ltr" className="wrap-anywhere">

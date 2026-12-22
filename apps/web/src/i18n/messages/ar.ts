@@ -1485,6 +1485,18 @@ export const arMessages: AppMessages = {
     unconfiguredThresholdValue: 'غير مضبوطة بعد',
     statusCompleted: 'مكتملة',
     statusRefunded: 'مستردة مسبقًا',
+    refunded: 'تم ردّ المبلغ إلى المحفظة',
+    refundReceipt: 'إيصال الاسترداد',
+    originalReceipt: 'رقم إيصال الشراء الأصلي',
+    confirmRefund: 'تأكيد الاسترداد إلى المحفظة',
+    confirming: 'جارٍ ردّ المبلغ…',
+    refundNotice:
+      'سيُردّ المبلغ كاملًا إلى محفظة الطالب فقط. ستُلغى صلاحية هذا الشراء وتظل أي صلاحيات أخرى سارية.',
+    confirmFailed:
+      'تعذّر تأكيد الاسترداد. افحص الإيصال مجددًا للتحقق من حالة العملية.',
+    earningReversed: 'أُلغيت الأرباح المعلّقة',
+    refundDescription: 'استرداد قيمة',
+    saleMismatch: 'بيانات الشراء لا تطابق قيود المحفظة. راجع إيصال الشراء.',
     earningPending: 'قيد الاحتجاز (معلّقة)',
     earningSettled: 'تمت تسويتها (متاحة)',
     targetTypes: {

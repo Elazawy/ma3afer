@@ -39,6 +39,9 @@ class PurchaseReceiptDto {
 }
 
 class WalletActivityDto {
+  @ApiPropertyOptional({ format: 'uuid' })
+  refundOfTransactionId?: string;
+
   @ApiPropertyOptional({ type: PurchaseReceiptDto })
   purchase?: PurchaseReceiptDto;
 

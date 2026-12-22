@@ -345,3 +345,87 @@ it('displays Lecture and Package eligibility details, overlapping access, missin
     await screen.findByText('لم يتم العثور على عملية شراء بهذا الإيصال.'),
   ).toBeVisible();
 });
+
+async function reviewReceipt() {
+  const input = await screen.findByLabelText('رقم إيصال الشراء أو رقم العملية');
+  fireEvent.change(input, { target: { value: RECEIPT_TX_ID } });
+  fireEvent.click(screen.getByRole('button', { name: 'فحص الأهلية' }));
+  return screen.findByRole('button', { name: 'تأكيد الاسترداد إلى المحفظة' });
+}
+
+it('confirms only the reviewed Purchase and shows the Wallet Refund receipt in Arabic', async () => {
+  const review = buildEligibility();
+  const posts: unknown[] = [];
+  const transactionId = '550e8400-e29b-41d4-a716-446655440099';
+  openAdminRefunds(async (req, url) => {
+    if (url.pathname === policyPath) return Response.json(review.policy);
+    if (url.pathname === eligibilityPath) return Response.json(review);
+    if (req.method === 'POST' && url.pathname === '/admin/refunds') {
+      posts.push(await req.json());
+      return Response.json({
+        ...review,
+        eligible: false,
+        reasonCode: 'ALREADY_REFUNDED',
+        ineligibilityReasons: ['ALREADY_REFUNDED'],
+        purchase: { ...review.purchase, status: 'REFUNDED' },
+        refund: {
+          transactionId,
+          adminId: 'b0000000-0000-4000-8000-000000000099',
+          refundedAt: '2026-12-21T12:01:00.000Z',
+        },
+      });
+    }
+    return Response.json({}, { status: 404 });
+  });
+  const confirm = await reviewReceipt();
+  const summary = screen.getByRole('region', {
+    name: 'تأكيد الاسترداد إلى المحفظة',
+  });
+  expect(summary).toHaveAttribute('dir', 'rtl');
+  expect(summary).toHaveTextContent('يوسف خالد');
+  expect(summary).toHaveTextContent('محاضرة السرعة');
+  expect(summary).toHaveTextContent('30.05 ج.م');
+  expect(posts).toEqual([]);
+  fireEvent.click(confirm);
+  expect(confirm).toBeDisabled();
+  expect(await screen.findByText('تم ردّ المبلغ إلى المحفظة')).toBeVisible();
+  expect(screen.getByText(transactionId)).toBeVisible();
+  expect(screen.queryByText('قيد الاحتجاز (معلّقة)')).not.toBeInTheDocument();
+  expect(confirm).not.toBeInTheDocument();
+  expect(posts).toEqual([{ purchaseId: review.purchase.id }]);
+});
+
+it('rechecks a stale review after a conflict and removes the confirmation action', async () => {
+  let watched = false;
+  openAdminRefunds((req, url) => {
+    if (url.pathname === policyPath)
+      return Response.json(buildEligibility().policy);
+    if (req.method === 'POST') {
+      watched = true;
+      return Response.json(
+        { code: 'WATCH_THRESHOLD_REACHED' },
+        { status: 409 },
+      );
+    }
+    return Response.json(
+      watched
+        ? buildEligibility({
+            eligible: false,
+            reasonCode: 'WATCH_THRESHOLD_REACHED',
+            ineligibilityReasons: ['WATCH_THRESHOLD_REACHED'],
+            watchedPercent: 25,
+            watchedPercentBps: 2500,
+          })
+        : buildEligibility(),
+    );
+  });
+  fireEvent.click(await reviewReceipt());
+  expect(
+    await screen.findByText(
+      'وصلت نسبة مشاهدة الطالب إلى الحد المضبوط للاسترداد أو تجاوزته.',
+    ),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole('button', { name: 'تأكيد الاسترداد إلى المحفظة' }),
+  ).not.toBeInTheDocument();
+});

@@ -187,6 +187,7 @@ describe('TeacherDashboardView', () => {
             {
               id: '550e8400-e29b-41d4-a716-446655440011',
               targetId: '550e8400-e29b-41d4-a716-446655440012',
+              status: 'REFUNDED',
               targetType: 'PACKAGE',
               title: 'باقة الحركة',
               courseTitle: 'الفيزياء',
@@ -199,6 +200,7 @@ describe('TeacherDashboardView', () => {
             {
               id: '550e8400-e29b-41d4-a716-446655440013',
               targetId: '550e8400-e29b-41d4-a716-446655440014',
+              status: 'COMPLETED',
               targetType: 'LECTURE',
               title: 'السرعة',
               courseTitle: 'الفيزياء',
@@ -223,6 +225,7 @@ describe('TeacherDashboardView', () => {
     expect(panel).toHaveTextContent(/خصم دفعات الأكواد\s*6.01 ج.م/);
     const [pkg, lecture] = within(panel).getAllByRole('listitem');
     expect(pkg).toHaveTextContent('باقة الحركة');
+    expect(pkg).toHaveTextContent('تم ردّ المبلغ إلى المحفظة');
     expect(pkg).toHaveTextContent(/المبلغ المدفوع\s*40.05 ج.م/);
     expect(pkg).toHaveTextContent(/عمولة المنصة.*4.01 ج.م/);
     expect(pkg).toHaveTextContent(/صافي الربح\s*36.04 ج.م/);

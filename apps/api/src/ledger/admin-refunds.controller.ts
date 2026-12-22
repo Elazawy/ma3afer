@@ -3,6 +3,8 @@ import {
   Controller,
   Get,
   Header,
+  HttpCode,
+  Post,
   Inject,
   Put,
   Query,
@@ -21,17 +23,20 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
+  confirmRefundSchema,
+  type CurrentUser as User,
   refundReceiptQuerySchema,
   updateRefundPolicySchema,
 } from '@ma3afer/shared';
 import type { Request } from 'express';
 import { AUTH_CONFIG, type AuthConfig } from '../auth/auth.config';
-import { Roles } from '../auth/decorators';
+import { CurrentUser, Roles } from '../auth/decorators';
 import { assertAllowedOrigin } from '../auth/origin-check';
 import { parseWithZod } from '../common/zod-validation';
 import { UserRole } from '../generated/prisma/client';
 import { AdminRefundsService } from './admin-refunds.service';
 import {
+  ConfirmRefundDto,
   RefundEligibilityResponseDto,
   RefundPolicySettingsDto,
   UpdateRefundPolicyDto,
@@ -82,6 +87,31 @@ export class AdminRefundsController {
     );
   }
 
+  @Post()
+  @HttpCode(200)
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({
+    operationId: 'confirmPurchaseRefund',
+    summary:
+      'Recheck eligibility and refund a Purchase to the Student Wallet (Admin)',
+  })
+  @ApiBody({ type: ConfirmRefundDto })
+  @ApiOkResponse({ type: RefundEligibilityResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid Purchase ID' })
+  @ApiNotFoundResponse({ description: 'Purchase not found' })
+  @ApiConflictResponse({
+    description: 'Purchase no longer eligible for a Refund',
+  })
+  confirmRefund(
+    @CurrentUser() admin: User,
+    @Req() req: Request,
+    @Body() body: unknown,
+  ): Promise<RefundEligibilityResponseDto> {
+    assertAllowedOrigin(req, this.config);
+    const { purchaseId } = parseWithZod(confirmRefundSchema, body);
+    return this.refundsService.confirmRefund(admin.id, purchaseId);
+  }
+
   @Get('eligibility')
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({
@@ -104,7 +134,8 @@ export class AdminRefundsController {
     description: 'Purchase receipt not found',
   })
   @ApiConflictResponse({
-    description: 'Content Code redemptions are excluded from Refunds',
+    description:
+      'Content Code redemption or Purchase inconsistent with its Ledger Entries',
   })
   checkEligibility(
     @Query('receipt') rawReceipt: string | undefined,

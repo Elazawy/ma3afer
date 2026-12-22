@@ -63,6 +63,7 @@ export const studentWalletSchema = z.object({
     z.object({
       transactionId: z.uuid(),
       postedAt: z.iso.datetime(),
+      refundOfTransactionId: z.uuid().optional(),
       purchase: z
         .object({
           id: z.uuid(),

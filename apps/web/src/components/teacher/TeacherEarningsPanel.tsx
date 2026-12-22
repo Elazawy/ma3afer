@@ -85,6 +85,9 @@ export function TeacherEarningsPanel({
                   <Badge variant="accent">
                     {messages.contentCodes.targetLabels[sale.targetType]}
                   </Badge>
+                  {sale.status === 'REFUNDED' && (
+                    <Badge>{messages.refunds.refunded}</Badge>
+                  )}
                   <strong className="[overflow-wrap:anywhere]">
                     {sale.title}
                   </strong>

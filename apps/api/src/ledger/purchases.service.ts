@@ -1,6 +1,5 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import {
-  asPiasters,
   PLATFORM_SETTING_DEFAULT_ID,
   rechargeDateInCairo,
   type LecturePurchase,
@@ -11,6 +10,7 @@ import { requireVerifiedPhone } from '../phone-verification/require-verified-pho
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { entitledLectures } from './entitlements';
+import { purchaseEntries } from './purchase-entries';
 import { LedgerService } from './ledger.service';
 
 type Offer = {
@@ -225,26 +225,14 @@ export class PurchasesService {
           (pricePiasters * commissionRateBps + 5000) / 10000,
         );
         const earningPiasters = pricePiasters - commissionPiasters;
-        const entries = [
-          {
-            kind: 'STUDENT_WALLET',
-            userId: studentId,
-            amountPiasters: asPiasters(-pricePiasters),
-          },
-          {
-            kind: 'PLATFORM_REVENUE',
-            amountPiasters: asPiasters(commissionPiasters),
-          },
-          {
-            kind: 'TEACHER_PENDING',
-            userId: teacherId,
-            amountPiasters: asPiasters(earningPiasters),
-          },
-        ] as const;
         const transaction = await this.ledger.postInTransaction(
           tx,
           offer.title,
-          entries.filter((entry) => entry.amountPiasters !== 0),
+          purchaseEntries(studentId, teacherId, {
+            pricePiasters,
+            commissionPiasters,
+            earningPiasters,
+          }),
         );
         await tx.entitlement.create({
           data: {

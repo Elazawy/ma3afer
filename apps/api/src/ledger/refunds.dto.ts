@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   MAX_COMMISSION_RATE_BPS,
   MAX_EARNING_HOLD_DAYS,
@@ -10,6 +10,7 @@ import {
   REFUND_INELIGIBILITY_REASONS,
   REFUND_TARGET_TYPES,
   REFUND_WINDOW_DAYS,
+  type ConfirmRefundInput,
   type Piasters,
   type PurchaseStatus,
   type RefundEligibilityReason,
@@ -214,6 +215,22 @@ export class RefundWatchCoverageDto implements RefundWatchCoverage {
   overlappingLectureCount!: number;
 }
 
+export class ConfirmRefundDto implements ConfirmRefundInput {
+  @ApiProperty({ format: 'uuid' })
+  purchaseId!: string;
+}
+
+class RefundReceiptDto {
+  @ApiProperty({ format: 'uuid' })
+  transactionId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  adminId!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  refundedAt!: string;
+}
+
 export class RefundEligibilityResponseDto implements RefundEligibilityResponse {
   @ApiProperty()
   eligible!: boolean;
@@ -226,6 +243,9 @@ export class RefundEligibilityResponseDto implements RefundEligibilityResponse {
 
   @ApiProperty({ format: 'date-time' })
   evaluatedAt!: string;
+
+  @ApiPropertyOptional({ type: RefundReceiptDto })
+  refund?: RefundReceiptDto;
 
   @ApiProperty({ type: RefundPurchaseSummaryDto })
   purchase!: RefundPurchaseSummaryDto;

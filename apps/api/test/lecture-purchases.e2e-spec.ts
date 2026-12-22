@@ -15,6 +15,7 @@ import { LedgerService } from '../src/ledger/ledger.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { FakeClock, FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
 import { createTestApp } from './helpers/create-test-app';
+import { damagedPurchase } from './helpers/damaged-purchase';
 import { studentClient } from './helpers/student-client';
 import { resetTestDatabase } from './helpers/test-database';
 
@@ -556,18 +557,19 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
   });
 
   it('leaves revoked sales and Purchases without a matching pending Earning untouched', async () => {
-    const { first, second, course } = await publishedLectures();
+    const { first, second, course, teacher } = await publishedLectures();
     const student = await fundedStudent(10015);
     await buy(student, first.id).expect(200);
-    await buy(student, second.id).expect(200);
+    await damagedPurchase(
+      prisma,
+      app.get(LedgerService),
+      student.id,
+      teacher.id,
+      second.id,
+    );
     await prisma.entitlement.updateMany({
       where: { lectureId: first.id },
       data: { revokedAt: new Date() },
-    });
-    // Simulate a damaged receipt. The immutable ledger still credits 2704.
-    await prisma.purchase.updateMany({
-      where: { entitlement: { lectureId: second.id } },
-      data: { earningPiasters: 2705, commissionPiasters: 300 },
     });
     await prisma.platformSetting.update({
       where: { id: 'default' },

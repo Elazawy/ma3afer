@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
 import {
   checkAdminRefundEligibility,
+  confirmAdminRefund,
   fetchAdminRefundPolicy,
   updateAdminRefundPolicy,
 } from '@/lib/api/admin-refunds';
@@ -71,9 +72,7 @@ export function AdminRefundsWorkspace({
   const [receiptFieldError, setReceiptFieldError] = useState<string | null>(
     null,
   );
-  const [lastCheckedReceipt, setLastCheckedReceipt] = useState<string | null>(
-    null,
-  );
+  const [confirming, setConfirming] = useState(false);
   const [lookupState, setLookupState] = useState<LookupState>({ kind: 'idle' });
 
   const applyPolicy = useCallback((next: RefundPolicySettings) => {
@@ -116,6 +115,10 @@ export function AdminRefundsWorkspace({
       setLookupState({ kind: 'loading' });
       const result = await checkAdminRefundEligibility(receipt, apiBaseUrl);
       if (!result.ok) {
+        if (result.code === REFUND_ERROR_CODES.SALE_MISMATCH) {
+          setLookupState({ kind: 'error', message: copy.saleMismatch });
+          return;
+        }
         if (result.code === REFUND_ERROR_CODES.CONTENT_CODE_NOT_REFUNDABLE) {
           setLookupState({
             kind: 'error',
@@ -139,11 +142,11 @@ export function AdminRefundsWorkspace({
         });
         return;
       }
-      setLastCheckedReceipt(receipt);
       setLookupState({ kind: 'result', data: result.data });
     },
     [
       apiBaseUrl,
+      copy.saleMismatch,
       copy.contentCodeError,
       copy.lookupFailedError,
       copy.notFoundError,
@@ -179,9 +182,29 @@ export function AdminRefundsWorkspace({
     );
   }
 
+  const busy = confirming || savingPolicy || lookupState.kind === 'loading';
+
+  async function handleConfirmRefund() {
+    if (busy || lookupState.kind !== 'result' || !lookupState.data.eligible)
+      return;
+    setConfirming(true);
+    const result = await confirmAdminRefund(
+      lookupState.data.purchase.id,
+      apiBaseUrl,
+    );
+    setConfirming(false);
+    if (result.ok) {
+      setLookupState({ kind: 'result', data: result.data });
+    } else if (result.status === 409) {
+      await runEligibilityLookup(lookupState.data.purchase.id);
+    } else {
+      setLookupState({ kind: 'error', message: copy.confirmFailed });
+    }
+  }
+
   async function handleSavePolicy(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (savingPolicy) return;
+    if (busy) return;
     setPolicyFeedback({ kind: 'idle' });
 
     const parsedHold = parseEarningHoldDaysInput(holdInput);
@@ -235,14 +258,14 @@ export function AdminRefundsWorkspace({
     applyPolicy(result.data);
     setPolicyFeedback({ kind: 'saved', message: copy.policySaved });
 
-    if (lastCheckedReceipt) {
-      void runEligibilityLookup(lastCheckedReceipt);
+    if (lookupState.kind === 'result') {
+      void runEligibilityLookup(receiptInput.trim());
     }
   }
 
   async function handleCheckEligibility(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (lookupState.kind === 'loading') return;
+    if (busy) return;
     const trimmed = receiptInput.trim();
     if (!trimmed) {
       setReceiptFieldError(copy.emptyReceiptError);
@@ -423,7 +446,7 @@ export function AdminRefundsWorkspace({
           </fieldset>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" disabled={savingPolicy}>
+            <Button type="submit" disabled={busy}>
               {savingPolicy ? copy.savingPolicy : copy.savePolicy}
             </Button>
             {policyFeedback.kind === 'saved' ? (
@@ -475,9 +498,11 @@ export function AdminRefundsWorkspace({
                 dir="ltr"
                 placeholder={copy.receiptPlaceholder}
                 className="studio-field mt-2 tabular-nums"
+                disabled={busy}
                 value={receiptInput}
                 onChange={(event) => {
                   setReceiptInput(event.target.value);
+                  setLookupState({ kind: 'idle' });
                   setReceiptFieldError(null);
                 }}
                 aria-invalid={receiptFieldError !== null}
@@ -486,7 +511,7 @@ export function AdminRefundsWorkspace({
                 }
               />
             </div>
-            <Button type="submit" disabled={lookupState.kind === 'loading'}>
+            <Button type="submit" disabled={busy}>
               {lookupState.kind === 'loading' ? copy.checking : copy.checkCta}
             </Button>
           </div>
@@ -514,6 +539,9 @@ export function AdminRefundsWorkspace({
         {lookupState.kind === 'result' ? (
           <RefundEligibilityResultCard
             result={lookupState.data}
+            onConfirm={handleConfirmRefund}
+            confirming={confirming}
+            disabled={busy}
             copy={copy}
             currency={currency}
           />
@@ -530,10 +558,16 @@ export function AdminRefundsWorkspace({
 
 function RefundEligibilityResultCard({
   result,
+  confirming,
+  disabled,
+  onConfirm,
   copy,
   currency,
 }: {
   result: RefundEligibilityResponse;
+  confirming: boolean;
+  disabled: boolean;
+  onConfirm: () => void;
   copy: AppMessages['refunds'];
   currency: string;
 }): React.JSX.Element {
@@ -545,34 +579,54 @@ function RefundEligibilityResultCard({
       aria-live="polite"
       className="space-y-5 rounded-2xl border border-line bg-subtle p-4 sm:p-5"
     >
-      <div
-        role="status"
-        className={
-          result.eligible
-            ? 'space-y-2 rounded-xl border border-line bg-canvas p-4'
-            : 'space-y-2 rounded-xl border border-transparent bg-tint p-4 text-accent'
-        }
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={result.eligible ? 'default' : 'accent'}>
-            {result.eligible ? copy.eligibleBadge : copy.ineligibleBadge}
-          </Badge>
-          <span className="text-base font-extrabold">
-            {result.eligible ? copy.eligibleSummary : copy.ineligibleSummary}
-          </span>
+      {result.refund ? (
+        <div
+          role="status"
+          className="space-y-1 rounded-xl border border-line bg-canvas p-4"
+        >
+          <p className="font-extrabold">{copy.refunded}</p>
+          <p className="text-sm">
+            {copy.refundReceipt} ·{' '}
+            <time dateTime={result.refund.refundedAt}>
+              {formatLocalizedTimestamp(result.refund.refundedAt)}
+            </time>
+          </p>
+          <bdi dir="ltr" className="block wrap-anywhere text-xs text-muted">
+            {result.refund.transactionId}
+          </bdi>
         </div>
-        <p className="text-sm font-bold">{copy.reasons[result.reasonCode]}</p>
-        {secondaryReasons.length > 0 ? (
-          <div className="pt-1">
-            <p className="text-xs font-bold">{copy.additionalReasonsHeading}</p>
-            <ul className="mt-1 list-disc space-y-1 ps-5 text-sm">
-              {secondaryReasons.map((reason) => (
-                <li key={reason}>{copy.reasons[reason]}</li>
-              ))}
-            </ul>
+      ) : (
+        <div
+          role="status"
+          className={
+            result.eligible
+              ? 'space-y-2 rounded-xl border border-line bg-canvas p-4'
+              : 'space-y-2 rounded-xl border border-transparent bg-tint p-4 text-accent'
+          }
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={result.eligible ? 'default' : 'accent'}>
+              {result.eligible ? copy.eligibleBadge : copy.ineligibleBadge}
+            </Badge>
+            <span className="text-base font-extrabold">
+              {result.eligible ? copy.eligibleSummary : copy.ineligibleSummary}
+            </span>
           </div>
-        ) : null}
-      </div>
+          <p className="text-sm font-bold">{copy.reasons[result.reasonCode]}</p>
+          {secondaryReasons.length > 0 ? (
+            <div className="pt-1">
+              <p className="text-xs font-bold">
+                {copy.additionalReasonsHeading}
+              </p>
+              <ul className="mt-1 list-disc space-y-1 ps-5 text-sm">
+                {secondaryReasons.map((reason) => (
+                  <li key={reason}>{copy.reasons[reason]}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      )}
 
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="rounded-xl border border-line bg-canvas p-3">
@@ -662,9 +716,11 @@ function RefundEligibilityResultCard({
           <p className="mt-1 text-xs text-muted">
             {copy.earningStatusLabel}:{' '}
             <span className="font-bold text-ink">
-              {purchase.earningSettled
-                ? copy.earningSettled
-                : copy.earningPending}
+              {purchase.status === 'REFUNDED'
+                ? copy.earningReversed
+                : purchase.earningSettled
+                  ? copy.earningSettled
+                  : copy.earningPending}
             </span>
           </p>
         </div>
@@ -722,6 +778,38 @@ function RefundEligibilityResultCard({
           {copy.missingDurationNoticeSuffix}
         </p>
       ) : null}
+
+      {result.eligible && (
+        <section
+          dir="rtl"
+          aria-label={copy.confirmRefund}
+          className="space-y-3 rounded-xl border border-line bg-canvas p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 wrap-anywhere">
+              <p className="font-extrabold">{student.fullNameAr}</p>
+              <bdi dir="ltr" className="text-sm text-muted">
+                {student.email ?? student.id}
+              </bdi>
+              <p className="mt-1 font-bold">
+                {copy.targetTypes[target.type]} · {target.recordedTitle}
+              </p>
+            </div>
+            <strong className="text-xl tabular-nums">
+              <bdi dir="ltr">
+                {formatPiastersToEgpString(purchase.pricePiasters)}
+              </bdi>{' '}
+              {currency}
+            </strong>
+          </div>
+          <p className="text-sm leading-relaxed text-muted">
+            {copy.refundNotice}
+          </p>
+          <Button disabled={disabled} onClick={onConfirm}>
+            {confirming ? copy.confirming : copy.confirmRefund}
+          </Button>
+        </section>
+      )}
     </div>
   );
 }

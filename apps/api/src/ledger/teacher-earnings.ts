@@ -21,10 +21,11 @@ export async function teacherEarnings(
     await prisma.$transaction(
       [
         prisma.purchase.findMany({
-          where: { teacherId, status: 'COMPLETED' },
+          where: { teacherId },
           orderBy: [{ transaction: { postedAt: 'desc' } }, { id: 'desc' }],
           select: {
             id: true,
+            status: true,
             pricePiasters: true,
             commissionRateBps: true,
             commissionPiasters: true,

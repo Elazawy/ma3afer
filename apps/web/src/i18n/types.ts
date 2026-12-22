@@ -1286,6 +1286,16 @@ export interface AppMessages {
     readonly unconfiguredThresholdValue: string;
     readonly statusCompleted: string;
     readonly statusRefunded: string;
+    readonly refunded: string;
+    readonly refundReceipt: string;
+    readonly originalReceipt: string;
+    readonly confirmRefund: string;
+    readonly confirming: string;
+    readonly refundNotice: string;
+    readonly confirmFailed: string;
+    readonly earningReversed: string;
+    readonly refundDescription: string;
+    readonly saleMismatch: string;
     readonly earningPending: string;
     readonly earningSettled: string;
     readonly targetTypes: {

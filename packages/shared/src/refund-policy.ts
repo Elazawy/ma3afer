@@ -15,6 +15,7 @@ export const MAX_REFUND_RECEIPT_QUERY_LENGTH = 64;
 
 export const REFUND_ERROR_CODES = {
   PURCHASE_NOT_FOUND: 'PURCHASE_NOT_FOUND',
+  SALE_MISMATCH: 'SALE_MISMATCH',
   CONTENT_CODE_NOT_REFUNDABLE: 'CONTENT_CODE_NOT_REFUNDABLE',
 } as const;
 
@@ -85,11 +86,21 @@ export const refundWatchCoverageSchema = z.object({
 });
 export type RefundWatchCoverage = z.infer<typeof refundWatchCoverageSchema>;
 
+export const confirmRefundSchema = z.strictObject({ purchaseId: z.uuid() });
+export type ConfirmRefundInput = z.infer<typeof confirmRefundSchema>;
+
 export const refundEligibilityResponseSchema = z.object({
   eligible: z.boolean(),
   reasonCode: z.enum(REFUND_ELIGIBILITY_REASONS),
   ineligibilityReasons: z.array(z.enum(REFUND_INELIGIBILITY_REASONS)),
   evaluatedAt: z.iso.datetime(),
+  refund: z
+    .object({
+      transactionId: z.uuid(),
+      adminId: z.uuid(),
+      refundedAt: z.iso.datetime(),
+    })
+    .optional(),
   purchase: z.object({
     id: z.uuid(),
     receiptTransactionId: z.uuid(),

@@ -20,6 +20,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { FakeClock, FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
 import { createTestApp } from './helpers/create-test-app';
 import { FakeBunnyStreamClient } from './helpers/fake-bunny-stream.client';
+import { damagedPurchase } from './helpers/damaged-purchase';
 import { studentClient } from './helpers/student-client';
 import { resetTestDatabase } from './helpers/test-database';
 
@@ -86,6 +87,13 @@ describe('Admin Refund policy & Purchase eligibility (PostgreSQL)', () => {
 
   function reconcile() {
     return prisma.$queryRawUnsafe<ReconcileRow[]>(RECONCILE_SQL);
+  }
+
+  async function expectReconciledLedger() {
+    const rows = await reconcile();
+    expect(rows.some((row) => row.scope === 'transaction')).toBe(true);
+    expect(rows.filter((row) => row.valid === false)).toEqual([]);
+    return rows;
   }
 
   async function signInAdmin(name = 'admin') {
@@ -273,6 +281,359 @@ describe('Admin Refund policy & Purchase eligibility (PostgreSQL)', () => {
       .expect(200);
     return refundEligibilityResponseSchema.parse(res.body);
   }
+
+  function refund(cookie: string, purchaseId: string) {
+    return http()
+      .post('/admin/refunds')
+      .set('Cookie', cookie)
+      .send({ purchaseId });
+  }
+
+  async function wallet(cookie: string) {
+    return studentWalletSchema.parse(
+      (await client.wallet(cookie).expect(200)).body,
+    );
+  }
+
+  it('refunds a Lecture at the original commission, preserving the receipt and reversing every piaster', async () => {
+    const admin = await signInAdmin();
+    const student = await fundedStudent();
+    const { first, teacher } = await publishedCourse();
+    await setPolicy(admin, {
+      earningHoldDays: 7,
+      refundWatchThresholdPercent: 20,
+    });
+    const sale = await buyLecture(student, first.id);
+    setClockTo(Date.parse(sale.postedAt) + 60_000);
+    const review = await checkEligibility(admin, sale.transactionId);
+    expect(review.eligible).toBe(true);
+    expect(review.purchase).toMatchObject({
+      pricePiasters: 3005,
+      commissionPiasters: 301,
+      earningPiasters: 2704,
+    });
+    await http()
+      .put('/admin/platform-commission')
+      .set('Cookie', admin)
+      .send({ commissionRateBps: 2500 })
+      .expect(200);
+
+    const actor = await http().get('/auth/me').set('Cookie', admin).expect(200);
+    const result = await refund(admin, review.purchase.id).expect(200);
+    const receipt = await checkEligibility(admin, sale.transactionId);
+    expect(receipt).toMatchObject({
+      reasonCode: 'ALREADY_REFUNDED',
+      purchase: { ...review.purchase, status: 'REFUNDED' },
+      refund: {
+        adminId: (actor.body as { id: string }).id,
+      },
+    });
+    expect(result.body).toMatchObject(receipt);
+    await expect(
+      prisma.purchase.update({
+        where: { id: review.purchase.id },
+        data: { commissionPiasters: 300, earningPiasters: 2705 },
+      }),
+    ).rejects.toThrow('Ledger records are immutable');
+    const after = await wallet(student.cookie);
+    expect(after.balancePiasters).toBe(30_000);
+    expect(after.access).toBeUndefined();
+    const [credit, original] = after.activity;
+    expect(original).toEqual({
+      ...sale,
+      purchase: { ...sale.purchase, status: 'REFUNDED' },
+    });
+    expect(credit).toMatchObject({
+      amountPiasters: 3005,
+      refundOfTransactionId: sale.transactionId,
+    });
+    expect(receipt).toMatchObject({
+      refund: {
+        transactionId: credit.transactionId,
+        refundedAt: credit.postedAt,
+      },
+    });
+
+    await app
+      .get(EarningsSettlementService)
+      .run(new Date(Date.parse(sale.postedAt) + 8 * DAY_MS));
+    const rows = await expectReconciledLedger();
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        transaction_id: credit.transactionId,
+        valid: true,
+        commission_rate_bps: 1000,
+        net_piasters: 0n,
+      }),
+    );
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        kind: 'TEACHER_PENDING',
+        user_id: teacher.id,
+        net_piasters: 0n,
+      }),
+    );
+    expect(rows).toContainEqual(
+      expect.objectContaining({ kind: 'PLATFORM_REVENUE', net_piasters: 0n }),
+    );
+  });
+
+  it('keeps independent Lecture access and Teacher sale history after concurrent Package Refunds', async () => {
+    const admin = await signInAdmin();
+    const student = await fundedStudent();
+    const { first, second, course, teacherCookie } = await publishedCourse();
+    await setPolicy(admin, {
+      earningHoldDays: 7,
+      refundWatchThresholdPercent: 25,
+    });
+    const lecture = await buyLecture(student, first.id);
+    const lectureIds = [first.id, second.id];
+    const pkg = await prisma.package.create({
+      data: {
+        courseId: course.id,
+        name: 'باقة الحركة',
+        pricePiasters: 5005,
+        lectures: { create: lectureIds.map((lectureId) => ({ lectureId })) },
+      },
+    });
+    const sale = await buyPackage(student, {
+      ...pkg,
+      lectureIds,
+      overlapLectureIds: [first.id],
+    });
+    setClockTo(Date.parse(sale.postedAt) + 60_000);
+    const review = await checkEligibility(admin, sale.transactionId);
+    expect(review).toMatchObject({
+      eligible: true,
+      watchCoverage: { hasOverlappingAccess: true },
+    });
+    const confirm = () => refund(admin, review.purchase.id);
+    const results = await Promise.all([confirm(), confirm()]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    await confirm().expect(409);
+    const after = await wallet(student.cookie);
+    expect(after).toMatchObject({
+      balancePiasters: 26995,
+      access: { lectureIds: [first.id], packageIds: [] },
+    });
+    expect(after.activity.filter((a) => a.refundOfTransactionId)).toMatchObject(
+      [{ amountPiasters: 5005, refundOfTransactionId: sale.transactionId }],
+    );
+    expect(after.activity).toContainEqual(lecture);
+    const study = (id: string) =>
+      http()
+        .get(`/student/courses/${course.id}/lectures/${id}`)
+        .set('Cookie', student.cookie);
+    await study(first.id).expect(200);
+    await study(second.id).expect(404);
+    const dashboard = await http()
+      .get('/teacher/dashboard')
+      .set('Cookie', teacherCookie)
+      .expect(200);
+    expect(
+      teacherDashboardResponseSchema.parse(dashboard.body).earnings,
+    ).toMatchObject({
+      pendingPiasters: 2704,
+      sales: [
+        {
+          id: review.purchase.id,
+          status: 'REFUNDED',
+          pricePiasters: 5005,
+          earningPiasters: 4504,
+        },
+        { id: lecture.purchase!.id, status: 'COMPLETED' },
+      ],
+    });
+    await expectReconciledLedger();
+  });
+
+  it('rechecks Admin authority, policy and new playback at confirmation without changing the sale', async () => {
+    const admin = await signInAdmin();
+    const student = await fundedStudent();
+    const { first, course, teacherCookie } = await publishedCourse();
+    const { item } = await addVideo(first.id, 1);
+    const configure = (refundWatchThresholdPercent: number | null) =>
+      setPolicy(admin, { earningHoldDays: 7, refundWatchThresholdPercent });
+    await configure(20);
+    const sale = await buyLecture(student, first.id);
+    setClockTo(Date.parse(sale.postedAt) + 60_000);
+    const review = await checkEligibility(admin, sale.transactionId);
+    expect(review.eligible).toBe(true);
+    const id = review.purchase.id;
+    const before = await wallet(student.cookie);
+    const ledgerBefore = await reconcile();
+    await http().post('/admin/refunds').send({ purchaseId: id }).expect(401);
+    for (const cookie of [student.cookie, teacherCookie]) {
+      await refund(cookie, id).expect(403);
+    }
+    await refund(admin, id).set('Origin', 'https://evil.example').expect(403);
+    await refund(admin, id).send({ pricePiasters: 10000 }).expect(400);
+    await configure(null);
+    expect((await refund(admin, id).expect(409)).body).toMatchObject({
+      code: 'WATCH_THRESHOLD_NOT_CONFIGURED',
+    });
+    await configure(20);
+
+    const path = `/student/courses/${course.id}/lectures/${first.id}/items/${item.id}/video/playback`;
+    const started = await http()
+      .post(path)
+      .set('Cookie', student.cookie)
+      .expect(200);
+    clock.advanceMs(15_000);
+    await http()
+      .patch(path)
+      .set('Cookie', student.cookie)
+      .send({
+        sessionId: (started.body as { sessionId: string }).sessionId,
+        segments: [{ startMs: 0, endMs: 20000 }],
+        stop: true,
+      })
+      .expect(200);
+    expect((await refund(admin, id).expect(409)).body).toMatchObject({
+      code: 'WATCH_THRESHOLD_REACHED',
+    });
+
+    await configure(30);
+    setClockTo(Date.parse(sale.postedAt) + 3 * DAY_MS);
+    expect((await refund(admin, id).expect(409)).body).toMatchObject({
+      code: 'REFUND_WINDOW_EXPIRED',
+    });
+    setClockTo(Date.parse(sale.postedAt) + DAY_MS);
+    expect((await checkEligibility(admin, id)).eligible).toBe(true);
+    await prisma.user.update({
+      where: { email: 'admin@mo3afer.com' },
+      data: { role: 'STUDENT' },
+    });
+    await refund(admin, id).expect(403);
+    expect(await wallet(student.cookie)).toEqual(before);
+    expect(await reconcile()).toEqual(ledgerBefore);
+  });
+
+  it('rolls back the credit, reversals and revocation when the Refund cannot be recorded', async () => {
+    const admin = await signInAdmin();
+    const student = await fundedStudent();
+    const { first } = await publishedCourse();
+    await setPolicy(admin, {
+      earningHoldDays: 7,
+      refundWatchThresholdPercent: 25,
+    });
+    const sale = await buyLecture(student, first.id);
+    setClockTo(Date.parse(sale.postedAt) + 60_000);
+    const before = await wallet(student.cookie);
+    const ledgerBefore = await reconcile();
+    await prisma.$executeRaw`ALTER TABLE refunds ADD CONSTRAINT fail_refund CHECK (false) NOT VALID`;
+    try {
+      await refund(admin, sale.purchase!.id).expect(500);
+      expect(await wallet(student.cookie)).toEqual(before);
+      expect(await reconcile()).toEqual(ledgerBefore);
+      expect((await checkEligibility(admin, sale.transactionId)).eligible).toBe(
+        true,
+      );
+    } finally {
+      await prisma.$executeRaw`ALTER TABLE refunds DROP CONSTRAINT fail_refund`;
+    }
+    await refund(admin, sale.purchase!.id).expect(200);
+    expect((await wallet(student.cookie)).balancePiasters).toBe(30_000);
+  });
+
+  it('commits exactly one outcome when settlement competes with a reviewed Refund', async () => {
+    const admin = await signInAdmin();
+    const student = await fundedStudent();
+    const { first, teacherCookie } = await publishedCourse();
+    await setPolicy(admin, {
+      earningHoldDays: 3,
+      refundWatchThresholdPercent: 25,
+    });
+    const sale = await buyLecture(student, first.id);
+    const deadline = new Date(Date.parse(sale.postedAt) + 3 * DAY_MS);
+    setClockTo(deadline.getTime() - 1);
+    const review = await checkEligibility(admin, sale.transactionId);
+    expect(review.eligible).toBe(true);
+    // A settlement worker has already reached the hold boundary.
+    const [result] = await Promise.all([
+      refund(admin, review.purchase.id),
+      app.get(EarningsSettlementService).run(deadline),
+    ]);
+    await app.get(EarningsSettlementService).run(deadline);
+    const after = await wallet(student.cookie);
+    const dashboard = await http()
+      .get('/teacher/dashboard')
+      .set('Cookie', teacherCookie)
+      .expect(200);
+    const { earnings } = teacherDashboardResponseSchema.parse(dashboard.body);
+    expect(earnings.pendingPiasters).toBe(0);
+    if (result.status === 200) {
+      expect(after.balancePiasters).toBe(30_000);
+      expect(after.access).toBeUndefined();
+      expect(earnings.availablePiasters).toBe(0);
+    } else {
+      expect(result.status).toBe(409);
+      expect(result.body).toMatchObject({ code: 'EARNING_ALREADY_SETTLED' });
+      expect(after.balancePiasters).toBe(26_995);
+      expect(after.access?.lectureIds).toEqual([first.id]);
+      expect(earnings.availablePiasters).toBe(2704);
+    }
+    await expectReconciledLedger();
+  });
+
+  it('refuses to reverse a Purchase whose split no longer matches the immutable sale', async () => {
+    const admin = await signInAdmin();
+    const student = await fundedStudent();
+    const { second, teacher } = await publishedCourse();
+    await setPolicy(admin, {
+      earningHoldDays: 7,
+      refundWatchThresholdPercent: 25,
+    });
+    const sale = await damagedPurchase(
+      prisma,
+      app.get(LedgerService),
+      student.id,
+      teacher.id,
+      second.id,
+    );
+    const before = await wallet(student.cookie);
+    expect((await refund(admin, sale.id).expect(409)).body).toMatchObject({
+      code: REFUND_ERROR_CODES.SALE_MISMATCH,
+    });
+    expect(await wallet(student.cookie)).toEqual(before);
+  });
+
+  it.each([0, 10_000])(
+    'reverses a two-entry sale at %i commission basis points',
+    async (commissionRateBps) => {
+      const admin = await signInAdmin();
+      const student = await fundedStudent();
+      const { first } = await publishedCourse();
+      await setPolicy(admin, {
+        earningHoldDays: 7,
+        refundWatchThresholdPercent: 25,
+      });
+      await http()
+        .put('/admin/platform-commission')
+        .set('Cookie', admin)
+        .send({ commissionRateBps })
+        .expect(200);
+      const sale = await buyLecture(student, first.id);
+      await refund(admin, sale.purchase!.id).expect(200);
+      expect((await wallet(student.cookie)).balancePiasters).toBe(30_000);
+      await expectReconciledLedger();
+    },
+  );
+
+  it('reverses the original accounts even after the Teacher becomes an Admin', async () => {
+    const admin = await signInAdmin();
+    const student = await fundedStudent();
+    const { first } = await publishedCourse();
+    await setPolicy(admin, {
+      earningHoldDays: 7,
+      refundWatchThresholdPercent: 25,
+    });
+    const sale = await buyLecture(student, first.id);
+    await promoteUserToAdmin(prisma, 'teacher@mo3afer.com');
+    await refund(admin, sale.purchase!.id).expect(200);
+    expect((await wallet(student.cookie)).balancePiasters).toBe(30_000);
+    await expectReconciledLedger();
+  });
 
   it('restricts policy configuration and eligibility lookups to Admins and enforces Origin checks', async () => {
     const adminCookie = await signInAdmin();
@@ -931,6 +1292,7 @@ describe('Admin Refund policy & Purchase eligibility (PostgreSQL)', () => {
     expect(settledCheck.reasonCode).toBe('EARNING_ALREADY_SETTLED');
     expect(settledCheck.purchase.earningSettled).toBe(true);
     expect(settledCheck.purchase.settledAt).not.toBeNull();
+    await refund(adminCookie, settledCheck.purchase.id).expect(409);
 
     // Raising Earning hold from 4 to 10 days delays settlement of a new Purchase past day 5 until day 10.
     const sale2 = await buyLecture(student, second.id);
@@ -948,12 +1310,8 @@ describe('Admin Refund policy & Purchase eligibility (PostgreSQL)', () => {
       }),
     );
 
-    // Marking sale2 REFUNDED excludes it from Refund eligibility.
-    await prisma.purchase.update({
-      where: { id: sale2.purchase!.id },
-      data: { status: 'REFUNDED' },
-    });
     setClockTo(sale2PostedMs + DAY_MS);
+    await refund(adminCookie, sale2.purchase!.id).expect(200);
     const refundedCheck = await checkEligibility(
       adminCookie,
       sale2.transactionId,

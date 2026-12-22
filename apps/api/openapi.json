@@ -1572,6 +1572,18 @@
         ],
         "type": "object"
       },
+      "ConfirmRefundDto": {
+        "properties": {
+          "purchaseId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "purchaseId"
+        ],
+        "type": "object"
+      },
       "ContentCodeBatchDto": {
         "properties": {
           "codes": {
@@ -4828,6 +4840,9 @@
             ],
             "type": "string"
           },
+          "refund": {
+            "$ref": "#/components/schemas/RefundReceiptDto"
+          },
           "student": {
             "$ref": "#/components/schemas/RefundStudentSummaryDto"
           },
@@ -4951,6 +4966,28 @@
           "withinRefundWindow",
           "earningSettled",
           "settledAt"
+        ],
+        "type": "object"
+      },
+      "RefundReceiptDto": {
+        "properties": {
+          "adminId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "refundedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "transactionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transactionId",
+          "adminId",
+          "refundedAt"
         ],
         "type": "object"
       },
@@ -6937,6 +6974,13 @@
           "pricePiasters": {
             "type": "integer"
           },
+          "status": {
+            "enum": [
+              "COMPLETED",
+              "REFUNDED"
+            ],
+            "type": "string"
+          },
           "targetId": {
             "format": "uuid",
             "type": "string"
@@ -6953,6 +6997,7 @@
           }
         },
         "required": [
+          "status",
           "id",
           "postedAt",
           "targetType",
@@ -7392,6 +7437,10 @@
           },
           "purchase": {
             "$ref": "#/components/schemas/PurchaseReceiptDto"
+          },
+          "refundOfTransactionId": {
+            "format": "uuid",
+            "type": "string"
           },
           "topUpMethod": {
             "enum": [
@@ -9159,6 +9208,53 @@
         ]
       }
     },
+    "/admin/refunds": {
+      "post": {
+        "operationId": "confirmPurchaseRefund",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmRefundDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundEligibilityResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid Purchase ID"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          },
+          "404": {
+            "description": "Purchase not found"
+          },
+          "409": {
+            "description": "Purchase no longer eligible for a Refund"
+          }
+        },
+        "summary": "Recheck eligibility and refund a Purchase to the Student Wallet (Admin)",
+        "tags": [
+          "admin-refunds"
+        ]
+      }
+    },
     "/admin/refunds/eligibility": {
       "get": {
         "operationId": "checkPurchaseRefundEligibility",
@@ -9197,7 +9293,7 @@
             "description": "Purchase receipt not found"
           },
           "409": {
-            "description": "Content Code redemptions are excluded from Refunds"
+            "description": "Content Code redemption or Purchase inconsistent with its Ledger Entries"
           }
         },
         "summary": "Check Refund eligibility for a Lecture or Package Purchase by receipt without mutating state (Admin)",

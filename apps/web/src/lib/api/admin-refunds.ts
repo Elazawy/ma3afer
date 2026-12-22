@@ -51,3 +51,18 @@ export function checkAdminRefundEligibility(
     refundEligibilityResponseSchema,
   );
 }
+
+export function confirmAdminRefund(
+  purchaseId: string,
+  baseUrl?: string,
+): Promise<StructuredApiResult<RefundEligibilityResponse>> {
+  const client = buildBrowserApiClient({ baseUrl });
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST('/admin/refunds', {
+        ...buildJsonRequestInit(),
+        body: { purchaseId },
+      }),
+    refundEligibilityResponseSchema,
+  );
+}

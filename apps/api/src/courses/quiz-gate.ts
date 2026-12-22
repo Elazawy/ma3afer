@@ -61,6 +61,10 @@ async function firstUnmetGate(
   };
 }
 
+export function nextPaidLecture(sequence: Sequence, index: number) {
+  return sequence.findIndex((row, i) => i > index && !row.isFree);
+}
+
 async function gateTarget(
   tx: Prisma.TransactionClient,
   path: StudyPath,
@@ -68,7 +72,7 @@ async function gateTarget(
   sequence: Sequence,
   index: number,
 ) {
-  const next = sequence.findIndex((row, i) => i > index && !row.isFree);
+  const next = nextPaidLecture(sequence, index);
   if (next < 0) return;
   const id = sequence[next].id;
   const lecture = await tx.lecture.findFirst({

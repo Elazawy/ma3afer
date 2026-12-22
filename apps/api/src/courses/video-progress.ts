@@ -15,8 +15,13 @@ type Progress = {
   progress: (ViewProgress & { segments: Prisma.JsonValue })[];
 };
 
+type SavedProgress = {
+  durationSeconds: number | null;
+  progress: { segments: Prisma.JsonValue }[];
+};
+
 // Only this module writes the sorted, disjoint intervals in video_progress.
-function saved(video: Progress) {
+function saved(video: SavedProgress) {
   const intervals = (video.progress[0]?.segments ?? []) as WatchedSegments;
   return clip(intervals, video.durationSeconds);
 }
@@ -39,8 +44,16 @@ function percent(segments: WatchedSegments, seconds: number | null) {
     : 0;
 }
 
-export function watchedPercent(video: Progress) {
-  return percent(saved(video), video.durationSeconds);
+export function watchProgress(video: SavedProgress | null) {
+  const segments = video ? saved(video) : [];
+  return {
+    started: segments.length > 0,
+    watchedPercent: percent(segments, video?.durationSeconds ?? null),
+  };
+}
+
+export function watchedPercent(video: SavedProgress) {
+  return watchProgress(video).watchedPercent;
 }
 
 function pendingCoverage(

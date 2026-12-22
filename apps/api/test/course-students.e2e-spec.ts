@@ -27,6 +27,79 @@ describe('Enrolled Students (PostgreSQL)', () => {
   beforeEach(async () => resetTestDatabase(prisma));
   afterAll(async () => app.close());
 
+  it('scopes reports to current Package membership or all accessible Course Lectures in teaching order', async () => {
+    const { courseId, cookie, lecture, coursePackage } = await publishedCourse(
+      prisma,
+      client,
+    );
+    const other = await publishedCourse(prisma, client, 'other');
+    const student = await client.student('holder');
+    const packageId = coursePackage.id;
+    const later = await prisma.lecture.create({
+      data: {
+        title: 'التسارع',
+        sortOrder: 1,
+        pricePiasters: 3005,
+        section: {
+          create: { courseId, title: 'الوحدة الثانية', sortOrder: 2 },
+        },
+      },
+    });
+    const added = await prisma.lecture.create({
+      data: {
+        sectionId: lecture.sectionId,
+        title: 'المسافة',
+        sortOrder: 3,
+        pricePiasters: 3005,
+      },
+    });
+    const studentId = student.id;
+    const expiresAt = new Date(clock.now().getTime() + 1000);
+    await prisma.entitlement.createMany({
+      data: [
+        { studentId, lectureId: other.lecture.id, expiresAt },
+        { studentId, lectureId: later.id, expiresAt },
+        { studentId, lectureId: lecture.id, expiresAt },
+        { studentId, packageId, expiresAt },
+      ],
+    });
+    const report = (as = cookie) =>
+      client.teacherReport(as, courseId, student.profileId);
+    const byPackage = () => report().query({ packageId });
+    await report(other.cookie).expect(404);
+    await report(student.cookie).expect(403);
+    await report().query({ packageId: other.coursePackage.id }).expect(404);
+    expect((await byPackage().expect(200)).body).toMatchObject({
+      packageName: coursePackage.name,
+      lectures: [{ id: lecture.id }],
+    });
+    await http()
+      .put(`/teacher/courses/${courseId}/packages/${packageId}`)
+      .set('Cookie', cookie)
+      .send({
+        name: coursePackage.name,
+        pricePiasters: coursePackage.pricePiasters,
+        lectureIds: [added.id, lecture.id],
+      })
+      .expect(200);
+    expect((await byPackage().expect(200)).body).toMatchObject({
+      lectures: [{ id: lecture.id }, { id: added.id }],
+    });
+    expect((await report().expect(200)).body).toMatchObject({
+      lectures: [{ id: lecture.id }, { id: added.id }, { id: later.id }],
+    });
+    await prisma.entitlement.updateMany({
+      where: { packageId },
+      data: { revokedAt: clock.now() },
+    });
+    await byPackage().expect(404);
+    expect((await report().expect(200)).body).toMatchObject({
+      lectures: [{ id: lecture.id }, { id: later.id }],
+    });
+    clock.advanceMs(1000);
+    await report().expect(404);
+  });
+
   it('counts overlapping access once and only lists Package holders as Lectures are added and access expires', async () => {
     const { courseId, cookie, lecture, coursePackage } = await publishedCourse(
       prisma,

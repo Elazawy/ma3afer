@@ -18,6 +18,7 @@ import {
   teacherCourseDetailResponseSchema,
   teacherCourseMutationResponseSchema,
   teacherCourseStudentsSchema,
+  teacherStudentReportSchema,
   teacherCoursesResponseSchema,
   teacherLectureQuizDetailResponseSchema,
   teacherLectureQuizMutationResponseSchema,
@@ -345,6 +346,23 @@ export function fetchTeacherCourseStudents(
         ...buildJsonRequestInit(options),
       }),
     teacherCourseStudentsSchema,
+  );
+}
+
+export function fetchTeacherStudentReport(
+  courseId: string,
+  profileId: string,
+  packageId: string | undefined,
+  options: AuthRequestOptions = {},
+) {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.GET('/teacher/courses/{courseId}/students/{profileId}/report', {
+        params: { path: { courseId, profileId }, query: { packageId } },
+        ...buildJsonRequestInit(options),
+      }),
+    teacherStudentReportSchema,
   );
 }
 

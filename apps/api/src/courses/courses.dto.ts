@@ -14,6 +14,7 @@ import {
   type TeacherCourseDetailResponse,
   type TeacherCourseMutationResponse,
   type TeacherCourseStudents,
+  type TeacherStudentReport,
   type TeacherCoursesResponse,
   type UpdateCourseDraftInput,
   type UserRole,
@@ -230,6 +231,82 @@ export class TeacherCourseStudentsDto implements TeacherCourseStudents {
 
   @ApiProperty({ type: [EnrolledStudentDto] })
   students!: EnrolledStudentDto[];
+}
+
+class ReportVideoDto {
+  @ApiProperty()
+  started!: boolean;
+
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: 100 })
+  watchedPercent!: number;
+}
+
+class ReportAttemptDto {
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  number!: number;
+
+  @ApiProperty({ type: 'integer', minimum: 0 })
+  correctCount!: number;
+
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  questionCount!: number;
+
+  @ApiProperty()
+  passed!: boolean;
+}
+
+class ReportQuizDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty({
+    type: [ReportAttemptDto],
+    description: 'Graded attempts, newest first',
+  })
+  attempts!: ReportAttemptDto[];
+}
+
+class ReportLectureDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  sectionTitle!: string;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty()
+  completed!: boolean;
+
+  @ApiProperty({ type: [ReportVideoDto] })
+  videos!: ReportVideoDto[];
+
+  @ApiProperty({ type: [ReportQuizDto] })
+  quizzes!: ReportQuizDto[];
+}
+
+export class TeacherStudentReportDto implements TeacherStudentReport {
+  @ApiProperty()
+  studentName!: string;
+
+  @ApiProperty()
+  courseTitle!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  packageName!: string | null;
+
+  @ApiProperty({ type: [ReportLectureDto] })
+  lectures!: ReportLectureDto[];
 }
 
 export class TeacherCourseMutationResponseDto implements TeacherCourseMutationResponse {

@@ -274,7 +274,7 @@ describe('Student Quiz Attempts (PostgreSQL)', () => {
   });
 
   it('lets a Student enrolled in the next Lecture take just the gate Quiz on a Free Preview', async () => {
-    const { owner, study, lecture, courseId } = await setup();
+    const { owner, study, lecture, courseId, teacher } = await setup();
     const preview = await prisma.lecture.findFirstOrThrow({
       where: { isFree: true, sectionId: lecture.sectionId },
     });
@@ -318,6 +318,19 @@ describe('Student Quiz Attempts (PostgreSQL)', () => {
       .send({ answers: answers(attempt, [0, 1]) })
       .expect(200);
     await http().get(study).set('Cookie', owner.cookie).expect(200);
+    const report = await client
+      .teacherReport(teacher, courseId, owner.profileId)
+      .expect(200);
+    expect(report.body).toMatchObject({
+      lectures: [
+        {
+          id: preview.id,
+          videos: [],
+          quizzes: [{ id: gate.id, attempts: [{ passed: true }] }],
+        },
+        { id: lecture.id },
+      ],
+    });
   });
 
   it('starts one ordered attempt with signed images and no answer keys, even across two tabs', async () => {
@@ -354,6 +367,56 @@ describe('Student Quiz Attempts (PostgreSQL)', () => {
       optionId: question.options[choices[index]].id,
     }));
   }
+
+  it('reports only graded attempts for this Student and keeps a Quiz pass across retakes', async () => {
+    const { start, submit, owner, teacher, courseId, lecture, item, path } =
+      await setup();
+    const other = await client.student('other', '01112345678');
+    await createLectureEntitlement(other.id, lecture.id);
+    const report = async () => {
+      const response = await client
+        .teacherReport(teacher, courseId, owner.profileId)
+        .expect(200);
+      return response.body as unknown;
+    };
+    const quiz = { id: item.id, title: item.title };
+    const first = (await start().expect(200)).body as Attempt;
+    expect(await report()).toMatchObject({
+      lectures: [{ quizzes: [{ ...quiz, attempts: [] }] }],
+    });
+    await submit(first, [1, 0]).expect(200);
+    const failed = {
+      number: 1,
+      correctCount: 0,
+      questionCount: 2,
+      passed: false,
+    };
+    expect(await report()).toMatchObject({
+      lectures: [{ quizzes: [{ ...quiz, attempts: [failed] }] }],
+    });
+    const retry = (await start().expect(200)).body as Attempt;
+    await submit(retry, [0, 0]).expect(200);
+    const passed = {
+      number: 2,
+      correctCount: 1,
+      questionCount: 2,
+      passed: true,
+    };
+    const another = (await start(other.cookie).expect(200)).body as Attempt;
+    await http()
+      .post(`${path}/${another.attemptId}/submit`)
+      .set('Cookie', other.cookie)
+      .send({ answers: answers(another, [0, 1]) })
+      .expect(200);
+    expect(await report()).toMatchObject({
+      lectures: [
+        {
+          completed: false,
+          quizzes: [{ ...quiz, attempts: [passed, failed] }],
+        },
+      ],
+    });
+  });
 
   it('passes exactly at the threshold once and restores the result on return to the Lecture', async () => {
     const { start, submit, study, owner } = await setup();

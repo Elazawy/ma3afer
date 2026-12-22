@@ -4799,6 +4799,70 @@
         ],
         "type": "object"
       },
+      "ReportAttemptDto": {
+        "properties": {
+          "correctCount": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "number": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "questionCount": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "correctCount",
+          "questionCount",
+          "passed"
+        ],
+        "type": "object"
+      },
+      "ReportLectureDto": {
+        "properties": {
+          "completed": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quizzes": {
+            "items": {
+              "$ref": "#/components/schemas/ReportQuizDto"
+            },
+            "type": "array"
+          },
+          "sectionTitle": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/ReportVideoDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "sectionTitle",
+          "title",
+          "completed",
+          "videos",
+          "quizzes"
+        ],
+        "type": "object"
+      },
       "ReportLectureVideoUploadFailureDto": {
         "properties": {
           "reason": {
@@ -4807,6 +4871,56 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ReportQuizDto": {
+        "properties": {
+          "attempts": {
+            "description": "Graded attempts, newest first",
+            "items": {
+              "$ref": "#/components/schemas/ReportAttemptDto"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "attempts"
+        ],
+        "type": "object"
+      },
+      "ReportVideoDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "started": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "watchedPercent": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "started",
+          "id",
+          "title",
+          "watchedPercent"
+        ],
         "type": "object"
       },
       "RetryLectureAttachmentUploadDto": {
@@ -6351,6 +6465,33 @@
           "commissionRateBps",
           "commissionPiasters",
           "earningPiasters"
+        ],
+        "type": "object"
+      },
+      "TeacherStudentReportDto": {
+        "properties": {
+          "courseTitle": {
+            "type": "string"
+          },
+          "lectures": {
+            "items": {
+              "$ref": "#/components/schemas/ReportLectureDto"
+            },
+            "type": "array"
+          },
+          "packageName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentName",
+          "courseTitle",
+          "packageName",
+          "lectures"
         ],
         "type": "object"
       },
@@ -14240,6 +14381,68 @@
           }
         },
         "summary": "List Students with current access to an owned Course or Package",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/students/{profileId}/report": {
+      "get": {
+        "operationId": "getTeacherStudentReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "profileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "packageId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherStudentReportDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid Course, Student or Package ID"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher required"
+          },
+          "404": {
+            "description": "Student or scope unavailable"
+          }
+        },
+        "summary": "Read one enrolled Student’s progress in an owned Course or Package",
         "tags": [
           "teacher-courses"
         ]

@@ -46,6 +46,7 @@ import {
   toTeacherCourse,
 } from './courses.mapper';
 import { cloneCourseOutline } from './clone-course-outline';
+import { readStudentReport, type ReportScope } from './student-report';
 
 @Injectable()
 export class TeacherCoursesService {
@@ -240,6 +241,13 @@ export class TeacherCoursesService {
       minLecturePricePiasters,
       approvedCoursesCount,
     };
+  }
+
+  studentReport(scope: ReportScope) {
+    return this.prisma.$transaction(
+      (tx) => readStudentReport(tx, this.clock.now(), scope),
+      { isolationLevel: 'RepeatableRead' },
+    );
   }
 
   async listStudents(teacherId: string, courseId: string, packageId?: string) {

@@ -43,6 +43,7 @@ import {
   TeacherCourseDetailResponseDto,
   TeacherCourseMutationResponseDto,
   TeacherCourseStudentsDto,
+  TeacherStudentReportDto,
   TeacherCoursesResponseDto,
   UpdateCourseDraftDto,
 } from './courses.dto';
@@ -190,6 +191,43 @@ export class TeacherCoursesController {
       parseWithZod(courseIdSchema, rawCourseId),
       parseWithZod(catalogEntityIdSchema.optional(), rawPackageId),
     );
+  }
+
+  @Get(':courseId/students/:profileId/report')
+  @ApiOperation({
+    operationId: 'getTeacherStudentReport',
+    summary:
+      'Read one enrolled Student’s progress in an owned Course or Package',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'profileId', type: String, format: 'uuid' })
+  @ApiQuery({
+    name: 'packageId',
+    type: String,
+    format: 'uuid',
+    required: false,
+  })
+  @ApiOkResponse({ type: TeacherStudentReportDto })
+  @ApiBadRequestResponse({
+    description: 'Invalid Course, Student or Package ID',
+  })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Approved Teacher required' })
+  @ApiNotFoundResponse({ description: 'Student or scope unavailable' })
+  getTeacherStudentReport(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Param('profileId') rawProfileId: string,
+    @Query('packageId') rawPackageId: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TeacherStudentReportDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    return this.teacherCoursesService.studentReport({
+      teacherId: user.id,
+      courseId: parseWithZod(courseIdSchema, rawCourseId),
+      profileId: parseWithZod(catalogEntityIdSchema, rawProfileId),
+      packageId: parseWithZod(catalogEntityIdSchema.optional(), rawPackageId),
+    });
   }
 
   @Patch(':courseId')

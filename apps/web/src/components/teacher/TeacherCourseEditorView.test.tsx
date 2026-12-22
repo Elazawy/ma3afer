@@ -693,6 +693,153 @@ describe('TeacherCourseEditorView', () => {
     ).toBeVisible();
   });
 
+  it('opens the selected Student’s RTL report, clears it on Package changes and rechecks access on return', async () => {
+    const student = {
+      id: 'd0000000-0000-4000-8000-000000000001',
+      fullNameAr: 'سارة علي',
+    };
+    const pkg = {
+      id: 'c0000000-0000-4000-8000-000000000001',
+      name: 'باقة نوفمبر',
+      pricePiasters: 2550,
+      lectureIds: [LECTURE_1_ID],
+    };
+    const path = `/teacher/courses/${COURSE_ID}/students`;
+    const failed = {
+      number: 1,
+      correctCount: 0,
+      questionCount: 2,
+      passed: false,
+    };
+    const lecture = {
+      id: LECTURE_1_ID,
+      sectionTitle: 'الكهرباء',
+      title: 'المقاومة',
+      completed: false,
+      videos: [
+        { id: LECTURE_1_ID, title: 'الشرح', watchedPercent: 25, started: true },
+        {
+          id: LECTURE_2_ID,
+          title: 'البداية',
+          watchedPercent: 0,
+          started: true,
+        },
+        { id: COURSE_ID, title: 'المثال', watchedPercent: 0, started: false },
+      ],
+      quizzes: [
+        { id: COURSE_ID, title: 'مراجعة', attempts: [] },
+        { id: LECTURE_1_ID, title: 'تدريب', attempts: [failed] },
+        {
+          id: LECTURE_2_ID,
+          title: 'تقييم',
+          attempts: [
+            { ...failed, number: 2, correctCount: 2, passed: true },
+            failed,
+          ],
+        },
+      ],
+    };
+    let denied = false;
+    let expanded = false;
+    await stubCourseEditorApi(
+      (request) => {
+        const url = new URL(request.url);
+        if (
+          url.pathname === `/teacher/courses/${COURSE_ID}/packages/${pkg.id}` &&
+          request.method === 'PUT'
+        ) {
+          expanded = true;
+          return Response.json({
+            ...pkg,
+            lectureIds: [LECTURE_1_ID, LECTURE_2_ID],
+          });
+        }
+        if (url.pathname === path)
+          return Response.json({ count: 1, students: [student] });
+        if (denied || url.pathname !== `${path}/${student.id}/report`)
+          return new Response(null, { status: 404 });
+        const filtered = url.searchParams.get('packageId') === pkg.id;
+        return Response.json({
+          studentName: student.fullNameAr,
+          courseTitle: SAMPLE_COURSE.title,
+          packageName: filtered ? pkg.name : null,
+          lectures:
+            filtered && !expanded
+              ? [lecture]
+              : [
+                  lecture,
+                  {
+                    id: LECTURE_2_ID,
+                    sectionTitle: 'الكهرباء',
+                    title: 'التيار',
+                    completed: true,
+                    videos: [
+                      {
+                        id: COURSE_ID,
+                        title: 'التطبيق',
+                        watchedPercent: 95,
+                        started: true,
+                      },
+                    ],
+                    quizzes: [],
+                  },
+                ],
+        });
+      },
+      { course: { ...SAMPLE_COURSE, status: 'PUBLISHED' }, packages: [pkg] },
+    );
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'الطلاب المسجلون' }),
+    );
+    const panel = within(
+      screen.getByRole('region', { name: 'الطلاب المسجلون' }),
+    );
+    const open = async () =>
+      fireEvent.click(
+        await panel.findByRole('button', { name: /عرض التقرير.*سارة علي/ }),
+      );
+    await open();
+    const report = await panel.findByRole('region', {
+      name: /تقرير التقدم.*سارة علي/,
+    });
+    expect(report.closest('[dir]')).toHaveAttribute('dir', 'rtl');
+    expect(report).toHaveTextContent(SAMPLE_COURSE.title);
+    expect(report).toHaveTextContent(/المقاومة.*25%.*التيار.*مكتملة/);
+    expect(report).toHaveTextContent(
+      /البداية.*قيد المشاهدة.*المثال.*لم يبدأ المشاهدة/,
+    );
+    expect(report).toHaveTextContent(/مراجعة.*لا توجد محاولة مصححة/);
+    expect(report).toHaveTextContent(/تدريب.*لم يجتز.*0\/2/);
+    expect(report).toHaveTextContent(/تقييم.*اجتاز.*2\/2.*0\/2/);
+    fireEvent.change(panel.getByRole('combobox'), {
+      target: { value: pkg.id },
+    });
+    expect(report).not.toBeInTheDocument();
+    await open();
+    const scoped = await panel.findByRole('region', { name: /تقرير التقدم/ });
+    expect(scoped).toHaveTextContent(pkg.name);
+    expect(scoped).not.toHaveTextContent('التيار');
+    const editor = within(screen.getByRole('region', { name: 'باقات الكورس' }));
+    fireEvent.click(editor.getByRole('button', { name: 'تعديل باقة نوفمبر' }));
+    fireEvent.click(
+      editor.getByRole('checkbox', { name: SAMPLE_PAID_LECTURE.title }),
+    );
+    fireEvent.click(editor.getByRole('button', { name: 'حفظ الباقة' }));
+    expect(await panel.findByText('التيار')).toBeVisible();
+    fireEvent.click(
+      panel.getByRole('button', { name: 'العودة إلى قائمة الطلاب' }),
+    );
+    denied = true;
+    await open();
+    expect(await panel.findByRole('alert')).toHaveTextContent(
+      'تعذّر تحميل التقرير',
+    );
+    expect(panel.queryByText('المقاومة')).toBeNull();
+  });
+
   it('shows current Students and counts when switching between the Course and Packages', async () => {
     const first = {
       id: 'c0000000-0000-4000-8000-000000000001',

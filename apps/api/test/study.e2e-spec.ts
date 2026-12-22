@@ -456,6 +456,61 @@ describe('Student Lecture access (PostgreSQL)', () => {
     ).expect(200);
   });
 
+  it('reports only the selected Student’s saved viewing and Lecture completion to the Teacher', async () => {
+    const { lecture, video, study, courseId, cookie } =
+      await courseWithStudyItems();
+    const student = await fundedStudent();
+    await buy(student, lecture.id).expect(200);
+    const other = await fundedStudent('other', '01112345678');
+    await buy(other, lecture.id).expect(200);
+    const check = async (
+      watchedPercent: number,
+      completed: boolean,
+      started = true,
+    ) => {
+      await client
+        .teacherReport(cookie, courseId, student.profileId)
+        .expect('Cache-Control', 'private, no-store')
+        .expect(200, {
+          studentName: 'يوسف خالد',
+          courseTitle: 'الفيزياء',
+          packageName: null,
+          lectures: [
+            {
+              id: lecture.id,
+              sectionTitle: 'الحركة',
+              title: lecture.title,
+              completed,
+              videos: [
+                { id: video.id, title: video.title, watchedPercent, started },
+              ],
+              quizzes: [],
+            },
+          ],
+        });
+    };
+    for (const viewer of [other, student]) {
+      if (viewer === student) await check(0, false, false);
+      const session = await startPlayback(study, video.id, viewer.cookie);
+      clock.advanceMs(19_000);
+      if (viewer === student) {
+        await update(study, video.id, viewer.cookie, session, {
+          segments: [{ startMs: 0, endMs: 150 }],
+        }).expect(200);
+        await check(0, false);
+      }
+      await update(study, video.id, viewer.cookie, session, {
+        segments: [{ startMs: 0, endMs: 5000 }],
+      }).expect(200);
+      if (viewer === student) await check(25, false);
+      await update(study, video.id, viewer.cookie, session, {
+        segments: [{ startMs: 5000, endMs: 19000 }],
+        stop: true,
+      }).expect(200);
+    }
+    await check(95, true);
+  });
+
   it('saves only unique watched intervals across retries, seeks, stops and devices', async () => {
     const { lecture, video, study } = await courseWithStudyItems();
     const owner = await fundedStudent();

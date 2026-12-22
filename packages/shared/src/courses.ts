@@ -249,6 +249,35 @@ export const teacherCourseStudentsSchema = z.object({
 });
 export type TeacherCourseStudents = z.infer<typeof teacherCourseStudentsSchema>;
 
+const reportItemSchema = z.object({ id: z.uuid(), title: z.string() });
+const reportAttemptSchema = z.object({
+  number: z.int().positive(),
+  correctCount: z.int().nonnegative(),
+  questionCount: z.int().positive(),
+  passed: z.boolean(),
+});
+export const teacherStudentReportSchema = z.object({
+  studentName: z.string(),
+  courseTitle: z.string(),
+  packageName: z.string().nullable(),
+  lectures: z.array(
+    reportItemSchema.extend({
+      sectionTitle: z.string(),
+      completed: z.boolean(),
+      videos: z.array(
+        reportItemSchema.extend({
+          started: z.boolean(),
+          watchedPercent: z.int().min(0).max(100),
+        }),
+      ),
+      quizzes: z.array(
+        reportItemSchema.extend({ attempts: z.array(reportAttemptSchema) }),
+      ),
+    }),
+  ),
+});
+export type TeacherStudentReport = z.infer<typeof teacherStudentReportSchema>;
+
 export const teacherCourseMutationResponseSchema = z.object({
   course: teacherCourseSchema,
 });

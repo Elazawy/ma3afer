@@ -2,11 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import { ChevronDown, Users } from 'lucide-react';
-import type { CoursePackage, TeacherCourseStudents } from '@ma3afer/shared';
+import type {
+  CoursePackage,
+  TeacherCourseStudents,
+  TeacherStudentReport,
+} from '@ma3afer/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DEFAULT_LOCALE, getLocaleDirection, type AppMessages } from '@/i18n';
-import { fetchTeacherCourseStudents } from '@/lib/api/teacher-courses';
+import {
+  fetchTeacherCourseStudents,
+  fetchTeacherStudentReport,
+} from '@/lib/api/teacher-courses';
+import { StudentReport } from './StudentReport';
 
 interface CourseStudentsProps {
   courseId: string;
@@ -70,8 +78,9 @@ export function CourseStudents({
           </label>
         )}
         {open && (
-          <StudentList
+          <StudentPanel
             key={packageId}
+            packages={packages}
             courseId={courseId}
             packageId={packageId || undefined}
             messages={messages}
@@ -83,40 +92,80 @@ export function CourseStudents({
   );
 }
 
-function StudentList({
+function StudentPanel(props: CourseStudentsProps & { packageId?: string }) {
+  const [profileId, setProfileId] = useState<string>();
+  return (
+    <>
+      {profileId && (
+        <Button
+          autoFocus
+          size="sm"
+          variant="outline"
+          onClick={() => setProfileId(undefined)}
+        >
+          {props.messages.teacherCourses.report.back}
+        </Button>
+      )}
+      <StudentContent
+        key={profileId ?? 'list'}
+        {...props}
+        profileId={profileId}
+        onSelect={setProfileId}
+      />
+    </>
+  );
+}
+
+function StudentContent({
   courseId,
   packageId,
+  packages,
   messages,
   apiBaseUrl,
-}: Omit<CourseStudentsProps, 'packages'> & { packageId?: string }) {
-  const copy = messages.teacherCourses.students;
-  const [result, setResult] = useState<TeacherCourseStudents | 'error'>();
+  profileId,
+  onSelect,
+}: CourseStudentsProps & {
+  packageId?: string;
+  profileId?: string;
+  onSelect: (id: string) => void;
+}) {
+  const { students: copy, report } = messages.teacherCourses;
+  const feedback = profileId ? report : copy;
+  const [loaded, setLoaded] = useState<{
+    packages: CoursePackage[];
+    result: TeacherCourseStudents | TeacherStudentReport | 'error';
+  }>();
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    void fetchTeacherCourseStudents(courseId, packageId, {
-      baseUrl: apiBaseUrl,
-    }).then((response) => {
-      if (active) setResult(response.ok ? response.data : 'error');
+    const options = { baseUrl: apiBaseUrl };
+    const request = profileId
+      ? fetchTeacherStudentReport(courseId, profileId, packageId, options)
+      : fetchTeacherCourseStudents(courseId, packageId, options);
+    void request.then((response) => {
+      if (active)
+        setLoaded({ packages, result: response.ok ? response.data : 'error' });
     });
     return () => {
       active = false;
     };
-  }, [courseId, packageId, apiBaseUrl, attempt]);
+  }, [courseId, profileId, packageId, packages, apiBaseUrl, attempt]);
 
-  if (!result) return <p role="status">{copy.loading}</p>;
+  // A Package edit in this editor can change either scope without changing its ID.
+  const result = loaded?.packages === packages ? loaded.result : undefined;
+  if (!result) return <p role="status">{feedback.loading}</p>;
   if (result === 'error') {
     return (
       <div className="flex flex-wrap items-center gap-3">
         <p role="alert" className="font-bold text-accent">
-          {copy.error}
+          {feedback.error}
         </p>
         <Button
           size="sm"
           variant="outline"
           onClick={() => {
-            setResult(undefined);
+            setLoaded(undefined);
             setAttempt(attempt + 1);
           }}
         >
@@ -125,6 +174,9 @@ function StudentList({
       </div>
     );
   }
+
+  if ('lectures' in result)
+    return <StudentReport report={result} copy={report} />;
 
   return (
     <>
@@ -139,8 +191,20 @@ function StudentList({
       ) : (
         <ul className="max-h-80 divide-y divide-line overflow-y-auto border-t border-line">
           {result.students.map(({ id, fullNameAr }) => (
-            <li key={id} className="py-3 font-semibold wrap-anywhere">
+            <li
+              key={id}
+              className="flex items-center justify-between gap-3 py-3 font-semibold wrap-anywhere"
+            >
               <bdi>{fullNameAr}</bdi>
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0"
+                aria-label={`${messages.teacherCourses.report.open} — ${fullNameAr}`}
+                onClick={() => onSelect(id)}
+              >
+                {messages.teacherCourses.report.open}
+              </Button>
             </li>
           ))}
         </ul>

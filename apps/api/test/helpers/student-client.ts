@@ -63,5 +63,19 @@ export function studentClient(
       .set('Cookie', cookie);
   }
 
-  return { signIn, student, requestCode, confirm, wallet, notifications };
+  function teacherReport(cookie: string, courseId: string, profileId: string) {
+    return request(app.getHttpServer())
+      .get(`/teacher/courses/${courseId}/students/${profileId}/report`)
+      .set('Cookie', cookie);
+  }
+
+  return {
+    signIn,
+    student,
+    requestCode,
+    confirm,
+    wallet,
+    notifications,
+    teacherReport,
+  };
 }

@@ -2041,6 +2041,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/courses/{courseId}/students/{profileId}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one enrolled Student’s progress in an owned Course or Package */
+        get: operations["getTeacherStudentReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/courses/{courseId}/submit": {
         parameters: {
             query?: never;
@@ -3739,9 +3756,38 @@ export interface components {
         ReorderSectionLecturesDto: {
             lectureIds: string[];
         };
+        ReportAttemptDto: {
+            correctCount: number;
+            number: number;
+            passed: boolean;
+            questionCount: number;
+        };
+        ReportLectureDto: {
+            completed: boolean;
+            /** Format: uuid */
+            id: string;
+            quizzes: components["schemas"]["ReportQuizDto"][];
+            sectionTitle: string;
+            title: string;
+            videos: components["schemas"]["ReportVideoDto"][];
+        };
         ReportLectureVideoUploadFailureDto: {
             /** @example انقطع الاتصال أثناء رفع الفيديو إلى خادم البث. */
             reason?: string;
+        };
+        ReportQuizDto: {
+            /** @description Graded attempts, newest first */
+            attempts: components["schemas"]["ReportAttemptDto"][];
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        ReportVideoDto: {
+            /** Format: uuid */
+            id: string;
+            started: boolean;
+            title: string;
+            watchedPercent: number;
         };
         RetryLectureAttachmentUploadDto: {
             /** @description Base64-encoded SHA-256 digest of the selected PDF */
@@ -4214,6 +4260,12 @@ export interface components {
             /** @enum {string} */
             targetType: "LECTURE" | "PACKAGE";
             title: string;
+        };
+        TeacherStudentReportDto: {
+            courseTitle: string;
+            lectures: components["schemas"]["ReportLectureDto"][];
+            packageName: string | null;
+            studentName: string;
         };
         TeacherVideoPlaybackResponseDto: {
             /** @example true */
@@ -11460,6 +11512,58 @@ export interface operations {
                 content?: never;
             };
             /** @description Owned Course or Package not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getTeacherStudentReport: {
+        parameters: {
+            query?: {
+                packageId?: string;
+            };
+            header?: never;
+            path: {
+                courseId: string;
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherStudentReportDto"];
+                };
+            };
+            /** @description Invalid Course, Student or Package ID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Student or scope unavailable */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -502,6 +502,24 @@ export interface AppMessages {
       readonly loading: string;
       readonly error: string;
     };
+    readonly report: {
+      readonly open: string;
+      readonly back: string;
+      readonly heading: string;
+      readonly loading: string;
+      readonly error: string;
+      readonly empty: string;
+      readonly completed: string;
+      readonly partial: string;
+      readonly unstarted: string;
+      readonly noVideos: string;
+      readonly ungraded: string;
+      readonly passed: string;
+      readonly failed: string;
+      readonly attempt: string;
+      readonly videos: string;
+      readonly quizzes: string;
+    };
     readonly packages: {
       readonly heading: string;
       readonly add: string;

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Attachment, Prisma, QuizImage } from '../generated/prisma/client';
-import { defaultViewLimit } from './platform-settings';
+import { defaultViewLimit, lockContentLimits } from './platform-settings';
 import { COURSE_LECTURE_QUIZ_DETAIL_INCLUDE } from './courses.mapper';
 
 // Copy the ordered graph in batches. Only immutable media references cross
@@ -31,7 +31,7 @@ export async function cloneCourseOutline(
       },
     },
   });
-  const viewLimit = await defaultViewLimit(tx);
+  const viewLimit = defaultViewLimit(await lockContentLimits(tx));
   const sections: Prisma.SectionCreateManyInput[] = [];
   const lectures: Prisma.LectureCreateManyInput[] = [];
   const items: Prisma.LectureItemCreateManyInput[] = [];

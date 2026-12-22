@@ -1,4 +1,5 @@
-import { viewLimitSchema } from './view-limits.js';
+import { accessExpiryBoundsSchema } from './access-expiry.js';
+import { viewLimitBoundsSchema, viewLimitSchema } from './view-limits.js';
 import { z } from 'zod';
 import { catalogEntityIdSchema } from './catalog.js';
 import { bunnyStorageDirectUploadAuthorizationSchema } from './lecture-attachments.js';
@@ -17,6 +18,26 @@ import {
 export const PLATFORM_SETTING_DEFAULT_ID = 'default';
 export const DEFAULT_MIN_LECTURE_PRICE_PIASTERS = 1000;
 export const MAX_LECTURE_PRICE_PIASTERS = 2_147_483_647;
+
+export const contentLimitsSchema = viewLimitBoundsSchema.safeExtend({
+  ...accessExpiryBoundsSchema.shape,
+  minPricePiasters: z.int32().positive(),
+});
+export type ContentLimits = z.infer<typeof contentLimitsSchema>;
+
+export function teacherEditorLimits({
+  minPricePiasters,
+  minViewLimit,
+  maxViewLimit,
+  maxEarlyExpiryDays,
+  maxLateExpiryDays,
+}: ContentLimits) {
+  return {
+    minLecturePricePiasters: minPricePiasters,
+    viewLimitBounds: { minViewLimit, maxViewLimit },
+    accessExpiryBounds: { maxEarlyExpiryDays, maxLateExpiryDays },
+  };
+}
 
 export const MIN_SECTION_TITLE_LENGTH = 2;
 export const MAX_SECTION_TITLE_LENGTH = 160;

@@ -17,6 +17,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
+  contentLimitsSchema,
   accessExpiryBoundsSchema,
   viewLimitBoundsSchema,
   PLATFORM_SETTING_DEFAULT_ID,
@@ -28,7 +29,12 @@ import { assertAllowedOrigin } from '../auth/origin-check';
 import { parseWithZod } from '../common/zod-validation';
 import { UserRole } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { AccessExpiryBoundsDto, ViewLimitBoundsDto } from './courses.dto';
+import { contentLimitsQuery } from './platform-settings';
+import {
+  AccessExpiryBoundsDto,
+  ContentLimitsDto,
+  ViewLimitBoundsDto,
+} from './courses.dto';
 
 const bounds = {
   where: { id: PLATFORM_SETTING_DEFAULT_ID },
@@ -50,6 +56,30 @@ export class AccessBoundsController {
     private readonly prisma: PrismaService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
+
+  @Get('content-limits')
+  @ApiOkResponse({ type: ContentLimitsDto })
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ operationId: 'getContentLimits' })
+  readContentLimits() {
+    return this.prisma.platformSetting.findUniqueOrThrow(contentLimitsQuery);
+  }
+
+  @Put('content-limits')
+  @ApiOkResponse({ type: ContentLimitsDto })
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ operationId: 'setContentLimits' })
+  @ApiBody({ type: ContentLimitsDto })
+  @ApiBadRequestResponse({
+    description: 'Invalid price, expiry or view limits',
+  })
+  updateContentLimits(@Req() req: Request, @Body() body: unknown) {
+    assertAllowedOrigin(req, this.config);
+    return this.prisma.platformSetting.update({
+      ...contentLimitsQuery,
+      data: parseWithZod(contentLimitsSchema, body),
+    });
+  }
 
   @Get('access-expiry-bounds')
   @ApiOkResponse({ type: AccessExpiryBoundsDto })

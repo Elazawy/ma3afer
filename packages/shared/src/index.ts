@@ -1,3 +1,4 @@
+export { parseNonNegativeIntegerInput } from './validation-helpers.js';
 export * from './phone.js';
 export * from './money.js';
 export * from './health.js';

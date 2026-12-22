@@ -21,6 +21,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiProperty,
+  ApiPropertyOptional,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -52,7 +53,19 @@ import {
   UpdateCourseSectionDto,
   UpdateSectionLectureDto,
 } from './course-outline.dto';
+import { ContentLimitsDto } from './courses.dto';
 import { TeacherCourseOutlineService } from './teacher-course-outline.service';
+
+class AccessTermsErrorDto {
+  @ApiProperty({ type: 'integer', example: 400 })
+  statusCode!: number;
+
+  @ApiProperty()
+  message!: string;
+
+  @ApiPropertyOptional({ type: ContentLimitsDto })
+  contentLimits?: ContentLimitsDto;
+}
 
 class ViewLimitDto {
   @ApiProperty({ type: 'integer', minimum: 1 })
@@ -106,6 +119,7 @@ export class TeacherCourseOutlineController {
   @ApiBody({ type: SetViewLimitDto })
   @ApiOkResponse({ type: ViewLimitDto })
   @ApiBadRequestResponse({
+    type: AccessTermsErrorDto,
     description: 'Invalid target or view limit outside Admin bounds',
   })
   @ApiUnauthorizedResponse({ description: 'Authentication required' })
@@ -138,6 +152,7 @@ export class TeacherCourseOutlineController {
   @ApiBody({ type: SetAccessExpiryDto })
   @ApiOkResponse({ type: AccessExpiryDto })
   @ApiBadRequestResponse({
+    type: AccessTermsErrorDto,
     description: 'Invalid target or expiry outside Admin bounds',
   })
   @ApiUnauthorizedResponse({ description: 'Authentication required' })

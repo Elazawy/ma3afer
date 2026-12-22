@@ -962,6 +962,7 @@ export interface AppMessages {
       readonly permissionRequired: string;
       readonly invalidOffering: string;
       readonly notEditable: string;
+      readonly belowMinimum: string;
       readonly invalidTransition: string;
       readonly republishForbidden: string;
       readonly moderationFailed: string;
@@ -986,6 +987,8 @@ export interface AppMessages {
     readonly retry: string;
   };
   readonly accessExpiry: {
+    readonly allowedDates: string;
+    readonly invalidLimit: string;
     readonly expiryHeading: string;
     readonly viewsHeading: string;
     readonly viewLimit: string;
@@ -1175,8 +1178,31 @@ export interface AppMessages {
       readonly teacherApplications: string;
       readonly teachingPermissions: string;
       readonly rechargeCodes: string;
+      readonly contentLimits: string;
       readonly courses: string;
     };
+  };
+  readonly contentLimits: {
+    readonly heading: string;
+    readonly hint: string;
+    readonly minPricePiasters: string;
+    readonly expiry: string;
+    readonly expiryHint: string;
+    readonly maxEarlyExpiryDays: string;
+    readonly maxLateExpiryDays: string;
+    readonly views: string;
+    readonly minViewLimit: string;
+    readonly maxViewLimit: string;
+    readonly loading: string;
+    readonly loadFailed: string;
+    readonly save: string;
+    readonly saving: string;
+    readonly saved: string;
+    readonly failed: string;
+    readonly invalidPrice: string;
+    readonly invalidDays: string;
+    readonly invalidViews: string;
+    readonly invalidRange: string;
   };
   readonly rechargeCodes: {
     readonly unavailable: string;

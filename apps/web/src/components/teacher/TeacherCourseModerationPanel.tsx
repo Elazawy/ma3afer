@@ -32,6 +32,7 @@ interface TeacherCourseModerationPanelProps {
   approvedCoursesCount: number;
   copy: AppMessages['teacherCourses'];
   apiBaseUrl?: string;
+  onRefreshLimits: () => void;
   onCourseUpdated: (course: TeacherCourse) => void;
 }
 
@@ -59,6 +60,7 @@ export function TeacherCourseModerationPanel({
   approvedCoursesCount,
   copy,
   apiBaseUrl,
+  onRefreshLimits,
   onCourseUpdated,
 }: TeacherCourseModerationPanelProps): React.JSX.Element {
   const [submitting, setSubmitting] = useState(false);
@@ -82,6 +84,11 @@ export function TeacherCourseModerationPanel({
     try {
       const result = await call();
       if (!result.ok) {
+        if (result.code === COURSE_ERROR_CODES.COURSE_PRICE_BELOW_MINIMUM) {
+          onRefreshLimits();
+          setError(copy.errors.belowMinimum);
+          return;
+        }
         setError(mapModerationError(result, copy.errors));
         return;
       }

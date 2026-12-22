@@ -46,6 +46,7 @@ export class PurchasesService {
       LEFT JOIN teacher_profiles tp ON tp.user_id = item.teacher_id
       CROSS JOIN platform_settings settings
       WHERE item.price_piasters >= settings.min_price_piasters
+      FOR SHARE OF settings
     `;
     return offer;
   }

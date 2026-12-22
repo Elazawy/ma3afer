@@ -277,7 +277,9 @@ export class TeacherCoursesController {
     description: 'Approved Teacher role required or untrusted origin',
   })
   @ApiNotFoundResponse({ description: 'Owned Course not found' })
-  @ApiConflictResponse({ description: 'Course is not in DRAFT status' })
+  @ApiConflictResponse({
+    description: 'Course is not a draft or has prices below the minimum',
+  })
   submitTeacherCourse(
     @CurrentUser() user: SharedCurrentUser,
     @Param('courseId') rawCourseId: string,

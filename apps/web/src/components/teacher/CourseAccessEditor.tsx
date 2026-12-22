@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import {
   accessEndDate,
+  contentLimitsSchema,
+  type ContentLimits,
   rechargeDateInCairo,
   type AccessExpiryBounds,
   type CoursePackage,
@@ -26,6 +28,8 @@ type Props = {
   viewBounds?: ViewLimitBounds;
   messages: AppMessages;
   apiBaseUrl?: string;
+  onLimitsChanged: (limits: ContentLimits) => void;
+  onRefreshLimits: () => void;
   onSaved: (
     target: Pick<SetViewLimit, 'targetType' | 'targetId'>,
     changes: { accessEndOffsetDays: number } | { viewLimit: number },
@@ -40,6 +44,8 @@ export function CourseAccessEditor({
   viewBounds,
   messages,
   apiBaseUrl,
+  onLimitsChanged,
+  onRefreshLimits,
   onSaved,
 }: Props) {
   const copy = messages.accessExpiry;
@@ -49,7 +55,7 @@ export function CourseAccessEditor({
     'idle' | 'pending' | 'failed' | 'saved' | 'invalid'
   >('idle');
   const [viewStatus, setViewStatus] = useState<
-    'idle' | 'pending' | 'failed' | 'saved'
+    'idle' | 'pending' | 'failed' | 'saved' | 'invalid'
   >('idle');
   const pending = status === 'pending' || viewStatus === 'pending';
   const targets = [
@@ -76,11 +82,17 @@ export function CourseAccessEditor({
   if (!target) return null;
   const { targetType, id: targetId } = target;
   const end = (days = 0) => accessEndDate(course.academicYear, days);
-  const minimum = [
-    end(-bounds.maxEarlyExpiryDays),
-    rechargeDateInCairo(new Date()),
-  ].sort()[1];
+  const earliest = end(-bounds.maxEarlyExpiryDays);
+  const today = rechargeDateInCairo(new Date());
+  const minimum = earliest > today ? earliest : today;
   const maximum = end(bounds.maxLateExpiryDays);
+
+  function handleError(error?: { contentLimits?: ContentLimits }) {
+    const limits = contentLimitsSchema.safeParse(error?.contentLimits);
+    if (!limits.success) return 'failed';
+    onLimitsChanged(limits.data);
+    return 'invalid';
+  }
 
   async function saveLimit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,17 +100,25 @@ export function CourseAccessEditor({
     const viewLimit = Number(
       new FormData(event.currentTarget).get('viewLimit'),
     );
+    // The Admin may have widened the range since this editor loaded.
+    if (!Number.isInteger(viewLimit) || viewLimit < 1)
+      return setViewStatus('invalid');
+    const outsideRange =
+      viewBounds &&
+      (viewLimit < viewBounds.minViewLimit ||
+        viewLimit > viewBounds.maxViewLimit);
     setViewStatus('pending');
     try {
-      const { data } = await buildBrowserApiClient({
+      const { data, error } = await buildBrowserApiClient({
         baseUrl: apiBaseUrl,
       }).PUT('/teacher/courses/{courseId}/view-limit', {
         params: { path: { courseId: course.id } },
         body: { targetType, targetId, viewLimit },
         ...buildJsonRequestInit(),
       });
-      if (!data) return setViewStatus('failed');
+      if (!data) return setViewStatus(handleError(error));
       onSaved({ targetType, targetId }, data);
+      if (outsideRange) onRefreshLimits();
       setViewStatus('saved');
     } catch {
       setViewStatus('failed');
@@ -109,6 +129,7 @@ export function CourseAccessEditor({
     event.preventDefault();
     if (pending) return;
     const day = String(new FormData(event.currentTarget).get('accessEndsOn'));
+    if (!day) return setStatus('invalid');
     const body = {
       targetType,
       targetId,
@@ -116,16 +137,16 @@ export function CourseAccessEditor({
     };
     setStatus('pending');
     try {
-      const { data, response } = await buildBrowserApiClient({
+      const { data, error } = await buildBrowserApiClient({
         baseUrl: apiBaseUrl,
       }).PUT('/teacher/courses/{courseId}/access-expiry', {
         params: { path: { courseId: course.id } },
         body,
         ...buildJsonRequestInit(),
       });
-      if (!data)
-        return setStatus(response.status === 400 ? 'invalid' : 'failed');
+      if (!data) return setStatus(handleError(error));
       onSaved(body, data);
+      if (day < minimum || day > maximum) onRefreshLimits();
       setStatus('saved');
     } catch {
       setStatus('failed');
@@ -165,6 +186,7 @@ export function CourseAccessEditor({
         </select>
       </label>
       <form
+        noValidate
         onSubmit={submit}
         aria-labelledby="expiry-heading"
         className="space-y-3 border-t border-line pt-4"
@@ -202,7 +224,10 @@ export function CourseAccessEditor({
               role="alert"
               className="mt-2 text-sm font-bold text-accent"
             >
-              {copy.failed}
+              {copy.allowedDates}{' '}
+              <bdi dir="ltr">
+                {minimum} – {maximum}
+              </bdi>
             </p>
           )}
           <p className="mt-2 text-xs text-muted">
@@ -227,6 +252,7 @@ export function CourseAccessEditor({
       </form>
       {viewBounds && (
         <form
+          noValidate
           onSubmit={saveLimit}
           aria-labelledby="views-heading"
           className="space-y-3 border-t border-line pt-4"
@@ -247,10 +273,24 @@ export function CourseAccessEditor({
               max={viewBounds.maxViewLimit}
               defaultValue={target.viewLimit ?? DEFAULT_VIEW_LIMIT}
               disabled={pending}
-              aria-describedby="view-limit-hint"
+              aria-invalid={viewStatus === 'invalid'}
+              aria-describedby={
+                viewStatus === 'invalid'
+                  ? 'view-limit-error view-limit-hint'
+                  : 'view-limit-hint'
+              }
               onChange={() => setViewStatus('idle')}
             />
           </label>
+          {viewStatus === 'invalid' && (
+            <p
+              id="view-limit-error"
+              role="alert"
+              className="text-sm font-bold text-accent"
+            >
+              {copy.invalidLimit}
+            </p>
+          )}
           <p
             id="view-limit-hint"
             className="max-w-prose text-sm leading-loose text-muted"

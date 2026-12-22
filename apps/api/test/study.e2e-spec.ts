@@ -16,7 +16,7 @@ import { FakeClock, FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
 import { createTestApp } from './helpers/create-test-app';
 import { FakeBunnyStorageClient } from './helpers/fake-bunny-storage.client';
 import { FakeBunnyStreamClient } from './helpers/fake-bunny-stream.client';
-import { publishedCourse } from './helpers/published-course';
+import { courseFixture, publishedCourse } from './helpers/published-course';
 import { studentClient } from './helpers/student-client';
 import { resetTestDatabase } from './helpers/test-database';
 
@@ -86,8 +86,10 @@ describe('Student Lecture access (PostgreSQL)', () => {
     return { video, bunnyVideoId };
   }
 
-  async function courseWithStudyItems() {
-    const teacher = await publishedCourse(prisma, client);
+  async function courseWithStudyItems(
+    status: 'DRAFT' | 'PUBLISHED' = 'PUBLISHED',
+  ) {
+    const teacher = await courseFixture(prisma, client, status);
     const {
       lecture,
       coursePackage: { courseId },
@@ -994,7 +996,18 @@ describe('Student Lecture access (PostgreSQL)', () => {
         amountPiasters: asPiasters(1000),
       },
     ]);
-    const response = await http()
+    const response = await requestBatch(teacher, packageCode, expiresOn).expect(
+      201,
+    );
+    return contentCodeBatchSchema.parse(response.body).codes[0].code;
+  }
+
+  function requestBatch(
+    teacher: Awaited<ReturnType<typeof courseWithStudyItems>>,
+    packageCode: boolean,
+    expiresOn = rechargeDateInCairo(clock.now()),
+  ) {
+    return http()
       .post('/teacher/content-code-batches')
       .set('Cookie', teacher.cookie)
       .send({
@@ -1005,9 +1018,7 @@ describe('Student Lecture access (PostgreSQL)', () => {
         pricePiasters: packageCode ? 4005 : 3005,
         commissionRateBps: 1000,
         expiresOn,
-      })
-      .expect(201);
-    return contentCodeBatchSchema.parse(response.body).codes[0].code;
+      });
   }
 
   const redeem = (cookie: string, code: string) =>
@@ -1126,6 +1137,73 @@ describe('Student Lecture access (PostgreSQL)', () => {
       await context.clock.install({ time: start });
       return { browser, context };
     }
+
+    it('reloads content limits in the Arabic Admin Panel and updates an open Teacher editor on rejection', async () => {
+      const teacher = await courseWithStudyItems();
+      const { browser, context } = await openBrowser(teacher.cookie);
+      try {
+        const editor = await context.newPage();
+        await editor.goto('http://localhost:3001/teacher' + teacher.coursePath);
+        const views = editor.getByLabel('الحد الأقصى للمشاهدات لكل فيديو');
+        const date = editor.getByLabel('آخر يوم للوصول');
+        await views.fill('3');
+        await date.fill('2027-05-01');
+
+        const admin = await browser.newContext({
+          viewport: { width: 375, height: 812 },
+        });
+        await admin.addCookies([accessCookie(await signInAdmin())]);
+        const page = await admin.newPage();
+        page.setDefaultTimeout(10000);
+        await page.goto('http://localhost:3001/admin/content-limits');
+        await page
+          .getByRole('tab', { name: 'حدود السعر والوصول', selected: true })
+          .waitFor();
+        expect(await page.locator('html').getAttribute('dir')).toBe('rtl');
+        const price = page.getByLabel('الحد الأدنى للسعر بالجنيه');
+        expect(await price.inputValue()).toBe('10');
+        await price.fill('٤٠٫٠٦');
+        await page.getByLabel('عدد الأيام قبل نهاية العام الدراسي').fill('10');
+        await page.getByLabel('عدد الأيام بعد نهاية العام الدراسي').fill('2');
+        await page.getByLabel('الحد الأدنى للمشاهدات').fill('5');
+        const maximum = page.getByLabel('الحد الأقصى للمشاهدات');
+        await maximum.fill('3');
+        const save = page.getByRole('button', { name: 'حفظ الحدود' });
+        await save.click();
+        await page
+          .getByText('يجب ألا يقل الحد الأقصى عن الحد الأدنى.')
+          .waitFor();
+        await maximum.fill('6');
+        await save.click();
+        await page.getByText('تم حفظ الحدود.').waitFor();
+        await page.reload();
+        expect(await price.inputValue()).toBe('40.06');
+        expect(await maximum.inputValue()).toBe('6');
+        await editor.getByRole('button', { name: 'حفظ عدد المشاهدات' }).click();
+        await editor
+          .locator('input[name="viewLimit"][min="5"][max="6"]')
+          .waitFor();
+        expect(await views.inputValue()).toBe('3');
+        expect(await date.inputValue()).toBe('2027-05-01');
+        expect(await date.getAttribute('min')).toBe('2027-06-20');
+        expect(await date.getAttribute('max')).toBe('2027-07-02');
+        await views.fill('5');
+        await editor.getByRole('button', { name: 'حفظ عدد المشاهدات' }).click();
+        await editor.getByText('تم حفظ عدد المشاهدات.').waitFor();
+
+        await maximum.fill('8');
+        await save.click();
+        await page.getByText('تم حفظ الحدود.').waitFor();
+        await views.fill('8');
+        await editor.getByRole('button', { name: 'حفظ عدد المشاهدات' }).click();
+        await editor.getByText('تم حفظ عدد المشاهدات.').waitFor();
+        await editor.locator('input[name="viewLimit"][max="8"]').waitFor();
+        await editor.reload();
+        expect(await views.inputValue()).toBe('8');
+      } finally {
+        await browser.close();
+      }
+    }, 60000);
 
     it('counts a fake player viewing at 70% for the Teacher and keeps the final embed until closed', async () => {
       const teacher = await courseWithStudyItems();
@@ -1526,6 +1604,215 @@ describe('Student Lecture access (PostgreSQL)', () => {
         expect(body).toMatchObject({ code: 'CONTENT_CODE_REDEEMED' });
       });
   });
+
+  const limitsPath = '/admin/content-limits';
+  const limits = {
+    minPricePiasters: 4006,
+    maxEarlyExpiryDays: 10,
+    maxLateExpiryDays: 2,
+    minViewLimit: 5,
+    maxViewLimit: 6,
+  };
+
+  async function signInAdmin() {
+    const cookie = await client.signIn('admin');
+    await promoteUserToAdmin(prisma, 'admin@mo3afer.com');
+    return cookie;
+  }
+
+  it('saves and reloads content limits together for Admins only', async () => {
+    const admin = await signInAdmin();
+    const teacher = await publishedCourse(prisma, client);
+    const save = (cookie: string, values = limits) =>
+      http().put(limitsPath).set('Cookie', cookie).send(values);
+    const read = (cookie: string) =>
+      http().get(limitsPath).set('Cookie', cookie);
+    await http().get(limitsPath).expect(401);
+    await read(teacher.cookie).expect(403);
+    await save(teacher.cookie).expect(403);
+    await read(admin).expect(200, {
+      minPricePiasters: 1000,
+      maxEarlyExpiryDays: 365,
+      maxLateExpiryDays: 0,
+      minViewLimit: 1,
+      maxViewLimit: 10,
+    });
+    await save(admin).expect(200, limits);
+    for (const invalid of [
+      { minPricePiasters: 0 },
+      { minPricePiasters: 1.5 },
+      { maxEarlyExpiryDays: -1 },
+      { maxLateExpiryDays: 3651 },
+      { minViewLimit: 0 },
+      { maxViewLimit: 4 },
+      { commissionRateBps: 1 },
+    ]) {
+      await save(admin, {
+        ...limits,
+        minPricePiasters: 1,
+        maxEarlyExpiryDays: 0,
+        ...invalid,
+      }).expect(400);
+    }
+    await read(admin)
+      .expect('Cache-Control', /no-store/)
+      .expect(200, limits);
+    const boundary = {
+      ...limits,
+      minPricePiasters: 1,
+      maxEarlyExpiryDays: 0,
+      maxLateExpiryDays: 3650,
+      maxViewLimit: 5,
+    };
+    await save(admin, boundary).expect(200, boundary);
+  });
+
+  it('returns current content limits when a Teacher submits stale Lecture and Package terms', async () => {
+    const teacher = await courseWithStudyItems('DRAFT');
+    const { cookie, coursePath, lecture, coursePackage, free } = teacher;
+    const path = '/teacher' + coursePath;
+    const detail = () => http().get(path).set('Cookie', cookie).expect(200);
+    expect((await detail()).body).toMatchObject({
+      minLecturePricePiasters: 1000,
+      viewLimitBounds: { minViewLimit: 1, maxViewLimit: 10 },
+      accessExpiryBounds: { maxEarlyExpiryDays: 365, maxLateExpiryDays: 0 },
+    });
+    await http()
+      .put(limitsPath)
+      .set('Cookie', await signInAdmin())
+      .send(limits)
+      .expect(200);
+    for (const type of ['LECTURE', 'PACKAGE'] as const) {
+      const isPackage = type === 'PACKAGE';
+      const price = (pricePiasters: number) =>
+        isPackage
+          ? http()
+              .put(path + '/packages/' + coursePackage.id)
+              .set('Cookie', cookie)
+              .send({
+                name: coursePackage.name,
+                pricePiasters,
+                lectureIds: [lecture.id],
+              })
+          : http()
+              .patch(
+                path +
+                  '/sections/' +
+                  lecture.sectionId +
+                  '/lectures/' +
+                  lecture.id,
+              )
+              .set('Cookie', cookie)
+              .send({ pricePiasters });
+      expect((await price(4005).expect(400)).body).toMatchObject({
+        minPricePiasters: 4006,
+      });
+      await price(4006).expect(200);
+      expect((await setLimit(teacher, 4, type).expect(400)).body).toMatchObject(
+        { contentLimits: limits },
+      );
+      expect(
+        (await setExpiry(teacher, '2027-06-19', isPackage).expect(400)).body,
+      ).toMatchObject({ contentLimits: limits });
+      await setLimit(teacher, isPackage ? 6 : 5, type).expect(200);
+      await setExpiry(
+        teacher,
+        isPackage ? '2027-07-02' : '2027-06-20',
+        isPackage,
+      ).expect(200);
+    }
+    expect((await detail()).body).toMatchObject({
+      minLecturePricePiasters: 4006,
+      viewLimitBounds: { minViewLimit: 5, maxViewLimit: 6 },
+      accessExpiryBounds: { maxEarlyExpiryDays: 10, maxLateExpiryDays: 2 },
+      sections: [
+        {
+          lectures: [
+            { pricePiasters: 4006, viewLimit: 5, accessEndOffsetDays: -10 },
+            { id: free.id, isFree: true, pricePiasters: null },
+          ],
+        },
+      ],
+      packages: [{ pricePiasters: 4006, viewLimit: 6, accessEndOffsetDays: 2 }],
+    });
+  });
+
+  it.each(['LECTURE', 'PACKAGE'])(
+    'applies content limits to new %s sales and batches without changing prior access',
+    async (type) => {
+      const teacher = await courseWithStudyItems();
+      const { lecture, coursePackage, free, path, study, video } = teacher;
+      const isPackage = type === 'PACKAGE';
+      const admin = await signInAdmin();
+      const purchase = (student: Awaited<ReturnType<typeof fundedStudent>>) =>
+        isPackage
+          ? http()
+              .post('/student/package-purchases')
+              .set('Cookie', student.cookie)
+              .send({
+                packageId: coursePackage.id,
+                pricePiasters: 4005,
+                expectedUserId: student.id,
+                lectureIds: [lecture.id],
+                overlapLectureIds: [],
+              })
+          : buy(student, lecture.id);
+      const owner = await fundedStudent();
+      const other = await fundedStudent('other', '01112345678');
+      const price = isPackage ? 4005 : 3005;
+      await http()
+        .put(limitsPath)
+        .set('Cookie', admin)
+        .send({
+          ...limits,
+          minPricePiasters: price,
+          minViewLimit: 1,
+          maxEarlyExpiryDays: 365,
+        })
+        .expect(200);
+      const code = await issueCode(teacher, isPackage);
+      const before = await purchase(owner).expect(200);
+      const session = await startPlayback(study, video.id, owner.cookie);
+      clock.advanceMs(7000);
+      await update(study, video.id, owner.cookie, session, {
+        segments: [{ startMs: 0, endMs: 14_000 }],
+        stop: true,
+      }).expect(200);
+
+      await http()
+        .put(limitsPath)
+        .set('Cookie', admin)
+        .send({
+          ...limits,
+          minPricePiasters: price + 1,
+        })
+        .expect(200);
+      await purchase(other).expect(409);
+      await requestBatch(teacher, isPackage)
+        .expect(409)
+        .expect(({ body }) => {
+          expect(body).toMatchObject({ code: 'OFFER_CHANGED' });
+        });
+      await client.wallet(owner.cookie).expect(200, before.body);
+      const current = await http()
+        .get(study)
+        .set('Cookie', owner.cookie)
+        .expect(200);
+      expect(current.body).toMatchObject({
+        items: [{ viewLimit: 4, remainingViews: 3 }, { type: 'ATTACHMENT' }],
+      });
+      await redeem(other.cookie, code).expect(201);
+      const preview = await addVideo(free.id, 1);
+      await http()
+        .post(
+          path.replace(lecture.id, free.id) +
+            '/items/' +
+            preview.video.id +
+            '/video/playback',
+        )
+        .expect(200);
+    },
+  );
 
   function setLimit(
     teacher: Awaited<ReturnType<typeof courseWithStudyItems>>,

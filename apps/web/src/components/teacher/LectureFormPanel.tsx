@@ -137,11 +137,7 @@ export function LectureFormPanel(
           }),
       });
     } else {
-      const validated = validateLectureForm(
-        values,
-        minLecturePricePiasters,
-        copy,
-      );
+      const validated = validateLectureForm(values, copy);
       if (!validated.ok) {
         setFieldErrors(validated.fieldErrors);
         setFormError(validated.formError);

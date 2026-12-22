@@ -96,7 +96,6 @@ export function formatMinimumPriceMessage(
 
 function validatePaidEgpPrice(
   priceEgp: string,
-  minLecturePricePiasters: number,
   outlineCopy: CourseOutlineCopy,
 ): { ok: true; piasters: number } | { ok: false; error: string } {
   const parsedPrice = parseEgpInputToPiasters(priceEgp);
@@ -114,12 +113,7 @@ function validatePaidEgpPrice(
         return { ok: false, error: outlineCopy.errors.priceOverflow };
     }
   }
-  if (parsedPrice.piasters < minLecturePricePiasters) {
-    return {
-      ok: false,
-      error: formatMinimumPriceMessage(minLecturePricePiasters, outlineCopy),
-    };
-  }
+  // The server checks the current floor, which may have fallen since load.
   return { ok: true, piasters: parsedPrice.piasters };
 }
 
@@ -128,7 +122,6 @@ function validatePaidEgpPrice(
  */
 export function validateLectureForm(
   values: LectureFormValues,
-  minLecturePricePiasters: number,
   outlineCopy: CourseOutlineCopy,
 ):
   | { ok: true; data: CreateSectionLectureInput }
@@ -146,11 +139,7 @@ export function validateLectureForm(
 
   let resolvedPricePiasters: number | null = null;
   if (!values.isFree) {
-    const priceCheck = validatePaidEgpPrice(
-      values.priceEgp,
-      minLecturePricePiasters,
-      outlineCopy,
-    );
+    const priceCheck = validatePaidEgpPrice(values.priceEgp, outlineCopy);
     if (!priceCheck.ok) {
       fieldErrors.pricePiasters = priceCheck.error;
     } else {
@@ -212,7 +201,7 @@ export function validateLectureEditForm(
     }
   }
 
-  return validateLectureForm(values, minLecturePricePiasters, outlineCopy);
+  return validateLectureForm(values, outlineCopy);
 }
 
 /**

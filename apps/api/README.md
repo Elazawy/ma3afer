@@ -50,6 +50,12 @@ The [embed token protects loading the iframe](https://github.com/BunnyWay/docume
 
 [Bunny Player.js events](https://bunny.net/blog/introducing-player-js-support-for-bunny-stream-advanced-player-control-and-monitoring-api/) provide viewing samples. The client skips seeks and pauses. The API merges overlapping intervals per Student and Video and limits new coverage to twice elapsed time. This measures reported playback, without proving attention. Percentages use the provider duration and stay at zero while it is unknown. A Lecture is complete when every Video has at least 95% coverage. Quiz pass status and View Count are independent.
 
+### Price and access limits
+
+Admins can open **حدود السعر والوصول** at `/admin/content-limits`. The panel displays EGP and saves all five limits together using `PUT /admin/content-limits`. Use `GET` on the same path to read them. The initial values are `{"minPricePiasters":1000,"maxEarlyExpiryDays":365,"maxLateExpiryDays":0,"minViewLimit":1,"maxViewLimit":10}`. The minimum is a positive integer in piasters. Both day offsets are integers from 0 to 3650. The positive view bounds are inclusive and may be equal.
+
+The minimum applies to paid Lecture and Package pricing, new Wallet Purchases and Content Code issuance. Teachers must bring draft prices, including those copied by cloning, up to the current minimum before submitting a Course. Raising the minimum leaves existing prices, Purchases, issued codes and Free Previews intact. Expiry and view bounds govern new Teacher edits. Changing the bounds preserves existing Entitlements and View Counts.
+
 ### Per-Video view limits
 
 Each paid Lecture and Package defaults to four views per Video. Admins read or change the inclusive range for future Teacher edits with `GET` or `PUT /admin/view-limit-bounds`. The initial range is `{"minViewLimit":1,"maxViewLimit":10}`. If four falls outside the range, new content starts at the nearest allowed value. The owning Teacher can choose **الحد الأقصى للمشاهدات لكل فيديو** in the course editor or send `targetType` (`LECTURE` or `PACKAGE`), `targetId` and an integer `viewLimit` to `PUT /teacher/courses/:courseId/view-limit`.

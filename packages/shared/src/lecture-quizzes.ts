@@ -6,7 +6,7 @@ import {
   clientUploadIdSchema,
   lectureItemTitleSchema,
 } from './lecture-item-common.js';
-import { normalizeNumericInput } from './validation-helpers.js';
+export { parseNonNegativeIntegerInput as parseQuizIntegerInput } from './validation-helpers.js';
 
 export const QUIZ_QUESTION_TYPES = ['MCQ', 'TRUE_FALSE'] as const;
 export const quizQuestionTypeSchema = z.enum(QUIZ_QUESTION_TYPES);
@@ -78,18 +78,6 @@ export const QUIZ_TRUE_FALSE_OPTIONS_COUNT_ERROR_AR =
   'سؤال الصح والخطأ يجب أن يحتوي على اختيارين بالضبط.';
 export const QUIZ_ANSWER_KEY_ERROR_AR =
   'يجب تحديد إجابة صحيحة واحدة بالضبط لكل سؤال.';
-
-/**
- * Parses an ASCII or Arabic-Indic non-negative integer string, returning `null` if invalid or non-integer.
- */
-export function parseQuizIntegerInput(raw: string): number | null {
-  const normalized = normalizeNumericInput(raw);
-  if (!/^\d+$/.test(normalized)) {
-    return null;
-  }
-  const value = Number(normalized);
-  return Number.isSafeInteger(value) ? value : null;
-}
 
 export const quizPassingScorePercentSchema = z
   .int({ error: QUIZ_PASSING_SCORE_ERROR_AR })

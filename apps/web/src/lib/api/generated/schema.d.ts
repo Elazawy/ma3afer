@@ -199,6 +199,22 @@ export interface paths {
         patch: operations["updateTrack"];
         trace?: never;
     };
+    "/admin/content-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getContentLimits"];
+        put: operations["setContentLimits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/courses": {
         parameters: {
             query?: never;
@@ -2208,6 +2224,12 @@ export interface components {
         AccessExpiryDto: {
             accessEndOffsetDays: number;
         };
+        AccessTermsErrorDto: {
+            contentLimits?: components["schemas"]["ContentLimitsDto"];
+            message: string;
+            /** @example 400 */
+            statusCode: number;
+        };
         AdminApprovedTeacherListResponseDto: {
             teachers: components["schemas"]["AdminApprovedTeacherSummaryDto"][];
         };
@@ -2779,6 +2801,13 @@ export interface components {
             batches: components["schemas"]["ContentCodeSummaryDto"][];
             commissionRateBps: number;
             targets: components["schemas"]["ContentCodeOfferDto"][];
+        };
+        ContentLimitsDto: {
+            maxEarlyExpiryDays: number;
+            maxLateExpiryDays: number;
+            maxViewLimit: number;
+            minPricePiasters: number;
+            minViewLimit: number;
         };
         CourseLectureDto: {
             accessEndOffsetDays?: number;
@@ -5434,6 +5463,83 @@ export interface operations {
             };
             /** @description Duplicate Track slug */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getContentLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentLimitsDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setContentLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentLimitsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentLimitsDto"];
+                };
+            };
+            /** @description Invalid price, expiry or view limits */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9293,7 +9399,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AccessTermsErrorDto"];
+                };
             };
             /** @description Authentication required */
             401: {
@@ -11619,7 +11727,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Course is not in DRAFT status */
+            /** @description Course is not a draft or has prices below the minimum */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -11712,7 +11820,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AccessTermsErrorDto"];
+                };
             };
             /** @description Authentication required */
             401: {

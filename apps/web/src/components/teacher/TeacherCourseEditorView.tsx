@@ -10,6 +10,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  teacherEditorLimits,
   updateCourseDraftInputSchema,
   type AccessExpiryBounds,
   type ViewLimitBounds,
@@ -107,6 +108,23 @@ export function TeacherCourseEditorView({
         ? { ...prev, minLecturePricePiasters: nextMinPrice }
         : prev,
     );
+
+  async function refreshLimits() {
+    const result = await fetchTeacherCourse(courseId, { baseUrl: apiBaseUrl });
+    if (result.state !== 'ok') return;
+    const { minLecturePricePiasters, accessExpiryBounds, viewLimitBounds } =
+      result.data;
+    setState((prev) =>
+      prev.kind === 'ready' && prev.course.id === courseId
+        ? {
+            ...prev,
+            minLecturePricePiasters,
+            accessExpiryBounds,
+            viewLimitBounds,
+          }
+        : prev,
+    );
+  }
 
   const hydrateFormFromCourse = useCallback((course: TeacherCourse) => {
     setFormValues({
@@ -443,6 +461,7 @@ export function TeacherCourseEditorView({
                 approvedCoursesCount={state.approvedCoursesCount}
                 copy={copy}
                 apiBaseUrl={apiBaseUrl}
+                onRefreshLimits={refreshLimits}
                 onCourseUpdated={(updatedCourse) => {
                   setState((prev) =>
                     prev.kind === 'ready'
@@ -660,6 +679,14 @@ export function TeacherCourseEditorView({
                 viewBounds={state.viewLimitBounds}
                 messages={messages}
                 apiBaseUrl={apiBaseUrl}
+                onRefreshLimits={refreshLimits}
+                onLimitsChanged={(limits) =>
+                  setState((prev) =>
+                    prev.kind === 'ready' && prev.course.id === state.course.id
+                      ? { ...prev, ...teacherEditorLimits(limits) }
+                      : prev,
+                  )
+                }
                 onSaved={({ targetType, targetId }, changes) =>
                   setState((prev) => {
                     if (

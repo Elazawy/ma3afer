@@ -1471,6 +1471,12 @@ describe('TeacherCourseEditorView', () => {
         ok: false,
         status: 400,
         code: 'LECTURE_PRICE_BELOW_MINIMUM',
+        minPricePiasters: 1000,
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        code: 'LECTURE_PRICE_BELOW_MINIMUM',
         minPricePiasters: 2500,
         message: 'الحد الأدنى لسعر المحاضرة المدفوعة هو 25 ج.م (2500 قرش).',
       });
@@ -1564,7 +1570,7 @@ describe('TeacherCourseEditorView', () => {
       await within(section2Item).findByText(`30 ${copy.outline.currencyUnit}`),
     ).toBeInTheDocument();
 
-    // Now attempt invalid prices in Add Lecture form: client sub-piaster, client below min, and server-raised min (2500)
+    // Now attempt invalid prices in Add Lecture form: client sub-piaster, below min, and server-raised min (2500)
     fireEvent.click(
       within(section2Item).getByRole('button', {
         name: copy.outline.addLectureCta,
@@ -1589,7 +1595,7 @@ describe('TeacherCourseEditorView', () => {
       copy.outline.errors.priceSubPiaster,
     );
 
-    // Client below platform minimum (10 EGP)
+    // A positive price below the displayed minimum still reaches the server in case the minimum has fallen.
     fireEvent.change(
       within(section2Item).getByLabelText(copy.outline.priceEgpLabel),
       { target: { value: '5' } },
@@ -1603,7 +1609,7 @@ describe('TeacherCourseEditorView', () => {
       copy.outline.errors.priceBelowMinimumPrefix,
     );
 
-    // Passes client min (15 >= 10), then server rejects with updated minimum 2500 piasters (25 EGP)
+    // The server now reports a higher minimum of 2500 piasters (25 EGP).
     fireEvent.change(
       within(section2Item).getByLabelText(copy.outline.priceEgpLabel),
       { target: { value: '15' } },
@@ -1615,7 +1621,7 @@ describe('TeacherCourseEditorView', () => {
     );
 
     await waitFor(() => {
-      expect(mockCreateSectionLecture).toHaveBeenCalledTimes(2);
+      expect(mockCreateSectionLecture).toHaveBeenCalledTimes(3);
     });
     expect(await within(section2Item).findByRole('alert')).toHaveTextContent(
       '25',

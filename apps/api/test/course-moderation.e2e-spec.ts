@@ -1104,6 +1104,47 @@ describe('Course Moderation & Public Course Outline Landing API (e2e)', () => {
     await server.get(landing).expect(404);
   });
 
+  it('requires repricing a cloned paid Lecture below the new minimum before submission', async () => {
+    const { admin, teacherCookie, cookie, id, section, server, open, clone } =
+      await setupCourse();
+    await addLecture(teacherCookie, id, section.id, {
+      title: 'الصوت',
+      isFree: false,
+      pricePiasters: 3500,
+    });
+    await server
+      .put('/admin/content-limits')
+      .set('Cookie', 'ma3afer_access=' + admin.accessCookie)
+      .send({
+        minPricePiasters: 3501,
+        maxEarlyExpiryDays: 0,
+        maxLateExpiryDays: 0,
+        minViewLimit: 5,
+        maxViewLimit: 6,
+      })
+      .expect(200);
+    const draft = await clone();
+    const submit = () =>
+      server
+        .post('/teacher/courses/' + draft.id + '/submit')
+        .set('Cookie', cookie);
+    await submit().expect(409);
+    const copy = await open(draft.id);
+    expect(copy.course.status).toBe('DRAFT');
+    const [preview, paid] = copy.sections[0].lectures;
+    expect(preview).toMatchObject({ isFree: true, pricePiasters: null });
+    expect(paid).toMatchObject({ pricePiasters: 3500, viewLimit: 5 });
+    await server
+      .patch(
+        `/teacher/courses/${draft.id}/sections/${paid.sectionId}/lectures/${paid.id}`,
+      )
+      .set('Cookie', cookie)
+      .send({ pricePiasters: 3501 })
+      .expect(200);
+    await submit().expect(200);
+    expect((await open(id)).sections[0].lectures[1].pricePiasters).toBe(3500);
+  });
+
   it('clones a published Course into an independently editable DRAFT for a different Academic Year and submits normally', async () => {
     const { admin, teacherCookie, cookie, id, section, server, open, clone } =
       await setupCourse();

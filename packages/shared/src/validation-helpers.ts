@@ -50,3 +50,15 @@ export function isVideoUrl(value: string): boolean {
     return false;
   }
 }
+
+/**
+ * Parses an ASCII or Arabic-Indic non-negative integer string, returning `null` if invalid or non-integer.
+ */
+export function parseNonNegativeIntegerInput(raw: string): number | null {
+  const normalized = normalizeNumericInput(raw);
+  if (!/^\d+$/.test(normalized)) {
+    return null;
+  }
+  const value = Number(normalized);
+  return Number.isSafeInteger(value) ? value : null;
+}

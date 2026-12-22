@@ -66,6 +66,9 @@ describe('i18n catalog', () => {
         menuLabel: 'Menu',
       },
       accessExpiry: {
+        allowedDates: 'Choose a day in the allowed range',
+        invalidLimit:
+          'Choose a value within the displayed limits and try again.',
         viewLimit: 'Maximum views per Video',
         viewHint:
           'Choose {min} to {max} views. Views count at 70%. Changes take effect immediately.',
@@ -1120,6 +1123,8 @@ describe('i18n catalog', () => {
           permissionRequired: 'Permission required.',
           invalidOffering: 'Invalid offering.',
           notEditable: 'Not editable.',
+          belowMinimum:
+            'Raise paid Lecture and Package prices to the minimum before submitting.',
           invalidTransition: 'Invalid status transition.',
           republishForbidden: 'Republish forbidden after Admin unpublish.',
           moderationFailed: 'Moderation update failed.',
@@ -1231,7 +1236,31 @@ describe('i18n catalog', () => {
           teachingPermissions: 'Teaching Permissions',
           courses: 'Course Moderation',
           rechargeCodes: 'Recharge Codes',
+          contentLimits: 'Price and access limits',
         },
+      },
+      contentLimits: {
+        heading: 'Paid Lecture and Package limits',
+        hint: 'These limits apply to new edits. The minimum also applies to sales and Content Codes.',
+        minPricePiasters: 'Minimum price in EGP',
+        expiry: 'Last day of access',
+        expiryHint:
+          'Enter days relative to June 30. Zero prevents shifts in that direction.',
+        maxEarlyExpiryDays: 'Days before the Academic Year ends',
+        maxLateExpiryDays: 'Days after the Academic Year ends',
+        views: 'Views per Video',
+        minViewLimit: 'Minimum views',
+        maxViewLimit: 'Maximum views',
+        loading: 'Loading limits…',
+        loadFailed: 'Could not load limits.',
+        save: 'Save limits',
+        saving: 'Saving…',
+        saved: 'Limits saved.',
+        failed: 'Could not save limits. Please try again.',
+        invalidPrice: 'Use a positive price with up to two decimal places.',
+        invalidDays: 'Enter a whole number from 0 to 3650.',
+        invalidViews: 'Enter a positive whole number.',
+        invalidRange: 'The maximum must be at least the minimum.',
       },
       rechargeCodes: {
         unavailable: 'Select another Teacher or choose No Teacher.',

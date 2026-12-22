@@ -1,10 +1,15 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  IntersectionType,
+} from '@nestjs/swagger';
 import {
   COURSE_STATUSES,
   MAX_COURSE_DESCRIPTION_LENGTH,
   MAX_COURSE_TITLE_LENGTH,
   MIN_COURSE_TITLE_LENGTH,
   USER_ROLES,
+  type ContentLimits,
   type CloneCourseInput,
   type CourseStatus,
   type PublicCourseResults,
@@ -189,6 +194,14 @@ export class AccessExpiryBoundsDto {
 
   @ApiProperty({ type: 'integer', minimum: 0, maximum: 3650 })
   maxLateExpiryDays!: number;
+}
+
+export class ContentLimitsDto
+  extends IntersectionType(AccessExpiryBoundsDto, ViewLimitBoundsDto)
+  implements ContentLimits
+{
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 2147483647 })
+  minPricePiasters!: number;
 }
 
 export class TeacherCourseDetailResponseDto implements TeacherCourseDetailResponse {

@@ -14,26 +14,24 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
 import { fetchCurrentSession } from '@/lib/api/auth';
 import { cn } from '@/lib/utils';
+import { AdminContentLimits } from './AdminContentLimits';
 import { AdminCatalogWorkspace } from './AdminCatalogWorkspace';
 import { AdminRechargeCodesWorkspace } from './AdminRechargeCodesWorkspace';
 import { AdminCoursesWorkspace } from './AdminCoursesWorkspace';
 import { AdminTeacherApplicationsWorkspace } from './AdminTeacherApplicationsWorkspace';
 import { AdminTeachingPermissionsWorkspace } from './AdminTeachingPermissionsWorkspace';
 
-export type AdminSection =
-  | 'catalog'
-  | 'courses'
-  | 'rechargeCodes'
-  | 'teacherApplications'
-  | 'teachingPermissions';
-
-const TAB_ID_BY_SECTION: Record<AdminSection, string> = {
+const TAB_ID_BY_SECTION = {
   catalog: 'admin-section-tab-catalog',
-  courses: 'admin-section-tab-courses',
-  rechargeCodes: 'admin-section-tab-recharge-codes',
   teacherApplications: 'admin-section-tab-teacher-applications',
   teachingPermissions: 'admin-section-tab-teaching-permissions',
+  courses: 'admin-section-tab-courses',
+  rechargeCodes: 'admin-section-tab-recharge-codes',
+  contentLimits: 'admin-section-tab-content-limits',
 };
+
+export type AdminSection = keyof typeof TAB_ID_BY_SECTION;
+const sections = Object.keys(TAB_ID_BY_SECTION) as AdminSection[];
 
 interface AdminShellViewProps {
   messages: AppMessages;
@@ -174,64 +172,20 @@ export function AdminShellView({
             aria-label={copy.pageTitle}
             className="flex flex-wrap gap-2 border-b border-line pb-4"
           >
-            <button
-              type="button"
-              id="admin-section-tab-catalog"
-              role="tab"
-              aria-selected={activeSection === 'catalog'}
-              aria-controls="admin-section-panel"
-              onClick={() => setActiveSection('catalog')}
-              className="studio-tab"
-            >
-              {copy.tabs.catalog}
-            </button>
-
-            <button
-              type="button"
-              id="admin-section-tab-teacher-applications"
-              role="tab"
-              aria-selected={activeSection === 'teacherApplications'}
-              aria-controls="admin-section-panel"
-              onClick={() => setActiveSection('teacherApplications')}
-              className="studio-tab"
-            >
-              {copy.tabs.teacherApplications}
-            </button>
-
-            <button
-              type="button"
-              id="admin-section-tab-teaching-permissions"
-              role="tab"
-              aria-selected={activeSection === 'teachingPermissions'}
-              aria-controls="admin-section-panel"
-              onClick={() => setActiveSection('teachingPermissions')}
-              className="studio-tab"
-            >
-              {copy.tabs.teachingPermissions}
-            </button>
-
-            <button
-              type="button"
-              id="admin-section-tab-courses"
-              role="tab"
-              aria-selected={activeSection === 'courses'}
-              aria-controls="admin-section-panel"
-              onClick={() => setActiveSection('courses')}
-              className="studio-tab"
-            >
-              {copy.tabs.courses}
-            </button>
-            <button
-              type="button"
-              id={TAB_ID_BY_SECTION.rechargeCodes}
-              role="tab"
-              aria-selected={activeSection === 'rechargeCodes'}
-              aria-controls="admin-section-panel"
-              onClick={() => setActiveSection('rechargeCodes')}
-              className="studio-tab"
-            >
-              {copy.tabs.rechargeCodes}
-            </button>
+            {sections.map((section) => (
+              <button
+                key={section}
+                type="button"
+                id={TAB_ID_BY_SECTION[section]}
+                role="tab"
+                aria-selected={activeSection === section}
+                aria-controls="admin-section-panel"
+                onClick={() => setActiveSection(section)}
+                className="studio-tab"
+              >
+                {copy.tabs[section]}
+              </button>
+            ))}
           </div>
 
           <div
@@ -244,6 +198,8 @@ export function AdminShellView({
                 messages={messages}
                 apiBaseUrl={apiBaseUrl}
               />
+            ) : activeSection === 'contentLimits' ? (
+              <AdminContentLimits messages={messages} apiBaseUrl={apiBaseUrl} />
             ) : activeSection === 'rechargeCodes' ? (
               <AdminRechargeCodesWorkspace
                 messages={messages}

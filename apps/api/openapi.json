@@ -45,6 +45,25 @@
         ],
         "type": "object"
       },
+      "AccessTermsErrorDto": {
+        "properties": {
+          "contentLimits": {
+            "$ref": "#/components/schemas/ContentLimitsDto"
+          },
+          "message": {
+            "type": "string"
+          },
+          "statusCode": {
+            "example": 400,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ],
+        "type": "object"
+      },
       "AdminApprovedTeacherListResponseDto": {
         "properties": {
           "teachers": {
@@ -1819,6 +1838,41 @@
           "availablePiasters",
           "targets",
           "batches"
+        ],
+        "type": "object"
+      },
+      "ContentLimitsDto": {
+        "properties": {
+          "maxEarlyExpiryDays": {
+            "maximum": 3650,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxLateExpiryDays": {
+            "maximum": 3650,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxViewLimit": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minPricePiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minViewLimit": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "maxEarlyExpiryDays",
+          "maxLateExpiryDays",
+          "minViewLimit",
+          "maxViewLimit",
+          "minPricePiasters"
         ],
         "type": "object"
       },
@@ -7818,6 +7872,73 @@
         ]
       }
     },
+    "/admin/content-limits": {
+      "get": {
+        "operationId": "getContentLimits",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentLimitsDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-courses"
+        ]
+      },
+      "put": {
+        "operationId": "setContentLimits",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentLimitsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentLimitsDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid price, expiry or view limits"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "admin-courses"
+        ]
+      }
+    },
     "/admin/courses": {
       "get": {
         "operationId": "listAdminCourses",
@@ -11814,6 +11935,13 @@
             "description": ""
           },
           "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTermsErrorDto"
+                }
+              }
+            },
             "description": "Invalid target or expiry outside Admin bounds"
           },
           "401": {
@@ -14486,7 +14614,7 @@
             "description": "Owned Course not found"
           },
           "409": {
-            "description": "Course is not in DRAFT status"
+            "description": "Course is not a draft or has prices below the minimum"
           }
         },
         "summary": "Submit an owned DRAFT Course for Admin review or immediate publication after 3 distinct approvals",
@@ -14578,6 +14706,13 @@
             "description": ""
           },
           "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTermsErrorDto"
+                }
+              }
+            },
             "description": "Invalid target or view limit outside Admin bounds"
           },
           "401": {

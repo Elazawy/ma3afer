@@ -47,11 +47,7 @@ import {
   toCourseLecture,
   toCourseSection,
 } from './courses.mapper';
-import {
-  defaultViewLimit,
-  getMinLecturePricePiasters,
-  lockViewLimitBounds,
-} from './platform-settings';
+import { defaultViewLimit, lockContentLimits } from './platform-settings';
 import {
   applyTwoPhaseSortOrder,
   validateReorderPermutation,
@@ -131,10 +127,15 @@ export class TeacherCourseOutlineService {
         [CourseStatus.DRAFT, CourseStatus.PUBLISHED],
         'يمكن تعديل عدد المشاهدات في المسودات والكورسات المنشورة فقط.',
       );
-      const { minViewLimit, maxViewLimit } = await lockViewLimitBounds(tx);
+      const contentLimits = await lockContentLimits(tx);
+      const { minViewLimit, maxViewLimit } = contentLimits;
       const { viewLimit } = input;
       if (viewLimit < minViewLimit || viewLimit > maxViewLimit)
-        throw new BadRequestException('اختر عدد مشاهدات ضمن الحدود المسموحة.');
+        throw new BadRequestException({
+          statusCode: 400,
+          message: 'اختر عدد مشاهدات ضمن الحدود المسموحة.',
+          contentLimits,
+        });
       return this.updatePaidTarget(tx, courseId, input, { viewLimit });
     });
   }
@@ -153,23 +154,22 @@ export class TeacherCourseOutlineService {
         'يمكن تعديل مدة الوصول في المسودات والكورسات المنشورة فقط.',
       );
       const { accessEndsOn } = input;
-      const [bounds] = await tx.$queryRaw<{ early: number; late: number }[]>`
-        SELECT max_early_expiry_days AS early, max_late_expiry_days AS late
-        FROM platform_settings WHERE id = 'default' FOR SHARE
-      `;
+      const contentLimits = await lockContentLimits(tx);
       const yearEnd = accessEndDate(course.academicYear);
       const accessEndOffsetDays =
         accessEndsOn === null
           ? 0
           : (Date.parse(accessEndsOn) - Date.parse(yearEnd)) / 86_400_000;
       if (
-        accessEndOffsetDays < -bounds.early ||
-        accessEndOffsetDays > bounds.late ||
+        accessEndOffsetDays < -contentLimits.maxEarlyExpiryDays ||
+        accessEndOffsetDays > contentLimits.maxLateExpiryDays ||
         (accessEndsOn && accessEndsOn < rechargeDateInCairo(this.clock.now()))
       ) {
-        throw new BadRequestException(
-          'اختر تاريخًا ضمن المدة المسموحة لم ينتهِ بعد.',
-        );
+        throw new BadRequestException({
+          statusCode: 400,
+          message: 'اختر تاريخًا ضمن المدة المسموحة لم ينتهِ بعد.',
+          contentLimits,
+        });
       }
       return this.updatePaidTarget(tx, courseId, input, {
         accessEndOffsetDays,
@@ -195,7 +195,8 @@ export class TeacherCourseOutlineService {
         [CourseStatus.DRAFT, CourseStatus.PUBLISHED],
         'يمكن تعديل الباقات في الكورسات المنشورة أو المسودات فقط.',
       );
-      const minPricePiasters = await getMinLecturePricePiasters(tx);
+      const limits = await lockContentLimits(tx);
+      const { minPricePiasters } = limits;
       if (pricePiasters < minPricePiasters) {
         const message = `الحد الأدنى لسعر الباقة هو ${formatPiastersToEgpString(minPricePiasters)} ج.م.`;
         throw new BadRequestException({
@@ -260,7 +261,7 @@ export class TeacherCourseOutlineService {
           name,
           pricePiasters,
           lectures: { create },
-          viewLimit: await defaultViewLimit(tx),
+          viewLimit: defaultViewLimit(limits),
         },
         select: COURSE_PACKAGE_SELECT,
       });
@@ -287,11 +288,10 @@ export class TeacherCourseOutlineService {
     }
   }
 
-  private async resolveAndValidateLecturePricing(
-    tx: Prisma.TransactionClient,
+  private resolveAndValidateLecturePricing(
     pricing: { isFree: boolean; pricePiasters: number | null },
-    enforceMinPrice: boolean,
-  ): Promise<{ isFree: boolean; pricePiasters: number | null }> {
+    minPricePiasters?: number,
+  ) {
     if (pricing.isFree) {
       if (pricing.pricePiasters !== null) {
         throw new BadRequestException({
@@ -319,21 +319,21 @@ export class TeacherCourseOutlineService {
       });
     }
 
-    if (enforceMinPrice) {
-      const minPricePiasters = await getMinLecturePricePiasters(tx);
-      if (pricing.pricePiasters < minPricePiasters) {
-        const message = formatMinLecturePriceErrorAr(minPricePiasters);
-        throw new BadRequestException({
-          statusCode: 400,
-          error: 'Bad Request',
-          code: COURSE_OUTLINE_ERROR_CODES.LECTURE_PRICE_BELOW_MINIMUM,
-          message,
-          minPricePiasters,
-          fieldErrors: {
-            pricePiasters: message,
-          },
-        });
-      }
+    if (
+      minPricePiasters !== undefined &&
+      pricing.pricePiasters < minPricePiasters
+    ) {
+      const message = formatMinLecturePriceErrorAr(minPricePiasters);
+      throw new BadRequestException({
+        statusCode: 400,
+        error: 'Bad Request',
+        code: COURSE_OUTLINE_ERROR_CODES.LECTURE_PRICE_BELOW_MINIMUM,
+        message,
+        minPricePiasters,
+        fieldErrors: {
+          pricePiasters: message,
+        },
+      });
     }
 
     return { isFree: false, pricePiasters: pricing.pricePiasters };
@@ -498,13 +498,13 @@ export class TeacherCourseOutlineService {
       );
       await this.assertOwnedCourseSection(tx, courseId, sectionId);
 
-      const resolvedPricing = await this.resolveAndValidateLecturePricing(
-        tx,
+      const limits = await lockContentLimits(tx);
+      const resolvedPricing = this.resolveAndValidateLecturePricing(
         {
           isFree: input.isFree,
           pricePiasters: input.pricePiasters ?? null,
         },
-        true,
+        limits.minPricePiasters,
       );
 
       const lastLecture = await tx.lecture.findFirst({
@@ -519,7 +519,7 @@ export class TeacherCourseOutlineService {
         data: {
           sectionId,
           title: input.title,
-          viewLimit: await defaultViewLimit(tx),
+          viewLimit: defaultViewLimit(limits),
           isFree: resolvedPricing.isFree,
           pricePiasters: resolvedPricing.pricePiasters,
           sortOrder: nextSortOrder,
@@ -623,13 +623,13 @@ export class TeacherCourseOutlineService {
       const enforceMinPrice =
         input.isFree !== undefined || input.pricePiasters !== undefined;
 
-      const resolvedPricing = await this.resolveAndValidateLecturePricing(
-        tx,
+      const limits = enforceMinPrice ? await lockContentLimits(tx) : undefined;
+      const resolvedPricing = this.resolveAndValidateLecturePricing(
         {
           isFree: nextIsFree,
           pricePiasters: nextPricePiasters,
         },
-        enforceMinPrice,
+        limits?.minPricePiasters,
       );
 
       const updated = await tx.lecture.update({
@@ -638,9 +638,10 @@ export class TeacherCourseOutlineService {
           ...(input.title !== undefined ? { title: input.title } : {}),
           isFree: resolvedPricing.isFree,
           ...(resolvedPricing.isFree && { accessEndOffsetDays: 0 }),
-          ...(existing.isFree &&
+          ...(limits &&
+            existing.isFree &&
             !resolvedPricing.isFree && {
-              viewLimit: await defaultViewLimit(tx),
+              viewLimit: defaultViewLimit(limits),
             }),
           pricePiasters: resolvedPricing.pricePiasters,
           updatedAt: now,

@@ -10,6 +10,7 @@ import {
   COURSE_AUTO_PUBLISH_APPROVAL_THRESHOLD,
   COURSE_ERROR_CODES,
   cloneCourseInputSchema,
+  teacherEditorLimits,
   createCourseDraftInputSchema,
   updateCourseDraftInputSchema,
   type CreateCourseDraftInput,
@@ -45,6 +46,7 @@ import {
   toPermittedSubjectOfferingItem,
   toTeacherCourse,
 } from './courses.mapper';
+import { contentLimitsQuery, lockContentLimits } from './platform-settings';
 import { cloneCourseOutline } from './clone-course-outline';
 import { readStudentReport, type ReportScope } from './student-report';
 
@@ -191,36 +193,17 @@ export class TeacherCoursesService {
    * and the Teacher's currently permitted Subject Offerings.
    */
   async getCourse(teacherId: string, courseId: string) {
-    const [
-      ,
-      course,
-      permittedOfferings,
-      {
-        minPricePiasters: minLecturePricePiasters,
-        minViewLimit,
-        maxViewLimit,
-        ...accessExpiryBounds
-      },
-      approvedCoursesCount,
-    ] = await Promise.all([
-      assertApprovedTeacherInDb(this.prisma, teacherId),
-      this.prisma.course.findFirst({
-        where: { id: courseId, teacherId },
-        include: { ...COURSE_DETAIL_INCLUDE, packages: COURSE_PACKAGES },
-      }),
-      this.findPermittedOfferings(this.prisma, teacherId),
-      this.prisma.platformSetting.findUniqueOrThrow({
-        where: { id: 'default' },
-        select: {
-          minPricePiasters: true,
-          minViewLimit: true,
-          maxViewLimit: true,
-          maxEarlyExpiryDays: true,
-          maxLateExpiryDays: true,
-        },
-      }),
-      countDistinctAdminApprovedCourses(this.prisma, teacherId),
-    ]);
+    const [, course, permittedOfferings, limits, approvedCoursesCount] =
+      await Promise.all([
+        assertApprovedTeacherInDb(this.prisma, teacherId),
+        this.prisma.course.findFirst({
+          where: { id: courseId, teacherId },
+          include: { ...COURSE_DETAIL_INCLUDE, packages: COURSE_PACKAGES },
+        }),
+        this.findPermittedOfferings(this.prisma, teacherId),
+        this.prisma.platformSetting.findUniqueOrThrow(contentLimitsQuery),
+        countDistinctAdminApprovedCourses(this.prisma, teacherId),
+      ]);
 
     if (!course) {
       throw new NotFoundException({
@@ -236,9 +219,7 @@ export class TeacherCoursesService {
       permittedOfferings,
       sections: course.sections.map(toCourseSection),
       packages: course.packages.map(toCoursePackage),
-      viewLimitBounds: { minViewLimit, maxViewLimit },
-      accessExpiryBounds,
-      minLecturePricePiasters,
+      ...teacherEditorLimits(limits),
       approvedCoursesCount,
     };
   }
@@ -444,6 +425,34 @@ export class TeacherCoursesService {
         CourseStatus.DRAFT,
         'يمكن إرسال الكورس للمراجعة أو النشر من حالة المسودة فقط.',
       );
+
+      // A draft (including a clone) may still carry prices from before a raise.
+      const { minPricePiasters } = await lockContentLimits(tx);
+      const belowMinimum = { pricePiasters: { lt: minPricePiasters } };
+      const underpriced = await tx.course.findFirst({
+        where: {
+          id: courseId,
+          OR: [
+            {
+              sections: {
+                some: {
+                  lectures: { some: { isFree: false, ...belowMinimum } },
+                },
+              },
+            },
+            { packages: { some: belowMinimum } },
+          ],
+        },
+        select: { id: true },
+      });
+      if (underpriced) {
+        throw new ConflictException({
+          statusCode: 409,
+          code: COURSE_ERROR_CODES.COURSE_PRICE_BELOW_MINIMUM,
+          message: 'راجع أسعار المحاضرات والباقات قبل إرسال الكورس.',
+          minPricePiasters,
+        });
+      }
 
       const approvedCount = await countDistinctAdminApprovedCourses(
         tx,

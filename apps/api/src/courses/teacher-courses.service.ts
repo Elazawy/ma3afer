@@ -24,6 +24,7 @@ import {
   UserRole,
   type Prisma,
 } from '../generated/prisma/client';
+import { courseEntitlements } from '../ledger/entitlements';
 import { recordFirstPublicationAndNotifyStudents } from '../notifications/notify';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -239,6 +240,37 @@ export class TeacherCoursesService {
       minLecturePricePiasters,
       approvedCoursesCount,
     };
+  }
+
+  async listStudents(teacherId: string, courseId: string, packageId?: string) {
+    const course = await this.prisma.course.findFirst({
+      where: {
+        id: courseId,
+        teacherId,
+        packages: packageId ? { some: { id: packageId } } : undefined,
+      },
+      select: { status: true },
+    });
+    if (!course) {
+      throw new NotFoundException('الكورس أو الباقة غير موجودة.');
+    }
+    if (course.status !== CourseStatus.PUBLISHED) {
+      return { count: 0, students: [] };
+    }
+
+    const students = await this.prisma.studentProfile.findMany({
+      where: {
+        entitlements: {
+          some: {
+            ...courseEntitlements(courseId, this.clock.now()),
+            packageId,
+          },
+        },
+      },
+      select: { id: true, fullNameAr: true },
+      orderBy: [{ fullNameAr: 'asc' }, { id: 'asc' }],
+    });
+    return { count: students.length, students };
   }
 
   /**

@@ -243,6 +243,12 @@ export type TeacherCourseDetailResponse = z.infer<
   typeof teacherCourseDetailResponseSchema
 >;
 
+export const teacherCourseStudentsSchema = z.object({
+  count: z.int().nonnegative(),
+  students: z.array(z.object({ id: z.uuid(), fullNameAr: z.string() })),
+});
+export type TeacherCourseStudents = z.infer<typeof teacherCourseStudentsSchema>;
+
 export const teacherCourseMutationResponseSchema = z.object({
   course: teacherCourseSchema,
 });

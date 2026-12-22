@@ -2572,6 +2572,22 @@
         ],
         "type": "object"
       },
+      "EnrolledStudentDto": {
+        "properties": {
+          "fullNameAr": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullNameAr"
+        ],
+        "type": "object"
+      },
       "FreePreviewPlaybackResponseDto": {
         "properties": {
           "drmEnabled": {
@@ -5992,6 +6008,25 @@
         },
         "required": [
           "course"
+        ],
+        "type": "object"
+      },
+      "TeacherCourseStudentsDto": {
+        "properties": {
+          "count": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/EnrolledStudentDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "students"
         ],
         "type": "object"
       },
@@ -14075,6 +14110,59 @@
           }
         },
         "summary": "Mark an UPLOADING Quiz image as FAILED when browser direct upload fails",
+        "tags": [
+          "teacher-courses"
+        ]
+      }
+    },
+    "/teacher/courses/{courseId}/students": {
+      "get": {
+        "operationId": "listTeacherCourseStudents",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "packageId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherCourseStudentsDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid Course or Package ID"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Approved Teacher required"
+          },
+          "404": {
+            "description": "Owned Course or Package not found"
+          }
+        },
+        "summary": "List Students with current access to an owned Course or Package",
         "tags": [
           "teacher-courses"
         ]

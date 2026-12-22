@@ -84,6 +84,12 @@ Send the reviewed `accessEndsOn` at checkout to detect a changed deadline. Walle
 
 Run `STUDY_BROWSER=1 pnpm --filter @ma3afer/api test:e2e study.e2e-spec.ts` with an isolated test database, Chrome, port 3000 free and the web dev server running on 3001. The tests use a fake Bunny adapter.
 
+## Enrolled Students
+
+In the Course editor, expand **الطلاب المسجلون** to see everyone with a current Entitlement to a published Lecture or a Package in that Course. Select a Package to see only its current holders. Direct access to a Lecture in the Package does not enroll the Student in that Package. Unpublishing the Course clears both lists until republication.
+
+`GET /teacher/courses/:courseId/students` accepts an optional `packageId` and requires the approved Teacher who owns the Course. It returns a distinct count and a list of Student profile IDs and Arabic names. The list refreshes when opened or filtered.
+
 ## Lecture Q&A
 
 Students with current Lecture or Package access can ask questions on the study page. In the Course editor, the owning Teacher opens **أسئلة المحاضرة** beside a Lecture to answer once or hide a question and its answer. Hidden questions remain visible to that Teacher.

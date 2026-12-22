@@ -36,6 +36,7 @@ import {
 import { CourseAccessEditor } from './CourseAccessEditor';
 import { CloneCourseForm } from './CloneCourseForm';
 import { CoursePackages } from './CoursePackages';
+import { CourseStudents } from './CourseStudents';
 import { CourseDraftFormFields } from './CourseDraftFormFields';
 import { TeacherCourseModerationPanel } from './TeacherCourseModerationPanel';
 import { TeacherCourseOutlineSection } from './TeacherCourseOutlineSection';
@@ -330,6 +331,14 @@ export function TeacherCourseEditorView({
               <span>{copy.editor.backToDashboardCta}</span>
             </Link>
           </div>
+
+          <CourseStudents
+            key={`students-${state.course.id}-${state.course.status}`}
+            courseId={state.course.id}
+            packages={state.packages}
+            messages={messages}
+            apiBaseUrl={apiBaseUrl}
+          />
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <section

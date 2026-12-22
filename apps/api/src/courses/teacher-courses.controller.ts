@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
@@ -21,10 +22,12 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
+  catalogEntityIdSchema,
   courseIdSchema,
   type CurrentUser as SharedCurrentUser,
 } from '@ma3afer/shared';
@@ -39,6 +42,7 @@ import {
   CreateCourseDraftDto,
   TeacherCourseDetailResponseDto,
   TeacherCourseMutationResponseDto,
+  TeacherCourseStudentsDto,
   TeacherCoursesResponseDto,
   UpdateCourseDraftDto,
 } from './courses.dto';
@@ -155,6 +159,37 @@ export class TeacherCoursesController {
     res.setHeader('Cache-Control', 'private, no-store');
     const courseId = parseWithZod(courseIdSchema, rawCourseId);
     return this.teacherCoursesService.getCourse(user.id, courseId);
+  }
+
+  @Get(':courseId/students')
+  @ApiOperation({
+    operationId: 'listTeacherCourseStudents',
+    summary: 'List Students with current access to an owned Course or Package',
+  })
+  @ApiParam({ name: 'courseId', type: String, format: 'uuid' })
+  @ApiQuery({
+    name: 'packageId',
+    type: String,
+    format: 'uuid',
+    required: false,
+  })
+  @ApiOkResponse({ type: TeacherCourseStudentsDto })
+  @ApiBadRequestResponse({ description: 'Invalid Course or Package ID' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Approved Teacher required' })
+  @ApiNotFoundResponse({ description: 'Owned Course or Package not found' })
+  listTeacherCourseStudents(
+    @CurrentUser() user: SharedCurrentUser,
+    @Param('courseId') rawCourseId: string,
+    @Query('packageId') rawPackageId: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TeacherCourseStudentsDto> {
+    res.setHeader('Cache-Control', 'private, no-store');
+    return this.teacherCoursesService.listStudents(
+      user.id,
+      parseWithZod(courseIdSchema, rawCourseId),
+      parseWithZod(catalogEntityIdSchema.optional(), rawPackageId),
+    );
   }
 
   @Patch(':courseId')

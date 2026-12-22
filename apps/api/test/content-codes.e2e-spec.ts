@@ -672,6 +672,17 @@ describe('Content Codes (PostgreSQL)', () => {
     const before = await reconcile();
     const recipient = await verifiedStudent('recipient', '01112345678');
     await redeem(recipient.cookie, batch.codes[0].code).expect(201);
+    const roster = await http()
+      .get(`/teacher/courses/${teacher.courseId}/students`)
+      .set('Cookie', teacher.cookie)
+      .expect('Cache-Control', 'private, no-store')
+      .expect(200);
+    expect(roster.body).toEqual({
+      count: 2,
+      students: [purchasingStudent.profileId, recipient.profileId]
+        .sort()
+        .map((id) => ({ id, fullNameAr: 'يوسف خالد' })),
+    });
     await client.wallet(purchasingStudent.cookie).expect(200, purchase.body);
     await client.wallet(recipient.cookie).expect(200, {
       balancePiasters: 0,

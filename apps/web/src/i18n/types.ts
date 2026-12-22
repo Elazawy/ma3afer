@@ -493,6 +493,15 @@ export interface AppMessages {
     readonly nextStepsBody: string;
   };
   readonly teacherCourses: {
+    readonly students: {
+      readonly heading: string;
+      readonly filter: string;
+      readonly all: string;
+      readonly count: string;
+      readonly empty: string;
+      readonly loading: string;
+      readonly error: string;
+    };
     readonly packages: {
       readonly heading: string;
       readonly add: string;

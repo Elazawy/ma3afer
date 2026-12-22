@@ -2007,6 +2007,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teacher/courses/{courseId}/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Students with current access to an owned Course or Package */
+        get: operations["listTeacherCourseStudents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teacher/courses/{courseId}/submit": {
         parameters: {
             query?: never;
@@ -2986,6 +3003,11 @@ export interface components {
             maxDevices: number;
             /** Format: date-time */
             nextSelfRemovalAvailableAt: string | null;
+        };
+        EnrolledStudentDto: {
+            fullNameAr: string;
+            /** Format: uuid */
+            id: string;
         };
         FreePreviewPlaybackResponseDto: {
             /** @example true */
@@ -4082,6 +4104,10 @@ export interface components {
         };
         TeacherCourseMutationResponseDto: {
             course: components["schemas"]["TeacherCourseDto"];
+        };
+        TeacherCourseStudentsDto: {
+            count: number;
+            students: components["schemas"]["EnrolledStudentDto"][];
         };
         TeacherCoursesResponseDto: {
             /** @example 1 */
@@ -11311,6 +11337,57 @@ export interface operations {
             };
             /** @description Course is not DRAFT or upload attempt does not match */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listTeacherCourseStudents: {
+        parameters: {
+            query?: {
+                packageId?: string;
+            };
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherCourseStudentsDto"];
+                };
+            };
+            /** @description Invalid Course or Package ID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Approved Teacher required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Owned Course or Package not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

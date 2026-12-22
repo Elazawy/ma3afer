@@ -16,6 +16,7 @@ import {
   teacherAttachmentAccessResponseSchema,
   teacherCourseDetailResponseSchema,
   teacherCourseMutationResponseSchema,
+  teacherCourseStudentsSchema,
   teacherCoursesResponseSchema,
   teacherLectureQuizDetailResponseSchema,
   teacherLectureQuizMutationResponseSchema,
@@ -309,6 +310,22 @@ export async function fetchTeacherCourse(
   } catch {
     return { state: 'error' };
   }
+}
+
+export function fetchTeacherCourseStudents(
+  courseId: string,
+  packageId: string | undefined,
+  options: AuthRequestOptions = {},
+) {
+  const client = buildBrowserApiClient(options);
+  return executeStructuredJsonRequest(
+    () =>
+      client.GET('/teacher/courses/{courseId}/students', {
+        params: { path: { courseId }, query: { packageId } },
+        ...buildJsonRequestInit(options),
+      }),
+    teacherCourseStudentsSchema,
+  );
 }
 
 /**

@@ -13,6 +13,7 @@ import {
   type TeacherCourse,
   type TeacherCourseDetailResponse,
   type TeacherCourseMutationResponse,
+  type TeacherCourseStudents,
   type TeacherCoursesResponse,
   type UpdateCourseDraftInput,
   type UserRole,
@@ -213,6 +214,22 @@ export class TeacherCourseDetailResponseDto implements TeacherCourseDetailRespon
 
   @ApiProperty({ example: 1, minimum: 0 })
   approvedCoursesCount!: number;
+}
+
+class EnrolledStudentDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  fullNameAr!: string;
+}
+
+export class TeacherCourseStudentsDto implements TeacherCourseStudents {
+  @ApiProperty({ type: 'integer', minimum: 0 })
+  count!: number;
+
+  @ApiProperty({ type: [EnrolledStudentDto] })
+  students!: EnrolledStudentDto[];
 }
 
 export class TeacherCourseMutationResponseDto implements TeacherCourseMutationResponse {

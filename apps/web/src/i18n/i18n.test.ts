@@ -648,6 +648,15 @@ describe('i18n catalog', () => {
         nextStepsBody: 'You can create and edit course drafts here.',
       },
       teacherCourses: {
+        students: {
+          heading: 'Enrolled Students',
+          filter: 'Filter by Package',
+          all: 'All Course Students',
+          count: 'Student count',
+          empty: 'No Students are currently enrolled.',
+          loading: 'Loading Students…',
+          error: 'Could not load Students.',
+        },
         packages: {
           heading: 'Course packages',
           add: 'Add package',

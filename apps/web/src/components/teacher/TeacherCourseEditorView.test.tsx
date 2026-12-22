@@ -644,6 +644,70 @@ describe('TeacherCourseEditorView', () => {
     });
   }
 
+  it('shows current Students and counts when switching between the Course and Packages', async () => {
+    const first = {
+      id: 'c0000000-0000-4000-8000-000000000001',
+      name: 'باقة نوفمبر',
+      pricePiasters: 2550,
+      lectureIds: [LECTURE_1_ID],
+    };
+    const second = {
+      ...first,
+      id: 'c0000000-0000-4000-8000-000000000002',
+      name: 'باقة ديسمبر',
+    };
+    const sara = {
+      id: 'd0000000-0000-4000-8000-000000000001',
+      fullNameAr: 'سارة علي',
+    };
+    const omar = {
+      id: 'd0000000-0000-4000-8000-000000000002',
+      fullNameAr: 'عمر حسن',
+    };
+    await stubCourseEditorApi(
+      (request) => {
+        const url = new URL(request.url);
+        if (url.pathname !== `/teacher/courses/${COURSE_ID}/students`)
+          return new Response(null, { status: 404 });
+        const id = url.searchParams.get('packageId');
+        if (id === first.id)
+          return Response.json({ count: 1, students: [sara] });
+        if (id === second.id) return Response.json({ count: 0, students: [] });
+        return Response.json({ count: 2, students: [sara, omar] });
+      },
+      {
+        course: { ...SAMPLE_COURSE, status: 'PUBLISHED' },
+        packages: [first, second],
+      },
+    );
+    render(
+      <TeacherCourseEditorView courseId={COURSE_ID} messages={messages} />,
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'الطلاب المسجلون' }),
+    );
+    const region = screen.getByRole('region', { name: 'الطلاب المسجلون' });
+    expect(region).toHaveAttribute('dir', 'rtl');
+    const panel = within(region);
+    expect(await panel.findByText(omar.fullNameAr)).toBeVisible();
+    expect(panel.getByRole('status')).toHaveTextContent('عدد الطلاب 2');
+    const filter = panel.getByRole('combobox', { name: 'تصفية حسب الباقة' });
+    const select = (value: string) =>
+      fireEvent.change(filter, { target: { value } });
+    select(first.id);
+    expect(filter).toHaveDisplayValue(first.name);
+    expect(panel.queryByText(omar.fullNameAr)).toBeNull();
+    expect(await panel.findByText(sara.fullNameAr)).toBeVisible();
+    expect(panel.getByRole('status')).toHaveTextContent('عدد الطلاب 1');
+    select(second.id);
+    expect(await panel.findByText('لا يوجد طلاب مسجلون حاليًا.')).toBeVisible();
+    expect(panel.getByRole('status')).toHaveTextContent('عدد الطلاب 0');
+    expect(panel.queryByRole('listitem')).toBeNull();
+    select('');
+    expect(filter).toHaveDisplayValue('كل طلاب الكورس');
+    expect(await panel.findAllByRole('listitem')).toHaveLength(2);
+  });
+
   it('creates a Package with Arabic EGP input, reopens it, and changes the included Lectures', async () => {
     const path = `/teacher/courses/${COURSE_ID}/packages`;
     const id = 'c0000000-0000-4000-8000-000000000001';

@@ -1,6 +1,17 @@
 import { z } from 'zod';
 import { bunnyStorageChecksumSha256Schema } from './lecture-item-common.js';
 
+const answerPrefix = 'answer-';
+
+export function lectureAnswerAnchor(questionId: string) {
+  return answerPrefix + questionId;
+}
+
+export function linkedLectureAnswerId(hash: string) {
+  const prefix = '#' + answerPrefix;
+  return hash.startsWith(prefix) ? hash.slice(prefix.length) : undefined;
+}
+
 export const MAX_LECTURE_MESSAGE_LENGTH = 2000;
 export const MAX_LECTURE_MESSAGE_IMAGES = 4;
 export const MAX_LECTURE_MESSAGE_IMAGE_BYTES = 5 * 1024 * 1024;

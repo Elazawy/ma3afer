@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 interface BlockedDevicesViewProps {
   messages: AppMessages;
   apiBaseUrl?: string;
+  returnTo?: string;
 }
 
 type ViewState =
@@ -28,6 +29,7 @@ type ViewState =
 export function BlockedDevicesView({
   messages,
   apiBaseUrl,
+  returnTo = '/student',
 }: BlockedDevicesViewProps): React.JSX.Element {
   const [state, setState] = useState<ViewState>({ kind: 'loading' });
   const [deviceId, setDeviceId] = useState<string | undefined>(undefined);
@@ -124,7 +126,7 @@ export function BlockedDevicesView({
   const copy = messages.deviceBlocked;
   const signInHref = getGoogleSignInUrl({
     baseUrl: apiBaseUrl,
-    returnTo: '/student',
+    returnTo,
     deviceId,
   });
 

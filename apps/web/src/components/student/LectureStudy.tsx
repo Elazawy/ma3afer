@@ -21,6 +21,8 @@ import { AccessDeadline } from './AccessDeadline';
 import { LectureQuizAttempt } from './LectureQuizAttempt';
 import { PaidVideoPlayer, type VideoProgressUpdate } from './PaidVideoPlayer';
 import type { AppMessages } from '@/i18n';
+import { fetchCurrentSession, getGoogleSignInUrl } from '@/lib/api/auth';
+import { getOrCreateBrowserDeviceId } from '@/lib/api/device-id';
 import type { components } from '@/lib/api/generated/schema';
 import {
   buildBrowserApiClient,
@@ -36,6 +38,15 @@ const icons = { ATTACHMENT: FileText, VIDEO: PlayCircle, QUIZ: ClipboardCheck };
 function failure(status: number) {
   if (status === 401) return 'signIn';
   return status >= 500 ? 'error' : 'unavailable';
+}
+
+function signIn() {
+  window.location.assign(
+    getGoogleSignInUrl({
+      returnTo: window.location.pathname + window.location.hash,
+      deviceId: getOrCreateBrowserDeviceId(),
+    }),
+  );
 }
 
 export function LectureStudy({
@@ -111,7 +122,7 @@ export function LectureStudy({
 
   useEffect(() => {
     let active = true;
-    async function load() {
+    async function load(canRefresh = true): Promise<void> {
       try {
         const { data, error, response } = await buildBrowserApiClient().GET(
           '/student/courses/{courseId}/lectures/{lectureId}',
@@ -121,6 +132,12 @@ export function LectureStudy({
           },
         );
         if (!active) return;
+        if (response.status === 401 && canRefresh) {
+          const session = await fetchCurrentSession();
+          if (!active) return;
+          if (session.state === 'error') return setState('error');
+          if (session.state === 'authenticated') return load(false);
+        }
         if (error?.code === 'QUIZ_GATE' && error.gate)
           setState({ gate: error.gate });
         else setState(data ?? failure(response.status));
@@ -191,8 +208,16 @@ export function LectureStudy({
               >
                 {copy[state]}
               </p>
-              {state !== 'loading' && (
-                <Button onClick={reload}>{messages.workspace.retryCta}</Button>
+              {state === 'signIn' ? (
+                <Button onClick={signIn}>
+                  {messages.auth.signInWithGoogleCta}
+                </Button>
+              ) : (
+                state !== 'loading' && (
+                  <Button onClick={reload}>
+                    {messages.workspace.retryCta}
+                  </Button>
+                )
               )}
             </div>
           ) : 'gate' in state ? (

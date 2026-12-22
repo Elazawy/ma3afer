@@ -172,10 +172,11 @@ export class AuthController {
 
       const acceptHeader = readHeaderString(req, 'accept') ?? '';
       if (acceptHeader.includes('text/html')) {
-        res.redirect(
-          HttpStatus.FOUND,
-          `${this.config.webBaseUrl}/devices/blocked`,
-        );
+        const blocked = new URL(`${this.config.webBaseUrl}/devices/blocked`);
+        if (result.returnTo.startsWith('/student/courses/')) {
+          blocked.searchParams.set('returnTo', result.returnTo);
+        }
+        res.redirect(HttpStatus.FOUND, blocked.toString());
         return;
       }
 

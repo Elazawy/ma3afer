@@ -5,9 +5,11 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { LectureMessageImagesService } from '../src/courses/lecture-message-images.service';
+import { NotificationEmails } from '../src/notifications/notification-emails';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { FakeClock, FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
 import { createTestApp } from './helpers/create-test-app';
+import { FakeEmailClient } from './helpers/fake-email-client';
 import { publishedCourse } from './helpers/published-course';
 import { studentClient } from './helpers/student-client';
 import { resetTestDatabase } from './helpers/test-database';
@@ -18,6 +20,8 @@ describe('Lecture Q&A (PostgreSQL)', () => {
   let client: ReturnType<typeof studentClient>;
   const bunny = new FakeBunnyStorageClient();
   const google = new FakeGoogleOAuthClient();
+  const email = new FakeEmailClient();
+  const webBaseUrl = 'http://localhost:3001';
   const start = new Date('2026-12-21T12:00:00Z');
   const clock = new FakeClock(start);
   const http = () => request(app.getHttpServer());
@@ -28,6 +32,8 @@ describe('Lecture Q&A (PostgreSQL)', () => {
       googleOAuthClient: google,
       clock,
       bunnyStorageClient: bunny,
+      email,
+      authConfig: { webBaseUrl },
     });
     if (process.env.STUDY_BROWSER === '1') await app.listen(3000, '127.0.0.1');
     prisma = app.get(PrismaService);
@@ -36,6 +42,7 @@ describe('Lecture Q&A (PostgreSQL)', () => {
   beforeEach(async () => {
     clock.advanceMs(start.getTime() - clock.now().getTime());
     bunny.clear();
+    email.reset();
     await resetTestDatabase(prisma);
   });
   afterAll(async () => app.close());
@@ -60,6 +67,13 @@ describe('Lecture Q&A (PostgreSQL)', () => {
     const path = study + '/questions';
     const ask = (who: string, text = question) =>
       http().post(path).set('Cookie', who).send({ text });
+    const manage =
+      '/teacher' + course + '/lectures/' + lecture.id + '/questions';
+    const answer = (id: string, text: string) =>
+      http()
+        .post(manage + '/' + id + '/answer')
+        .set('Cookie', cookie)
+        .send({ text });
     const read = (who: string, url = path) =>
       http().get(url).set('Cookie', who);
     return {
@@ -71,6 +85,8 @@ describe('Lecture Q&A (PostgreSQL)', () => {
       coursePackage,
       course,
       study,
+      manage,
+      answer,
       teacher: cookie,
       path,
       ask,
@@ -110,14 +126,12 @@ describe('Lecture Q&A (PostgreSQL)', () => {
   });
 
   it('allows only the owner to answer once and hide the entire question, scoped to its Lecture', async () => {
-    const { author, peer, teacher, lecture, free, course, path, ask, read } =
+    const { author, peer, teacher, lecture, free, manage, path, ask, read } =
       await setup();
     const other = await publishedCourse(prisma, client, 'other');
     const { id } = (await ask(author.cookie).expect(201)).body as {
       id: string;
     };
-    const manage =
-      '/teacher' + course + '/lectures/' + lecture.id + '/questions';
     const direct = path + '/' + id;
     const target = manage + '/' + id;
     const answer = (cookie: string, url = target) =>
@@ -138,6 +152,7 @@ describe('Lecture Q&A (PostgreSQL)', () => {
     const wrong = target.replace(lecture.id, free.id);
     await answer(teacher, wrong).expect(404);
     await hide(teacher, wrong).expect(404);
+    await email.expectNoConfirmation(app, author.cookie);
     await prisma.entitlement.create({
       data: {
         studentId: author.id,
@@ -169,14 +184,127 @@ describe('Lecture Q&A (PostgreSQL)', () => {
     ]);
   });
 
+  it('alerts only the asking Student once and keeps the shared answer behind current access', async () => {
+    const { author, peer, study, path, answer, ask, read } = await setup();
+    const { id } = (await ask(author.cookie).expect(201)).body as {
+      id: string;
+    };
+    const text = 'نقسم المسافة على الزمن الكلي.';
+    await answer(id, text).expect(201);
+    await answer(id, text).expect(409);
+
+    const href = study + '#answer-' + id;
+    const messageAr = 'أجاب المعلم عن سؤالك في المحاضرة.';
+    const linkLabelAr = 'عرض الإجابة';
+    const inbox = await client.notifications(author.cookie).expect(200);
+    expect(inbox.body).toMatchObject([{ messageAr, linkLabelAr, href }]);
+    await client.notifications(peer.cookie).expect(200, []);
+    const worker = app.get(NotificationEmails);
+    email.send.mockRejectedValueOnce(new Error('timeout'));
+    await expect(worker.run(new Date())).rejects.toThrow();
+    await worker.run(new Date(Date.now() + 120_000));
+    await worker.run(new Date(Date.now() + 240_000));
+    const mail = {
+      to: 'author@mo3afer.com',
+      idempotencyKey: (inbox.body as { id: string }[])[0].id,
+      text: [messageAr, '', linkLabelAr, webBaseUrl + href].join('\n'),
+    };
+    expect(email.send.mock.calls).toEqual([[mail], [mail]]);
+
+    const direct = path + '/' + id;
+    const returning = await client.signIn('author');
+    for (const cookie of [returning, peer.cookie]) {
+      await read(cookie, direct).expect(200, {
+        id,
+        text: question,
+        answer: { text },
+      });
+    }
+    clock.advanceMs(600_000);
+    await read(returning, study).expect(404);
+    await read(returning, direct).expect(404);
+    await client.notifications(returning).expect(200, inbox.body);
+  });
+
+  it('leaves no answer or alert when PostgreSQL rejects the write at commit', async () => {
+    const { author, answer, ask, read } = await setup();
+    const posted = (await ask(author.cookie).expect(201)).body as {
+      id: string;
+    };
+    // Defer failure until the answer and its notification have both been written.
+    await prisma.$executeRaw`
+      CREATE CONSTRAINT TRIGGER fail_answer AFTER INSERT ON lecture_answers
+      DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION reject_ledger_mutation()
+    `;
+    try {
+      await answer(posted.id, 'إجابة لن تُنشر').expect(500);
+    } finally {
+      await prisma.$executeRaw`DROP TRIGGER fail_answer ON lecture_answers`;
+    }
+    await read(author.cookie).expect(200, [posted]);
+    await email.expectNoConfirmation(app, author.cookie);
+  });
+
   if (process.env.STUDY_BROWSER === '1') {
+    async function emailedAnswerLink() {
+      await app.get(NotificationEmails).run(new Date());
+      expect(email.send).toHaveBeenCalledTimes(1);
+      return email.send.mock.calls[0][0].text.split('\n').at(-1)!;
+    }
+
+    // Complete browser sign-ins as the author without leaving the local app.
+    function signInAsAuthor() {
+      jest
+        .spyOn(google, 'buildAuthorizationUrl')
+        .mockImplementation(
+          ({ redirectUri, state }) =>
+            redirectUri + '?code=author&state=' + encodeURIComponent(state),
+        );
+    }
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('returns to the emailed answer after a network failure and freeing a Registered Device slot', async () => {
+      const { chromium } = await import('playwright-core');
+      const { author, ask, answer } = await setup();
+      const { id } = (await ask(author.cookie).expect(201)).body as {
+        id: string;
+      };
+      const text = 'نقسم المسافة على الزمن الكلي.';
+      await answer(id, text).expect(201);
+      const link = await emailedAnswerLink();
+      // Fill the second slot before opening the link on a third device.
+      await client.signIn('author');
+      const browser = await chromium.launch({ channel: 'chrome' });
+      try {
+        const page = await browser.newPage();
+        page.setDefaultTimeout(12000);
+        await page.route('**/auth/refresh', (route) => route.abort(), {
+          times: 1,
+        });
+        await page.goto(link);
+        await page.getByText('تعذّر الاتصال. حاول مرة أخرى.').waitFor();
+        await page.getByRole('button', { name: 'إعادة المحاولة' }).click();
+        signInAsAuthor();
+        await page.getByText('تسجيل الدخول بحساب جوجل').click();
+        await page.getByText('إزالة هذا الجهاز وفتح خانة').first().click();
+        await page.getByText('تأكيد إزالة الجهاز').click();
+        await page.getByText('تسجيل الدخول على هذا الجهاز عبر جوجل').click();
+        await page.locator(':focus').getByText(text).waitFor();
+        expect(page.url()).toBe(link);
+      } finally {
+        await browser.close();
+      }
+    }, 60000);
+
     it('asks, answers and hides in Arabic across five separate browser sessions', async () => {
       const { chromium } = await import('playwright-core');
       const { author, peer, teacher, outsider, study, course, coursePackage } =
         await setup();
       const other = await publishedCourse(prisma, client, 'other');
       const browser = await chromium.launch({ channel: 'chrome' });
-      const url = 'http://localhost:3001';
+      const url = webBaseUrl;
       async function visit(cookie: string, path: string) {
         const context = await browser.newContext({
           viewport: { width: 390, height: 844 },
@@ -259,7 +387,29 @@ describe('Lecture Q&A (PostgreSQL)', () => {
           .setInputFiles([photo, { ...photo, name: 'solution.png' }]);
         await owner.getByLabel('إجابتك').fill(answer);
         await owner.getByRole('button', { name: 'نشر الإجابة' }).click();
+        await owner.getByLabel('إجابتك').waitFor({ state: 'detached' });
         await owner.getByText(answer).waitFor();
+        const emailLink = await emailedAnswerLink();
+        await student.goto(url + '/student');
+        const notice = student.getByRole('link', { name: 'عرض الإجابة' });
+        await notice.click();
+        await student.getByText(answer).waitFor();
+        expect(student.url()).toBe(emailLink);
+        await student.locator(':focus').getByText(answer).waitFor();
+
+        await student.goto('about:blank');
+        await student.context().clearCookies();
+        await student.goto(emailLink);
+        await student.getByText(/سجّل الدخول بحساب الطالب/).waitFor();
+        expect(await student.getByText(answer).count()).toBe(0);
+        signInAsAuthor();
+        await student.getByText('تسجيل الدخول بحساب جوجل').click();
+        await student.locator(':focus').getByText(answer).waitFor();
+        expect(student.url()).toBe(emailLink);
+        await student.context().clearCookies({ name: 'ma3afer_access' });
+        await student.reload();
+        await student.locator(':focus').getByText(answer).waitFor();
+
         await enrolled.reload();
         await enrolled.getByText(answer).waitFor();
         await enrolled
@@ -278,7 +428,7 @@ describe('Lecture Q&A (PostgreSQL)', () => {
         await owner.getByRole('button', { name: 'تأكيد الإخفاء' }).click();
         await owner.getByText('مخفي عن الطلاب').waitFor();
         await student.reload();
-        await student.getByText('لا توجد أسئلة بعد.').waitFor();
+        await student.getByText('هذه الإجابة غير متاحة.').waitFor();
         expect(
           await student
             .getByRole('button', { name: /صورة السؤال|صورة الإجابة/ })
@@ -286,6 +436,10 @@ describe('Lecture Q&A (PostgreSQL)', () => {
         ).toBe(0);
         expect(await student.getByText(answer).count()).toBe(0);
         expect(await student.getByText(question).count()).toBe(0);
+        clock.advanceMs(600_000);
+        await student.reload();
+        await student.getByText(/انتهت صلاحية الوصول/).waitFor();
+        expect(await student.getByText(answer).count()).toBe(0);
       } finally {
         await browser.close();
       }
@@ -349,8 +503,7 @@ describe('Lecture Q&A (PostgreSQL)', () => {
   });
 
   it('binds answer images to the owning Teacher and the exact question, then hides both sets from Students', async () => {
-    const { path, author, peer, teacher, course, lecture, ask, read } =
-      await setup();
+    const { path, author, peer, teacher, manage, ask, read } = await setup();
     const other = await publishedCourse(prisma, client, 'other');
     const photo = await upload(path, author.cookie);
     const { id } = (
@@ -363,8 +516,6 @@ describe('Lecture Q&A (PostgreSQL)', () => {
     const second = (await ask(author.cookie, 'سؤال آخر').expect(201)).body as {
       id: string;
     };
-    const manage =
-      '/teacher' + course + '/lectures/' + lecture.id + '/questions';
     const target = manage + '/' + id;
     const answer = target + '/answer';
     await reserve(answer, other.cookie).expect(404);
@@ -450,7 +601,7 @@ describe('Lecture Q&A (PostgreSQL)', () => {
   });
 
   it('clears abandoned uploads after expiry without removing published images', async () => {
-    const { author, path, teacher, course, lecture, read } = await setup();
+    const { author, path, teacher, manage, read } = await setup();
     const saved = await upload(path, author.cookie);
     const abandoned = await upload(path, author.cookie);
     const { id } = (
@@ -472,9 +623,7 @@ describe('Lecture Q&A (PostgreSQL)', () => {
     expect(
       await prisma.lectureMessageImage.findUnique({ where: { id: abandoned } }),
     ).toBeNull();
-    const manage =
-      '/teacher' + course + '/lectures/' + lecture.id + '/questions/' + id;
-    await read(teacher, manage + '/images/' + saved).expect(200);
+    await read(teacher, manage + '/' + id + '/images/' + saved).expect(200);
   });
 
   it('publishes a single question when two tabs submit the same upload together', async () => {

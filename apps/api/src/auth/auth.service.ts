@@ -52,6 +52,7 @@ export type CompleteGoogleSignInResult =
     })
   | {
       readonly status: 'device_limit_blocked';
+      readonly returnTo: string;
       readonly payload: DeviceLimitBlockedResponse;
       readonly challengeToken: string;
       readonly deviceIdentifier: string;
@@ -234,6 +235,7 @@ export class AuthService {
 
       return {
         status: 'device_limit_blocked',
+        returnTo: normalizedReturnTo,
         payload: outcome.payload,
         challengeToken,
         deviceIdentifier: statePayload.deviceId,

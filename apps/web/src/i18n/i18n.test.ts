@@ -107,6 +107,7 @@ describe('i18n catalog', () => {
         answer: 'Your answer',
         reply: 'Post answer',
         answered: 'Teacher’s answer',
+        answerUnavailable: 'This answer is unavailable.',
         waiting: 'Waiting for the Teacher',
         hide: 'Hide question',
         confirm: 'Confirm hide',

@@ -1,5 +1,6 @@
 'use client';
 
+import { lectureAnswerAnchor, linkedLectureAnswerId } from '@ma3afer/shared';
 import { LectureMessageForm } from './LectureMessageForm';
 import { LectureMessageImages } from './LectureMessageImages';
 import {
@@ -32,6 +33,11 @@ type Props = {
 
 function accessDenied(status: number) {
   return status === 401 || status === 403 || status === 404;
+}
+
+// The browser looks for the fragment before the protected Q&A has loaded.
+function focusLinkedAnswer(element: HTMLElement | null) {
+  element?.focus();
 }
 
 function HideQuestion({
@@ -79,11 +85,16 @@ function HideQuestion({
 export function LectureQuestions(props: Props) {
   const { copy, courseId, lectureId, apiBaseUrl, teacher } = props;
   const [questions, setQuestions] = useState<Question[]>();
+  const [linkedAnswerId, setLinkedAnswerId] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<{ id?: string; message: string }>();
   const [revision, setRevision] = useState(0);
   const busy = loading || saving;
+  const answerUnavailable =
+    linkedAnswerId &&
+    questions &&
+    !questions.some((q) => q.id === linkedAnswerId && q.answer);
 
   const accessLost = useEffectEvent(() => {
     if (!props.teacher) props.reload();
@@ -100,6 +111,9 @@ export function LectureQuestions(props: Props) {
         });
         if (!active) return;
         if (!teacher && accessDenied(response.status)) return accessLost();
+        setLinkedAnswerId(
+          teacher ? undefined : linkedLectureAnswerId(window.location.hash),
+        );
         setQuestions(data);
       } catch {
         if (active) setQuestions(undefined);
@@ -239,10 +253,21 @@ export function LectureQuestions(props: Props) {
           {failure.message}
         </p>
       )}
-      {questions?.length === 0 && (
-        <p className="mt-5 border-t border-line pt-5 text-sm text-muted">
-          {copy.empty}
+      {answerUnavailable ? (
+        <p
+          ref={focusLinkedAnswer}
+          tabIndex={-1}
+          role="status"
+          className="mt-5 font-bold text-muted"
+        >
+          {copy.answerUnavailable}
         </p>
+      ) : (
+        questions?.length === 0 && (
+          <p className="mt-5 border-t border-line pt-5 text-sm text-muted">
+            {copy.empty}
+          </p>
+        )
       )}
       <ul className="divide-y divide-line">
         {questions?.map(({ id, ...question }) => {
@@ -266,7 +291,12 @@ export function LectureQuestions(props: Props) {
                 copy={copy}
               />
               {question.answer ? (
-                <div className="space-y-1 border-s-2 border-accent ps-4">
+                <div
+                  id={lectureAnswerAnchor(id)}
+                  ref={linkedAnswerId === id ? focusLinkedAnswer : undefined}
+                  tabIndex={-1}
+                  className="space-y-1 border-s-2 border-accent ps-4 focus:outline-accent focus:outline-offset-4"
+                >
                   <p className="text-sm font-bold text-accent">
                     {copy.answered}
                   </p>

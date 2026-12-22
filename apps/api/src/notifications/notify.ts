@@ -1,6 +1,7 @@
-import type { Piasters } from '@ma3afer/shared';
+import { lectureAnswerAnchor, type Piasters } from '@ma3afer/shared';
 import type {
   Course,
+  LectureQuestion,
   Notification,
   Prisma,
   TeacherApplication,
@@ -17,6 +18,23 @@ type Notice = Pick<
 // visible only when the caller's domain transaction commits.
 export function notify(tx: Prisma.TransactionClient, data: Notice | Notice[]) {
   return tx.notification.createMany({ data, skipDuplicates: true });
+}
+
+export function notifyLectureAnswer(
+  tx: Prisma.TransactionClient,
+  courseId: string,
+  {
+    id,
+    studentId,
+    lectureId,
+  }: Pick<LectureQuestion, 'id' | 'studentId' | 'lectureId'>,
+) {
+  return notify(tx, {
+    userId: studentId,
+    eventKey: 'lecture-answer/' + id,
+    ...notificationMessagesAr.lectureAnswer,
+    href: `/student/courses/${courseId}/lectures/${lectureId}#${lectureAnswerAnchor(id)}`,
+  });
 }
 
 export async function recordFirstPublicationAndNotifyStudents(

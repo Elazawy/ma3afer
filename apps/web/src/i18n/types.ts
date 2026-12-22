@@ -974,6 +974,7 @@ export interface AppMessages {
     readonly answer: string;
     readonly reply: string;
     readonly answered: string;
+    readonly answerUnavailable: string;
     readonly waiting: string;
     readonly hide: string;
     readonly confirm: string;

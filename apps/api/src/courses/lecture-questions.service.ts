@@ -9,6 +9,7 @@ import { LectureMessageImagesService } from './lecture-message-images.service';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import type { Prisma } from '../generated/prisma/client';
 import { accessExpiry, lectureGrants } from '../ledger/entitlements';
+import { notifyLectureAnswer } from '../notifications/notify';
 import { PrismaService } from '../prisma/prisma.service';
 import { publishedLecture } from './published-lecture';
 import { studyAccess, type StudyPath } from './quiz-gate';
@@ -113,11 +114,17 @@ export class LectureQuestionsService {
         lecture: ownedLecture(path),
         hidden: false,
       },
-      select: { answer: { select: { questionId: true } } },
+      select: {
+        id: true,
+        studentId: true,
+        lectureId: true,
+        answer: { select: { questionId: true } },
+      },
     });
     if (!question) throw new NotFoundException('السؤال غير متاح.');
     if (question.answer)
       throw new ConflictException('تمت الإجابة عن هذا السؤال بالفعل.');
+    return question;
   }
 
   reserveAnswerImage(path: QuestionPath, input: LectureImageUpload) {
@@ -140,7 +147,7 @@ export class LectureQuestionsService {
     await this.images.verify(target, imageIds);
     try {
       return await this.prisma.$transaction(async (tx) => {
-        await this.unanswered(tx, path);
+        const question = await this.unanswered(tx, path);
         await tx.lectureAnswer.create({
           data: {
             questionId: path.questionId,
@@ -149,6 +156,7 @@ export class LectureQuestionsService {
           },
         });
         await this.images.attach(tx, target, imageIds, path.questionId);
+        await notifyLectureAnswer(tx, path.courseId, question);
         return { text, ...messageImages(imageIds) };
       });
     } catch (error) {

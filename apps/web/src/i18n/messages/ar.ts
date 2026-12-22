@@ -1150,6 +1150,7 @@ export const arMessages: AppMessages = {
     answer: 'إجابتك',
     reply: 'نشر الإجابة',
     answered: 'إجابة المعلّم',
+    answerUnavailable: 'هذه الإجابة غير متاحة.',
     waiting: 'بانتظار إجابة المعلّم',
     hide: 'إخفاء السؤال',
     confirm: 'تأكيد الإخفاء',

@@ -1,6 +1,11 @@
 import {
   PAYOUT_METHODS,
+  PAYOUT_DECISIONS,
+  PAYOUT_STATUSES,
+  type PayoutDecision,
+  type PayoutDecisionReceipt,
   type PayoutRequest,
+  type PendingPayout,
   type SubmitPayout,
 } from '@ma3afer/shared';
 import { ApiProperty } from '@nestjs/swagger';
@@ -43,16 +48,46 @@ export class SubmitPayoutDto extends PayoutPaymentDto implements SubmitPayout {
   spendablePiasters!: number;
 }
 
-export class PayoutRequestDto
-  extends PayoutPaymentDto
-  implements PayoutRequest
-{
+class SubmittedPayoutDto extends PayoutPaymentDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
   @ApiProperty({ format: 'date-time' })
   submittedAt!: string;
+}
 
+export class PayoutRequestDto
+  extends SubmittedPayoutDto
+  implements PayoutRequest
+{
+  @ApiProperty({ enum: PAYOUT_STATUSES })
+  status!: PayoutRequest['status'];
+}
+
+export class PendingPayoutDto
+  extends SubmittedPayoutDto
+  implements PendingPayout
+{
   @ApiProperty({ enum: ['REQUESTED'] })
   status!: 'REQUESTED';
+
+  @ApiProperty({ format: 'uuid' })
+  teacherId!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  teacherName!: string | null;
+}
+
+export class PayoutDecisionReceiptDto implements PayoutDecisionReceipt {
+  @ApiProperty({ enum: PAYOUT_DECISIONS })
+  status!: PayoutDecision;
+
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  reviewedById!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  reviewedAt!: string;
 }

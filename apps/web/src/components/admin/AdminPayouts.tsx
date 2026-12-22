@@ -7,14 +7,23 @@ import {
 import { Button } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
 import { fetchPayoutMinimum, savePayoutMinimum } from '@/lib/api/payouts';
+import { AdminPayoutReview } from './AdminPayoutReview';
 
-export function AdminPayouts({
-  messages,
-  apiBaseUrl,
-}: {
+type Props = {
   messages: AppMessages;
   apiBaseUrl?: string;
-}) {
+};
+
+export function AdminPayouts(props: Props) {
+  return (
+    <div className="space-y-5">
+      <AdminPayoutReview {...props} />
+      <PayoutMinimum {...props} />
+    </div>
+  );
+}
+
+function PayoutMinimum({ messages, apiBaseUrl }: Props) {
   const copy = messages.payouts;
   const [minimum, setMinimum] = useState<number | null>(null);
   const [status, setStatus] = useState<

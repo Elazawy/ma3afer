@@ -102,7 +102,8 @@ model User {
   ledgerAccounts              LedgerAccount[]
   rechargeCodeBatches         RechargeCodeBatch[]
   contentCodeBatches          ContentCodeBatch[]
-  payoutRequests             PayoutRequest[]
+  payoutRequests              PayoutRequest[]       @relation("TeacherPayoutRequests")
+  reviewedPayoutRequests      PayoutRequest[]       @relation("ReviewedPayoutRequests")
   topUps                      TopUp[]
   notifications               Notification[]
   sales                       Purchase[]
@@ -1010,6 +1011,8 @@ enum PayoutMethod {
 
 enum PayoutRequestStatus {
   REQUESTED
+  APPROVED
+  REJECTED
 }
 
 model PayoutRequest {
@@ -1023,9 +1026,13 @@ model PayoutRequest {
   // Terms confirmed on submission, retained for exact retries.
   minimumPayoutPiasters Int                 @map("minimum_payout_piasters")
   spendablePiasters     BigInt              @map("spendable_piasters")
-  teacher               User                @relation(fields: [teacherId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  teacher               User                @relation("TeacherPayoutRequests", fields: [teacherId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reviewedAt            DateTime?           @map("reviewed_at") @db.Timestamptz(3)
+  reviewedById          String?             @map("reviewed_by_id") @db.Uuid
+  reviewedBy            User?               @relation("ReviewedPayoutRequests", fields: [reviewedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([teacherId, requestId])
+  @@index([status, submittedAt])
   @@index([teacherId, submittedAt])
   @@map("payout_requests")
 }

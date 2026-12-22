@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useEffectEvent, useState, type FormEvent } from 'react';
 import {
   isEligiblePayoutAmount,
   PAYOUT_METHODS,
+  payoutAnchor,
   parseEgpInputToPiasters,
   submitPayoutSchema,
   type SubmitPayout,
@@ -9,9 +10,10 @@ import {
   type TeacherEarnings,
 } from '@ma3afer/shared';
 import { Banknote } from 'lucide-react';
+import { PayoutSummary } from '@/components/PayoutSummary';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
+import type { AppMessages } from '@/i18n';
 import { submitPayout } from '@/lib/api/payouts';
 
 export function TeacherPayouts({
@@ -38,6 +40,29 @@ export function TeacherPayouts({
   const [error, setError] = useState<'invalid' | 'retry' | 'changed' | null>(
     null,
   );
+
+  const refreshHistory = useEffectEvent(onRefresh);
+  useEffect(() => {
+    function revealRequest(event?: HashChangeEvent) {
+      if (!window.location.hash.startsWith('#payout-')) return;
+      const request = earnings.payoutRequests.find(
+        ({ id }) => '#' + payoutAnchor(id) === window.location.hash,
+      );
+      // The inbox can be newer than the dashboard. Refresh only on navigation
+      // so a missing or foreign request cannot cause repeated reloads.
+      if (event && (!request || request.status === 'REQUESTED')) {
+        refreshHistory();
+        return;
+      }
+      if (!request) return;
+      const item = document.getElementById(payoutAnchor(request.id));
+      item?.focus();
+      item?.scrollIntoView({ block: 'center' });
+    }
+    revealRequest();
+    window.addEventListener('hashchange', revealRequest);
+    return () => window.removeEventListener('hashchange', revealRequest);
+  }, [earnings.payoutRequests]);
 
   function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -200,21 +225,16 @@ export function TeacherPayouts({
             {earnings.payoutRequests.map((request) => (
               <li
                 key={request.id}
-                className="flex flex-wrap items-center justify-between gap-2 py-3"
+                id={payoutAnchor(request.id)}
+                tabIndex={-1}
+                className="flex flex-wrap items-center justify-between gap-2 py-3 focus:bg-tint focus:outline-offset-[-2px] focus:outline-accent"
               >
-                <div className="space-y-1">
-                  <p className="font-bold">
-                    {money(request.amountPiasters)} ·{' '}
-                    {copy.methods[request.method]}
-                  </p>
-                  <time
-                    className="text-sm text-muted"
-                    dateTime={request.submittedAt}
-                  >
-                    {formatLocalizedTimestamp(request.submittedAt)}
-                  </time>
-                </div>
-                <Badge variant="accent">{copy.requested}</Badge>
+                <PayoutSummary request={request} messages={messages} />
+                <Badge
+                  variant={request.status === 'REJECTED' ? 'default' : 'accent'}
+                >
+                  {copy.statuses[request.status]}
+                </Badge>
               </li>
             ))}
           </ul>

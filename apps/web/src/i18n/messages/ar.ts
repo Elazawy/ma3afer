@@ -583,7 +583,34 @@ export const arMessages: AppMessages = {
     refresh: 'تحديث الأرباح والسجل',
     history: 'سجل طلبات السحب',
     empty: 'لا توجد طلبات سحب بعد.',
-    requested: 'قيد الطلب',
+    statuses: {
+      REQUESTED: 'قيد الطلب',
+      APPROVED: 'تمت الموافقة',
+      REJECTED: 'مرفوض',
+    },
+    queue: 'طلبات السحب قيد المراجعة',
+    queueLoading: 'جارٍ تحميل طلبات السحب…',
+    queueError: 'تعذر تحميل طلبات السحب.',
+    queueEmpty: 'لا توجد طلبات بانتظار المراجعة.',
+    refreshQueue: 'تحديث الطلبات',
+    cancel: 'تراجع',
+    conflict: 'لم يعد الطلب قيد المراجعة.',
+    uncertain: 'تعذر التحقق من القرار. أعد التأكيد أو حدّث الطلبات.',
+    decisions: {
+      APPROVED: {
+        action: 'موافقة',
+        consequence:
+          'سيظل المبلغ محجوزًا لحين التحويل اليدوي. لن تُحوّل الأموال الآن.',
+        confirm: 'تأكيد الموافقة',
+        success: 'تمت الموافقة على طلب السحب.',
+      },
+      REJECTED: {
+        action: 'رفض',
+        consequence: 'سيصبح المبلغ متاحًا للمعلم مرة أخرى.',
+        confirm: 'تأكيد الرفض',
+        success: 'تم رفض طلب السحب.',
+      },
+    },
 
     heading: 'سحب الأرباح الشهري',
     minimum: 'الحد الأدنى للسحب',

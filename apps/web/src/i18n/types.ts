@@ -1,4 +1,8 @@
-import type { PayoutRequest, WalletTopUp } from '@ma3afer/shared';
+import type {
+  PayoutDecision,
+  PayoutRequest,
+  WalletTopUp,
+} from '@ma3afer/shared';
 
 export interface CatalogGradePreview {
   readonly label: string;
@@ -478,7 +482,26 @@ export interface AppMessages {
     readonly refresh: string;
     readonly history: string;
     readonly empty: string;
-    readonly requested: string;
+    readonly statuses: Readonly<Record<PayoutRequest['status'], string>>;
+    readonly queue: string;
+    readonly queueLoading: string;
+    readonly queueError: string;
+    readonly queueEmpty: string;
+    readonly refreshQueue: string;
+    readonly cancel: string;
+    readonly conflict: string;
+    readonly uncertain: string;
+    readonly decisions: Readonly<
+      Record<
+        PayoutDecision,
+        {
+          action: string;
+          consequence: string;
+          confirm: string;
+          success: string;
+        }
+      >
+    >;
 
     readonly heading: string;
     readonly minimum: string;

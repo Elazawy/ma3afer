@@ -1,6 +1,9 @@
 import {
   payoutMinimumSchema,
   payoutRequestSchema,
+  pendingPayoutSchema,
+  payoutDecisionReceiptSchema,
+  type PayoutDecision,
   type SubmitPayout,
 } from '@ma3afer/shared';
 import {
@@ -18,6 +21,31 @@ export function submitPayout(body: SubmitPayout, baseUrl?: string) {
         ...buildJsonRequestInit(),
       }),
     payoutRequestSchema,
+  );
+}
+
+export function fetchPendingPayouts(baseUrl?: string) {
+  const client = buildBrowserApiClient({ baseUrl });
+  return executeStructuredJsonRequest(
+    () => client.GET('/admin/payouts/requests', buildJsonRequestInit()),
+    pendingPayoutSchema.array(),
+  );
+}
+
+export function decidePayout(
+  id: string,
+  status: PayoutDecision,
+  baseUrl?: string,
+) {
+  const client = buildBrowserApiClient({ baseUrl });
+  return executeStructuredJsonRequest(
+    () =>
+      client.PUT('/admin/payouts/requests/{id}/decision', {
+        params: { path: { id } },
+        body: { status },
+        ...buildJsonRequestInit(),
+      }),
+    payoutDecisionReceiptSchema,
   );
 }
 

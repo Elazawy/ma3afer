@@ -4,6 +4,8 @@ import {
   Get,
   Header,
   Inject,
+  Param,
+  ParseUUIDPipe,
   Post,
   Put,
   Req,
@@ -15,11 +17,15 @@ import {
   ApiBody,
   ApiForbiddenResponse,
   ApiOkResponse,
+  ApiNotFoundResponse,
+  ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
   setPayoutMinimumSchema,
+  decidePayoutSchema,
+  PAYOUT_DECISIONS,
   submitPayoutSchema,
   type CurrentUser as User,
 } from '@ma3afer/shared';
@@ -32,6 +38,8 @@ import { UserRole } from '../generated/prisma/client';
 import {
   SubmitPayoutDto,
   PayoutRequestDto,
+  PendingPayoutDto,
+  PayoutDecisionReceiptDto,
   PayoutMinimumDto,
   SetPayoutMinimumDto,
 } from './payouts.dto';
@@ -47,6 +55,42 @@ export class AdminPayoutsController {
     private readonly payouts: PayoutsService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
+
+  @Get('requests')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOkResponse({ type: [PendingPayoutDto] })
+  pending() {
+    return this.payouts.pending();
+  }
+
+  @Put('requests/:id/decision')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['status'],
+      additionalProperties: false,
+      properties: { status: { type: 'string', enum: [...PAYOUT_DECISIONS] } },
+    },
+  })
+  @ApiOkResponse({ type: PayoutDecisionReceiptDto })
+  @ApiBadRequestResponse({ description: 'Invalid request ID or decision' })
+  @ApiNotFoundResponse({ description: 'Payout Request not found' })
+  @ApiConflictResponse({ description: 'Payout Request already reviewed' })
+  decide(
+    @CurrentUser() admin: User,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+  ) {
+    assertAllowedOrigin(req, this.config);
+    return this.payouts.decide(
+      id,
+      admin.id,
+      parseWithZod(decidePayoutSchema, body).status,
+    );
+  }
 
   @Get('minimum')
   @Header('Cache-Control', 'private, no-store')

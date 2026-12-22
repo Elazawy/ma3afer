@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
   asPiasters,
+  currentUserSchema,
+  type PayoutRequest,
   payoutRequestSchema,
   teacherDashboardResponseSchema,
 } from '@ma3afer/shared';
@@ -9,9 +11,11 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { promoteUserToAdmin } from '../src/auth/promote-admin';
 import { LedgerService } from '../src/ledger/ledger.service';
+import { NotificationEmails } from '../src/notifications/notification-emails';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { FakeClock, FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
 import { createTestApp } from './helpers/create-test-app';
+import { FakeEmailClient } from './helpers/fake-email-client';
 import { publishedCourse } from './helpers/published-course';
 import { studentClient } from './helpers/student-client';
 import { resetTestDatabase } from './helpers/test-database';
@@ -24,26 +28,31 @@ describe('Payout Requests (PostgreSQL)', () => {
   let prisma: PrismaService;
   let client: ReturnType<typeof studentClient>;
   const google = new FakeGoogleOAuthClient();
+  const email = new FakeEmailClient();
+  const clock = new FakeClock(now);
   const http = () => request(app.getHttpServer());
 
   beforeAll(async () => {
     app = await createTestApp({
       googleOAuthClient: google,
-      clock: new FakeClock(now),
+      clock,
+      email,
     });
     prisma = app.get(PrismaService);
     client = studentClient(app, google);
   });
   beforeEach(async () => {
+    clock.advanceMs(now.getTime() - clock.now().getTime());
+    email.reset();
     await resetTestDatabase(prisma);
   });
   afterAll(async () => {
     await app.close();
   });
 
-  async function admin() {
-    const cookie = await client.signIn('admin');
-    await promoteUserToAdmin(prisma, 'admin@mo3afer.com');
+  async function admin(name = 'admin') {
+    const cookie = await client.signIn(name);
+    await promoteUserToAdmin(prisma, name + '@mo3afer.com');
     return cookie;
   }
 
@@ -129,6 +138,213 @@ describe('Payout Requests (PostgreSQL)', () => {
       payoutRequests: [receipt],
     });
     expect(await accounts()).toEqual(before);
+  });
+
+  const queue = '/admin/payouts/requests';
+  async function pendingRequest() {
+    const teacher = await publishedCourse(prisma, client);
+    const administrator = await admin();
+    await setMinimum(administrator, 500).expect(200);
+    await fund(teacher.id);
+    const input = { ...terms(teacher.id), amountPiasters: 1500 };
+    const result = await submit(teacher.cookie, input).expect(201);
+    return {
+      teacher,
+      administrator,
+      input,
+      receipt: payoutRequestSchema.parse(result.body),
+    };
+  }
+
+  it('shows only Admins the Teacher and submitted terms awaiting review', async () => {
+    const { administrator, teacher, receipt } = await pendingRequest();
+    await http().get(queue).expect(401);
+    await http().get(queue).set('Cookie', teacher.cookie).expect(403);
+    await http()
+      .get(queue)
+      .set('Cookie', administrator)
+      .expect(200, [
+        { ...receipt, teacherId: teacher.id, teacherName: 'يوسف خالد' },
+      ]);
+  });
+
+  const decisionPath = (id: string) => `${queue}/${id}/decision`;
+  const decide = (cookie: string, id: string, status: string) =>
+    http().put(decisionPath(id)).set('Cookie', cookie).send({ status });
+  const inbox = (cookie: string) =>
+    http().get('/notifications').set('Cookie', cookie);
+
+  const decisionMessages = {
+    APPROVED:
+      'تمت الموافقة على طلب سحب أرباحك. المبلغ محجوز لحين التحويل اليدوي.',
+    REJECTED: 'تم رفض طلب سحب أرباحك. يمكنك استخدام المبلغ مرة أخرى.',
+  };
+  async function expectDecisionNotice(
+    cookie: string,
+    id: string,
+    status: keyof typeof decisionMessages,
+  ) {
+    const messageAr = decisionMessages[status];
+    const href = '/teacher#payout-' + id;
+    const linkLabelAr = 'عرض طلب السحب';
+    const response = await inbox(cookie).expect(200);
+    expect(response.body).toMatchObject([{ messageAr, linkLabelAr, href }]);
+    const worker = app.get(NotificationEmails);
+    await worker.run(new Date());
+    await worker.run(new Date(Date.now() + 120_000));
+    expect(email.send.mock.calls).toEqual([
+      [
+        {
+          to: 'teacher@mo3afer.com',
+          idempotencyKey: (response.body as { id: string }[])[0].id,
+          text: `${messageAr}\n\n${linkLabelAr}\nhttp://localhost:3001${href}`,
+        },
+      ],
+    ]);
+  }
+
+  it('approves once, preserves the reservation for manual transfer and notifies only its Teacher', async () => {
+    const { administrator, teacher, receipt } = await pendingRequest();
+    const me = await http()
+      .get('/auth/me')
+      .set('Cookie', administrator)
+      .expect(200);
+    clock.advanceMs(1000);
+    const decision = {
+      id: receipt.id,
+      status: 'APPROVED',
+      reviewedById: currentUserSchema.parse(me.body).id,
+      reviewedAt: clock.now().toISOString(),
+    };
+    await decide(administrator, receipt.id, 'APPROVED').expect(200, decision);
+    clock.advanceMs(1000);
+    await decide(administrator, receipt.id, 'APPROVED').expect(200, decision);
+    await decide(administrator, receipt.id, 'REJECTED').expect(409);
+    await http().get(queue).set('Cookie', administrator).expect(200, []);
+    expect(await earnings(teacher.cookie)).toMatchObject({
+      availablePiasters: 2000,
+      requestedPiasters: 1500,
+      spendablePiasters: 500,
+      withdrawnPiasters: 0,
+      payoutRequests: [{ ...receipt, status: 'APPROVED' }],
+    });
+    await issue(teacher.cookie, teacher.lecture.id).expect(409);
+    const other = await publishedCourse(prisma, client, 'other');
+    expect((await earnings(other.cookie)).payoutRequests).toEqual([]);
+    await inbox(other.cookie).expect(200, []);
+    await inbox(administrator).expect(200, []);
+    await expectDecisionNotice(teacher.cookie, receipt.id, 'APPROVED');
+  });
+
+  it('releases a rejected reservation once for a Content Code batch without posting a payout', async () => {
+    const { administrator, teacher, receipt, input } = await pendingRequest();
+    const reject = () => decide(administrator, receipt.id, 'REJECTED');
+    const result = await reject().expect(200);
+    await reject().expect(200, result.body);
+    await decide(administrator, receipt.id, 'APPROVED').expect(409);
+    await submit(teacher.cookie, input).expect(201, {
+      ...receipt,
+      status: 'REJECTED',
+    });
+    expect(await earnings(teacher.cookie)).toMatchObject({
+      availablePiasters: 2000,
+      requestedPiasters: 0,
+      spendablePiasters: 2000,
+      withdrawnPiasters: 0,
+      payoutRequests: [{ ...receipt, status: 'REJECTED' }],
+    });
+    await issue(teacher.cookie, teacher.lecture.id).expect(201);
+    await reject().expect(200, result.body);
+    expect(await earnings(teacher.cookie)).toMatchObject({
+      spendablePiasters: 1098,
+      batchDeductionsPiasters: 902,
+    });
+    await expectDecisionNotice(teacher.cookie, receipt.id, 'REJECTED');
+  });
+
+  it('commits one of two conflicting Admin decisions and delivers only its outcome', async () => {
+    const { administrator, teacher, receipt } = await pendingRequest();
+    const second = await admin('second');
+    const [approval, rejection] = await Promise.all([
+      decide(administrator, receipt.id, 'APPROVED'),
+      decide(second, receipt.id, 'REJECTED'),
+    ]);
+    expect([approval.status, rejection.status].sort()).toEqual([200, 409]);
+    const approved = approval.status === 200;
+    const status = approved ? 'APPROVED' : 'REJECTED';
+    await decide(approved ? second : administrator, receipt.id, status).expect(
+      409,
+    );
+    expect(await earnings(teacher.cookie)).toMatchObject({
+      requestedPiasters: approved ? 1500 : 0,
+      spendablePiasters: approved ? 500 : 2000,
+      withdrawnPiasters: 0,
+      payoutRequests: [{ ...receipt, status }],
+    });
+    await expectDecisionNotice(teacher.cookie, receipt.id, status);
+  });
+
+  async function expectStillPending(cookie: string, receipt: PayoutRequest) {
+    expect(await earnings(cookie)).toMatchObject({
+      requestedPiasters: 1500,
+      spendablePiasters: 500,
+      payoutRequests: [receipt],
+    });
+    await inbox(cookie).expect(200, []);
+    await app.get(NotificationEmails).run(new Date());
+    expect(email.send).not.toHaveBeenCalled();
+  }
+
+  it('rolls back the release if the inbox write fails and allows a clean retry', async () => {
+    const { administrator, teacher, receipt } = await pendingRequest();
+    await prisma.$executeRaw`ALTER TABLE notifications ADD CONSTRAINT fail_notice CHECK (false) NOT VALID`;
+    try {
+      await decide(administrator, receipt.id, 'REJECTED').expect(500);
+    } finally {
+      await prisma.$executeRaw`ALTER TABLE notifications DROP CONSTRAINT fail_notice`;
+    }
+    await expectStillPending(teacher.cookie, receipt);
+    await decide(administrator, receipt.id, 'REJECTED').expect(200);
+    await expectDecisionNotice(teacher.cookie, receipt.id, 'REJECTED');
+  });
+
+  it('rejects unauthorized, cross-origin and invalid decisions without notifying or releasing funds', async () => {
+    const { administrator, teacher, receipt } = await pendingRequest();
+    await http()
+      .put(decisionPath(receipt.id))
+      .send({ status: 'APPROVED' })
+      .expect(401);
+    await decide(teacher.cookie, receipt.id, 'APPROVED').expect(403);
+    await decide(
+      (await client.student('student')).cookie,
+      receipt.id,
+      'REJECTED',
+    ).expect(403);
+    await decide(administrator, receipt.id, 'REJECTED')
+      .set('Origin', 'https://untrusted.invalid')
+      .expect(403);
+    await decide(administrator, receipt.id, 'REQUESTED').expect(400);
+    await decide(administrator, randomUUID(), 'APPROVED').expect(404);
+    await expectStillPending(teacher.cookie, receipt);
+  });
+
+  it('reuses the same email delivery key after an ambiguous provider response', async () => {
+    const { administrator, teacher, receipt } = await pendingRequest();
+    await decide(administrator, receipt.id, 'REJECTED').expect(200);
+    const worker = app.get(NotificationEmails);
+    email.send.mockRejectedValueOnce(new Error('Lost response'));
+    await expect(worker.run(new Date())).rejects.toThrow(
+      'Notification email delivery failed',
+    );
+    await worker.run(new Date(Date.now() + 120_000));
+    await worker.run(new Date(Date.now() + 240_000));
+    const response = await inbox(teacher.cookie).expect(200);
+    expect(response.body).toHaveLength(1);
+    expect(email.send).toHaveBeenCalledTimes(2);
+    expect(email.send.mock.calls[0]).toEqual(email.send.mock.calls[1]);
+    expect(email.send.mock.calls[0][0].idempotencyKey).toBe(
+      (response.body as { id: string }[])[0].id,
+    );
   });
 
   const codes = '/teacher/content-code-batches';
@@ -305,6 +521,53 @@ describe('Payout Requests (PostgreSQL)', () => {
           .getByRole('region', { name: 'أكواد المحتوى' })
           .getByText('0 ج.م')
           .waitFor();
+
+        const pendingDashboard = await http()
+          .get('/teacher/dashboard')
+          .set('Cookie', cookie)
+          .expect(200);
+        await signIn(administrator);
+        await page.goto(url + '/admin/payouts');
+        const review = page.getByRole('region', {
+          name: 'طلبات السحب قيد المراجعة',
+        });
+        await review.getByText('يوسف خالد').waitFor();
+        expect(await review.getAttribute('dir')).toBe('rtl');
+        await review.getByRole('button', { name: 'رفض' }).click();
+        await review.getByRole('button', { name: 'تراجع' }).click();
+        await review.getByRole('button', { name: 'موافقة' }).click();
+        expect(await review.textContent()).toContain('5.05 ج.م');
+        expect(await review.textContent()).toContain('إنستا باي');
+        expect(await review.locator('time').getAttribute('datetime')).toBe(
+          clock.now().toISOString(),
+        );
+        expect(
+          await review.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        ).toBe(true);
+        await review.getByRole('button', { name: 'تأكيد الموافقة' }).click();
+        await review.getByText('لا توجد طلبات بانتظار المراجعة.').waitFor();
+
+        await signIn(cookie);
+        // The dashboard read may precede the decision while the inbox read follows it.
+        await page.route('**/teacher/dashboard', (route) =>
+          route.fulfill({
+            contentType: 'application/json',
+            body: pendingDashboard.text,
+          }),
+        );
+        await page.goto(url + '/teacher');
+        await item.getByText('قيد الطلب').waitFor();
+        await page.unroute('**/teacher/dashboard');
+        await page.getByRole('link', { name: 'عرض طلب السحب' }).click();
+        await item.getByText('تمت الموافقة').waitFor();
+        expect(
+          await item.evaluate(
+            (el) =>
+              el.id === location.hash.slice(1) && document.activeElement === el,
+          ),
+        ).toBe(true);
+        await page.reload();
+        await panel.locator('li:focus').getByText('تمت الموافقة').waitFor();
       } finally {
         await browser.close();
       }

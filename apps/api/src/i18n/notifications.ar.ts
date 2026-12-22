@@ -19,6 +19,12 @@ export const notificationMessagesAr = {
     messageAr: 'تم رفض طلب انضمامك كمعلم في معافر.',
     linkLabelAr: 'عرض سبب الرفض وتعديل الطلب',
   },
+  payoutDecision: {
+    APPROVED:
+      'تمت الموافقة على طلب سحب أرباحك. المبلغ محجوز لحين التحويل اليدوي.',
+    REJECTED: 'تم رفض طلب سحب أرباحك. يمكنك استخدام المبلغ مرة أخرى.',
+    linkLabelAr: 'عرض طلب السحب',
+  },
   walletTopUp: (amount: Piasters) => ({
     messageAr: `تم شحن محفظتك بمبلغ ${formatPiastersToEgpString(amount)} ج.م.`,
     linkLabelAr: 'عرض سجل المحفظة',

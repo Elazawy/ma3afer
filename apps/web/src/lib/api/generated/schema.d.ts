@@ -367,6 +367,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/payouts/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminPayoutsController_pending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payouts/requests/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AdminPayoutsController_decide"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/platform-commission": {
         parameters: {
             query?: never;
@@ -3528,6 +3560,16 @@ export interface components {
             packageId: string;
             pricePiasters: number;
         };
+        PayoutDecisionReceiptDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            reviewedAt: string;
+            /** Format: uuid */
+            reviewedById: string;
+            /** @enum {string} */
+            status: "APPROVED" | "REJECTED";
+        };
         PayoutMinimumDto: {
             minimumPayoutPiasters: number | null;
         };
@@ -3538,9 +3580,23 @@ export interface components {
             /** @enum {string} */
             method: "BANK_TRANSFER" | "INSTAPAY" | "MOBILE_WALLET";
             /** @enum {string} */
+            status: "REQUESTED" | "APPROVED" | "REJECTED";
+            /** Format: date-time */
+            submittedAt: string;
+        };
+        PendingPayoutDto: {
+            amountPiasters: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "BANK_TRANSFER" | "INSTAPAY" | "MOBILE_WALLET";
+            /** @enum {string} */
             status: "REQUESTED";
             /** Format: date-time */
             submittedAt: string;
+            /** Format: uuid */
+            teacherId: string;
+            teacherName: string | null;
         };
         PermittedSubjectOfferingItemDto: {
             grade: components["schemas"]["GradeSummaryDto"];
@@ -6359,6 +6415,102 @@ export interface operations {
             };
             /** @description Admin role required */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminPayoutsController_pending: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingPayoutDto"][];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminPayoutsController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "APPROVED" | "REJECTED";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutDecisionReceiptDto"];
+                };
+            };
+            /** @description Invalid request ID or decision */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Payout Request not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Payout Request already reviewed */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

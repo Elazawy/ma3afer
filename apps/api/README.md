@@ -188,9 +188,13 @@ Admins set a positive whole number of piasters at `/admin/payouts` using `PUT /a
 
 The Teacher Dashboard shows the available Ledger Account balance, the amount reserved by open requests (`requestedPiasters`), the remainder (`spendablePiasters`) and the Teacher’s request history. The Content Code workspace reports that same remainder as `availablePiasters`. Both operations serialize on the Teacher’s user row. Requesting a payout leaves the Ledger Accounts unchanged.
 
-Send the signed-in `teacherId`, reviewed `minimumPayoutPiasters` and `spendablePiasters`, `amountPiasters`, `method` (`BANK_TRANSFER`, `INSTAPAY` or `MOBILE_WALLET`) and a new UUID `requestId` to `POST /teacher/payout-requests`. Retry the identical body after an uncertain result to retrieve the original receipt. On a conflict, refresh the dashboard before confirming updated terms.
+Send the signed-in `teacherId`, reviewed `minimumPayoutPiasters` and `spendablePiasters`, `amountPiasters`, `method` (`BANK_TRANSFER`, `INSTAPAY` or `MOBILE_WALLET`) and a new UUID `requestId` to `POST /teacher/payout-requests`. Retry the identical body after an uncertain result to retrieve the same request with its current status. On a conflict, refresh the dashboard before confirming updated terms.
 
-With the Student Wallet browser setup, run `WALLET_BROWSER=1 pnpm --filter @ma3afer/api test:e2e payout-requests.e2e-spec.ts` to exercise Admin configuration, a lost response, retry and history after reload in Chrome.
+Admins list requests awaiting review with `GET /admin/payouts/requests` and send `{"status":"APPROVED"}` or `{"status":"REJECTED"}` to `PUT /admin/payouts/requests/{id}/decision`. The same Admin can repeat the same decision to retrieve the original receipt. A different decision or reviewer gets a 409. Approval keeps the amount reserved for manual transfer. Rejection releases it. Neither decision posts a Ledger Transaction.
+
+Each decision commits with a private Arabic notification. The inbox and email link to the request in the signed-in Teacher’s history at `/teacher#payout-{id}`. The message omits transfer details.
+
+With the Student Wallet browser setup, run `WALLET_BROWSER=1 pnpm --filter @ma3afer/api test:e2e payout-requests.e2e-spec.ts` to exercise Admin configuration, a lost response, retry, review and the notification link after reload in Chrome.
 
 ## Teacher Content Codes
 

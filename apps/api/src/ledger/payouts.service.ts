@@ -3,16 +3,21 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   isEligiblePayoutAmount,
   PLATFORM_SETTING_DEFAULT_ID,
   type SubmitPayout,
   type PayoutRequest,
+  type PendingPayout,
+  type PayoutDecision,
+  type PayoutDecisionReceipt,
 } from '@ma3afer/shared';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import type { PayoutRequest as PayoutRow } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { notifyPayoutDecision } from '../notifications/notify';
 import { lockTeacherEarnings, spendableEarnings } from './spendable-earnings';
 
 export const payoutMinimumQuery = {
@@ -42,6 +47,55 @@ export class PayoutsService {
     private readonly prisma: PrismaService,
     @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
   ) {}
+
+  async pending(): Promise<PendingPayout[]> {
+    const rows = await this.prisma.payoutRequest.findMany({
+      where: { status: 'REQUESTED' },
+      include: { teacher: { select: { displayName: true } } },
+      orderBy: [{ submittedAt: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map((row) => ({
+      ...payoutReceipt(row),
+      status: 'REQUESTED',
+      teacherId: row.teacherId,
+      teacherName: row.teacher.displayName,
+    }));
+  }
+
+  decide(
+    id: string,
+    reviewedById: string,
+    status: PayoutDecision,
+  ): Promise<PayoutDecisionReceipt> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        // PostgreSQL rechecks REQUESTED after a concurrent reviewer commits.
+        const { count } = await tx.payoutRequest.updateMany({
+          where: { id, status: 'REQUESTED' },
+          data: { status, reviewedById, reviewedAt: this.clock.now() },
+        });
+        const row = await tx.payoutRequest.findUnique({ where: { id } });
+        if (!row) throw new NotFoundException();
+        if (
+          row.status !== status ||
+          row.reviewedById !== reviewedById ||
+          !row.reviewedAt
+        ) {
+          throw new ConflictException('تمت مراجعة طلب السحب بالفعل.');
+        }
+        if (count) {
+          await notifyPayoutDecision(tx, row.teacherId, row.id, status);
+        }
+        return {
+          id: row.id,
+          status,
+          reviewedById,
+          reviewedAt: row.reviewedAt.toISOString(),
+        };
+      },
+      { isolationLevel: 'ReadCommitted' },
+    );
+  }
 
   minimum() {
     return this.prisma.platformSetting.findUniqueOrThrow(payoutMinimumQuery);

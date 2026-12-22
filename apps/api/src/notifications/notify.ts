@@ -1,4 +1,9 @@
-import { lectureAnswerAnchor, type Piasters } from '@ma3afer/shared';
+import {
+  lectureAnswerAnchor,
+  payoutAnchor,
+  type PayoutDecision,
+  type Piasters,
+} from '@ma3afer/shared';
 import type {
   Course,
   LectureQuestion,
@@ -102,6 +107,22 @@ export function notifyTeacherApplicationDecision(
           ...notificationMessagesAr.teacherApplicationRejected,
           href: '/teacher/apply',
         }),
+  });
+}
+
+export function notifyPayoutDecision(
+  tx: Prisma.TransactionClient,
+  teacherId: string,
+  id: string,
+  status: PayoutDecision,
+) {
+  const copy = notificationMessagesAr.payoutDecision;
+  return notify(tx, {
+    userId: teacherId,
+    eventKey: 'payout-decision/' + id,
+    messageAr: copy[status],
+    linkLabelAr: copy.linkLabelAr,
+    href: '/teacher#' + payoutAnchor(id),
   });
 }
 

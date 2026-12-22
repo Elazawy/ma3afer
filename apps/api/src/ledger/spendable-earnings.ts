@@ -19,7 +19,7 @@ export async function spendableEarnings(
     _sum: { amountPiasters: true },
   });
   const requested = await tx.payoutRequest.aggregate({
-    where: { teacherId, status: 'REQUESTED' },
+    where: { teacherId, status: { in: ['REQUESTED', 'APPROVED'] } },
     _sum: { amountPiasters: true },
   });
   const availablePiasters = asPiasters(available._sum.amountPiasters ?? 0);

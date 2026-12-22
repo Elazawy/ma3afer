@@ -455,6 +455,20 @@ export interface AppMessages {
     readonly revoke: string;
     readonly permanent: string;
   };
+  readonly teacherEarnings: {
+    readonly refreshing: string;
+    readonly refreshError: string;
+    readonly history: string;
+    readonly paid: string;
+    readonly commission: string;
+    readonly net: string;
+    readonly heading: string;
+    readonly pending: string;
+    readonly available: string;
+    readonly withdrawn: string;
+    readonly deductions: string;
+    readonly empty: string;
+  };
   readonly teacherDashboard: {
     readonly pageTitle: string;
     readonly pageSubtitle: string;

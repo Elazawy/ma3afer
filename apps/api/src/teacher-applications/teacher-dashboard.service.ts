@@ -5,6 +5,7 @@ import {
   type TeacherDashboardResponse,
 } from '@ma3afer/shared';
 import { TeacherApplicationStatus } from '../generated/prisma/client';
+import { teacherEarnings } from '../ledger/teacher-earnings';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   TEACHER_PROFILE_SELECT,
@@ -19,7 +20,7 @@ export class TeacherDashboardService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Loads the approved Teacher's verified application summary and active `TeachingPermission` grants.
+   * Loads the approved Teacher's profile, permissions, Wallet sales and Earnings.
    */
   async getDashboard(user: CurrentUser): Promise<TeacherDashboardResponse> {
     const [application, permissions, profile] = await Promise.all([
@@ -61,6 +62,7 @@ export class TeacherDashboardService {
 
     return {
       user,
+      earnings: await teacherEarnings(this.prisma, user.id),
       profile: profile ?? EMPTY_TEACHER_PROFILE,
       application: {
         id: application.id,

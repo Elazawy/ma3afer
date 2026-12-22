@@ -36,6 +36,13 @@ describe('Teacher Dashboard contract schemas', () => {
       },
       application: validSummary,
       profile: { bio: null, introVideoUrl: null },
+      earnings: {
+        pendingPiasters: 0,
+        availablePiasters: 0,
+        withdrawnPiasters: 0,
+        batchDeductionsPiasters: 0,
+        sales: [],
+      },
       permissions: [
         {
           id: '60000000-0000-4000-8000-000000000001',

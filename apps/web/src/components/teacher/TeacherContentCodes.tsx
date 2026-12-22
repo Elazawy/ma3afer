@@ -27,7 +27,11 @@ interface Props {
   apiBaseUrl?: string;
 }
 
-export function TeacherContentCodes({ messages, apiBaseUrl }: Props) {
+export function TeacherContentCodes({
+  messages,
+  apiBaseUrl,
+  onBatchIssued,
+}: Props & { onBatchIssued?: () => void }) {
   const copy = messages.contentCodes;
   const common = messages.rechargeCodes;
   const [expanded, setExpanded] = useState(false);
@@ -57,6 +61,7 @@ export function TeacherContentCodes({ messages, apiBaseUrl }: Props) {
       availablePiasters: workspace.availablePiasters - next.commissionPiasters,
       batches: [receipt, ...workspace.batches],
     });
+    onBatchIssued?.();
   }
 
   return (

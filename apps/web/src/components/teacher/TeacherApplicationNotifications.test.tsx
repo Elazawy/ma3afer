@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdminShellView } from '@/components/admin/AdminShellView';
+import { emptyTeacherEarnings } from '@/lib/api/teacher-dashboard.fixtures';
 import { getMessages } from '@/i18n';
 import { TeacherApplyView } from './TeacherApplyView';
 import { TeacherDashboardView } from './TeacherDashboardView';
@@ -82,6 +83,7 @@ it('opens an approval on the Teacher Dashboard with an expired access cookie', a
               phoneVerified: true,
               phoneVerifiedAt: date,
             },
+            earnings: emptyTeacherEarnings,
             permissions: [],
             profile: { bio: null, introVideoUrl: null },
           }),

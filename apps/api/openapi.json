@@ -6074,6 +6074,9 @@
           "application": {
             "$ref": "#/components/schemas/TeacherDashboardApplicationSummaryDto"
           },
+          "earnings": {
+            "$ref": "#/components/schemas/TeacherEarningsDto"
+          },
           "permissions": {
             "items": {
               "$ref": "#/components/schemas/TeachingPermissionItemDto"
@@ -6088,10 +6091,41 @@
           }
         },
         "required": [
+          "earnings",
           "user",
           "profile",
           "application",
           "permissions"
+        ],
+        "type": "object"
+      },
+      "TeacherEarningsDto": {
+        "properties": {
+          "availablePiasters": {
+            "type": "integer"
+          },
+          "batchDeductionsPiasters": {
+            "type": "integer"
+          },
+          "pendingPiasters": {
+            "type": "integer"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherSaleDto"
+            },
+            "type": "array"
+          },
+          "withdrawnPiasters": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pendingPiasters",
+          "availablePiasters",
+          "withdrawnPiasters",
+          "batchDeductionsPiasters",
+          "sales"
         ],
         "type": "object"
       },
@@ -6207,6 +6241,60 @@
         "required": [
           "bio",
           "introVideoUrl"
+        ],
+        "type": "object"
+      },
+      "TeacherSaleDto": {
+        "properties": {
+          "commissionPiasters": {
+            "type": "integer"
+          },
+          "commissionRateBps": {
+            "type": "integer"
+          },
+          "courseTitle": {
+            "type": "string"
+          },
+          "earningPiasters": {
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "postedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "pricePiasters": {
+            "type": "integer"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetType": {
+            "enum": [
+              "LECTURE",
+              "PACKAGE"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "postedAt",
+          "targetType",
+          "targetId",
+          "title",
+          "courseTitle",
+          "pricePiasters",
+          "commissionRateBps",
+          "commissionPiasters",
+          "earningPiasters"
         ],
         "type": "object"
       },
@@ -14165,7 +14253,7 @@
             "description": "Teacher role and APPROVED Teacher Application status required"
           }
         },
-        "summary": "Retrieve the approved Teacher Dashboard summary and granted Subject-Grade Teaching Permissions",
+        "summary": "Retrieve the approved Teacher’s profile, Teaching Permissions, Wallet sales and Earnings",
         "tags": [
           "teacher-dashboard"
         ]

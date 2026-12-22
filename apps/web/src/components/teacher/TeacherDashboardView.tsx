@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type {
   TeacherCourse,
@@ -22,6 +22,7 @@ import { fetchTeacherCourses } from '@/lib/api/teacher-courses';
 import { fetchTeacherDashboard } from '@/lib/api/teacher-dashboard';
 import { TeacherProfileForm } from './TeacherProfileForm';
 import { TeacherContentCodes } from './TeacherContentCodes';
+import { TeacherEarningsPanel } from './TeacherEarningsPanel';
 import { TeacherCoursesSection } from './TeacherCoursesSection';
 import { resolveTeacherGateRedirect } from './course-form-helpers';
 
@@ -39,6 +40,7 @@ type ViewState =
       data: TeacherDashboardResponse;
       coursesData: TeacherCoursesResponse | null;
       coursesLoadError: boolean;
+      earningsRefresh?: 'loading' | 'error';
     };
 
 export function TeacherDashboardView({
@@ -167,6 +169,31 @@ export function TeacherDashboardView({
     });
   }, []);
 
+  const latestRefresh = useRef(0);
+  async function refreshEarnings() {
+    const request = ++latestRefresh.current;
+    setState((prev) =>
+      prev.kind === 'ready' ? { ...prev, earningsRefresh: 'loading' } : prev,
+    );
+    const dashboard = await fetchTeacherDashboard({ baseUrl: apiBaseUrl });
+    if (request !== latestRefresh.current) return;
+    setState((prev) => {
+      if (prev.kind !== 'ready' || prev.earningsRefresh !== 'loading')
+        return prev;
+      if (
+        dashboard.state !== 'ok' ||
+        prev.data.user.id !== dashboard.data.user.id
+      ) {
+        return { ...prev, earningsRefresh: 'error' };
+      }
+      return {
+        ...prev,
+        earningsRefresh: undefined,
+        data: { ...prev.data, earnings: dashboard.data.earnings },
+      };
+    });
+  }
+
   const copy = messages.teacherDashboard;
 
   return (
@@ -204,7 +231,17 @@ export function TeacherDashboardView({
       {state.kind === 'ready' ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
-            <TeacherContentCodes messages={messages} apiBaseUrl={apiBaseUrl} />
+            <TeacherEarningsPanel
+              messages={messages}
+              earnings={state.data.earnings}
+              refresh={state.earningsRefresh}
+              onRetry={refreshEarnings}
+            />
+            <TeacherContentCodes
+              messages={messages}
+              apiBaseUrl={apiBaseUrl}
+              onBatchIssued={refreshEarnings}
+            />
             <TeacherCoursesSection
               messages={messages}
               coursesData={state.coursesData}

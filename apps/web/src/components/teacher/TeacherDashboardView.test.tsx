@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   COURSE_ERROR_CODES,
@@ -7,6 +13,7 @@ import {
   type TeacherCourse,
   type TeacherDashboardResponse,
 } from '@ma3afer/shared';
+import { emptyTeacherEarnings } from '@/lib/api/teacher-dashboard.fixtures';
 import { getMessages } from '@/i18n';
 import type { CurrentSessionResult } from '@/lib/api/auth';
 import type {
@@ -110,6 +117,7 @@ const sampleDashboard: TeacherDashboardResponse = {
     approvedAt: '2026-12-12T12:00:00.000Z',
   },
   profile: { bio: null, introVideoUrl: null },
+  earnings: emptyTeacherEarnings,
   permissions: [
     {
       id: '60000000-0000-4000-8000-000000000001',
@@ -148,6 +156,161 @@ describe('TeacherDashboardView', () => {
         approvedCoursesCount: 0,
       },
     });
+  });
+
+  it('shows four zero balances and an empty Arabic Wallet history for a new Teacher', async () => {
+    mockFetchTeacherDashboard.mockResolvedValueOnce({
+      state: 'ok',
+      data: sampleDashboard,
+    });
+    render(<TeacherDashboardView messages={messages} />);
+
+    const panel = await screen.findByRole('region', {
+      name: 'المبيعات والأرباح',
+    });
+    expect(panel).toHaveAttribute('dir', 'rtl');
+    expect(within(panel).getAllByText('0 ج.م')).toHaveLength(4);
+    expect(panel).toHaveTextContent('لا توجد مبيعات عبر المحفظة حتى الآن.');
+  });
+
+  it('separates paid withdrawals and batch deductions and shows the recorded EGP split per Wallet sale', async () => {
+    mockFetchTeacherDashboard.mockResolvedValueOnce({
+      state: 'ok',
+      data: {
+        ...sampleDashboard,
+        earnings: {
+          pendingPiasters: 3604,
+          availablePiasters: 869,
+          withdrawnPiasters: 1234,
+          batchDeductionsPiasters: 601,
+          sales: [
+            {
+              id: '550e8400-e29b-41d4-a716-446655440011',
+              targetId: '550e8400-e29b-41d4-a716-446655440012',
+              targetType: 'PACKAGE',
+              title: 'باقة الحركة',
+              courseTitle: 'الفيزياء',
+              postedAt: '2026-12-21T09:00:00.000Z',
+              pricePiasters: 4005,
+              commissionRateBps: 1000,
+              commissionPiasters: 401,
+              earningPiasters: 3604,
+            },
+            {
+              id: '550e8400-e29b-41d4-a716-446655440013',
+              targetId: '550e8400-e29b-41d4-a716-446655440014',
+              targetType: 'LECTURE',
+              title: 'السرعة',
+              courseTitle: 'الفيزياء',
+              postedAt: '2026-12-09T09:00:00.000Z',
+              pricePiasters: 3005,
+              commissionRateBps: 1000,
+              commissionPiasters: 301,
+              earningPiasters: 2704,
+            },
+          ],
+        },
+      },
+    });
+    render(<TeacherDashboardView messages={messages} />);
+
+    const panel = await screen.findByRole('region', {
+      name: 'المبيعات والأرباح',
+    });
+    expect(panel).toHaveTextContent(/أرباح متاحة\s*8.69 ج.م/);
+    expect(panel).toHaveTextContent(/أرباح معلّقة\s*36.04 ج.م/);
+    expect(panel).toHaveTextContent(/أرباح مسحوبة\s*12.34 ج.م/);
+    expect(panel).toHaveTextContent(/خصم دفعات الأكواد\s*6.01 ج.م/);
+    const [pkg, lecture] = within(panel).getAllByRole('listitem');
+    expect(pkg).toHaveTextContent('باقة الحركة');
+    expect(pkg).toHaveTextContent(/المبلغ المدفوع\s*40.05 ج.م/);
+    expect(pkg).toHaveTextContent(/عمولة المنصة.*4.01 ج.م/);
+    expect(pkg).toHaveTextContent(/صافي الربح\s*36.04 ج.م/);
+    expect(lecture).toHaveTextContent(/محاضرة.*السرعة/);
+    expect(lecture).toHaveTextContent(/30.05 ج.م.*3.01 ج.م.*27.04 ج.م/);
+  });
+
+  it('retries a failed Earnings refresh without losing the issued codes', async () => {
+    const data = {
+      ...sampleDashboard,
+      earnings: { ...sampleDashboard.earnings, availablePiasters: 2704 },
+    };
+    mockFetchTeacherDashboard
+      .mockResolvedValueOnce({ state: 'ok', data })
+      .mockResolvedValueOnce({ state: 'error' })
+      .mockResolvedValueOnce({
+        state: 'ok',
+        data: {
+          ...data,
+          earnings: {
+            ...data.earnings,
+            availablePiasters: 2403,
+            batchDeductionsPiasters: 301,
+          },
+        },
+      });
+    const target = {
+      targetId: '70000000-0000-4000-8000-000000000001',
+      targetType: 'LECTURE',
+      pricePiasters: 3005,
+      title: 'السرعة',
+    };
+    vi.stubGlobal('fetch', async (request: Request) => {
+      if (new URL(request.url).pathname !== '/teacher/content-code-batches')
+        return Response.json([]);
+      return request.method === 'GET'
+        ? Response.json({
+            targets: [{ ...target, courseTitle: 'الفيزياء' }],
+            batches: [],
+            availablePiasters: 2704,
+            commissionRateBps: 1000,
+          })
+        : Response.json(
+            {
+              ...target,
+              id: '70000000-0000-4000-8000-000000000002',
+              createdAt: '2026-12-22T10:00:00.000Z',
+              quantity: 1,
+              expiresOn: '2099-01-01',
+              commissionRateBps: 1000,
+              commissionPiasters: 301,
+              codes: [{ code: 'CC-AAAAA-BBBBB-CCCCC-DDDDD', status: 'ACTIVE' }],
+            },
+            { status: 201 },
+          );
+    });
+    render(<TeacherDashboardView messages={messages} />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'إدارة الأكواد' }),
+    );
+    const option = await screen.findByRole<HTMLOptionElement>('option', {
+      name: /السرعة/,
+    });
+    fireEvent.change(screen.getByLabelText('المحاضرة أو الباقة'), {
+      target: { value: option.value },
+    });
+    fireEvent.change(screen.getByLabelText('عدد الأكواد'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('آخر يوم لتفعيل الكود'), {
+      target: { value: '2099-01-01' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'مراجعة العمولة' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'تأكيد الإصدار والخصم' }),
+    );
+
+    const panel = within(
+      screen.getByRole('region', { name: 'المبيعات والأرباح' }),
+    );
+    expect(await panel.findByRole('alert')).toHaveTextContent(
+      'تعذر تحديث الأرباح',
+    );
+    expect(panel.queryByText('27.04 ج.م')).toBeNull();
+    fireEvent.click(panel.getByRole('button', { name: 'إعادة المحاولة' }));
+    expect(await panel.findByText('24.03 ج.م')).toBeVisible();
+    expect(panel.getByText('3.01 ج.م')).toBeVisible();
+    expect(screen.getByText('CC-AAAAA-BBBBB-CCCCC-DDDDD')).toBeVisible();
   });
 
   it('renders approved Teacher profile, manually verified phone badge, and granted Teaching Permissions', async () => {

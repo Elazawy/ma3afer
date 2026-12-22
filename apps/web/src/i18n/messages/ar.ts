@@ -555,6 +555,20 @@ export const arMessages: AppMessages = {
     revoke: 'إلغاء الكود',
     permanent: 'سيُلغى هذا الكود نهائيًا.',
   },
+  teacherEarnings: {
+    refreshing: 'جارٍ تحديث الأرباح…',
+    refreshError: 'تعذر تحديث الأرباح بعد إصدار الأكواد.',
+    history: 'مبيعات المحفظة',
+    paid: 'المبلغ المدفوع',
+    commission: 'عمولة المنصة',
+    net: 'صافي الربح',
+    heading: 'المبيعات والأرباح',
+    pending: 'أرباح معلّقة',
+    available: 'أرباح متاحة',
+    withdrawn: 'أرباح مسحوبة',
+    deductions: 'خصم دفعات الأكواد',
+    empty: 'لا توجد مبيعات عبر المحفظة حتى الآن.',
+  },
   teacherDashboard: {
     pageTitle: 'لوحة تحكم المعلم',
     pageSubtitle:

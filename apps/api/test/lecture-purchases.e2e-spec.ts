@@ -1,6 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { asPiasters, studentWalletSchema } from '@ma3afer/shared';
+import {
+  asPiasters,
+  contentCodeBatchSchema,
+  studentWalletSchema,
+  teacherDashboardResponseSchema,
+} from '@ma3afer/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -99,6 +105,7 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
     });
     return {
       teacher,
+      teacherCookie,
       editPackage: (packageId: string, lectureIds: string[]) => {
         return request(app.getHttpServer())
           .put('/teacher/courses/' + course.id + '/packages/' + packageId)
@@ -168,6 +175,300 @@ describe('Lecture and Package Purchases (PostgreSQL)', () => {
       .set('Cookie', student.cookie)
       .send({ ...offer, expectedUserId: student.id });
   }
+
+  async function dashboardEarnings(
+    cookie: string,
+    query: Record<string, string> = {},
+  ) {
+    const response = await request(app.getHttpServer())
+      .get('/teacher/dashboard')
+      .set('Cookie', cookie)
+      .query(query)
+      .expect('Cache-Control', 'private, no-store')
+      .expect(200);
+    return teacherDashboardResponseSchema.parse(response.body).earnings;
+  }
+
+  function payTeacher(userId: string, amount: number) {
+    return app.get(LedgerService).post('تحويل', [
+      {
+        kind: 'TEACHER_AVAILABLE',
+        userId,
+        amountPiasters: asPiasters(-amount),
+      },
+      { kind: 'PAYOUT_CLEARING', amountPiasters: asPiasters(amount) },
+    ]);
+  }
+
+  it('shows zero Earnings and no Wallet sales on a new Teacher Dashboard', async () => {
+    const { teacherCookie } = await publishedLectures();
+    expect(await dashboardEarnings(teacherCookie)).toEqual({
+      pendingPiasters: 0,
+      availablePiasters: 0,
+      withdrawnPiasters: 0,
+      batchDeductionsPiasters: 0,
+      sales: [],
+    });
+  });
+
+  it('keeps overlapping sales at their recorded terms and scopes the Teacher Dashboard to the session', async () => {
+    const owner = await publishedLectures();
+    const other = await publishedLectures('other');
+    const student = await fundedStudent(10015);
+    const offer = await createPackage(owner.course.id, [
+      owner.first.id,
+      owner.second.id,
+    ]);
+    await buy(student, owner.first.id).expect(200);
+    await prisma.teacherProfile.update({
+      where: { userId: owner.teacher.id },
+      data: { commissionRateBps: 1250 },
+    });
+    await buyPackage(student, {
+      ...offer,
+      overlapLectureIds: [owner.first.id],
+    }).expect(200);
+    await buy(student, other.second.id).expect(200);
+
+    await prisma.lecture.update({
+      where: { id: owner.first.id },
+      data: { pricePiasters: 9000, title: 'عنوان جديد' },
+    });
+    await prisma.package.update({
+      where: { id: offer.packageId },
+      data: { pricePiasters: 12000 },
+    });
+    await prisma.teacherProfile.update({
+      where: { userId: owner.teacher.id },
+      data: { commissionRateBps: 5000 },
+    });
+
+    const earnings = await dashboardEarnings(owner.teacherCookie, {
+      teacherId: other.teacher.id,
+    });
+    expect(earnings).toMatchObject({
+      pendingPiasters: 6208,
+      sales: [
+        {
+          targetType: 'PACKAGE',
+          targetId: offer.packageId,
+          title: 'باقة الحركة',
+          courseTitle: 'الفيزياء',
+          pricePiasters: 4005,
+          commissionRateBps: 1250,
+          commissionPiasters: 501,
+          earningPiasters: 3504,
+        },
+        {
+          targetType: 'LECTURE',
+          targetId: owner.first.id,
+          title: 'السرعة',
+          courseTitle: 'الفيزياء',
+          pricePiasters: 3005,
+          commissionRateBps: 1000,
+          commissionPiasters: 301,
+          earningPiasters: 2704,
+        },
+      ],
+    });
+    const forged = await dashboardEarnings(other.teacherCookie, {
+      userId: owner.teacher.id,
+      teacherId: owner.teacher.id,
+      packageId: offer.packageId,
+    });
+    expect(forged).toMatchObject({
+      pendingPiasters: 2704,
+      sales: [{ targetId: other.second.id, title: 'العجلة' }],
+    });
+  });
+
+  it('reconciles settlements, paid withdrawals and Content Code deductions on each Teacher Dashboard', async () => {
+    const owner = await publishedLectures();
+    const other = await publishedLectures('other');
+    const student = await fundedStudent(10015);
+    await buy(student, owner.first.id).expect(200);
+    await buy(student, other.second.id).expect(200);
+    await app
+      .get(EarningsSettlementService)
+      .run(new Date(Date.now() + 8 * 86_400_000));
+
+    const batch = await request(app.getHttpServer())
+      .post('/teacher/content-code-batches')
+      .set('Cookie', owner.teacherCookie)
+      .send({
+        requestId: randomUUID(),
+        targetType: 'LECTURE',
+        targetId: owner.second.id,
+        pricePiasters: 3005,
+        quantity: 2,
+        commissionRateBps: 1000,
+        expiresOn: '2027-01-01',
+      })
+      .expect(201);
+    const { codes } = contentCodeBatchSchema.parse(batch.body);
+    await request(app.getHttpServer())
+      .post('/student/content-codes/redeem')
+      .set('Cookie', student.cookie)
+      .send({ code: codes[0].code })
+      .expect(201);
+    const offer = await createPackage(owner.course.id, [owner.first.id]);
+    await buyPackage(student, {
+      ...offer,
+      overlapLectureIds: [owner.first.id],
+    }).expect(200);
+
+    await payTeacher(owner.teacher.id, 1234);
+    await payTeacher(other.teacher.id, 500);
+
+    const earnings = await dashboardEarnings(owner.teacherCookie);
+    expect(earnings).toMatchObject({
+      pendingPiasters: 3604,
+      availablePiasters: 869,
+      withdrawnPiasters: 1234,
+      batchDeductionsPiasters: 601,
+      sales: [{ targetId: offer.packageId }, { targetId: owner.first.id }],
+    });
+    const forged = await dashboardEarnings(other.teacherCookie, {
+      teacherId: owner.teacher.id,
+    });
+    expect(forged).toMatchObject({
+      pendingPiasters: 0,
+      availablePiasters: 2204,
+      withdrawnPiasters: 500,
+      batchDeductionsPiasters: 0,
+      sales: [{ targetId: other.second.id }],
+    });
+  });
+
+  if (process.env.WALLET_BROWSER === '1') {
+    it('reconciles a Teacher Dashboard in the browser after issuing a Content Code batch and reloading', async () => {
+      const { chromium } = await import('playwright-core');
+      const { teacher, teacherCookie, first, second, course } =
+        await publishedLectures();
+      const student = await fundedStudent(7010);
+      await app.listen(3000, '127.0.0.1');
+      const browser = await chromium.launch({ channel: 'chrome' });
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 375, height: 812 },
+        });
+        page.setDefaultTimeout(10000);
+        await page.clock.setFixedTime(new Date('2026-12-22T10:00:00Z'));
+        await page.context().addCookies([
+          {
+            name: 'ma3afer_access',
+            value: teacherCookie.slice('ma3afer_access='.length),
+            url: 'http://localhost:3001',
+          },
+        ]);
+        await page.goto('http://localhost:3001/teacher');
+        const panel = page.getByRole('region', { name: 'المبيعات والأرباح' });
+        await panel.getByText('لا توجد مبيعات عبر المحفظة حتى الآن.').waitFor();
+        expect(await panel.getAttribute('dir')).toBe('rtl');
+
+        await buy(student, first.id).expect(200);
+        await app
+          .get(EarningsSettlementService)
+          .run(new Date(Date.now() + 8 * 86_400_000));
+        const offer = await createPackage(course.id, [first.id, second.id]);
+        await buyPackage(student, {
+          ...offer,
+          overlapLectureIds: [first.id],
+        }).expect(200);
+        await payTeacher(teacher.id, 1234);
+        await page.reload();
+        await panel.getByText('14.70 ج.م').waitFor();
+        expect(await panel.getByRole('listitem').count()).toBe(2);
+        expect(
+          await panel.evaluate((node) => node.scrollWidth <= node.clientWidth),
+        ).toBe(true);
+        const history = panel.getByText('مبيعات المحفظة', { exact: false });
+        await history.focus();
+        await page.keyboard.press('Enter');
+        expect(await panel.getByText('السرعة').isVisible()).toBe(false);
+        await page.keyboard.press('Enter');
+        await panel.getByText('السرعة').waitFor();
+        await page.getByRole('button', { name: 'إدارة الأكواد' }).click();
+        await page
+          .getByLabel('المحاضرة أو الباقة')
+          .selectOption({ label: 'محاضرة · العجلة · الفيزياء · 30.05 ج.م' });
+        await page.getByLabel('عدد الأكواد').fill('2');
+        await page.getByLabel('آخر يوم لتفعيل الكود').fill('2027-01-01');
+        await page.getByRole('button', { name: 'مراجعة العمولة' }).click();
+        await page
+          .getByRole('button', { name: 'تأكيد الإصدار والخصم' })
+          .click();
+        await page.getByText('تنزيل الأكواد النشطة').waitFor();
+        await panel.getByText('8.69 ج.م').waitFor();
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page
+          .getByRole('button', { name: 'التبديل إلى وضع المذاكرة الليلي' })
+          .click();
+        await page.reload();
+        for (const amount of [
+          '8.69',
+          '6.01',
+          '12.34',
+          '30.05',
+          '3.01',
+          '27.04',
+          '40.05',
+          '4.01',
+        ]) {
+          await panel.getByText(amount + ' ج.م', { exact: true }).waitFor();
+        }
+        expect(
+          await panel.getByText('36.04 ج.م', { exact: true }).count(),
+        ).toBe(2);
+      } finally {
+        await browser.close();
+      }
+    }, 60000);
+  }
+
+  it('counts only the signed-in Teacher’s debit in a shared Payout Clearing transfer on the Teacher Dashboard', async () => {
+    const owner = await publishedLectures();
+    const other = await publishedLectures('other');
+    const ledger = app.get(LedgerService);
+    await ledger.post('أرباح', [
+      { kind: 'PAYMOB_CLEARING', amountPiasters: asPiasters(-4007) },
+      {
+        kind: 'TEACHER_AVAILABLE',
+        userId: owner.teacher.id,
+        amountPiasters: asPiasters(2000),
+      },
+      {
+        kind: 'TEACHER_AVAILABLE',
+        userId: other.teacher.id,
+        amountPiasters: asPiasters(2000),
+      },
+      {
+        kind: 'TEACHER_PENDING',
+        userId: owner.teacher.id,
+        amountPiasters: asPiasters(7),
+      },
+    ]);
+    await ledger.post('تحويل', [
+      {
+        kind: 'TEACHER_AVAILABLE',
+        userId: owner.teacher.id,
+        amountPiasters: asPiasters(-1234),
+      },
+      {
+        kind: 'TEACHER_AVAILABLE',
+        userId: other.teacher.id,
+        amountPiasters: asPiasters(-456),
+      },
+      { kind: 'PAYOUT_CLEARING', amountPiasters: asPiasters(1690) },
+    ]);
+    expect(await dashboardEarnings(owner.teacherCookie)).toEqual({
+      pendingPiasters: 7,
+      availablePiasters: 766,
+      withdrawnPiasters: 1234,
+      batchDeductionsPiasters: 0,
+      sales: [],
+    });
+  });
 
   it('moves only the recorded Earning at exactly seven days and preserves the Wallet and Platform Revenue', async () => {
     const { teacher, first } = await publishedLectures();

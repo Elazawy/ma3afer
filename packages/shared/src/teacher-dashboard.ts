@@ -24,7 +24,31 @@ export type TeacherDashboardApplicationSummary = z.infer<
   typeof teacherDashboardApplicationSummarySchema
 >;
 
+export const teacherSaleSchema = z.object({
+  id: z.uuid(),
+  postedAt: z.iso.datetime(),
+  targetType: z.enum(['LECTURE', 'PACKAGE']),
+  targetId: z.uuid(),
+  title: z.string(),
+  courseTitle: z.string(),
+  pricePiasters: z.int32().positive(),
+  commissionRateBps: z.int().min(0).max(10000),
+  commissionPiasters: z.int32().nonnegative(),
+  earningPiasters: z.int32().nonnegative(),
+});
+export type TeacherSale = z.infer<typeof teacherSaleSchema>;
+
+export const teacherEarningsSchema = z.object({
+  pendingPiasters: z.int(),
+  availablePiasters: z.int(),
+  withdrawnPiasters: z.int().nonnegative(),
+  batchDeductionsPiasters: z.int().nonnegative(),
+  sales: z.array(teacherSaleSchema),
+});
+export type TeacherEarnings = z.infer<typeof teacherEarningsSchema>;
+
 export const teacherDashboardResponseSchema = z.object({
+  earnings: teacherEarningsSchema,
   user: currentUserSchema,
   profile: teacherProfileSchema,
   application: teacherDashboardApplicationSummarySchema,

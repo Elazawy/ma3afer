@@ -1,5 +1,6 @@
 import type { TeacherDashboardResponse } from '@ma3afer/shared';
 import { describe, expect, expectTypeOf, it } from 'vitest';
+import { emptyTeacherEarnings } from '@/lib/api/teacher-dashboard.fixtures';
 import {
   fetchTeacherDashboard,
   type OpenApiTeacherDashboardResponseDto,
@@ -31,6 +32,7 @@ describe('OpenAPI teacher dashboard contract alignment', () => {
         approvedAt: '2026-12-12T12:00:00.000Z',
       },
       profile: { bio: null, introVideoUrl: null },
+      earnings: emptyTeacherEarnings,
       permissions: [],
     };
 

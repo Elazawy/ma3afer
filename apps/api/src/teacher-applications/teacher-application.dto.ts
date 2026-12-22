@@ -26,6 +26,8 @@ import {
   type TeacherApplicationStatus,
   type TeacherDashboardApplicationSummary,
   type TeacherDashboardResponse,
+  type TeacherEarnings,
+  type TeacherSale,
   type TeachingPermissionItem,
 } from '@ma3afer/shared';
 import { TeacherProfileDto } from './teacher-profile.dto';
@@ -358,7 +360,59 @@ export class TeacherDashboardApplicationSummaryDto implements TeacherDashboardAp
   approvedAt!: string | null;
 }
 
+class TeacherSaleDto implements TeacherSale {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  postedAt!: string;
+
+  @ApiProperty({ enum: ['LECTURE', 'PACKAGE'] })
+  targetType!: 'LECTURE' | 'PACKAGE';
+
+  @ApiProperty({ format: 'uuid' })
+  targetId!: string;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty()
+  courseTitle!: string;
+
+  @ApiProperty({ type: 'integer' })
+  pricePiasters!: number;
+
+  @ApiProperty({ type: 'integer' })
+  commissionRateBps!: number;
+
+  @ApiProperty({ type: 'integer' })
+  commissionPiasters!: number;
+
+  @ApiProperty({ type: 'integer' })
+  earningPiasters!: number;
+}
+
+class TeacherEarningsDto implements TeacherEarnings {
+  @ApiProperty({ type: 'integer' })
+  pendingPiasters!: number;
+
+  @ApiProperty({ type: 'integer' })
+  availablePiasters!: number;
+
+  @ApiProperty({ type: 'integer' })
+  withdrawnPiasters!: number;
+
+  @ApiProperty({ type: 'integer' })
+  batchDeductionsPiasters!: number;
+
+  @ApiProperty({ type: [TeacherSaleDto] })
+  sales!: TeacherSaleDto[];
+}
+
 export class TeacherDashboardResponseDto implements TeacherDashboardResponse {
+  @ApiProperty({ type: TeacherEarningsDto })
+  earnings!: TeacherEarningsDto;
+
   @ApiProperty({ type: CurrentUserResponseDto })
   user!: CurrentUser;
 

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { TeacherDashboardResponse } from '@ma3afer/shared';
+import { emptyTeacherEarnings } from '@/lib/api/teacher-dashboard.fixtures';
 import { getMessages } from '@/i18n';
 import { TeacherDashboardView } from './TeacherDashboardView';
 
@@ -27,6 +28,7 @@ const sampleDashboard: TeacherDashboardResponse = {
     yearsOfExperience: 10,
     approvedAt: '2026-12-12T12:00:00.000Z',
   },
+  earnings: emptyTeacherEarnings,
   permissions: [],
   profile: { bio: 'مدرس فيزياء', introVideoUrl: 'https://example.org/intro' },
 };

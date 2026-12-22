@@ -2065,7 +2065,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Retrieve the approved Teacher Dashboard summary and granted Subject-Grade Teaching Permissions */
+        /** Retrieve the approved Teacher’s profile, Teaching Permissions, Wallet sales and Earnings */
         get: operations["getTeacherDashboard"];
         put?: never;
         post?: never;
@@ -4108,9 +4108,17 @@ export interface components {
         };
         TeacherDashboardResponseDto: {
             application: components["schemas"]["TeacherDashboardApplicationSummaryDto"];
+            earnings: components["schemas"]["TeacherEarningsDto"];
             permissions: components["schemas"]["TeachingPermissionItemDto"][];
             profile: components["schemas"]["TeacherProfileDto"];
             user: components["schemas"]["CurrentUserResponseDto"];
+        };
+        TeacherEarningsDto: {
+            availablePiasters: number;
+            batchDeductionsPiasters: number;
+            pendingPiasters: number;
+            sales: components["schemas"]["TeacherSaleDto"][];
+            withdrawnPiasters: number;
         };
         TeacherLectureQuestionDto: {
             answer: components["schemas"]["LectureMessageDto"] | null;
@@ -4141,6 +4149,22 @@ export interface components {
             bio: string | null;
             /** Format: uri */
             introVideoUrl: string | null;
+        };
+        TeacherSaleDto: {
+            commissionPiasters: number;
+            commissionRateBps: number;
+            courseTitle: string;
+            earningPiasters: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            postedAt: string;
+            pricePiasters: number;
+            /** Format: uuid */
+            targetId: string;
+            /** @enum {string} */
+            targetType: "LECTURE" | "PACKAGE";
+            title: string;
         };
         TeacherVideoPlaybackResponseDto: {
             /** @example true */

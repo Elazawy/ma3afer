@@ -26,7 +26,7 @@ export class TeacherDashboardController {
   @ApiOperation({
     operationId: 'getTeacherDashboard',
     summary:
-      'Retrieve the approved Teacher Dashboard summary and granted Subject-Grade Teaching Permissions',
+      'Retrieve the approved Teacher’s profile, Teaching Permissions, Wallet sales and Earnings',
   })
   @ApiOkResponse({ type: TeacherDashboardResponseDto })
   @ApiUnauthorizedResponse({ description: 'Authentication required' })

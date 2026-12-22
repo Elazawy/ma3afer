@@ -134,6 +134,10 @@ The initial `platform_settings.commission_rate_bps` is 1,000 (10%). A non-null `
 
 ## Teacher Earnings
 
+`GET /teacher/dashboard` returns the signed-in Teacher’s Wallet sales and Earnings in integer piasters. Each Purchase appears once with its recorded price, Platform Commission and net Earning. Pending and available balances come from the Teacher’s Ledger Accounts. Withdrawals count the Teacher’s available Earnings debited in transfers paid entirely to Payout Clearing. Content Code batch debits appear separately.
+
+With the Student Wallet browser setup above, run `WALLET_BROWSER=1 pnpm --filter @ma3afer/api test:e2e lecture-purchases.e2e-spec.ts` to check the dashboard before and after issuing a batch.
+
 The API runs the `settle-teacher-earnings` pg-boss job at the top of each hour. The database role needs permission to create the `pgboss` schema on first startup. The worker uses the API database and TLS settings with up to two additional connections per process.
 
 Set `platform_settings.earning_hold_days` in whole 24-hour periods. It defaults to seven days and must cover the three-day Refund window. The current setting applies to all pending Earnings, measured from the original Ledger Transaction's posting time. Each run includes overdue Purchases, so missed runs require no manual replay. A failed transfer rolls back independently, and the job retries it after processing the other Purchases.

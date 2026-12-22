@@ -22,6 +22,7 @@ import {
   TeacherApplicationStatus,
   type Prisma,
 } from '../generated/prisma/client';
+import { notifyTeacherApplicationDecision } from '../notifications/notify';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   PRIVATE_EVIDENCE_STORAGE,
@@ -66,6 +67,7 @@ export class AdminTeacherApplicationsService {
 
     return {
       ...toTeacherApplication(record, validKeys),
+      submissionNumber: record.submissionNumber,
       applicant: record.user,
       reviewedBy: record.reviewedBy,
       grantedPermissions: permissions.map(toTeachingPermissionItem),
@@ -228,6 +230,7 @@ export class AdminTeacherApplicationsService {
   private async lockSubmittedApplicationForReview(
     tx: Prisma.TransactionClient,
     applicationId: string,
+    submissionNumber = 1,
   ): Promise<{ id: string; userId: string }> {
     const lookup = await tx.teacherApplication.findFirst({
       where: {
@@ -249,7 +252,7 @@ export class AdminTeacherApplicationsService {
 
     const existing = await tx.teacherApplication.findUnique({
       where: { id: applicationId },
-      select: { id: true, userId: true, status: true },
+      select: { id: true, userId: true, status: true, submissionNumber: true },
     });
     if (!existing || existing.status === TeacherApplicationStatus.DRAFT) {
       throw new NotFoundException({
@@ -260,12 +263,16 @@ export class AdminTeacherApplicationsService {
       });
     }
 
-    if (existing.status !== TeacherApplicationStatus.SUBMITTED) {
+    if (
+      existing.status !== TeacherApplicationStatus.SUBMITTED ||
+      existing.submissionNumber !== submissionNumber
+    ) {
       throw new ConflictException({
         statusCode: 409,
         error: 'Conflict',
         code: TEACHER_APPLICATION_ERROR_CODES.APPLICATION_NOT_SUBMITTED,
-        message: 'يمكن مراجعة الطلبات المرسلة للمراجعة فقط.',
+        message:
+          'لم تعد هذه النسخة من الطلب متاحة للمراجعة. حدّث الصفحة لعرض أحدث نسخة.',
       });
     }
 
@@ -289,6 +296,7 @@ export class AdminTeacherApplicationsService {
       const existing = await this.lockSubmittedApplicationForReview(
         tx,
         applicationId,
+        input.submissionNumber,
       );
 
       const validKeys = await resolveValidSubjectGradeKeys(
@@ -332,6 +340,7 @@ export class AdminTeacherApplicationsService {
         skipDuplicates: true,
       });
 
+      await notifyTeacherApplicationDecision(tx, updated);
       return this.mapDetailRecord(tx, updated);
     });
 
@@ -354,6 +363,7 @@ export class AdminTeacherApplicationsService {
       const existing = await this.lockSubmittedApplicationForReview(
         tx,
         applicationId,
+        input.submissionNumber,
       );
 
       const updated = await tx.teacherApplication.update({
@@ -369,6 +379,7 @@ export class AdminTeacherApplicationsService {
         include: ADMIN_APPLICATION_INCLUDE,
       });
 
+      await notifyTeacherApplicationDecision(tx, updated);
       return this.mapDetailRecord(tx, updated);
     });
 

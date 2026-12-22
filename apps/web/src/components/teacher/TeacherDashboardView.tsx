@@ -12,6 +12,7 @@ import {
   resolveAuthenticatedHomeRoute,
   useWorkspaceSignOut,
 } from '@/components/shell/useWorkspaceSignOut';
+import { AccountNotifications } from '@/components/shell/AccountNotifications';
 import { WorkspaceFrame } from '@/components/shell/WorkspaceFrame';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -62,10 +63,22 @@ export function TeacherDashboardView({
   }, [apiBaseUrl]);
 
   const resolveDashboardState = useCallback(async (): Promise<ViewState> => {
-    const [dashboard, coursesResult] = await Promise.all([
-      fetchTeacherDashboard({ baseUrl: apiBaseUrl }),
-      fetchTeacherCourses({ baseUrl: apiBaseUrl }),
-    ]);
+    const load = () =>
+      Promise.all([
+        fetchTeacherDashboard({ baseUrl: apiBaseUrl }),
+        fetchTeacherCourses({ baseUrl: apiBaseUrl }),
+      ]);
+    let [dashboard, coursesResult] = await load();
+    if (
+      dashboard.state === 'unauthenticated' ||
+      coursesResult.state === 'unauthenticated'
+    ) {
+      // An email link can outlive the short-lived access cookie.
+      const target = await resolveForbiddenTarget();
+      if (!target) return { kind: 'error' };
+      if (target !== '/teacher') return { kind: 'redirect', to: target };
+      [dashboard, coursesResult] = await load();
+    }
 
     const redirectTo = await resolveTeacherGateRedirect(
       [dashboard.state, coursesResult.state],
@@ -272,6 +285,13 @@ export function TeacherDashboardView({
           </div>
 
           <aside className="space-y-6 lg:col-span-5">
+            <AccountNotifications
+              key={state.data.user.id}
+              expectedUserId={state.data.user.id}
+              onSessionChange={handleRetry}
+              messages={messages}
+              apiBaseUrl={apiBaseUrl}
+            />
             <TeacherProfileForm
               profile={state.data.profile}
               teacherId={state.data.user.id}

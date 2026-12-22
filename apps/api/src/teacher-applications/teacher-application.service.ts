@@ -493,6 +493,7 @@ export class TeacherApplicationService {
         where: { id: existing.id },
         data: {
           status: TeacherApplicationStatus.SUBMITTED,
+          submissionNumber: { increment: 1 },
           submittedAt: now,
           phoneVerified: false,
           phoneVerifiedAt: null,

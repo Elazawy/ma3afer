@@ -8,6 +8,7 @@ import {
   resolveAuthenticatedHomeRoute,
   useWorkspaceSignOut,
 } from '@/components/shell/useWorkspaceSignOut';
+import { AccountNotifications } from '@/components/shell/AccountNotifications';
 import { WorkspaceFrame } from '@/components/shell/WorkspaceFrame';
 import { Button, buttonVariants } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
@@ -134,6 +135,15 @@ export function AdminShellView({
 
       {state.kind === 'ready' ? (
         <div className="space-y-6">
+          {state.user.teacherApplicationStatus ? (
+            <AccountNotifications
+              key={state.user.id}
+              expectedUserId={state.user.id}
+              onSessionChange={handleRetry}
+              messages={messages}
+              apiBaseUrl={apiBaseUrl}
+            />
+          ) : null}
           <section className="space-y-5 rounded-2xl border border-line bg-canvas p-4 sm:p-6">
             <h2 className="text-xl font-extrabold">{copy.headline}</h2>
             <p className="max-w-[65ch] text-base font-medium leading-loose">

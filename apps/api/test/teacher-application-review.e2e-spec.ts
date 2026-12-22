@@ -13,6 +13,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { promoteUserToAdmin } from '../src/auth/promote-admin';
 import { GRADE_IDS, TRACK_IDS } from '../src/catalog/academic-catalog.seed';
+import { NotificationEmails } from '../src/notifications/notification-emails';
 import { PrismaService } from '../src/prisma/prisma.service';
 import {
   FakeClock,
@@ -20,6 +21,7 @@ import {
   completeGoogleSignInFlow,
 } from './helpers/auth-test-helpers';
 import { createTestApp } from './helpers/create-test-app';
+import { FakeEmailClient } from './helpers/fake-email-client';
 import { FakePrivateEvidenceStorage } from './helpers/fake-private-evidence-storage';
 import { resetTestDatabase } from './helpers/test-database';
 
@@ -34,15 +36,18 @@ describe('Teacher Application Admin Review & Teacher Dashboard (e2e)', () => {
   let fakeClock: FakeClock;
   let fakeGoogle: FakeGoogleOAuthClient;
   let fakeStorage: FakePrivateEvidenceStorage;
+  const email = new FakeEmailClient();
 
   beforeAll(async () => {
     fakeClock = new FakeClock(new Date('2026-12-12T10:00:00.000Z'));
     fakeGoogle = new FakeGoogleOAuthClient();
     fakeStorage = new FakePrivateEvidenceStorage();
     app = await createTestApp({
+      authConfig: { webBaseUrl: 'http://localhost:3001' },
       clock: fakeClock,
       googleOAuthClient: fakeGoogle,
       privateEvidenceStorage: fakeStorage,
+      email,
     });
     prisma = app.get(PrismaService);
   });
@@ -51,11 +56,18 @@ describe('Teacher Application Admin Review & Teacher Dashboard (e2e)', () => {
     await resetTestDatabase(prisma);
     fakeGoogle.profilesByCode.clear();
     fakeStorage.clear();
+    email.reset();
   });
 
   afterAll(async () => {
     await app.close();
   });
+
+  function notifications(accessCookie: string) {
+    return request(app.getHttpServer())
+      .get('/notifications')
+      .set('Cookie', [`ma3afer_access=${accessCookie}`]);
+  }
 
   async function signInAsAdmin(
     suffix = '1',
@@ -598,6 +610,9 @@ describe('Teacher Application Admin Review & Teacher Dashboard (e2e)', () => {
     });
     expect(stillSubmitted.status).toBe('SUBMITTED');
     expect(stillSubmitted.phoneVerified).toBe(false);
+    await notifications(teacher.accessCookie.value).expect(200, []);
+    await app.get(NotificationEmails).run(new Date());
+    expect(email.send).not.toHaveBeenCalled();
 
     // Approve with phoneVerified: true, subset of requested permissions + deduplicated duplicate pair + math permission
     fakeClock.advanceMs(5 * 60_000); // within short-lived access token TTL
@@ -660,6 +675,28 @@ describe('Teacher Application Admin Review & Teacher Dashboard (e2e)', () => {
     });
     expect(await prisma.teachingPermission.count()).toBe(2);
 
+    const inbox = await notifications(teacher.accessCookie.value)
+      .expect('Cache-Control', 'no-store')
+      .expect(200);
+    expect(inbox.body).toMatchObject([
+      {
+        messageAr: 'تم قبول طلب انضمامك كمعلم في معافر.',
+        href: '/teacher',
+        linkLabelAr: 'فتح لوحة تحكم المعلم',
+      },
+    ]);
+    await notifications(admin.accessCookie).expect(200, []);
+    await app.get(NotificationEmails).run(new Date());
+    expect(email.send.mock.calls).toEqual([
+      [
+        {
+          to: 'approve.teacher@mo3afer.com',
+          idempotencyKey: (inbox.body as { id: string }[])[0].id,
+          text: 'تم قبول طلب انضمامك كمعلم في معافر.\n\nفتح لوحة تحكم المعلم\nhttp://localhost:3001/teacher',
+        },
+      ],
+    ]);
+
     // Teacher's GET /auth/me reflects APPROVED status immediately and GET /teacher/dashboard unlocks
     const meRes = await request(app.getHttpServer())
       .get('/auth/me')
@@ -711,6 +748,102 @@ describe('Teacher Application Admin Review & Teacher Dashboard (e2e)', () => {
     expect(deletePermittedSubjectRes.body).toMatchObject({
       code: CATALOG_ERROR_CODES.CATALOG_IN_USE,
     });
+  });
+
+  async function rejectFirstSubmission() {
+    const { admin, physics } = await seedCatalogOfferings();
+    const address = 'applicant@mo3afer.com';
+    const applicant = await signInAsTeacher({
+      code: 'applicant',
+      sub: 'sub-applicant',
+      email: address,
+      displayName: 'أستاذة سارة',
+    });
+    const cookie = applicant.accessCookie.value;
+    const { applicationId } = await createSubmittedApplication({
+      teacherCookie: cookie,
+      selections: [{ subjectId: physics.subjectId, gradeId: physics.gradeId }],
+    });
+    const reject = (submissionNumber: number) =>
+      request(app.getHttpServer())
+        .post(`/admin/teacher-applications/${applicationId}/reject`)
+        .set('Cookie', [`ma3afer_access=${admin.accessCookie}`])
+        .send({
+          submissionNumber,
+          reason: 'يرجى رفع صورة أوضح لبطاقة الرقم القومي.',
+        });
+
+    await reject(1).expect(200);
+    return { address, admin, cookie, reject };
+  }
+
+  it('retries a private rejection email with the same delivery key', async () => {
+    const { address, cookie, reject } = await rejectFirstSubmission();
+    await reject(1).expect(409);
+    const first = await notifications(cookie).expect(200);
+    const rejection = {
+      messageAr: 'تم رفض طلب انضمامك كمعلم في معافر.',
+      href: '/teacher/apply',
+      linkLabelAr: 'عرض سبب الرفض وتعديل الطلب',
+    };
+    expect(first.body).toMatchObject([rejection]);
+    const job = app.get(NotificationEmails);
+    const now = Date.now();
+    email.send.mockRejectedValueOnce(new Error('offline'));
+    await expect(job.run(new Date(now))).rejects.toThrow();
+    await job.run(new Date(now + 120_000));
+    const message = {
+      to: address,
+      idempotencyKey: (first.body as { id: string }[])[0].id,
+      text: 'تم رفض طلب انضمامك كمعلم في معافر.\n\nعرض سبب الرفض وتعديل الطلب\nhttp://localhost:3001/teacher/apply',
+    };
+    expect(email.send.mock.calls).toEqual([[message], [message]]);
+
+    await notifications(cookie).expect(200, first.body);
+  });
+
+  it('ignores a delayed decision retry after resubmission and notifies for a fresh decision', async () => {
+    const { cookie, reject, address } = await rejectFirstSubmission();
+    const first = await notifications(cookie).expect(200);
+    // Keep the clock fixed. The same application can receive the same decision again.
+    for (const action of ['return-to-draft', 'submit']) {
+      await request(app.getHttpServer())
+        .post(`/teacher/application/${action}`)
+        .set('Cookie', [`ma3afer_access=${cookie}`])
+        .expect(200);
+      await notifications(cookie).expect(200, first.body);
+    }
+    await reject(1).expect(409);
+    await notifications(cookie).expect(200, first.body);
+    await reject(2).expect(200);
+    const second = await notifications(cookie).expect(200);
+    const notices = second.body as { id: string }[];
+    expect(notices).toHaveLength(2);
+    expect(notices[0].id).not.toBe(notices[1].id);
+    await app.get(NotificationEmails).run(new Date());
+    for (const { id } of notices) {
+      expect(email.send).toHaveBeenCalledWith(
+        expect.objectContaining({ to: address, idempotencyKey: id }),
+      );
+    }
+    expect(email.send).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the applicant’s inbox private and readable after a role change', async () => {
+    const { admin, address, cookie } = await rejectFirstSubmission();
+    const inbox = await notifications(cookie).expect(200);
+    expect(inbox.body).toHaveLength(1);
+    const { user } = await promoteUserToAdmin(prisma, address);
+    await notifications(cookie)
+      .query({ expectedUserId: user.id })
+      .expect(200, inbox.body);
+    await notifications(admin.accessCookie)
+      .query({ userId: user.id })
+      .expect(200, []);
+    await notifications(admin.accessCookie)
+      .query({ expectedUserId: user.id })
+      .expect(409);
+    await request(app.getHttpServer()).get('/notifications').expect(401);
   });
 
   it('supports Admin rejection, returning REJECTED applications to DRAFT, revising, resubmitting, and final approval', async () => {
@@ -911,12 +1044,14 @@ describe('Teacher Application Admin Review & Teacher Dashboard (e2e)', () => {
       );
     expect(detailBeforeApprove.application.reviewedBy).toBeNull();
     expect(detailBeforeApprove.application.rejectionReason).toBeNull();
+    expect(detailBeforeApprove.application.submissionNumber).toBe(2);
 
     fakeClock.advanceMs(60_000);
     await request(app.getHttpServer())
       .post(`/admin/teacher-applications/${applicationId}/approve`)
       .set('Cookie', [`ma3afer_access=${admin.accessCookie}`])
       .send({
+        submissionNumber: detailBeforeApprove.application.submissionNumber,
         phoneVerified: true,
         permissions: [
           { subjectId: physics.subjectId, gradeId: physics.gradeId },

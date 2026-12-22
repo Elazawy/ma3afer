@@ -188,7 +188,20 @@ export class TeachingPermissionItemDto implements TeachingPermissionItem {
   grantedAt!: string;
 }
 
-export class ApproveTeacherApplicationDto implements ApproveTeacherApplicationInput {
+class ReviewSubmissionDto {
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 0,
+    description:
+      'Submission number from the Admin detail. Defaults to the first submission (1).',
+  })
+  submissionNumber?: number;
+}
+
+export class ApproveTeacherApplicationDto
+  extends ReviewSubmissionDto
+  implements ApproveTeacherApplicationInput
+{
   @ApiProperty({ enum: [true], example: true })
   phoneVerified!: true;
 
@@ -196,7 +209,10 @@ export class ApproveTeacherApplicationDto implements ApproveTeacherApplicationIn
   permissions!: TeacherApplicationSelectionInputDto[];
 }
 
-export class RejectTeacherApplicationDto implements RejectTeacherApplicationInput {
+export class RejectTeacherApplicationDto
+  extends ReviewSubmissionDto
+  implements RejectTeacherApplicationInput
+{
   @ApiProperty({
     type: String,
     minLength: 1,
@@ -301,6 +317,9 @@ export class AdminTeacherApplicationDetailDto
   extends TeacherApplicationDto
   implements AdminTeacherApplicationDetail
 {
+  @ApiProperty({ type: 'integer', minimum: 0 })
+  submissionNumber!: number;
+
   @ApiProperty({ type: AdminTeacherApplicationApplicantDto })
   applicant!: AdminTeacherApplicationApplicantDto;
 

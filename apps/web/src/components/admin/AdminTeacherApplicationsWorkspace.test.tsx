@@ -82,6 +82,7 @@ const submittedSummary: AdminTeacherApplicationSummary = {
 };
 
 const submittedDetail: AdminTeacherApplicationDetail = {
+  submissionNumber: 2,
   id: APP_ID,
   status: 'SUBMITTED',
   applicant: submittedSummary.applicant,
@@ -278,6 +279,7 @@ describe('AdminTeacherApplicationsWorkspace & AdminShellView integration', () =>
       expect(mockApproveAdminTeacherApplication).toHaveBeenCalledWith(
         APP_ID,
         {
+          submissionNumber: 2,
           phoneVerified: true,
           permissions: [{ subjectId: PHYSICS_ID, gradeId: GRADE_3_ID }],
         },
@@ -362,7 +364,7 @@ describe('AdminTeacherApplicationsWorkspace & AdminShellView integration', () =>
     await waitFor(() => {
       expect(mockRejectAdminTeacherApplication).toHaveBeenCalledWith(
         APP_ID,
-        { reason: 'يرجى توضيح صورة البطاقة الشخصية.' },
+        { submissionNumber: 2, reason: 'يرجى توضيح صورة البطاقة الشخصية.' },
         { baseUrl: undefined },
       );
     });

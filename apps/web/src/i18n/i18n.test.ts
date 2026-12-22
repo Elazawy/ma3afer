@@ -362,6 +362,13 @@ describe('i18n catalog', () => {
           networkError: 'Network error',
         },
       },
+      notifications: {
+        links: { '/student#wallet-activity': 'View Wallet activity' },
+        heading: 'Notifications',
+        loading: 'Loading notifications...',
+        empty: 'No notifications yet.',
+        loadError: 'Could not load notifications.',
+      },
       studentHome: {
         phoneVerification: {
           title: 'Verify your phone',
@@ -413,13 +420,6 @@ describe('i18n catalog', () => {
             'You already received this content. The code remains unused.',
           unavailable: 'Content unavailable. The code remains unused.',
           error: 'Could not confirm redemption. Please try again.',
-        },
-        notifications: {
-          links: { '/student#wallet-activity': 'View Wallet activity' },
-          heading: 'Notifications',
-          loading: 'Loading notifications...',
-          empty: 'No notifications yet.',
-          loadError: 'Could not load notifications.',
         },
         wallet: {
           online: {

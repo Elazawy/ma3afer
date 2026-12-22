@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   TeacherApplication,
   TeachingCatalogResponse,
@@ -134,7 +134,10 @@ function makeDraftApplication(
 describe('TeacherApplyView returning applicant flow', () => {
   const messages = getMessages('ar');
 
+  afterEach(() => vi.unstubAllGlobals());
+
   beforeEach(() => {
+    vi.stubGlobal('fetch', async () => Response.json([]));
     vi.clearAllMocks();
     mockFetchCurrentSession.mockResolvedValue({
       state: 'authenticated',

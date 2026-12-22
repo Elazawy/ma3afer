@@ -858,6 +858,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the signed-in account’s notifications, newest first */
+        get: operations["getNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/onboarding/student": {
         parameters: {
             query?: never;
@@ -2396,6 +2413,7 @@ export interface components {
              * @enum {string}
              */
             status: "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED";
+            submissionNumber: number;
             /** Format: date-time */
             submittedAt: string | null;
             /** Format: date-time */
@@ -2484,6 +2502,8 @@ export interface components {
              * @enum {boolean}
              */
             phoneVerified: true;
+            /** @description Submission number from the Admin detail. Defaults to the first submission (1). */
+            submissionNumber?: number;
         };
         AssociateGradeTrackDto: {
             /** @example 1 */
@@ -3662,6 +3682,8 @@ export interface components {
         RejectTeacherApplicationDto: {
             /** @example يرجى إعادة رفع صورة أوضح للبطاقة الشخصية. */
             reason: string;
+            /** @description Submission number from the Admin detail. Defaults to the first submission (1). */
+            submissionNumber?: number;
         };
         ReorderCourseSectionsDto: {
             sectionIds: string[];
@@ -6087,7 +6109,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Application is not in SUBMITTED status */
+            /** @description Submission has changed or is no longer awaiting review */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6199,7 +6221,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Application is not in SUBMITTED status */
+            /** @description Submission has changed or is no longer awaiting review */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7005,6 +7027,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HealthResponseDto"];
                 };
+            };
+        };
+    };
+    getNotifications: {
+        parameters: {
+            query?: {
+                expectedUserId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationDto"][];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Onboarding required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Session changed since the page loaded */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -7978,7 +8042,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Session changed since Student home loaded */
+            /** @description Session changed since the page loaded */
             409: {
                 headers: {
                     [name: string]: unknown;

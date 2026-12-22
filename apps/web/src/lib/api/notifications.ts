@@ -1,11 +1,11 @@
 import { buildBrowserApiClient, buildJsonRequestInit } from './json-request';
 
-export async function fetchStudentNotifications(
+export async function fetchNotifications(
   expectedUserId: string,
   baseUrl?: string,
 ) {
   const client = buildBrowserApiClient({ baseUrl });
-  const { data, response } = await client.GET('/student/notifications', {
+  const { data, response } = await client.GET('/notifications', {
     ...buildJsonRequestInit(),
     params: { query: { expectedUserId } },
   });

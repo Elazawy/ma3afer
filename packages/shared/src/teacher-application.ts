@@ -215,6 +215,7 @@ export type TeachingPermissionItem = z.infer<
 >;
 
 export const approveTeacherApplicationInputSchema = z.object({
+  submissionNumber: z.number().int().nonnegative().optional(),
   phoneVerified: z.literal(true, {
     error: PHONE_VERIFICATION_REQUIRED_ERROR_AR,
   }),
@@ -232,6 +233,7 @@ export type ApproveTeacherApplicationInput = z.infer<
 >;
 
 export const rejectTeacherApplicationInputSchema = z.object({
+  submissionNumber: z.number().int().nonnegative().optional(),
   reason: z
     .string({ error: REJECTION_REASON_REQUIRED_ERROR_AR })
     .transform((value) => value.trim())
@@ -316,6 +318,7 @@ export type AdminTeacherApplicationListResponse = z.infer<
 
 export const adminTeacherApplicationDetailSchema =
   teacherApplicationSchema.extend({
+    submissionNumber: z.number().int().nonnegative(),
     applicant: adminTeacherApplicationApplicantSchema,
     reviewedBy: adminTeacherApplicationReviewerSchema.nullable(),
     grantedPermissions: z.array(teachingPermissionItemSchema),

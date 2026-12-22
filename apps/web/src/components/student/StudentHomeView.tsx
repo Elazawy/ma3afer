@@ -9,6 +9,7 @@ import {
   resolveAuthenticatedHomeRoute,
   useWorkspaceSignOut,
 } from '@/components/shell/useWorkspaceSignOut';
+import { AccountNotifications } from '@/components/shell/AccountNotifications';
 import { WorkspaceFrame } from '@/components/shell/WorkspaceFrame';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -17,7 +18,6 @@ import { fetchCurrentSession } from '@/lib/api/auth';
 import { fetchStudentHome } from '@/lib/api/onboarding';
 import { cn } from '@/lib/utils';
 import { StudentContentCodes } from './StudentContentCodes';
-import { StudentNotifications } from './StudentNotifications';
 import { StudentWalletPanel } from './StudentWalletPanel';
 
 interface StudentHomeViewProps {
@@ -242,7 +242,7 @@ export function StudentHomeView({
               expectedUserId={state.data.user.id}
               {...studentActions}
             />
-            <StudentNotifications
+            <AccountNotifications
               key={inboxVersion}
               expectedUserId={state.data.user.id}
               onSessionChange={handleRetry}

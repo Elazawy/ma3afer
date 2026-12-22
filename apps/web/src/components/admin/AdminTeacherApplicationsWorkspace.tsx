@@ -133,15 +133,15 @@ export function AdminTeacherApplicationsWorkspace({
   }, []);
 
   const handleApprove = async (
-    applicationId: string,
+    detail: AdminTeacherApplicationDetail,
     payload: ApproveTeacherApplicationInput,
   ) => {
     clearFeedback();
     setSubmittingAction('approve');
     try {
       const result = await approveAdminTeacherApplication(
-        applicationId,
-        payload,
+        detail.id,
+        { ...payload, submissionNumber: detail.submissionNumber },
         { baseUrl: apiBaseUrl },
       );
       if (!result.ok) {
@@ -161,13 +161,16 @@ export function AdminTeacherApplicationsWorkspace({
     }
   };
 
-  const handleReject = async (applicationId: string, reason: string) => {
+  const handleReject = async (
+    detail: AdminTeacherApplicationDetail,
+    reason: string,
+  ) => {
     clearFeedback();
     setSubmittingAction('reject');
     try {
       const result = await rejectAdminTeacherApplication(
-        applicationId,
-        { reason },
+        detail.id,
+        { reason, submissionNumber: detail.submissionNumber },
         { baseUrl: apiBaseUrl },
       );
       if (!result.ok) {
@@ -441,10 +444,10 @@ export function AdminTeacherApplicationsWorkspace({
                 }}
                 onClearFeedback={clearFeedback}
                 onApprove={(payload) =>
-                  void handleApprove(detailState.detail.id, payload)
+                  void handleApprove(detailState.detail, payload)
                 }
                 onReject={(reason) =>
-                  void handleReject(detailState.detail.id, reason)
+                  void handleReject(detailState.detail, reason)
                 }
                 onManageTeachingPermissions={onManageTeachingPermissions}
               />

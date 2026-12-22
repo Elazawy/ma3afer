@@ -23,6 +23,7 @@ import {
   resolveAuthenticatedHomeRoute,
   useWorkspaceSignOut,
 } from '@/components/shell/useWorkspaceSignOut';
+import { AccountNotifications } from '@/components/shell/AccountNotifications';
 import { WorkspaceFrame } from '@/components/shell/WorkspaceFrame';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -223,8 +224,35 @@ export function TeacherApplyView({
 
   const handleRetry = useCallback(() => {
     setGateState({ kind: 'loading' });
+    setActionNotice(null);
     void resolveWorkspaceState().then(applyWorkspaceOutcome);
   }, [applyWorkspaceOutcome, resolveWorkspaceState]);
+
+  useEffect(() => {
+    if (
+      gateState.kind !== 'ready' ||
+      gateState.application?.status !== 'SUBMITTED'
+    )
+      return;
+    let active = true;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      void fetchCurrentSession({ baseUrl: apiBaseUrl }).then((session) => {
+        if (!active || session.state === 'error') return;
+        if (
+          session.state === 'unauthenticated' ||
+          session.user.id !== gateState.user.id ||
+          session.user.role !== 'TEACHER' ||
+          session.user.teacherApplicationStatus !== 'SUBMITTED'
+        )
+          handleRetry();
+      });
+    }, 15_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [apiBaseUrl, gateState, handleRetry]);
 
   const patchApplicationWithoutResettingInputs = useCallback(
     (nextApp: TeacherApplication) => {
@@ -587,6 +615,13 @@ export function TeacherApplyView({
 
       {gateState.kind === 'ready' ? (
         <div className="space-y-6">
+          <AccountNotifications
+            key={`${gateState.user.id}:${gateState.application?.status}`}
+            expectedUserId={gateState.user.id}
+            onSessionChange={handleRetry}
+            messages={messages}
+            apiBaseUrl={apiBaseUrl}
+          />
           <p className="rounded-2xl border border-transparent bg-tint px-4 py-3 text-sm font-bold text-accent">
             {copy.exemptNote}
           </p>

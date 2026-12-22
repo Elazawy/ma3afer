@@ -114,7 +114,7 @@ describe('StudentHomeView', () => {
 
   function stubStudentApi(api: (request: Request) => Promise<Response>) {
     vi.stubGlobal('fetch', (request: Request) =>
-      new URL(request.url).pathname === '/student/notifications'
+      new URL(request.url).pathname === '/notifications'
         ? Promise.resolve(Response.json([]))
         : api(request),
     );

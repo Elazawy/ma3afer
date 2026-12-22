@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
-import { fetchStudentNotifications } from '@/lib/api/notifications';
+import { fetchNotifications } from '@/lib/api/notifications';
 
-type Inbox = NonNullable<Awaited<ReturnType<typeof fetchStudentNotifications>>>;
+type Inbox = NonNullable<Awaited<ReturnType<typeof fetchNotifications>>>;
 
-export function StudentNotifications({
+export function AccountNotifications({
   expectedUserId,
   onSessionChange,
   messages,
@@ -19,12 +19,12 @@ export function StudentNotifications({
   messages: AppMessages;
   apiBaseUrl?: string;
 }) {
-  const copy = messages.studentHome.notifications;
+  const copy = messages.notifications;
   const [attempt, setAttempt] = useState(0);
   const [inbox, setInbox] = useState<Inbox | 'loading' | 'error'>('loading');
   useEffect(() => {
     let active = true;
-    void fetchStudentNotifications(expectedUserId, apiBaseUrl).then(
+    void fetchNotifications(expectedUserId, apiBaseUrl).then(
       (data) => {
         if (!active) return;
         if (data === null) onSessionChange();

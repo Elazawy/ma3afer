@@ -157,7 +157,7 @@ export class AdminTeacherApplicationsController {
     description: 'Submitted Teacher Application not found',
   })
   @ApiConflictResponse({
-    description: 'Application is not in SUBMITTED status',
+    description: 'Submission has changed or is no longer awaiting review',
   })
   approveApplication(
     @Param('applicationId') rawApplicationId: string,
@@ -197,7 +197,7 @@ export class AdminTeacherApplicationsController {
     description: 'Submitted Teacher Application not found',
   })
   @ApiConflictResponse({
-    description: 'Application is not in SUBMITTED status',
+    description: 'Submission has changed or is no longer awaiting review',
   })
   rejectApplication(
     @Param('applicationId') rawApplicationId: string,

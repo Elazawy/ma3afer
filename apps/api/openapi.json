@@ -860,6 +860,10 @@
             "example": "DRAFT",
             "type": "string"
           },
+          "submissionNumber": {
+            "minimum": 0,
+            "type": "integer"
+          },
           "submittedAt": {
             "format": "date-time",
             "nullable": true,
@@ -890,6 +894,7 @@
           "rejectionReason",
           "createdAt",
           "updatedAt",
+          "submissionNumber",
           "applicant",
           "reviewedBy",
           "grantedPermissions"
@@ -1138,6 +1143,11 @@
             ],
             "example": true,
             "type": "boolean"
+          },
+          "submissionNumber": {
+            "description": "Submission number from the Admin detail. Defaults to the first submission (1).",
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [
@@ -4695,6 +4705,11 @@
             "maxLength": 1000,
             "minLength": 1,
             "type": "string"
+          },
+          "submissionNumber": {
+            "description": "Submission number from the Admin detail. Defaults to the first submission (1).",
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [
@@ -8283,7 +8298,7 @@
             "description": "Submitted Teacher Application not found"
           },
           "409": {
-            "description": "Application is not in SUBMITTED status"
+            "description": "Submission has changed or is no longer awaiting review"
           }
         },
         "summary": "Confirm manual phone check, approve a SUBMITTED Teacher Application, and grant unique Teaching Permissions (Admin)",
@@ -8403,7 +8418,7 @@
             "description": "Submitted Teacher Application not found"
           },
           "409": {
-            "description": "Application is not in SUBMITTED status"
+            "description": "Submission has changed or is no longer awaiting review"
           }
         },
         "summary": "Reject a SUBMITTED Teacher Application with feedback so the applicant can revise and resubmit (Admin)",
@@ -9281,6 +9296,50 @@
         "summary": "Check API and PostgreSQL database health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/notifications": {
+      "get": {
+        "operationId": "getNotifications",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "expectedUserId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Onboarding required"
+          },
+          "409": {
+            "description": "Session changed since the page loaded"
+          }
+        },
+        "summary": "List the signed-in account’s notifications, newest first",
+        "tags": [
+          "notifications"
         ]
       }
     },
@@ -10414,11 +10473,12 @@
             "description": "Onboarded Student required"
           },
           "409": {
-            "description": "Session changed since Student home loaded"
+            "description": "Session changed since the page loaded"
           }
         },
         "summary": "List the signed-in Student’s notifications, newest first",
         "tags": [
+          "notifications",
           "student"
         ]
       }

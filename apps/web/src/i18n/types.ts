@@ -227,6 +227,13 @@ export interface AppMessages {
       readonly networkError: string;
     };
   };
+  readonly notifications: {
+    readonly links: Readonly<Record<string, string>>;
+    readonly heading: string;
+    readonly loading: string;
+    readonly empty: string;
+    readonly loadError: string;
+  };
   readonly studentHome: {
     readonly phoneVerification: {
       readonly title: string;
@@ -277,13 +284,6 @@ export interface AppMessages {
       readonly existing: string;
       readonly unavailable: string;
       readonly error: string;
-    };
-    readonly notifications: {
-      readonly links: Readonly<Record<string, string>>;
-      readonly heading: string;
-      readonly loading: string;
-      readonly empty: string;
-      readonly loadError: string;
     };
     readonly wallet: {
       readonly online: {

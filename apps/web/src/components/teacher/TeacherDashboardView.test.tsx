@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   COURSE_ERROR_CODES,
   getSuggestedAcademicYears,
@@ -135,7 +135,10 @@ const sampleDashboard: TeacherDashboardResponse = {
 describe('TeacherDashboardView', () => {
   const messages = getMessages('ar');
 
+  afterEach(() => vi.unstubAllGlobals());
+
   beforeEach(() => {
+    vi.stubGlobal('fetch', async () => Response.json([]));
     vi.clearAllMocks();
     mockFetchTeacherCourses.mockResolvedValue({
       state: 'ok',

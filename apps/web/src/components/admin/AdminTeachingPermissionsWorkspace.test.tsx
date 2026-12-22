@@ -491,6 +491,7 @@ describe('AdminTeachingPermissionsWorkspace & AdminShellView integration', () =>
       updatedAt: '2026-12-12T12:00:00.000Z',
     };
     const approvedDetail: AdminTeacherApplicationDetail = {
+      submissionNumber: 1,
       id: APP_ID,
       status: 'APPROVED',
       applicant: approvedSummary.applicant,

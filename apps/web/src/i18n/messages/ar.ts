@@ -291,6 +291,13 @@ export const arMessages: AppMessages = {
       networkError: 'تعذر الاتصال بالخادم حالياً. حاول مرة أخرى.',
     },
   },
+  notifications: {
+    links: { '/student#wallet-activity': 'عرض سجل المحفظة' },
+    heading: 'الإشعارات',
+    loading: 'جارٍ تحميل الإشعارات...',
+    empty: 'لا توجد إشعارات بعد.',
+    loadError: 'تعذّر تحميل الإشعارات.',
+  },
   studentHome: {
     phoneVerification: {
       title: 'توثيق رقم الهاتف',
@@ -342,13 +349,6 @@ export const arMessages: AppMessages = {
       existing: 'سبق منحك هذا المحتوى. لم يُستخدم الكود.',
       unavailable: 'المحتوى غير متاح حاليًا. لم يُستخدم الكود.',
       error: 'تعذّر تأكيد تفعيل الكود. تحقّق من اتصالك وحاول مرة أخرى.',
-    },
-    notifications: {
-      links: { '/student#wallet-activity': 'عرض سجل المحفظة' },
-      heading: 'الإشعارات',
-      loading: 'جارٍ تحميل الإشعارات...',
-      empty: 'لا توجد إشعارات بعد.',
-      loadError: 'تعذّر تحميل الإشعارات.',
     },
     wallet: {
       online: {

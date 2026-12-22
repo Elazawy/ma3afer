@@ -50,7 +50,12 @@ export function TeacherPayouts({
       );
       // The inbox can be newer than the dashboard. Refresh only on navigation
       // so a missing or foreign request cannot cause repeated reloads.
-      if (event && (!request || request.status === 'REQUESTED')) {
+      if (
+        event &&
+        (!request ||
+          request.status === 'REQUESTED' ||
+          request.status === 'APPROVED')
+      ) {
         refreshHistory();
         return;
       }

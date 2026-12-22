@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   asPiasters,
   currentUserSchema,
@@ -169,10 +171,178 @@ describe('Payout Requests (PostgreSQL)', () => {
   });
 
   const decisionPath = (id: string) => `${queue}/${id}/decision`;
+  const approvedQueue = queue + '/approved';
   const decide = (cookie: string, id: string, status: string) =>
     http().put(decisionPath(id)).set('Cookie', cookie).send({ status });
   const inbox = (cookie: string) =>
     http().get('/notifications').set('Cookie', cookie);
+
+  it('lists only approved transfers with their original terms for Admins', async () => {
+    const { administrator, teacher, receipt } = await pendingRequest();
+    const approved = () =>
+      http().get(approvedQueue).set('Cookie', administrator);
+    await approved().expect(200, []);
+    await decide(administrator, receipt.id, 'APPROVED').expect(200);
+    await http().get(approvedQueue).expect(401);
+    await http().get(approvedQueue).set('Cookie', teacher.cookie).expect(403);
+    await approved().expect(200, [
+      {
+        ...receipt,
+        status: 'APPROVED',
+        teacherId: teacher.id,
+        teacherName: 'يوسف خالد',
+      },
+    ]);
+  });
+
+  const paymentPath = (id: string) => `${queue}/${id}/payment`;
+  const pay = (cookie: string, id: string, reference = 'IP-1234') =>
+    http().put(paymentPath(id)).set('Cookie', cookie).send({ reference });
+
+  async function approvedRequest() {
+    const request = await pendingRequest();
+    await decide(request.administrator, request.receipt.id, 'APPROVED').expect(
+      200,
+    );
+    return request;
+  }
+
+  async function expectReconciledPayment(teacherId: string) {
+    const rows = await prisma.$queryRawUnsafe<
+      { scope: string; valid: boolean | null; net_piasters: bigint }[]
+    >(readFileSync(join(__dirname, '../prisma/reconcile-ledger.sql'), 'utf8'));
+    expect(rows.filter((row) => row.valid === false)).toEqual([]);
+    expect(rows.filter((row) => row.scope === 'transaction')).toHaveLength(2);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          scope: 'total',
+          valid: true,
+          net_piasters: 0n,
+        }),
+        expect.objectContaining({
+          kind: 'TEACHER_AVAILABLE',
+          user_id: teacherId,
+          net_piasters: 500n,
+        }),
+        expect.objectContaining({
+          kind: 'PAYOUT_CLEARING',
+          net_piasters: 1500n,
+        }),
+      ]),
+    );
+  }
+
+  it('posts the approved manual transfer, replacing the reservation with a reconciled withdrawal', async () => {
+    const { teacher, receipt, input } = await approvedRequest();
+    const payer = await admin('payer');
+    const me = await http().get('/auth/me').set('Cookie', payer).expect(200);
+    clock.advanceMs(1000);
+    const paid = { ...receipt, status: 'PAID' };
+    await pay(payer, receipt.id).expect(200, {
+      ...paid,
+      paidById: currentUserSchema.parse(me.body).id,
+      paidAt: clock.now().toISOString(),
+    });
+    await http().get(approvedQueue).set('Cookie', payer).expect(200, []);
+    await submit(teacher.cookie, input).expect(201, paid);
+    expect(await earnings(teacher.cookie)).toMatchObject({
+      availablePiasters: 500,
+      requestedPiasters: 0,
+      spendablePiasters: 500,
+      withdrawnPiasters: 1500,
+      batchDeductionsPiasters: 0,
+      payoutRequests: [paid],
+    });
+    await expectReconciledPayment(teacher.id);
+    await fund(teacher.id, 500);
+    await issue(teacher.cookie, teacher.lecture.id).expect(201);
+    expect(await earnings(teacher.cookie)).toMatchObject({
+      availablePiasters: 98,
+      withdrawnPiasters: 1500,
+      batchDeductionsPiasters: 902,
+    });
+  });
+
+  it('replays the original approval receipt after payment without reopening the request', async () => {
+    const { administrator, receipt, teacher } = await pendingRequest();
+    const approve = () => decide(administrator, receipt.id, 'APPROVED');
+    const approval = await approve().expect(200);
+    clock.advanceMs(1000);
+    const payer = await admin('payer');
+    await pay(payer, receipt.id).expect(200);
+    await approve().expect(200, approval.body);
+    await decide(payer, receipt.id, 'APPROVED').expect(409);
+    await http()
+      .get(approvedQueue)
+      .set('Cookie', administrator)
+      .expect(200, []);
+    expect((await earnings(teacher.cookie)).payoutRequests).toEqual([
+      { ...receipt, status: 'PAID' },
+    ]);
+    expect((await inbox(teacher.cookie)).body).toHaveLength(2);
+  });
+
+  it('records one concurrent confirmation and replays only the same Admin and reference', async () => {
+    const { administrator, teacher, receipt } = await approvedRequest();
+    const second = await admin('second');
+    const [first, other] = await Promise.all([
+      pay(administrator, receipt.id, ' IP-1234 '),
+      pay(second, receipt.id, 'IP-5678'),
+    ]);
+    expect([first.status, other.status].sort()).toEqual([200, 409]);
+    const [payer, reference, result, loser] =
+      first.status === 200
+        ? ([administrator, 'IP-1234', first, second] as const)
+        : ([second, 'IP-5678', other, administrator] as const);
+    clock.advanceMs(5000);
+    await pay(payer, receipt.id, reference).expect(200, result.body);
+    await pay(loser, receipt.id, reference).expect(409);
+    await pay(payer, receipt.id, 'changed').expect(409);
+    await decide(administrator, receipt.id, 'REJECTED').expect(409);
+    await expectReconciledPayment(teacher.id);
+  });
+
+  it('rejects missing or invalid references, unauthorized callers and unapproved payments', async () => {
+    const { administrator, teacher, receipt } = await pendingRequest();
+    const { id } = receipt;
+    await pay(administrator, id).expect(409);
+    await pay(administrator, randomUUID()).expect(404);
+    await expectStillPending(teacher.cookie, receipt);
+    await decide(administrator, id, 'REJECTED').expect(200);
+    await pay(administrator, id).expect(409);
+
+    const next = await submit(teacher.cookie, terms(teacher.id)).expect(201);
+    const approvedId = payoutRequestSchema.parse(next.body).id;
+    await decide(administrator, approvedId, 'APPROVED').expect(200);
+    const path = paymentPath(approvedId);
+    await http().put(path).send({ reference: '123' }).expect(401);
+    await pay(teacher.cookie, approvedId).expect(403);
+    await pay((await client.student('student')).cookie, approvedId).expect(403);
+    await pay(administrator, approvedId)
+      .set('Origin', 'https://untrusted.invalid')
+      .expect(403);
+    for (const body of [
+      {},
+      { reference: '  ' },
+      { reference: 123 },
+      { reference: '\u0000' },
+      { reference: '\u200b\u200f\u061c' },
+      { reference: 'abc', amountPiasters: 1, method: 'BANK_TRANSFER' },
+    ]) {
+      await http()
+        .put(path)
+        .set('Cookie', administrator)
+        .send(body)
+        .expect(400);
+    }
+    expect(await earnings(teacher.cookie)).toMatchObject({
+      availablePiasters: 2000,
+      requestedPiasters: 500,
+      withdrawnPiasters: 0,
+    });
+    expect((await inbox(teacher.cookie)).body).toHaveLength(2);
+  });
 
   const decisionMessages = {
     APPROVED:
@@ -189,6 +359,18 @@ describe('Payout Requests (PostgreSQL)', () => {
     const linkLabelAr = 'عرض طلب السحب';
     const response = await inbox(cookie).expect(200);
     expect(response.body).toMatchObject([{ messageAr, linkLabelAr, href }]);
+    await expectPayoutEmail(
+      (response.body as { id: string }[])[0].id,
+      messageAr,
+      href,
+    );
+  }
+
+  async function expectPayoutEmail(
+    idempotencyKey: string,
+    messageAr: string,
+    href: string,
+  ) {
     const worker = app.get(NotificationEmails);
     await worker.run(new Date());
     await worker.run(new Date(Date.now() + 120_000));
@@ -196,12 +378,57 @@ describe('Payout Requests (PostgreSQL)', () => {
       [
         {
           to: 'teacher@mo3afer.com',
-          idempotencyKey: (response.body as { id: string }[])[0].id,
-          text: `${messageAr}\n\n${linkLabelAr}\nhttp://localhost:3001${href}`,
+          idempotencyKey,
+          text: `${messageAr}\n\nعرض طلب السحب\nhttp://localhost:3001${href}`,
         },
       ],
     ]);
   }
+
+  it('rolls back payment if the inbox fails and delivers one private notice per channel on retry', async () => {
+    const { administrator, teacher, receipt } = await approvedRequest();
+    const other = await publishedCourse(prisma, client, 'other');
+    await expectDecisionNotice(teacher.cookie, receipt.id, 'APPROVED');
+    email.reset();
+    const confirm = () => pay(administrator, receipt.id);
+    await prisma.$executeRaw`ALTER TABLE notifications ADD CONSTRAINT fail_notice CHECK (false) NOT VALID`;
+    try {
+      await confirm().expect(500);
+    } finally {
+      await prisma.$executeRaw`ALTER TABLE notifications DROP CONSTRAINT fail_notice`;
+    }
+    expect(await earnings(teacher.cookie)).toMatchObject({
+      availablePiasters: 2000,
+      requestedPiasters: 1500,
+      withdrawnPiasters: 0,
+      payoutRequests: [{ ...receipt, status: 'APPROVED' }],
+    });
+    const worker = app.get(NotificationEmails);
+    await worker.run(new Date());
+    expect(email.send).not.toHaveBeenCalled();
+
+    const [first, retry] = await Promise.all([
+      confirm().expect(200),
+      confirm().expect(200),
+    ]);
+    expect(retry.body).toEqual(first.body);
+    await expectReconciledPayment(teacher.id);
+    await inbox(other.cookie).expect(200, []);
+    await inbox(administrator).expect(200, []);
+    const messageAr = 'تم تحويل أرباحك. يمكنك مراجعة طلب السحب في سجل الطلبات.';
+    const href = '/teacher#payout-' + receipt.id;
+    const linkLabelAr = 'عرض طلب السحب';
+    const response = await inbox(teacher.cookie).expect(200);
+    expect(response.body).toMatchObject([
+      { messageAr, linkLabelAr, href },
+      { messageAr: decisionMessages.APPROVED },
+    ]);
+    await expectPayoutEmail(
+      (response.body as { id: string }[])[0].id,
+      messageAr,
+      href,
+    );
+  });
 
   it('approves once, preserves the reservation for manual transfer and notifies only its Teacher', async () => {
     const { administrator, teacher, receipt } = await pendingRequest();

@@ -383,6 +383,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/payouts/requests/approved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminPayoutsController_approved"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/payouts/requests/{id}/decision": {
         parameters: {
             query?: never;
@@ -392,6 +408,22 @@ export interface paths {
         };
         get?: never;
         put: operations["AdminPayoutsController_decide"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payouts/requests/{id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AdminPayoutsController_recordPayment"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2729,6 +2761,20 @@ export interface components {
             /** @description Submission number from the Admin detail. Defaults to the first submission (1). */
             submissionNumber?: number;
         };
+        ApprovedPayoutDto: {
+            amountPiasters: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "BANK_TRANSFER" | "INSTAPAY" | "MOBILE_WALLET";
+            /** @enum {string} */
+            status: "APPROVED";
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: uuid */
+            teacherId: string;
+            teacherName: string | null;
+        };
         AssociateGradeTrackDto: {
             /** @example 1 */
             sortOrder?: number;
@@ -3573,6 +3619,21 @@ export interface components {
         PayoutMinimumDto: {
             minimumPayoutPiasters: number | null;
         };
+        PayoutPaymentReceiptDto: {
+            amountPiasters: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "BANK_TRANSFER" | "INSTAPAY" | "MOBILE_WALLET";
+            /** Format: date-time */
+            paidAt: string;
+            /** Format: uuid */
+            paidById: string;
+            /** @enum {string} */
+            status: "PAID";
+            /** Format: date-time */
+            submittedAt: string;
+        };
         PayoutRequestDto: {
             amountPiasters: number;
             /** Format: uuid */
@@ -3580,7 +3641,7 @@ export interface components {
             /** @enum {string} */
             method: "BANK_TRANSFER" | "INSTAPAY" | "MOBILE_WALLET";
             /** @enum {string} */
-            status: "REQUESTED" | "APPROVED" | "REJECTED";
+            status: "REQUESTED" | "APPROVED" | "REJECTED" | "PAID";
             /** Format: date-time */
             submittedAt: string;
         };
@@ -6455,6 +6516,39 @@ export interface operations {
             };
         };
     };
+    AdminPayoutsController_approved: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovedPayoutDto"][];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AdminPayoutsController_decide: {
         parameters: {
             query?: never;
@@ -6510,6 +6604,68 @@ export interface operations {
                 content?: never;
             };
             /** @description Payout Request already reviewed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminPayoutsController_recordPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reference: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutPaymentReceiptDto"];
+                };
+            };
+            /** @description Invalid request ID or transfer reference */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Payout Request not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request not approved or conflicting payment */
             409: {
                 headers: {
                     [name: string]: unknown;

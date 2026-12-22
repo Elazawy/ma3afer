@@ -104,6 +104,7 @@ model User {
   contentCodeBatches          ContentCodeBatch[]
   payoutRequests              PayoutRequest[]       @relation("TeacherPayoutRequests")
   reviewedPayoutRequests      PayoutRequest[]       @relation("ReviewedPayoutRequests")
+  paidPayoutRequests          PayoutRequest[]       @relation("PaidPayoutRequests")
   topUps                      TopUp[]
   notifications               Notification[]
   sales                       Purchase[]
@@ -779,6 +780,7 @@ model LedgerTransaction {
   purchase      Purchase? @relation("PurchasePosting")
   refund          Refund?
   settledPurchase Purchase? @relation("EarningSettlement")
+  payoutRequest   PayoutRequest?
 
   @@map("ledger_transactions")
 }
@@ -1013,6 +1015,7 @@ enum PayoutRequestStatus {
   REQUESTED
   APPROVED
   REJECTED
+  PAID
 }
 
 model PayoutRequest {
@@ -1030,6 +1033,12 @@ model PayoutRequest {
   reviewedAt            DateTime?           @map("reviewed_at") @db.Timestamptz(3)
   reviewedById          String?             @map("reviewed_by_id") @db.Uuid
   reviewedBy            User?               @relation("ReviewedPayoutRequests", fields: [reviewedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  paymentReference      String?             @map("payment_reference")
+  paidAt                DateTime?           @map("paid_at") @db.Timestamptz(3)
+  paidById              String?             @map("paid_by_id") @db.Uuid
+  paidBy                User?               @relation("PaidPayoutRequests", fields: [paidById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  transactionId         String?             @unique @map("transaction_id") @db.Uuid
+  transaction           LedgerTransaction?  @relation(fields: [transactionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([teacherId, requestId])
   @@index([status, submittedAt])

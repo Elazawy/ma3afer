@@ -30,6 +30,19 @@ describe('i18n catalog', () => {
     expect(getLocaleDirection(DEFAULT_LOCALE)).toBe('rtl');
   });
 
+  it('distinguishes recording an external transfer from sending money and labels paid history', () => {
+    expect(getMessages('ar').payouts).toMatchObject({
+      transfer: {
+        reference: 'الرقم المرجعي للتحويل',
+        invalid: 'أدخل الرقم المرجعي المدوّن في إيصال التحويل.',
+        consequence:
+          'أدخل مرجع التحويل بعد إتمامه يدويًا. لن ترسل المنصة أي أموال.',
+        confirm: 'تأكيد تسجيل التحويل',
+      },
+      statuses: { PAID: 'تم الدفع' },
+    });
+  });
+
   it('provides non-empty Arabic UI copy for every message key', () => {
     const messages = getMessages('ar');
     const leaves = collectLeafStrings(messages);
@@ -646,6 +659,21 @@ describe('i18n catalog', () => {
           REQUESTED: 'Requested',
           APPROVED: 'Approved',
           REJECTED: 'Rejected',
+          PAID: 'Paid',
+        },
+        transfer: {
+          queue: 'Approved payout requests',
+          empty: 'No transfers awaiting confirmation.',
+          reference: 'Transfer reference',
+          invalid: 'Enter the reference shown on the transfer receipt.',
+          action: 'Record transfer',
+          consequence:
+            'Record a completed manual transfer. The platform will not send money.',
+          confirm: 'Confirm transfer record',
+          success: 'Transfer recorded and Earnings debited.',
+          conflict: 'This request is no longer available for payment.',
+          uncertain:
+            'Retry with the same reference or refresh. Do not send money again.',
         },
         queue: 'Payout requests awaiting review',
         queueLoading: 'Loading payout requests…',

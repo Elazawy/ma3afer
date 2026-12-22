@@ -483,6 +483,18 @@ export interface AppMessages {
     readonly history: string;
     readonly empty: string;
     readonly statuses: Readonly<Record<PayoutRequest['status'], string>>;
+    readonly transfer: {
+      readonly queue: string;
+      readonly empty: string;
+      readonly reference: string;
+      readonly invalid: string;
+      readonly action: string;
+      readonly consequence: string;
+      readonly confirm: string;
+      readonly success: string;
+      readonly conflict: string;
+      readonly uncertain: string;
+    };
     readonly queue: string;
     readonly queueLoading: string;
     readonly queueError: string;

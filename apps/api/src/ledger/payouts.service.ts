@@ -7,18 +7,20 @@ import {
 } from '@nestjs/common';
 import {
   isEligiblePayoutAmount,
+  asPiasters,
   PLATFORM_SETTING_DEFAULT_ID,
   type SubmitPayout,
   type PayoutRequest,
-  type PendingPayout,
   type PayoutDecision,
   type PayoutDecisionReceipt,
+  type PayoutPaymentReceipt,
 } from '@ma3afer/shared';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import type { PayoutRequest as PayoutRow } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { notifyPayoutDecision } from '../notifications/notify';
+import { notifyPayout } from '../notifications/notify';
 import { lockTeacherEarnings, spendableEarnings } from './spendable-earnings';
+import { LedgerService } from './ledger.service';
 
 export const payoutMinimumQuery = {
   where: { id: PLATFORM_SETTING_DEFAULT_ID },
@@ -45,18 +47,19 @@ export function payoutReceipt({
 export class PayoutsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly ledger: LedgerService,
     @Inject(AUTH_CLOCK) private readonly clock: AuthClock,
   ) {}
 
-  async pending(): Promise<PendingPayout[]> {
+  async queue<T extends 'REQUESTED' | 'APPROVED'>(status: T) {
     const rows = await this.prisma.payoutRequest.findMany({
-      where: { status: 'REQUESTED' },
+      where: { status },
       include: { teacher: { select: { displayName: true } } },
       orderBy: [{ submittedAt: 'asc' }, { id: 'asc' }],
     });
     return rows.map((row) => ({
       ...payoutReceipt(row),
-      status: 'REQUESTED',
+      status,
       teacherId: row.teacherId,
       teacherName: row.teacher.displayName,
     }));
@@ -76,21 +79,86 @@ export class PayoutsService {
         });
         const row = await tx.payoutRequest.findUnique({ where: { id } });
         if (!row) throw new NotFoundException();
+        const decision = row.status === 'PAID' ? 'APPROVED' : row.status;
         if (
-          row.status !== status ||
+          decision !== status ||
           row.reviewedById !== reviewedById ||
           !row.reviewedAt
         ) {
           throw new ConflictException('تمت مراجعة طلب السحب بالفعل.');
         }
         if (count) {
-          await notifyPayoutDecision(tx, row.teacherId, row.id, status);
+          await notifyPayout(tx, row.teacherId, row.id, status);
         }
         return {
           id: row.id,
           status,
           reviewedById,
           reviewedAt: row.reviewedAt.toISOString(),
+        };
+      },
+      { isolationLevel: 'ReadCommitted' },
+    );
+  }
+
+  recordPayment(
+    id: string,
+    paidById: string,
+    paymentReference: string,
+  ): Promise<PayoutPaymentReceipt> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const request = await tx.payoutRequest.findUnique({
+          where: { id },
+          select: { teacherId: true },
+        });
+        if (!request) throw new NotFoundException();
+        // Serialize with reservations and Content Code charges before reading status.
+        const { teacherId } = request;
+        await lockTeacherEarnings(tx, teacherId);
+        const row = await tx.payoutRequest.findUniqueOrThrow({ where: { id } });
+        let paidAt = row.paidAt;
+        if (row.status === 'APPROVED') {
+          const transaction = await this.ledger.postInTransaction(
+            tx,
+            'سحب أرباح المعلم',
+            [
+              {
+                kind: 'TEACHER_AVAILABLE',
+                userId: teacherId,
+                amountPiasters: asPiasters(-row.amountPiasters),
+              },
+              {
+                kind: 'PAYOUT_CLEARING',
+                amountPiasters: asPiasters(row.amountPiasters),
+              },
+            ],
+          );
+          paidAt = this.clock.now();
+          await tx.payoutRequest.update({
+            where: { id, status: 'APPROVED' },
+            data: {
+              status: 'PAID',
+              paidById,
+              paidAt,
+              paymentReference,
+              transactionId: transaction.id,
+            },
+          });
+          await notifyPayout(tx, teacherId, row.id, 'PAID');
+        } else if (
+          row.status !== 'PAID' ||
+          !paidAt ||
+          row.paidById !== paidById ||
+          row.paymentReference !== paymentReference
+        ) {
+          throw new ConflictException('طلب السحب غير متاح لتسجيل التحويل.');
+        }
+        return {
+          ...payoutReceipt(row),
+          status: 'PAID',
+          paidById,
+          paidAt: paidAt.toISOString(),
         };
       },
       { isolationLevel: 'ReadCommitted' },

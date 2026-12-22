@@ -1175,6 +1175,55 @@
         ],
         "type": "object"
       },
+      "ApprovedPayoutDto": {
+        "properties": {
+          "amountPiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "BANK_TRANSFER",
+              "INSTAPAY",
+              "MOBILE_WALLET"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "APPROVED"
+            ],
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "teacherId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "teacherName": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "amountPiasters",
+          "method",
+          "id",
+          "submittedAt",
+          "teacherId",
+          "teacherName",
+          "status"
+        ],
+        "type": "object"
+      },
       "AssociateGradeTrackDto": {
         "properties": {
           "sortOrder": {
@@ -3672,6 +3721,55 @@
         ],
         "type": "object"
       },
+      "PayoutPaymentReceiptDto": {
+        "properties": {
+          "amountPiasters": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "BANK_TRANSFER",
+              "INSTAPAY",
+              "MOBILE_WALLET"
+            ],
+            "type": "string"
+          },
+          "paidAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "paidById": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PAID"
+            ],
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amountPiasters",
+          "method",
+          "id",
+          "submittedAt",
+          "status",
+          "paidById",
+          "paidAt"
+        ],
+        "type": "object"
+      },
       "PayoutRequestDto": {
         "properties": {
           "amountPiasters": {
@@ -3695,7 +3793,8 @@
             "enum": [
               "REQUESTED",
               "APPROVED",
-              "REJECTED"
+              "REJECTED",
+              "PAID"
             ],
             "type": "string"
           },
@@ -3756,9 +3855,9 @@
           "method",
           "id",
           "submittedAt",
-          "status",
           "teacherId",
-          "teacherName"
+          "teacherName",
+          "status"
         ],
         "type": "object"
       },
@@ -9185,6 +9284,36 @@
         ]
       }
     },
+    "/admin/payouts/requests/approved": {
+      "get": {
+        "operationId": "AdminPayoutsController_approved",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApprovedPayoutDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "tags": [
+          "admin-payouts"
+        ]
+      }
+    },
     "/admin/payouts/requests/{id}/decision": {
       "put": {
         "operationId": "AdminPayoutsController_decide",
@@ -9247,6 +9376,73 @@
           },
           "409": {
             "description": "Payout Request already reviewed"
+          }
+        },
+        "tags": [
+          "admin-payouts"
+        ]
+      }
+    },
+    "/admin/payouts/requests/{id}/payment": {
+      "put": {
+        "operationId": "AdminPayoutsController_recordPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "reference": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reference"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutPaymentReceiptDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid request ID or transfer reference"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          },
+          "404": {
+            "description": "Payout Request not found"
+          },
+          "409": {
+            "description": "Request not approved or conflicting payment"
           }
         },
         "tags": [

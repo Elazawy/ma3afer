@@ -19,10 +19,11 @@ export const notificationMessagesAr = {
     messageAr: 'تم رفض طلب انضمامك كمعلم في معافر.',
     linkLabelAr: 'عرض سبب الرفض وتعديل الطلب',
   },
-  payoutDecision: {
+  payout: {
     APPROVED:
       'تمت الموافقة على طلب سحب أرباحك. المبلغ محجوز لحين التحويل اليدوي.',
     REJECTED: 'تم رفض طلب سحب أرباحك. يمكنك استخدام المبلغ مرة أخرى.',
+    PAID: 'تم تحويل أرباحك. يمكنك مراجعة طلب السحب في سجل الطلبات.',
     linkLabelAr: 'عرض طلب السحب',
   },
   walletTopUp: (amount: Piasters) => ({

@@ -36,6 +36,15 @@ SELECT 'transaction' AS scope, t.id AS transaction_id, NULL::uuid AS account_id,
                WHERE a.kind = 'TEACHER_AVAILABLE' AND a.user_id = settled.teacher_id
            ) IS NOT DISTINCT FROM settled.earning_piasters
        ))
+       AND (payout.id IS NULL OR (
+           t.entry_count = 2
+           AND sum(e.amount_piasters) FILTER (
+               WHERE a.kind = 'TEACHER_AVAILABLE' AND a.user_id = payout.teacher_id
+           ) IS NOT DISTINCT FROM -payout.amount_piasters
+           AND sum(e.amount_piasters) FILTER (
+               WHERE a.kind = 'PAYOUT_CLEARING'
+           ) IS NOT DISTINCT FROM payout.amount_piasters
+       ))
        AND (batch.id IS NULL OR (
            t.entry_count = 2
            AND batch.quantity = (SELECT count(*) FROM content_codes WHERE batch_id = batch.id)
@@ -58,7 +67,8 @@ LEFT JOIN ledger_entries original ON original.transaction_id = sale.id AND origi
 LEFT JOIN purchases settled ON settled.settlement_transaction_id = t.id
 LEFT JOIN entitlements access ON access.id = p.entitlement_id
 LEFT JOIN content_code_batches batch ON batch.transaction_id = t.id
-GROUP BY t.id, p.id, settled.id, access.student_id, batch.id, refunded.id, revoked.revoked_at, sale.entry_count
+LEFT JOIN payout_requests payout ON payout.transaction_id = t.id
+GROUP BY t.id, p.id, settled.id, access.student_id, batch.id, refunded.id, revoked.revoked_at, sale.entry_count, payout.id
 UNION ALL
 -- A zero-rate batch has no Ledger Transaction to join above.
 SELECT 'batch', NULL, NULL, 'CONTENT_CODE', b.teacher_id, 0,

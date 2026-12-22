@@ -2,6 +2,8 @@ import {
   payoutMinimumSchema,
   payoutRequestSchema,
   pendingPayoutSchema,
+  approvedPayoutSchema,
+  payoutPaymentReceiptSchema,
   payoutDecisionReceiptSchema,
   type PayoutDecision,
   type SubmitPayout,
@@ -29,6 +31,28 @@ export function fetchPendingPayouts(baseUrl?: string) {
   return executeStructuredJsonRequest(
     () => client.GET('/admin/payouts/requests', buildJsonRequestInit()),
     pendingPayoutSchema.array(),
+  );
+}
+
+export function fetchApprovedPayouts(baseUrl?: string) {
+  const client = buildBrowserApiClient({ baseUrl });
+  return executeStructuredJsonRequest(
+    () =>
+      client.GET('/admin/payouts/requests/approved', buildJsonRequestInit()),
+    approvedPayoutSchema.array(),
+  );
+}
+
+export function recordPayout(id: string, reference: string, baseUrl?: string) {
+  const client = buildBrowserApiClient({ baseUrl });
+  return executeStructuredJsonRequest(
+    () =>
+      client.PUT('/admin/payouts/requests/{id}/payment', {
+        params: { path: { id } },
+        body: { reference },
+        ...buildJsonRequestInit(),
+      }),
+    payoutPaymentReceiptSchema,
   );
 }
 

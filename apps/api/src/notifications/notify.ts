@@ -110,16 +110,16 @@ export function notifyTeacherApplicationDecision(
   });
 }
 
-export function notifyPayoutDecision(
+export function notifyPayout(
   tx: Prisma.TransactionClient,
   teacherId: string,
   id: string,
-  status: PayoutDecision,
+  status: PayoutDecision | 'PAID',
 ) {
-  const copy = notificationMessagesAr.payoutDecision;
+  const copy = notificationMessagesAr.payout;
   return notify(tx, {
     userId: teacherId,
-    eventKey: 'payout-decision/' + id,
+    eventKey: (status === 'PAID' ? 'payout-paid/' : 'payout-decision/') + id,
     messageAr: copy[status],
     linkLabelAr: copy.linkLabelAr,
     href: '/teacher#' + payoutAnchor(id),

@@ -25,7 +25,9 @@ import {
 import {
   setPayoutMinimumSchema,
   decidePayoutSchema,
+  recordPayoutSchema,
   PAYOUT_DECISIONS,
+  PAYOUT_REFERENCE_MAX_LENGTH,
   submitPayoutSchema,
   type CurrentUser as User,
 } from '@ma3afer/shared';
@@ -39,7 +41,9 @@ import {
   SubmitPayoutDto,
   PayoutRequestDto,
   PendingPayoutDto,
+  ApprovedPayoutDto,
   PayoutDecisionReceiptDto,
+  PayoutPaymentReceiptDto,
   PayoutMinimumDto,
   SetPayoutMinimumDto,
 } from './payouts.dto';
@@ -60,7 +64,14 @@ export class AdminPayoutsController {
   @Header('Cache-Control', 'private, no-store')
   @ApiOkResponse({ type: [PendingPayoutDto] })
   pending() {
-    return this.payouts.pending();
+    return this.payouts.queue('REQUESTED');
+  }
+
+  @Get('requests/approved')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOkResponse({ type: [ApprovedPayoutDto] })
+  approved() {
+    return this.payouts.queue('APPROVED');
   }
 
   @Put('requests/:id/decision')
@@ -89,6 +100,45 @@ export class AdminPayoutsController {
       id,
       admin.id,
       parseWithZod(decidePayoutSchema, body).status,
+    );
+  }
+
+  @Put('requests/:id/payment')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['reference'],
+      additionalProperties: false,
+      properties: {
+        reference: {
+          type: 'string',
+          minLength: 1,
+          maxLength: PAYOUT_REFERENCE_MAX_LENGTH,
+        },
+      },
+    },
+  })
+  @ApiOkResponse({ type: PayoutPaymentReceiptDto })
+  @ApiBadRequestResponse({
+    description: 'Invalid request ID or transfer reference',
+  })
+  @ApiNotFoundResponse({ description: 'Payout Request not found' })
+  @ApiConflictResponse({
+    description: 'Request not approved or conflicting payment',
+  })
+  recordPayment(
+    @CurrentUser() admin: User,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+  ) {
+    assertAllowedOrigin(req, this.config);
+    return this.payouts.recordPayment(
+      id,
+      admin.id,
+      parseWithZod(recordPayoutSchema, body).reference,
     );
   }
 

@@ -192,7 +192,11 @@ Send the signed-in `teacherId`, reviewed `minimumPayoutPiasters` and `spendableP
 
 Admins list requests awaiting review with `GET /admin/payouts/requests` and send `{"status":"APPROVED"}` or `{"status":"REJECTED"}` to `PUT /admin/payouts/requests/{id}/decision`. The same Admin can repeat the same decision to retrieve the original receipt. A different decision or reviewer gets a 409. Approval keeps the amount reserved for manual transfer. Rejection releases it. Neither decision posts a Ledger Transaction.
 
-Each decision commits with a private Arabic notification. The inbox and email link to the request in the signed-in Teacher’s history at `/teacher#payout-{id}`. The message omits transfer details.
+Admins can list approved requests with `GET /admin/payouts/requests/approved`. After transferring the approved amount manually by the listed method, send `{"reference":"…"}` to `PUT /admin/payouts/requests/{id}/payment`. The reference must be nonblank and at most 200 characters. The application never sends money. On an uncertain result, retry with the same Admin and reference to retrieve the original receipt. A different Admin or reference gets a 409 once paid.
+
+Recording payment saves the reference, Admin and timestamp on the request alongside its original method. The request becomes `PAID` in the same transaction that debits available Earnings and credits Payout Clearing. The reservation ends, leaving spendable Earnings unchanged. The reconciliation report checks both entries against the request.
+
+Each decision and payment commits with a private Arabic notification. The inbox and email link to the request in the signed-in Teacher’s history at `/teacher#payout-{id}`. The message omits transfer details.
 
 With the Student Wallet browser setup, run `WALLET_BROWSER=1 pnpm --filter @ma3afer/api test:e2e payout-requests.e2e-spec.ts` to exercise Admin configuration, a lost response, retry, review and the notification link after reload in Chrome.
 

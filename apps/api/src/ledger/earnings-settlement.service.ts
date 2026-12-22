@@ -1,4 +1,4 @@
-import { asPiasters } from '@ma3afer/shared';
+import { asPiasters, PLATFORM_SETTING_DEFAULT_ID } from '@ma3afer/shared';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -52,7 +52,8 @@ export class EarningsSettlementService {
       JOIN ledger_accounts pending ON pending.user_id = p.teacher_id AND pending.kind = 'TEACHER_PENDING'
       JOIN ledger_entries credit ON credit.transaction_id = t.id AND credit.account_id = pending.id
       CROSS JOIN platform_settings settings
-      WHERE p.status = 'COMPLETED' AND p.earning_piasters > 0
+      WHERE settings.id = ${PLATFORM_SETTING_DEFAULT_ID}
+        AND p.status = 'COMPLETED' AND p.earning_piasters > 0
         AND access.revoked_at IS NULL AND credit.amount_piasters = p.earning_piasters
         AND p.settlement_transaction_id IS NULL
         ${afterId ? Prisma.sql`AND p.id > ${afterId}::uuid` : Prisma.empty}

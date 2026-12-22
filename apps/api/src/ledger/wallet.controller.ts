@@ -9,8 +9,10 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
+  PURCHASE_STATUSES,
   TOP_UP_STATUSES,
   TOP_UP_METHODS,
+  type PurchaseStatus,
   type WalletTopUp,
   type CurrentUser as User,
   type StudentWallet,
@@ -23,8 +25,8 @@ class PurchaseReceiptDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ enum: ['COMPLETED'] })
-  status!: 'COMPLETED';
+  @ApiProperty({ enum: PURCHASE_STATUSES })
+  status!: PurchaseStatus;
 
   @ApiProperty({ format: 'uuid' })
   entitlementId!: string;

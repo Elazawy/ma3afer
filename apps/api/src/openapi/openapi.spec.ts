@@ -745,6 +745,28 @@ describe('OpenAPI 3 document generation', () => {
     ).toBeDefined();
   });
 
+  it('documents Admin Refund policy and Purchase Refund eligibility routes and DTOs', () => {
+    expect(doc.paths['/admin/refunds/policy']?.get?.operationId).toBe(
+      'getRefundPolicySettings',
+    );
+    expect(doc.paths['/admin/refunds/policy']?.put?.operationId).toBe(
+      'updateRefundPolicySettings',
+    );
+    expect(doc.paths['/admin/refunds/eligibility']?.get?.operationId).toBe(
+      'checkPurchaseRefundEligibility',
+    );
+
+    expect(doc.components?.schemas?.RefundPolicySettingsDto).toBeDefined();
+    expect(doc.components?.schemas?.UpdateRefundPolicyDto).toBeDefined();
+    expect(doc.components?.schemas?.RefundPurchaseSummaryDto).toBeDefined();
+    expect(doc.components?.schemas?.RefundStudentSummaryDto).toBeDefined();
+    expect(doc.components?.schemas?.RefundTeacherSummaryDto).toBeDefined();
+    expect(doc.components?.schemas?.RefundTargetSummaryDto).toBeDefined();
+    expect(doc.components?.schemas?.RefundEligibilityPolicyDto).toBeDefined();
+    expect(doc.components?.schemas?.RefundWatchCoverageDto).toBeDefined();
+    expect(doc.components?.schemas?.RefundEligibilityResponseDto).toBeDefined();
+  });
+
   it('serializes deterministically with sorted keys and a trailing newline', async () => {
     const first = serializeOpenApiDocument(doc);
     const second = serializeOpenApiDocument(await generateOpenApiDocument());

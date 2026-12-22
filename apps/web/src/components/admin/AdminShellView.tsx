@@ -16,6 +16,7 @@ import { fetchCurrentSession } from '@/lib/api/auth';
 import { cn } from '@/lib/utils';
 import { AdminContentLimits } from './AdminContentLimits';
 import { AdminPlatformCommission } from './AdminPlatformCommission';
+import { AdminRefundsWorkspace } from './AdminRefundsWorkspace';
 import { AdminCatalogWorkspace } from './AdminCatalogWorkspace';
 import { AdminRechargeCodesWorkspace } from './AdminRechargeCodesWorkspace';
 import { AdminCoursesWorkspace } from './AdminCoursesWorkspace';
@@ -30,6 +31,7 @@ const TAB_ID_BY_SECTION = {
   rechargeCodes: 'admin-section-tab-recharge-codes',
   contentLimits: 'admin-section-tab-content-limits',
   platformCommission: 'admin-section-tab-platform-commission',
+  refunds: 'admin-section-tab-refunds',
 };
 
 export type AdminSection = keyof typeof TAB_ID_BY_SECTION;
@@ -204,6 +206,11 @@ export function AdminShellView({
               <AdminContentLimits messages={messages} apiBaseUrl={apiBaseUrl} />
             ) : activeSection === 'platformCommission' ? (
               <AdminPlatformCommission
+                messages={messages}
+                apiBaseUrl={apiBaseUrl}
+              />
+            ) : activeSection === 'refunds' ? (
+              <AdminRefundsWorkspace
                 messages={messages}
                 apiBaseUrl={apiBaseUrl}
               />

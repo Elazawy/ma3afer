@@ -423,16 +423,17 @@ model Course {
 }
 
 model PlatformSetting {
-  minViewLimit Int @default(1) @map("min_view_limit")
-  maxViewLimit Int @default(10) @map("max_view_limit")
-  maxEarlyExpiryDays Int @default(365) @map("max_early_expiry_days")
-  maxLateExpiryDays Int @default(0) @map("max_late_expiry_days")
-  id               String   @id @default("default")
-  commissionRateBps Int @default(1000) @map("commission_rate_bps")
-  earningHoldDays Int @default(7) @map("earning_hold_days")
-  minPricePiasters Int      @default(1000) @map("min_price_piasters")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
+  minViewLimit                Int      @default(1) @map("min_view_limit")
+  maxViewLimit                Int      @default(10) @map("max_view_limit")
+  maxEarlyExpiryDays          Int      @default(365) @map("max_early_expiry_days")
+  maxLateExpiryDays           Int      @default(0) @map("max_late_expiry_days")
+  id                          String   @id @default("default")
+  commissionRateBps           Int      @default(1000) @map("commission_rate_bps")
+  earningHoldDays             Int      @default(7) @map("earning_hold_days")
+  refundWatchThresholdPercent Int?     @map("refund_watch_threshold_percent")
+  minPricePiasters            Int      @default(1000) @map("min_price_piasters")
+  createdAt                   DateTime @default(now()) @map("created_at")
+  updatedAt                   DateTime @updatedAt @map("updated_at")
 
   @@map("platform_settings")
 }
@@ -840,6 +841,7 @@ model Entitlement {
 
 enum PurchaseStatus {
   COMPLETED
+  REFUNDED
 }
 
 model Purchase {

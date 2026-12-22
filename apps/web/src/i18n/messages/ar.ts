@@ -1370,6 +1370,7 @@ export const arMessages: AppMessages = {
       rechargeCodes: 'أكواد الشحن',
       contentLimits: 'حدود السعر والوصول',
       platformCommission: 'عمولة المنصة',
+      refunds: 'الاسترداد واحتجاز الأرباح',
     },
   },
   platformCommission: {
@@ -1414,6 +1415,110 @@ export const arMessages: AppMessages = {
       'أدخل نسبة الاستثناء أو استخدم زر إزالة الاستثناء للعودة إلى النسبة الافتراضية.',
     loading: 'جارٍ تحميل إعدادات عمولة المنصة…',
     loadFailed: 'تعذّر تحميل إعدادات عمولة المنصة.',
+  },
+  refunds: {
+    policyHeading: 'سياسة الاسترداد واحتجاز أرباح المعلم',
+    policyHint:
+      'حدّد مدة احتجاز أرباح المعلم قبل إتاحتها للسحب، واضبط الحد الأقصى لنسبة المشاهدة المسموح بها لقبول الاسترداد. يؤثر تعديل مدة الاحتجاز على دورة تسوية الأرباح القادمة.',
+    loadingPolicy: 'جارٍ تحميل إعدادات الاسترداد واحتجاز الأرباح…',
+    loadPolicyFailed: 'تعذّر تحميل إعدادات الاسترداد واحتجاز الأرباح.',
+    currentHoldLabel: 'مدة احتجاز الأرباح الحالية',
+    currentThresholdLabel: 'نسبة المشاهدة المسموح بها للاسترداد',
+    refundWindowLabel: 'نافذة الاسترداد',
+    refundWindowValue: 'أول 3 أيام من وقت الشراء',
+    daysUnit: 'أيام',
+    defaultHoldNote:
+      'الافتراضي 7 أيام والحد الأدنى 3 أيام لتغطية نافذة الاسترداد.',
+    thresholdConfiguredBadge: 'مضبوطة',
+    thresholdUnconfiguredBadge: 'يلزم ضبط النسبة',
+    thresholdUnconfiguredNotice:
+      'نسبة المشاهدة للاسترداد غير مضبوطة بعد؛ لا يُسمح بتأهيل أي عملية شراء للاسترداد قبل ضبط هذه النسبة.',
+    holdInputLabel: 'مدة احتجاز أرباح المعلم (بالأيام)',
+    holdInputHint: 'أدخل عددًا صحيحًا من 3 إلى 365 يومًا (الافتراضي 7 أيام).',
+    thresholdInputLabel: 'الحد الأقصى لنسبة المشاهدة للاسترداد (%)',
+    thresholdInputPlaceholder: 'مثل 20 أو 25 (اتركه فارغًا إذا لم يُضبط بعد)',
+    thresholdInputHint:
+      'يجب أن تكون مشاهدة الطالب أقل تمامًا من هذه النسبة (عدد صحيح من 1 إلى 100%).',
+    savePolicy: 'حفظ إعدادات السياسة',
+    savingPolicy: 'جارٍ الحفظ…',
+    policySaved: 'تم حفظ إعدادات الاسترداد واحتجاز الأرباح.',
+    policySaveFailed: 'تعذّر حفظ إعدادات السياسة. حاول مرة أخرى.',
+    invalidHoldEmpty: 'يرجى إدخال مدة احتجاز الأرباح بالأيام.',
+    invalidHoldFormat: 'أدخل عددًا صحيحًا صالحًا بالأيام دون كسور.',
+    invalidHoldMin: 'الحد الأدنى لمدة احتجاز الأرباح هو 3 أيام.',
+    invalidHoldMax: 'الحد الأقصى لمدة احتجاز الأرباح هو 365 يومًا.',
+    invalidThresholdFormat: 'أدخل نسبة مئوية صحيحة دون كسور (من 1 إلى 100).',
+    invalidThresholdRange: 'نسبة المشاهدة يجب أن تكون بين 1% و100%.',
+    lookupHeading: 'التحقق من أهلية الاسترداد لعملية شراء',
+    lookupHint:
+      'ابحث برقم إيصال الشراء (رقم العملية) أو معرّف عملية الشراء لمراجعة السعر الأصلي، وقت الشراء، المحتوى، نسبة المشاهدة وسبب الأهلية.',
+    receiptLabel: 'رقم إيصال الشراء أو رقم العملية',
+    receiptPlaceholder: 'أدخل رقم الإيصال (UUID) من سجل المحفظة',
+    checkCta: 'فحص الأهلية',
+    checking: 'جارٍ الفحص…',
+    emptyReceiptError: 'يرجى إدخال رقم إيصال الشراء أولًا.',
+    notFoundError: 'لم يتم العثور على عملية شراء مطابقة لهذا الإيصال.',
+    contentCodeError:
+      'أكواد المحتوى غير مؤهلة للاسترداد؛ الاسترداد متاح فقط لعمليات الشراء من المحفظة.',
+    lookupFailedError: 'تعذّر فحص أهلية الاسترداد. حاول مرة أخرى.',
+    eligibleBadge: 'مؤهل للاسترداد',
+    ineligibleBadge: 'غير مؤهل للاسترداد',
+    eligibleSummary: 'تستوفي عملية الشراء جميع شروط الاسترداد الحالية.',
+    ineligibleSummary: 'لا تستوفي عملية الشراء شروط الاسترداد للأسباب التالية:',
+    additionalReasonsHeading: 'أسباب إضافية تمنع الاسترداد',
+    originalPriceLabel: 'السعر الأصلي',
+    purchaseTimeLabel: 'وقت الشراء',
+    windowEndsLabel: 'نهاية نافذة الاسترداد',
+    targetLabel: 'المحتوى المشترى',
+    courseLabel: 'الكورس',
+    studentLabel: 'الطالب',
+    teacherLabel: 'المعلم',
+    purchaseStatusLabel: 'حالة عملية الشراء',
+    earningStatusLabel: 'حالة أرباح المعلم',
+    receiptIdLabel: 'رقم إيصال العملية',
+    watchPercentageLabel: 'نسبة المشاهدة الفريدة',
+    watchThresholdLabel: 'الحد المضبوط للمشاهدة',
+    videosCountLabel: 'عدد الفيديوهات المحتسبة',
+    watchedDurationLabel: 'المدة المشاهَدة / الإجمالية',
+    liveLecturesLabel: 'عدد المحاضرات الحالية في الباقة',
+    indeterminateWatchLabel: 'غير محددة (مدة فيديو غير متوفرة)',
+    unconfiguredThresholdValue: 'غير مضبوطة بعد',
+    statusCompleted: 'مكتملة',
+    statusRefunded: 'مستردة مسبقًا',
+    earningPending: 'قيد الاحتجاز (معلّقة)',
+    earningSettled: 'تمت تسويتها (متاحة)',
+    targetTypes: {
+      LECTURE: 'محاضرة',
+      PACKAGE: 'باقة',
+    },
+    reasons: {
+      ELIGIBLE:
+        'عملية شراء مكتملة وغير مستردة ضمن أول 3 أيام وبنسبة مشاهدة أقل من الحد المضبوط.',
+      ALREADY_REFUNDED: 'تم استرداد عملية الشراء هذه بالفعل.',
+      CONTENT_CODE_REDEMPTION:
+        'عملية الوصول تمت عبر كود محتوى وليست عملية شراء من المحفظة.',
+      EARNING_ALREADY_SETTLED:
+        'تمت تسوية أرباح المعلم لهذه العملية ولم تعد قيد الاحتجاز.',
+      REFUND_WINDOW_EXPIRED:
+        'انقضت نافذة الاسترداد المحددة بأول 3 أيام من وقت الشراء.',
+      WATCH_THRESHOLD_NOT_CONFIGURED:
+        'لم يتم ضبط نسبة المشاهدة المسموح بها للاسترداد بعد.',
+      MISSING_VIDEO_DURATION:
+        'تعذّر حساب نسبة المشاهدة بدقة لأن مدة فيديو واحد أو أكثر غير متوفرة بعد تسجيل مشاهدة.',
+      WATCH_THRESHOLD_REACHED:
+        'وصلت نسبة مشاهدة الطالب إلى الحد المضبوط للاسترداد أو تجاوزته.',
+    },
+    overlapNoticePrefix: 'يوجد وصول متداخل مستقل يغطي',
+    overlapNoticeSuffix:
+      'محاضرة؛ تُحتسب الأجزاء الفريدة المشاهَدة المشتركة عبر جميع مسارات الوصول.',
+    missingDurationNoticePrefix: 'يوجد',
+    missingDurationNoticeSuffix:
+      'فيديو جاهز بدون مدة مسجلة ضمن المحتوى المشترى.',
+    readOnlyNote:
+      'فحص الأهلية للعرض فقط ولا يُجري أي تعديل على المحفظة أو أرباح المعلم أو صلاحيات الوصول.',
+    coverageRulesHeading: 'كيف تُحسب نسبة المشاهدة؟',
+    coverageRulesBody:
+      'تُحسب النسبة من مجموع الأجزاء الفريدة المشاهَدة مرجّحة بمدة كل فيديو جاهز، ولا تضاعف الإعادات النسبة. في الباقات تُحتسب المحاضرات الحالية المنشورة والمدفوعة داخل الباقة. تُشارك المشاهدة عبر صلاحيات الوصول المتداخلة، وإذا غابت مدة فيديو بعد تسجيل مشاهدة يُرفض التأهيل احترازيًا.',
   },
   contentLimits: {
     heading: 'حدود المحاضرات والباقات المدفوعة',

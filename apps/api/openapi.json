@@ -4242,7 +4242,8 @@
           },
           "status": {
             "enum": [
-              "COMPLETED"
+              "COMPLETED",
+              "REFUNDED"
             ],
             "type": "string"
           }
@@ -4754,6 +4755,346 @@
         },
         "required": [
           "code"
+        ],
+        "type": "object"
+      },
+      "RefundEligibilityPolicyDto": {
+        "properties": {
+          "earningHoldDays": {
+            "maximum": 365,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "refundWatchThresholdPercent": {
+            "maximum": 100,
+            "minimum": 1,
+            "nullable": true,
+            "type": "integer"
+          },
+          "refundWindowDays": {
+            "enum": [
+              3
+            ],
+            "type": "integer"
+          }
+        },
+        "required": [
+          "earningHoldDays",
+          "refundWindowDays",
+          "refundWatchThresholdPercent"
+        ],
+        "type": "object"
+      },
+      "RefundEligibilityResponseDto": {
+        "properties": {
+          "eligible": {
+            "type": "boolean"
+          },
+          "evaluatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ineligibilityReasons": {
+            "items": {
+              "enum": [
+                "ALREADY_REFUNDED",
+                "CONTENT_CODE_REDEMPTION",
+                "EARNING_ALREADY_SETTLED",
+                "REFUND_WINDOW_EXPIRED",
+                "WATCH_THRESHOLD_NOT_CONFIGURED",
+                "MISSING_VIDEO_DURATION",
+                "WATCH_THRESHOLD_REACHED"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/RefundEligibilityPolicyDto"
+          },
+          "purchase": {
+            "$ref": "#/components/schemas/RefundPurchaseSummaryDto"
+          },
+          "reasonCode": {
+            "enum": [
+              "ELIGIBLE",
+              "ALREADY_REFUNDED",
+              "CONTENT_CODE_REDEMPTION",
+              "EARNING_ALREADY_SETTLED",
+              "REFUND_WINDOW_EXPIRED",
+              "WATCH_THRESHOLD_NOT_CONFIGURED",
+              "MISSING_VIDEO_DURATION",
+              "WATCH_THRESHOLD_REACHED"
+            ],
+            "type": "string"
+          },
+          "student": {
+            "$ref": "#/components/schemas/RefundStudentSummaryDto"
+          },
+          "target": {
+            "$ref": "#/components/schemas/RefundTargetSummaryDto"
+          },
+          "teacher": {
+            "$ref": "#/components/schemas/RefundTeacherSummaryDto"
+          },
+          "watchCoverage": {
+            "$ref": "#/components/schemas/RefundWatchCoverageDto"
+          }
+        },
+        "required": [
+          "eligible",
+          "reasonCode",
+          "ineligibilityReasons",
+          "evaluatedAt",
+          "purchase",
+          "student",
+          "teacher",
+          "target",
+          "policy",
+          "watchCoverage"
+        ],
+        "type": "object"
+      },
+      "RefundPolicySettingsDto": {
+        "properties": {
+          "earningHoldDays": {
+            "description": "Number of days a Teacher’s net Earning stays pending before settlement (default 7, minimum 3).",
+            "example": 7,
+            "maximum": 365,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "refundWatchThresholdPercent": {
+            "description": "Maximum watch percentage threshold (strictly below) required for Refund eligibility, or null when not yet configured.",
+            "example": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "earningHoldDays",
+          "refundWatchThresholdPercent"
+        ],
+        "type": "object"
+      },
+      "RefundPurchaseSummaryDto": {
+        "properties": {
+          "commissionPiasters": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "commissionRateBps": {
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "earningPiasters": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "earningSettled": {
+            "type": "boolean"
+          },
+          "entitlementId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "pricePiasters": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "purchasedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "receiptTransactionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "refundWindowEndsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "settledAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "COMPLETED",
+              "REFUNDED"
+            ],
+            "type": "string"
+          },
+          "withinRefundWindow": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "receiptTransactionId",
+          "entitlementId",
+          "status",
+          "pricePiasters",
+          "commissionRateBps",
+          "commissionPiasters",
+          "earningPiasters",
+          "purchasedAt",
+          "refundWindowEndsAt",
+          "withinRefundWindow",
+          "earningSettled",
+          "settledAt"
+        ],
+        "type": "object"
+      },
+      "RefundStudentSummaryDto": {
+        "properties": {
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fullNameAr": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "verifiedPhone": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullNameAr",
+          "email",
+          "verifiedPhone"
+        ],
+        "type": "object"
+      },
+      "RefundTargetSummaryDto": {
+        "properties": {
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "courseTitle": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lectureCount": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "recordedTitle": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "LECTURE",
+              "PACKAGE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "title",
+          "recordedTitle",
+          "courseId",
+          "courseTitle",
+          "lectureCount"
+        ],
+        "type": "object"
+      },
+      "RefundTeacherSummaryDto": {
+        "properties": {
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "email"
+        ],
+        "type": "object"
+      },
+      "RefundWatchCoverageDto": {
+        "properties": {
+          "coverageDeterminable": {
+            "type": "boolean"
+          },
+          "hasOverlappingAccess": {
+            "type": "boolean"
+          },
+          "knownDurationMs": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "missingDurationVideoCount": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "overlappingLectureCount": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "videoCount": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "watchedMs": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "watchedPercent": {
+            "maximum": 100,
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          },
+          "watchedPercentBps": {
+            "maximum": 10000,
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "watchedPercent",
+          "watchedPercentBps",
+          "watchedMs",
+          "knownDurationMs",
+          "videoCount",
+          "missingDurationVideoCount",
+          "coverageDeterminable",
+          "hasOverlappingAccess",
+          "overlappingLectureCount"
         ],
         "type": "object"
       },
@@ -6892,6 +7233,30 @@
         },
         "type": "object"
       },
+      "UpdateRefundPolicyDto": {
+        "properties": {
+          "earningHoldDays": {
+            "description": "Number of days a Teacher’s net Earning stays pending before settlement (minimum 3, maximum 365).",
+            "example": 7,
+            "maximum": 365,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "refundWatchThresholdPercent": {
+            "description": "Configured Refund watch percentage threshold (1–100), or null to leave unconfigured.",
+            "example": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "earningHoldDays",
+          "refundWatchThresholdPercent"
+        ],
+        "type": "object"
+      },
       "UpdateSectionLectureDto": {
         "properties": {
           "isFree": {
@@ -8791,6 +9156,120 @@
         },
         "tags": [
           "admin-recharge-codes"
+        ]
+      }
+    },
+    "/admin/refunds/eligibility": {
+      "get": {
+        "operationId": "checkPurchaseRefundEligibility",
+        "parameters": [
+          {
+            "description": "Purchase receipt Transaction ID, Purchase ID, or Content Code (excluded).",
+            "in": "query",
+            "name": "receipt",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundEligibilityResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Missing or invalid receipt identifier"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          },
+          "404": {
+            "description": "Purchase receipt not found"
+          },
+          "409": {
+            "description": "Content Code redemptions are excluded from Refunds"
+          }
+        },
+        "summary": "Check Refund eligibility for a Lecture or Package Purchase by receipt without mutating state (Admin)",
+        "tags": [
+          "admin-refunds"
+        ]
+      }
+    },
+    "/admin/refunds/policy": {
+      "get": {
+        "operationId": "getRefundPolicySettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundPolicySettingsDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Read Earning hold days and configured Refund watch percentage threshold (Admin)",
+        "tags": [
+          "admin-refunds"
+        ]
+      },
+      "put": {
+        "operationId": "updateRefundPolicySettings",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRefundPolicyDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundPolicySettingsDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid Earning hold period or Refund watch threshold"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Update Earning hold days and Refund watch percentage threshold (Admin)",
+        "tags": [
+          "admin-refunds"
         ]
       }
     },

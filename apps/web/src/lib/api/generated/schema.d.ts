@@ -466,6 +466,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/refunds/eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check Refund eligibility for a Lecture or Package Purchase by receipt without mutating state (Admin) */
+        get: operations["checkPurchaseRefundEligibility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/refunds/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Earning hold days and configured Refund watch percentage threshold (Admin) */
+        get: operations["getRefundPolicySettings"];
+        /** Update Earning hold days and Refund watch percentage threshold (Admin) */
+        put: operations["updateRefundPolicySettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/teacher-applications": {
         parameters: {
             query?: never;
@@ -3620,7 +3655,7 @@ export interface components {
             /** Format: uuid */
             packageId?: string;
             /** @enum {string} */
-            status: "COMPLETED";
+            status: "COMPLETED" | "REFUNDED";
         };
         QuizAnswerDto: {
             /** Format: uuid */
@@ -3790,6 +3825,96 @@ export interface components {
         };
         RedeemRechargeCodeDto: {
             code: string;
+        };
+        RefundEligibilityPolicyDto: {
+            earningHoldDays: number;
+            refundWatchThresholdPercent: number | null;
+            /** @enum {integer} */
+            refundWindowDays: 3;
+        };
+        RefundEligibilityResponseDto: {
+            eligible: boolean;
+            /** Format: date-time */
+            evaluatedAt: string;
+            ineligibilityReasons: ("ALREADY_REFUNDED" | "CONTENT_CODE_REDEMPTION" | "EARNING_ALREADY_SETTLED" | "REFUND_WINDOW_EXPIRED" | "WATCH_THRESHOLD_NOT_CONFIGURED" | "MISSING_VIDEO_DURATION" | "WATCH_THRESHOLD_REACHED")[];
+            policy: components["schemas"]["RefundEligibilityPolicyDto"];
+            purchase: components["schemas"]["RefundPurchaseSummaryDto"];
+            /** @enum {string} */
+            reasonCode: "ELIGIBLE" | "ALREADY_REFUNDED" | "CONTENT_CODE_REDEMPTION" | "EARNING_ALREADY_SETTLED" | "REFUND_WINDOW_EXPIRED" | "WATCH_THRESHOLD_NOT_CONFIGURED" | "MISSING_VIDEO_DURATION" | "WATCH_THRESHOLD_REACHED";
+            student: components["schemas"]["RefundStudentSummaryDto"];
+            target: components["schemas"]["RefundTargetSummaryDto"];
+            teacher: components["schemas"]["RefundTeacherSummaryDto"];
+            watchCoverage: components["schemas"]["RefundWatchCoverageDto"];
+        };
+        RefundPolicySettingsDto: {
+            /**
+             * @description Number of days a Teacher’s net Earning stays pending before settlement (default 7, minimum 3).
+             * @example 7
+             */
+            earningHoldDays: number;
+            /**
+             * @description Maximum watch percentage threshold (strictly below) required for Refund eligibility, or null when not yet configured.
+             * @example 25
+             */
+            refundWatchThresholdPercent: number | null;
+        };
+        RefundPurchaseSummaryDto: {
+            commissionPiasters: number;
+            commissionRateBps: number;
+            earningPiasters: number;
+            earningSettled: boolean;
+            /** Format: uuid */
+            entitlementId: string;
+            /** Format: uuid */
+            id: string;
+            pricePiasters: number;
+            /** Format: date-time */
+            purchasedAt: string;
+            /** Format: uuid */
+            receiptTransactionId: string;
+            /** Format: date-time */
+            refundWindowEndsAt: string;
+            /** Format: date-time */
+            settledAt: string | null;
+            /** @enum {string} */
+            status: "COMPLETED" | "REFUNDED";
+            withinRefundWindow: boolean;
+        };
+        RefundStudentSummaryDto: {
+            email: string | null;
+            fullNameAr: string;
+            /** Format: uuid */
+            id: string;
+            verifiedPhone: string | null;
+        };
+        RefundTargetSummaryDto: {
+            /** Format: uuid */
+            courseId: string;
+            courseTitle: string;
+            /** Format: uuid */
+            id: string;
+            lectureCount: number;
+            recordedTitle: string;
+            title: string;
+            /** @enum {string} */
+            type: "LECTURE" | "PACKAGE";
+        };
+        RefundTeacherSummaryDto: {
+            displayName: string | null;
+            email: string | null;
+            /** Format: uuid */
+            id: string;
+        };
+        RefundWatchCoverageDto: {
+            coverageDeterminable: boolean;
+            hasOverlappingAccess: boolean;
+            knownDurationMs: number;
+            missingDurationVideoCount: number;
+            overlappingLectureCount: number;
+            videoCount: number;
+            watchedMs: number;
+            watchedPercent: number | null;
+            watchedPercentBps: number | null;
         };
         RegisteredDeviceDto: {
             /** Format: date-time */
@@ -4451,6 +4576,18 @@ export interface components {
             slug?: string;
             /** @example 1 */
             sortOrder?: number;
+        };
+        UpdateRefundPolicyDto: {
+            /**
+             * @description Number of days a Teacher’s net Earning stays pending before settlement (minimum 3, maximum 365).
+             * @example 7
+             */
+            earningHoldDays: number;
+            /**
+             * @description Configured Refund watch percentage threshold (1–100), or null to leave unconfigured.
+             * @example 25
+             */
+            refundWatchThresholdPercent: number | null;
         };
         UpdateSectionLectureDto: {
             /** @example false */
@@ -6383,6 +6520,140 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RechargeCodeBatchDto"];
                 };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    checkPurchaseRefundEligibility: {
+        parameters: {
+            query: {
+                /** @description Purchase receipt Transaction ID, Purchase ID, or Content Code (excluded). */
+                receipt: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundEligibilityResponseDto"];
+                };
+            };
+            /** @description Missing or invalid receipt identifier */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Purchase receipt not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Content Code redemptions are excluded from Refunds */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getRefundPolicySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundPolicySettingsDto"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateRefundPolicySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRefundPolicyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundPolicySettingsDto"];
+                };
+            };
+            /** @description Invalid Earning hold period or Refund watch threshold */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Authentication required */
             401: {

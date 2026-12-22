@@ -43,6 +43,10 @@ export const packagePurchaseSchema = lecturePurchaseSchema
   });
 export type PackagePurchase = z.infer<typeof packagePurchaseSchema>;
 
+export const PURCHASE_STATUSES = ['COMPLETED', 'REFUNDED'] as const;
+export const purchaseStatusSchema = z.enum(PURCHASE_STATUSES);
+export type PurchaseStatus = z.infer<typeof purchaseStatusSchema>;
+
 export const studentWalletSchema = z.object({
   access: z
     .object({
@@ -62,7 +66,7 @@ export const studentWalletSchema = z.object({
       purchase: z
         .object({
           id: z.uuid(),
-          status: z.literal('COMPLETED'),
+          status: purchaseStatusSchema,
           entitlementId: z.uuid(),
           lectureId: z.uuid().optional(),
           packageId: z.uuid().optional(),

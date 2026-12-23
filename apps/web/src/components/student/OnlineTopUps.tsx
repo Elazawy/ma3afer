@@ -1,15 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   asPiasters,
   formatPiastersToEgpString,
   parseEgpInputToPiasters,
   type WalletTopUp,
 } from '@ma3afer/shared';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp } from '@/i18n';
-import { startTopUp } from '@/lib/api/wallet';
+import { fetchStudentWallet, startTopUp } from '@/lib/api/wallet';
 import type { WalletProps } from './StudentWalletPanel';
 import { VerifiedPhoneAction } from './VerifiedPhoneAction';
 
@@ -32,6 +32,8 @@ export function OnlineTopUps({
 }: Props) {
   const wallet = messages.studentHome.wallet;
   const copy = wallet.online;
+  const panel = useRef<HTMLDivElement>(null);
+  const [verifyId, setVerifyId] = useState<string>();
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<WalletTopUp['method']>(
     methods[0] ?? 'CARD',
@@ -42,6 +44,26 @@ export function OnlineTopUps({
   const attempts = topUps.filter((row) => row.status !== 'PAID');
 
   if (!methods.length && !attempts.length) return null;
+
+  async function continueCheckout(id: string) {
+    if (busy) return;
+    setStatus('busy');
+    try {
+      // The phone may have been released while this Wallet was open.
+      const wallet = await fetchStudentWallet(apiBaseUrl);
+      if (!panel.current) return;
+      const current = wallet.topUps?.find((row) => row.id === id);
+      if (current?.status !== 'PENDING') return onRefresh();
+      if (current.checkoutUrl) {
+        location.assign(current.checkoutUrl);
+        return;
+      }
+      setVerifyId(id);
+      setStatus('idle');
+    } catch {
+      setStatus('error');
+    }
+  }
 
   async function submit() {
     if (!price.ok || busy) return;
@@ -60,7 +82,7 @@ export function OnlineTopUps({
   }
 
   return (
-    <div className="mb-5 space-y-3 border-b border-line pb-5">
+    <div ref={panel} className="mb-5 space-y-3 border-b border-line pb-5">
       {methods.length > 0 && (
         <VerifiedPhoneAction
           onPhoneVerified={onPhoneVerified}
@@ -132,7 +154,7 @@ export function OnlineTopUps({
                 </span>
                 <span>{copy.status[row.status]}</span>
               </div>
-              {row.status === 'PENDING' && row.checkoutUrl ? (
+              {row.status === 'PENDING' ? (
                 <>
                   <p>{copy.instructions[row.method]}</p>
                   <p className="pb-2 text-xs text-muted">
@@ -141,13 +163,26 @@ export function OnlineTopUps({
                       {formatLocalizedTimestamp(row.expiresAt)}
                     </time>
                   </p>
-                  <a
-                    className={buttonVariants({ size: 'sm' })}
-                    href={row.checkoutUrl}
-                    rel="noreferrer"
-                  >
-                    {copy.continue}
-                  </a>
+                  {verifyId === row.id || !row.checkoutUrl ? (
+                    <VerifiedPhoneAction
+                      messages={messages}
+                      profile={{ ...profile, phoneVerified: false }}
+                      apiBaseUrl={apiBaseUrl}
+                      onPhoneVerified={onPhoneVerified}
+                      onContinue={() => void continueCheckout(row.id)}
+                      disabled={busy}
+                    >
+                      {messages.studentHome.phoneVerification.title}
+                    </VerifiedPhoneAction>
+                  ) : (
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => void continueCheckout(row.id)}
+                    >
+                      {copy.continue}
+                    </Button>
+                  )}
                 </>
               ) : (
                 <time className="text-xs text-muted" dateTime={row.createdAt}>

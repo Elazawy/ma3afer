@@ -437,10 +437,7 @@ it('starts a kiosk Top-Up in piasters after verification, then reads payment sta
     amountPiasters: 12550,
   });
   expect(screen.getByText(/رقم الدفع/)).toBeVisible();
-  expect(screen.getByRole('link', { name: 'متابعة الدفع' })).toHaveAttribute(
-    'href',
-    checkoutUrl,
-  );
+  expect(screen.getByRole('button', { name: 'متابعة الدفع' })).toBeEnabled();
   expect(screen.getByText('0')).toBeVisible();
   first.unmount();
   render(
@@ -457,5 +454,64 @@ it('starts a kiosk Top-Up in piasters after verification, then reads payment sta
   expect(screen.getByText('إيصال الشحن')).toBeVisible();
   expect(screen.getByText(transactionId)).toHaveAttribute('dir', 'ltr');
   expect(screen.getByText('+125.50')).toBeVisible();
-  expect(screen.queryByRole('link', { name: 'متابعة الدفع' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'متابعة الدفع' })).toBeNull();
+});
+
+it('rechecks a cached checkout and resumes only the same pending Top-Up after fresh verification', async () => {
+  const pending = {
+    id: '550e8400-e29b-41d4-a716-446655440003',
+    createdAt: '2026-12-19T09:00:00.000Z',
+    expiresAt: '2026-12-22T09:00:00.000Z',
+    amountPiasters: 12550,
+    method: 'CARD',
+    status: 'PENDING',
+  };
+  const checkoutUrl = 'https://accept.paymob.com/unifiedcheckout/?new';
+  const assign = vi.fn();
+  vi.stubGlobal('location', { assign });
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          ...emptyWallet,
+          topUps: [
+            { ...pending, checkoutUrl: 'https://accept.paymob.com/old' },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ ...emptyWallet, topUps: [pending] }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ ...verification, phoneVerified: false }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ ...verification, phoneVerified: true }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          ...emptyWallet,
+          topUps: [{ ...pending, checkoutUrl }],
+        }),
+      ),
+  );
+  render(
+    <StudentWalletPanel
+      messages={messages}
+      profile={{ ...profile, phoneVerified: true }}
+    />,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'متابعة الدفع' }));
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'توثيق رقم الهاتف' }),
+  );
+  fireEvent.click(screen.getByText('إرسال الرمز عبر واتساب'));
+  fireEvent.change(await screen.findByLabelText('رمز التحقق'), {
+    target: { value: '123456' },
+  });
+  expect(assign).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('تأكيد ومتابعة'));
+  await waitFor(() => expect(assign).toHaveBeenCalledWith(checkoutUrl));
 });

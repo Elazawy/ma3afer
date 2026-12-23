@@ -91,3 +91,40 @@ export const confirmPhoneSchema = z.object({
       'أدخل رمز التحقق المكوّن من ٦ أرقام.',
     ),
 });
+
+export const PHONE_REVIEW_ACTIONS = [
+  'CORRECT_CLAIMANT',
+  'CORRECT_HOLDER',
+  'RELEASE',
+] as const;
+const phoneClaimFields = {
+  claimId: z.uuid(),
+  claimantId: z.uuid(),
+  holderId: z.uuid(),
+  phone: egyptianPhoneArSchema,
+  action: z.enum(PHONE_REVIEW_ACTIONS),
+};
+
+export const resolvePhoneConflictSchema = z
+  .strictObject({
+    ...phoneClaimFields,
+    replacementPhone: egyptianPhoneArSchema.optional(),
+  })
+  .refine(
+    (input) =>
+      (input.action === 'RELEASE') === (input.replacementPhone === undefined),
+    'راجع قرار تصحيح الرقم.',
+  )
+  .refine(
+    (input) => input.phone !== input.replacementPhone,
+    'أدخل رقمًا مختلفًا.',
+  );
+export type ResolvePhoneConflict = z.infer<typeof resolvePhoneConflictSchema>;
+
+export const phoneReviewSchema = z.object({
+  ...phoneClaimFields,
+  adminId: z.uuid(),
+  reviewedAt: z.iso.datetime(),
+  replacementPhone: egyptianPhoneArSchema.nullable(),
+});
+export type PhoneReview = z.infer<typeof phoneReviewSchema>;

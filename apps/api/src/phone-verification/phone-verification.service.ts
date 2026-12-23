@@ -1,4 +1,9 @@
-import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import {
+  createHmac,
+  randomUUID,
+  randomInt,
+  timingSafeEqual,
+} from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -10,12 +15,18 @@ import {
 import { PHONE_CODE_LENGTH } from '@ma3afer/shared';
 import { AUTH_CONFIG, type AuthConfig } from '../auth/auth.config';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
-import { Prisma } from '../generated/prisma/client';
+import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { studentPhone } from './require-verified-phone';
 import { WhatsAppClient } from './whatsapp.client';
 
 const CODE_TTL_MS = 5 * 60_000;
+
+// Serialize claims and reviews across accounts, even before a holder exists.
+// Take profile locks first, then read challenges only after locking the number.
+export async function lockPhone(tx: Prisma.TransactionClient, phone: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${phone}, 0))`;
+}
 
 @Injectable()
 export class PhoneVerificationService {
@@ -33,7 +44,7 @@ export class PhoneVerificationService {
   }
 
   private async lockProfile(tx: Prisma.TransactionClient, userId: string) {
-    await tx.$executeRaw`SELECT id FROM student_profiles WHERE user_id = ${userId}::uuid FOR UPDATE`;
+    await tx.$executeRaw`SELECT id FROM student_profiles WHERE user_id = ${userId}::uuid FOR NO KEY UPDATE`;
     const profile = await tx.studentProfile.findUniqueOrThrow({
       where: { userId },
       select: {
@@ -41,17 +52,19 @@ export class PhoneVerificationService {
         phone: true,
         phoneVerified: true,
         verifiedPhone: true,
-        phoneChallenge: true,
       },
     });
+    const status = studentPhone(profile);
+    await lockPhone(tx, status.phone);
     return {
       profileId: profile.id,
-      ...studentPhone(profile),
-      challenge: profile.phoneChallenge,
+      ...status,
+      challenge: await tx.phoneChallenge.findUnique({ where: { userId } }),
     };
   }
 
   async request(userId: string) {
+    const claimId = randomUUID();
     const requestedAt = this.clock.now();
     const { profileId, phone, phoneVerified } = await this.prisma.$transaction(
       async (tx) => {
@@ -73,6 +86,8 @@ export class PhoneVerificationService {
         }
         // Reserve the send under lock. Only activate the code after WhatsApp accepts it.
         const data = {
+          claimId,
+          holderId: null,
           phone: profile.phone,
           requestedAt,
           digest: null,
@@ -95,7 +110,7 @@ export class PhoneVerificationService {
       await this.whatsapp.sendCode(phone, code);
     } catch {
       await this.prisma.phoneChallenge.deleteMany({
-        where: { userId, requestedAt },
+        where: { userId, claimId },
       });
       throw new ServiceUnavailableException({
         statusCode: 503,
@@ -104,7 +119,7 @@ export class PhoneVerificationService {
       });
     }
     await this.prisma.phoneChallenge.updateMany({
-      where: { userId, requestedAt },
+      where: { userId, claimId },
       data: { digest: this.digest(userId, phone, code).toString('hex') },
     });
     return { profileId, phone, phoneVerified };
@@ -137,29 +152,31 @@ export class PhoneVerificationService {
         });
         return null;
       }
-      try {
-        await tx.studentProfile.update({
+      const holder = await tx.studentProfile.findFirst({
+        where: { verifiedPhone: phone, userId: { not: userId } },
+        select: { userId: true },
+      });
+      if (holder) {
+        await tx.phoneChallenge.update({
           where: { userId },
-          data: { phoneVerified: true, verifiedPhone: phone },
+          data: { digest: null, holderId: holder.userId },
         });
-      } catch (error) {
-        // The partial unique index arbitrates simultaneous claims by different Students.
-        if (
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === 'P2002'
-        ) {
-          throw new ConflictException({
-            statusCode: 409,
-            code: 'PHONE_ALREADY_CLAIMED',
-            message: 'هذا الرقم موثّق لحساب آخر. تواصل مع الدعم للمساعدة.',
-          });
-        }
-        throw error;
+        return 'blocked';
       }
+      await tx.studentProfile.update({
+        where: { userId },
+        data: { phoneVerified: true, verifiedPhone: phone },
+      });
       await tx.phoneChallenge.delete({ where: { userId } });
       return { profileId, phone, phoneVerified: true };
     });
-    // Commit failed attempts before returning an error.
+    // Commit the blocked claim or failed attempt before returning an error.
+    if (result === 'blocked')
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'PHONE_ALREADY_CLAIMED',
+        message: 'هذا الرقم موثّق لحساب آخر. تواصل مع الدعم للمساعدة.',
+      });
     if (!result)
       throw new BadRequestException({
         statusCode: 400,

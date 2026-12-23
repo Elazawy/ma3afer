@@ -4,6 +4,7 @@ import {
   type StudentDeviceAccount,
   type StudentDeviceSearchResult,
 } from '@ma3afer/shared';
+import { AdminPhoneReview } from './AdminPhoneReview';
 import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
 import {
@@ -36,6 +37,7 @@ export function AdminStudentDevices({ messages, apiBaseUrl }: Props) {
     null,
   );
   const [studentId, setStudentId] = useState<string | null>(null);
+  const [review, setReview] = useState<StudentDeviceAccount | null>(null);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState('');
   const student = results?.students.find((s) => s.id === studentId);
@@ -62,7 +64,20 @@ export function AdminStudentDevices({ messages, apiBaseUrl }: Props) {
       dir="rtl"
       className="space-y-5 rounded-2xl border border-line bg-canvas p-4 sm:p-6"
     >
-      {student && results ? (
+      {review?.phoneConflict && review.phone ? (
+        <AdminPhoneReview
+          messages={messages}
+          apiBaseUrl={apiBaseUrl}
+          claimant={review}
+          phone={review.phone}
+          conflict={review.phoneConflict}
+          onBack={() => setReview(null)}
+          onRefresh={() => {
+            setReview(null);
+            void search();
+          }}
+        />
+      ) : student && results ? (
         <DeviceSelection
           student={student}
           messages={messages}
@@ -124,17 +139,35 @@ export function AdminStudentDevices({ messages, apiBaseUrl }: Props) {
           {results && (
             <ul className="divide-y divide-line">
               {results.students.map((account) => (
-                <li key={account.id}>
+                <li
+                  key={account.id}
+                  className="flex flex-wrap items-center gap-2 py-2"
+                >
                   <button
                     type="button"
                     onClick={() => setStudentId(account.id)}
-                    className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl p-3 hover:bg-subtle focus-visible:outline-accent"
+                    className="flex min-w-0 flex-auto flex-wrap items-center justify-between gap-3 rounded-xl p-3 hover:bg-subtle focus-visible:outline-accent"
                   >
                     <Account student={account} />
+                    {account.phone && (
+                      <span className="text-sm text-muted">
+                        {account.phoneVerified
+                          ? messages.studentHome.phoneVerifiedBadge
+                          : messages.studentHome.phoneUnverifiedBadge}
+                      </span>
+                    )}
                     <span className="text-sm font-bold text-accent">
                       {copy.select}
                     </span>
                   </button>
+                  {account.phoneConflict && (
+                    <Button size="sm" onClick={() => setReview(account)}>
+                      {copy.reviewPhone}
+                      <span className="sr-only">
+                        {account.email ?? account.id}
+                      </span>
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>

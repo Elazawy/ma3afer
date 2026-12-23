@@ -86,11 +86,21 @@ const deviceRegistrationSchema = z.strictObject({
   registrationVersion: z.int32().positive(),
 });
 
+export const phoneConflictSchema = z.object({
+  claimId: z.uuid(),
+  holderId: z.uuid(),
+  holderName: z.string(),
+  holderEmail: z.string().nullable(),
+});
+export type PhoneConflict = z.infer<typeof phoneConflictSchema>;
+
 export const studentDeviceAccountSchema = z.object({
   id: z.uuid(),
   name: z.string().nullable(),
   email: z.string().nullable(),
   phone: z.string().nullable(),
+  phoneVerified: z.boolean(),
+  phoneConflict: phoneConflictSchema.nullable(),
   devices: z.array(
     deviceRegistrationSchema.extend({
       label: z.string(),

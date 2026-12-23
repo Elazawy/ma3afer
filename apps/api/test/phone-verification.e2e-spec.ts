@@ -2,6 +2,7 @@ import { asPiasters, studentHomeResponseSchema } from '@ma3afer/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { promoteUserToAdmin } from '../src/auth/promote-admin';
 import { LedgerService } from '../src/ledger/ledger.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { FakeClock, FakeGoogleOAuthClient } from './helpers/auth-test-helpers';
@@ -35,6 +36,191 @@ describe('Student phone verification (PostgreSQL)', () => {
       .expect(200);
     return studentHomeResponseSchema.parse(res.body).profile;
   }
+
+  async function signInAdmin() {
+    const cookie = await client.signIn('admin');
+    const { user } = await promoteUserToAdmin(
+      app.get(PrismaService),
+      'admin@mo3afer.com',
+    );
+    return { cookie, id: user.id };
+  }
+
+  async function send(cookie: string) {
+    await client.requestCode(cookie).expect(200);
+    return whatsapp.sendCode.mock.calls.at(-1)![1];
+  }
+
+  const search = (cookie: string, query: string) =>
+    request(app.getHttpServer())
+      .post('/admin/student-devices/search')
+      .set('Cookie', cookie)
+      .send({ query })
+      .expect(200);
+
+  async function blockedClaim() {
+    const admin = await signInAdmin();
+    const holder = await client.student('holder');
+    const claimant = await client.student('claimant', '٠١٠ ١٢٣٤ ٥٦٧٨');
+    await client.confirm(holder.cookie, await send(holder.cookie)).expect(200);
+    const code = await send(claimant.cookie);
+    const conflict = await client.confirm(claimant.cookie, code).expect(409);
+    expect(conflict.text).toContain('الدعم');
+    expect(conflict.text).not.toContain(holder.id);
+    expect(conflict.text).not.toContain('holder@');
+    return { admin, holder, claimant, code };
+  }
+
+  it('identifies only the blocked claimant and Verified Phone holder in Admin lookup', async () => {
+    const { admin, holder, claimant } = await blockedClaim();
+    const other = await client.student('other');
+    const result = await search(admin.cookie, '+20 (10) 1234-5678');
+    expect(result.body.students).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: holder.id,
+          phoneVerified: true,
+          phoneConflict: null,
+        }),
+        expect.objectContaining({
+          id: other.id,
+          phoneVerified: false,
+          phoneConflict: null,
+        }),
+        expect.objectContaining({
+          id: claimant.id,
+          phoneVerified: false,
+          phoneConflict: {
+            claimId: expect.any(String),
+            holderId: holder.id,
+            holderEmail: 'holder@mo3afer.com',
+            holderName: 'يوسف خالد',
+          },
+        }),
+      ]),
+    );
+  });
+
+  async function review() {
+    const fixture = await blockedClaim();
+    const claim = await client.phoneClaim(
+      fixture.admin.cookie,
+      'claimant@mo3afer.com',
+    );
+    return { ...fixture, claim };
+  }
+
+  const resolve = (body: object) =>
+    request(app.getHttpServer())
+      .post('/admin/phone-conflicts/resolve')
+      .send(body);
+
+  it('records a reviewed correction and resumes the same Recharge Code only after a fresh OTP', async () => {
+    const { admin, claimant, holder, code, claim } = await review();
+    const batch = await request(app.getHttpServer())
+      .post('/admin/recharge-code-batches')
+      .set('Cookie', admin.cookie)
+      .send({ valuePiasters: 1000, quantity: 1, expiresOn: '2027-01-31' })
+      .expect(201);
+    const redeem = () =>
+      request(app.getHttpServer())
+        .post('/student/recharge-codes/redeem')
+        .set('Cookie', claimant.cookie)
+        .send({
+          code: (batch.body as { codes: { code: string }[] }).codes[0].code,
+        });
+    await redeem().expect(403);
+    const action = 'CORRECT_CLAIMANT';
+    const decision = { ...claim, action, replacementPhone: '٠١١ ١٢٣٤ ٥٦٧٨' };
+    await resolve(decision)
+      .set('Cookie', admin.cookie)
+      .expect('Cache-Control', /no-store/)
+      .expect(201, {
+        ...claim,
+        action,
+        adminId: admin.id,
+        reviewedAt: clock.now().toISOString(),
+        replacementPhone: '+201112345678',
+      });
+    await resolve(decision).set('Cookie', admin.cookie).expect(409);
+    expect(await profile(holder.cookie)).toMatchObject({
+      phone: claim.phone,
+      phoneVerified: true,
+    });
+    expect(await profile(claimant.cookie)).toMatchObject({
+      phone: '+201112345678',
+      phoneVerified: false,
+    });
+    await client.confirm(claimant.cookie, code).expect(400);
+    await redeem().expect(403);
+    const fresh = await send(claimant.cookie);
+    expect(whatsapp.sendCode).toHaveBeenLastCalledWith('+201112345678', fresh);
+    await client.confirm(claimant.cookie, fresh).expect(200);
+    const receipt = await redeem().expect(201);
+    expect(receipt.body).toMatchObject({ balancePiasters: 1000 });
+  });
+
+  it('releases only the reviewed holder, invalidating every outstanding code for the number before concurrent fresh claims', async () => {
+    const { admin, holder, claimant, claim } = await review();
+    const sibling = await client.student('sibling');
+    const stale = await send(sibling.cookie);
+    const other = await client.student('unrelated', '01212345678');
+    const unrelated = await send(other.cookie);
+    const release = { ...claim, action: 'RELEASE' };
+    const results = await Promise.all(
+      [1, 2].map(() => resolve(release).set('Cookie', admin.cookie)),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+    for (const { cookie } of [holder, claimant]) {
+      expect(await profile(cookie)).toMatchObject({
+        phone: claim.phone,
+        phoneVerified: false,
+      });
+    }
+    await client.confirm(sibling.cookie, stale).expect(400);
+    await client.confirm(other.cookie, unrelated).expect(200);
+    const first = await send(claimant.cookie);
+    const second = await send(sibling.cookie);
+    const race = await Promise.all([
+      client.confirm(claimant.cookie, first),
+      client.confirm(sibling.cookie, second),
+    ]);
+    expect(race.map((r) => r.status).sort()).toEqual([200, 409]);
+    await resolve(release).set('Cookie', admin.cookie).expect(409);
+  });
+
+  it('refuses unauthorized, incomplete and mismatched decisions without disturbing the claim', async () => {
+    const { admin, holder, claimant, claim } = await review();
+    const teacher = await client.signIn('teacher');
+    await request(app.getHttpServer())
+      .post('/onboarding/teacher')
+      .set('Cookie', teacher)
+      .expect(200);
+    const decision = { ...claim, action: 'RELEASE' };
+    await resolve(decision).expect(401);
+    for (const cookie of [teacher, holder.cookie, claimant.cookie]) {
+      await resolve(decision).set('Cookie', cookie).expect(403);
+    }
+    await resolve(decision)
+      .set('Cookie', admin.cookie)
+      .set('Origin', 'https://untrusted.test')
+      .expect(403);
+    const submit = (body: object) => resolve(body).set('Cookie', admin.cookie);
+    await submit(claim).expect(400);
+    await submit({ ...decision, replacementPhone: '01112345678' }).expect(400);
+    await submit({
+      ...claim,
+      action: 'CORRECT_HOLDER',
+      replacementPhone: '01012345678',
+    }).expect(400);
+    await submit({ ...claim, action: 'CORRECT_CLAIMANT' }).expect(400);
+    await submit({ ...decision, holderId: claimant.id }).expect(409);
+    await submit({ ...decision, phone: '01112345678' }).expect(409);
+    expect(
+      await client.phoneClaim(admin.cookie, 'claimant@mo3afer.com'),
+    ).toEqual(claim);
+    expect((await profile(holder.cookie)).phoneVerified).toBe(true);
+  });
 
   it('verifies the onboarding number once and remembers it in a new session', async () => {
     const { cookie, profileId } = await client.student('owner');

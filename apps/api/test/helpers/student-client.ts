@@ -1,6 +1,7 @@
 import {
   deviceListResponseSchema,
   studentHomeResponseSchema,
+  studentDeviceSearchResultSchema,
 } from '@ma3afer/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -61,6 +62,21 @@ export function studentClient(
       .set('Cookie', cookie)
       .send({ code });
 
+  async function phoneClaim(cookie: string, email: string) {
+    const result = await request(app.getHttpServer())
+      .post('/admin/student-devices/search')
+      .set('Cookie', cookie)
+      .send({ query: email })
+      .expect(200);
+    const [student] = studentDeviceSearchResultSchema.parse(
+      result.body,
+    ).students;
+    if (!student?.phoneConflict || !student.phone)
+      throw new Error('Expected blocked claim');
+    const { claimId, holderId } = student.phoneConflict;
+    return { claimId, holderId, claimantId: student.id, phone: student.phone };
+  }
+
   function wallet(cookie: string) {
     return request(app.getHttpServer())
       .get('/student/wallet')
@@ -82,6 +98,7 @@ export function studentClient(
   return {
     signIn,
     student,
+    phoneClaim,
     requestCode,
     confirm,
     wallet,

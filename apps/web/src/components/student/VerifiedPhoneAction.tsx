@@ -45,6 +45,7 @@ function PhoneAction({
   const formRef = useRef<HTMLFormElement>(null);
   const [resume, setResume] = useState<(() => void) | null>(null);
   const [verified, setVerified] = useState(false);
+  const [challengedPhone, setChallengedPhone] = useState(profile.phone);
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -84,7 +85,7 @@ function PhoneAction({
     }
     if (
       result.data.profileId !== profile.id ||
-      result.data.phone !== profile.phone
+      (result.data.phoneVerified && result.data.phone !== challengedPhone)
     ) {
       setError(copy.error);
       return;
@@ -94,6 +95,8 @@ function PhoneAction({
       close();
       resume();
     } else {
+      // Support may have corrected this profile while the action was open.
+      setChallengedPhone(result.data.phone);
       setSent(true);
     }
   }
@@ -145,7 +148,7 @@ function PhoneAction({
       <p role="status" className="text-sm leading-6">
         {sent ? copy.sent : copy.intro}{' '}
         <bdi dir="ltr" className="font-bold tabular-nums">
-          {profile.phone}
+          {challengedPhone}
         </bdi>
       </p>
       {sent && (

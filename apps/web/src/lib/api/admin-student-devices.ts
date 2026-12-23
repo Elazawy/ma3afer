@@ -1,4 +1,6 @@
 import {
+  phoneReviewSchema,
+  type ResolvePhoneConflict,
   studentDeviceAccountSchema,
   studentDeviceSearchResultSchema,
   type ResetStudentDevices,
@@ -33,5 +35,20 @@ export function resetStudentDevices(
         body,
       }),
     studentDeviceAccountSchema,
+  );
+}
+
+export function resolvePhoneConflict(
+  body: ResolvePhoneConflict,
+  baseUrl?: string,
+) {
+  const client = buildBrowserApiClient({ baseUrl });
+  return executeStructuredJsonRequest(
+    () =>
+      client.POST('/admin/phone-conflicts/resolve', {
+        ...buildJsonRequestInit(),
+        body,
+      }),
+    phoneReviewSchema,
   );
 }

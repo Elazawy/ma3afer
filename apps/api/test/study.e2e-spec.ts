@@ -237,6 +237,48 @@ describe('Student Lecture access (PostgreSQL)', () => {
     return (response.body as { sessionId: string }).sessionId;
   }
 
+  it('ends playback for a former holder until a fresh OTP, preserving their Wallet and Entitlement', async () => {
+    const { lecture, video, study } = await courseWithStudyItems();
+    const admin = await signInAdmin();
+    const holder = await fundedStudent();
+    await buy(holder, lecture.id).expect(200);
+    const wallet = await client.wallet(holder.cookie).expect(200);
+    const start = () => playback(study, video.id, holder.cookie);
+    const sessionId = await startPlayback(study, video.id, holder.cookie);
+    const renew = () => update(study, video.id, holder.cookie, sessionId);
+    const claimant = await client.student('claimant');
+    await client.requestCode(claimant.cookie).expect(200);
+    await client
+      .confirm(claimant.cookie, whatsapp.sendCode.mock.calls.at(-1)![1])
+      .expect(409);
+    const claim = await client.phoneClaim(admin, 'claimant@mo3afer.com');
+    const replacementPhone = '+201112345678';
+    await http()
+      .post('/admin/phone-conflicts/resolve')
+      .set('Cookie', admin)
+      .send({ ...claim, action: 'CORRECT_HOLDER', replacementPhone })
+      .expect(201);
+    await client
+      .wallet(holder.cookie)
+      .expect(200, studentWalletSchema.parse(wallet.body));
+    await client
+      .wallet(claimant.cookie)
+      .expect(200, { balancePiasters: 0, activity: [] });
+    await http().get(study).set('Cookie', claimant.cookie).expect(404);
+    for (const action of [start, renew, () => buy(holder, lecture.id)]) {
+      const blocked = await action().expect(403);
+      expect(blocked.body).toMatchObject({ code: 'VERIFIED_PHONE_REQUIRED' });
+    }
+    await client.requestCode(holder.cookie).expect(200);
+    await client
+      .confirm(holder.cookie, whatsapp.sendCode.mock.calls.at(-1)![1])
+      .expect(200);
+    await renew().expect(409);
+    expect((await start().expect(200)).body).toMatchObject({
+      verifiedPhone: replacementPhone,
+    });
+  });
+
   it('keeps one winner across racing tabs and ignores stale renewals and stops', async () => {
     const { lecture, video, study } = await courseWithStudyItems();
     const owner = await fundedStudent();

@@ -431,6 +431,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/phone-conflicts/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a reviewed phone correction without transferring verification */
+        post: operations["resolvePhoneConflict"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/platform-commission": {
         parameters: {
             query?: never;
@@ -3711,6 +3728,30 @@ export interface components {
             /** Format: uuid */
             trackId: string;
         };
+        PhoneConflictDto: {
+            /** Format: uuid */
+            claimId: string;
+            holderEmail: string | null;
+            /** Format: uuid */
+            holderId: string;
+            holderName: string;
+        };
+        PhoneReviewDto: {
+            /** @enum {string} */
+            action: "CORRECT_CLAIMANT" | "CORRECT_HOLDER" | "RELEASE";
+            /** Format: uuid */
+            adminId: string;
+            /** Format: uuid */
+            claimId: string;
+            /** Format: uuid */
+            claimantId: string;
+            /** Format: uuid */
+            holderId: string;
+            phone: string;
+            replacementPhone: string | null;
+            /** Format: date-time */
+            reviewedAt: string;
+        };
         PhoneVerificationDto: {
             phone: string;
             phoneVerified: boolean;
@@ -4220,6 +4261,19 @@ export interface components {
             /** Format: uuid */
             studentId: string;
         };
+        ResolvePhoneConflictDto: {
+            /** @enum {string} */
+            action: "CORRECT_CLAIMANT" | "CORRECT_HOLDER" | "RELEASE";
+            /** Format: uuid */
+            claimId: string;
+            /** Format: uuid */
+            claimantId: string;
+            /** Format: uuid */
+            holderId: string;
+            phone: string;
+            /** @description Required for corrections, omitted for release */
+            replacementPhone?: string;
+        };
         RetryLectureAttachmentUploadDto: {
             /** @description Base64-encoded SHA-256 digest of the selected PDF */
             checksumSha256: string;
@@ -4381,6 +4435,8 @@ export interface components {
             id: string;
             name: string | null;
             phone: string | null;
+            phoneConflict: components["schemas"]["PhoneConflictDto"] | null;
+            phoneVerified: boolean;
         };
         StudentDeviceDto: {
             /** Format: uuid */
@@ -6734,6 +6790,57 @@ export interface operations {
                 content?: never;
             };
             /** @description Request not approved or conflicting payment */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resolvePhoneConflict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolvePhoneConflictDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneReviewDto"];
+                };
+            };
+            /** @description Invalid decision or replacement number */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role and trusted origin required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Claim or holder changed since lookup */
             409: {
                 headers: {
                     [name: string]: unknown;

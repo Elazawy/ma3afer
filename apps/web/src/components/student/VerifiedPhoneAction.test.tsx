@@ -173,3 +173,47 @@ it('does not resume a Purchase for another signed-in Student sharing the same ph
   expect(await screen.findByRole('alert')).toBeVisible();
   expect(buy).not.toHaveBeenCalled();
 });
+
+it('shows the corrected number on resend and resumes the blocked action only after fresh verification', async () => {
+  const corrected = '+201112345678';
+  const api = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ profileId, phone, phoneVerified: false }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({ code: 'PHONE_ALREADY_CLAIMED' }, { status: 409 }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({ profileId, phone: corrected, phoneVerified: false }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({ profileId, phone: corrected, phoneVerified: true }),
+    );
+  vi.stubGlobal('fetch', api);
+  const redeem = vi.fn();
+  render(
+    <VerifiedPhoneAction
+      messages={messages}
+      profile={{ id: profileId, phone, phoneVerified: false }}
+      onContinue={redeem}
+    >
+      استبدال الكود
+    </VerifiedPhoneAction>,
+  );
+  fireEvent.click(screen.getByText('استبدال الكود'));
+  fireEvent.click(screen.getByText('إرسال الرمز عبر واتساب'));
+  fireEvent.change(await screen.findByLabelText('رمز التحقق'), {
+    target: { value: '123456' },
+  });
+  fireEvent.click(screen.getByText('تأكيد ومتابعة'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('الدعم');
+  fireEvent.click(screen.getByText('إعادة الإرسال'));
+  expect(await screen.findByText(corrected)).toBeVisible();
+  expect(redeem).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('رمز التحقق'), {
+    target: { value: '234567' },
+  });
+  fireEvent.click(screen.getByText('تأكيد ومتابعة'));
+  await waitFor(() => expect(redeem).toHaveBeenCalledTimes(1));
+});

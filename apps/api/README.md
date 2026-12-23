@@ -40,11 +40,17 @@ Use `VerifiedPhoneAction` with the Student profile and a callback for the select
 
 Call `await requireVerifiedPhone(tx, user.id)` at the start of the server transaction, before creating a payment, consuming a Recharge or Content Code, or granting an Entitlement. Use the signed-in Student ID. The check holds a shared lock on the profile until commit and rejects unverified attempts with `403 VERIFIED_PHONE_REQUIRED`. The Ledger also checks every Student Wallet posting. Viewing a Wallet and playing Free Previews need no verification.
 
-## Admin reset of Registered Devices
+## Admin account lookup and Registered Device resets
 
-In **أجهزة الطلاب** at `/admin/student-devices`, search by Student name, email or full Egyptian mobile number. Use the account details and last activity to confirm the selection. Search accepts local and international phone formats and Arabic digits. For more than 20 matches, narrow the query.
+In **أجهزة الطلاب وهواتفهم** at `/admin/student-devices`, search by Student name, email or full Egyptian mobile number. Use the account details and last activity to confirm the selection. Search accepts local and international phone formats and Arabic digits. For more than 20 matches, narrow the query.
 
 `POST /admin/student-devices/reset` takes a Student user ID and one or two active Registered Device IDs with their registration versions from the search response. A stale or mismatched selection rejects the entire request. The transaction revokes those devices and their refresh sessions, ends any associated Playback Session and records the acting Admin, device and time in `admin_device_resets`. The Student can sign in again within the two-device limit. The 30-day self-removal clock does not change.
+
+## Admin review of Verified Phone conflicts
+
+A valid WhatsApp code for a number already held by another account consumes the code and marks the claim for support. Find the requesting Student by email in **أجهزة الطلاب وهواتفهم** and select **مراجعة تعارض الهاتف**. Compare both accounts before confirming a correction to either number or releasing verification alone. A new OTP request supersedes the reviewed claim. If the decision is stale, search again.
+
+`POST /admin/phone-conflicts/resolve` records the Admin, both Students, decision, numbers and time in `phone_reviews`. Correcting the claimant leaves the verified holder alone. Correcting the holder or releasing verification ends their Playback Session and invalidates outstanding codes for that number. Neither action transfers Wallet funds, Entitlements or verification. Ask the Student to request a fresh WhatsApp code to resume the original action.
 
 ## Paid Video playback
 

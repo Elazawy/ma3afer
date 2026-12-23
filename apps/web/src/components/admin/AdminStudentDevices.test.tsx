@@ -1,3 +1,4 @@
+import type { StudentDeviceAccount } from '@ma3afer/shared';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n';
@@ -22,6 +23,8 @@ const student = {
   name: 'يوسف خالد',
   email: 'youssef@example.com',
   phone: '+201012345678',
+  phoneVerified: false,
+  phoneConflict: null,
   devices: [chrome, safari],
 };
 const other = {
@@ -36,7 +39,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function openWorkspace(account = student, stale = false) {
+async function openWorkspace(
+  account: StudentDeviceAccount = student,
+  stale = false,
+) {
   const resets: unknown[] = [];
   vi.stubGlobal('fetch', async (req: Request) => {
     const route = new URL(req.url).pathname;
@@ -56,6 +62,19 @@ async function openWorkspace(account = student, stale = false) {
     ) {
       return Response.json({ students: [other, account], hasMore: false });
     }
+    if (route === '/admin/phone-conflicts/resolve') {
+      const decision = await req.json();
+      resets.push(decision);
+      return Response.json(
+        {
+          ...decision,
+          adminId: 'b0000000-0000-4000-8000-000000000005',
+          reviewedAt: '2026-12-23T12:00:00Z',
+          replacementPhone: decision.replacementPhone ?? null,
+        },
+        { status: 201 },
+      );
+    }
     if (route === '/admin/student-devices/reset') {
       resets.push(await req.json());
       if (stale) return Response.json({}, { status: 404 });
@@ -70,7 +89,7 @@ async function openWorkspace(account = student, stale = false) {
       apiBaseUrl="https://api.example.com"
     />,
   );
-  const tab = await screen.findByRole('tab', { name: 'أجهزة الطلاب' });
+  const tab = await screen.findByRole('tab', { name: 'أجهزة الطلاب وهواتفهم' });
   expect(tab).toHaveAttribute('aria-selected', 'true');
   const input = screen.getByRole('searchbox', { name: /اسم الطالب/ });
   expect(input.closest('section')).toHaveAttribute('dir', 'rtl');
@@ -125,4 +144,49 @@ it('distinguishes identical labels during review and keeps the account visible a
   expect(
     await screen.findByRole('checkbox', { name: /c1234567/ }),
   ).not.toBeChecked();
+});
+
+it('shows both accounts and sends a phone decision only after explicit review and confirmation', async () => {
+  const claimId = 'b0000000-0000-4000-8000-000000000006';
+  const decisions = await openWorkspace({
+    ...student,
+    phoneConflict: {
+      claimId,
+      holderId: other.id,
+      holderName: other.name,
+      holderEmail: other.email,
+    },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /مراجعة تعارض الهاتف/ }));
+  expect(screen.getByText(student.email)).toBeVisible();
+  expect(screen.getByText(other.email)).toBeVisible();
+  expect(screen.getByText(student.phone)).toHaveAttribute('dir', 'ltr');
+  const review = screen.getByRole('button', { name: 'مراجعة القرار' });
+  expect(review).toBeDisabled();
+  fireEvent.click(screen.getByRole('radio', { name: /إلغاء توثيق/ }));
+  fireEvent.click(review);
+  expect(screen.getByText(/جلسة المشاهدة/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'إلغاء' }));
+  expect(decisions).toEqual([]);
+  fireEvent.click(
+    screen.getByRole('radio', { name: 'تصحيح رقم الطالب الذي طلب التوثيق' }),
+  );
+  fireEvent.change(screen.getByLabelText('الرقم الصحيح'), {
+    target: { value: '٠١١ ١٢٣٤ ٥٦٧٨' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'مراجعة القرار' }));
+  expect(screen.getByText('+201112345678')).toBeVisible();
+  expect(decisions).toEqual([]);
+  fireEvent.click(screen.getByRole('button', { name: 'تأكيد القرار' }));
+  expect(await screen.findByText(/تم تسجيل القرار/)).toBeVisible();
+  expect(decisions).toEqual([
+    {
+      claimId,
+      claimantId: student.id,
+      holderId: other.id,
+      phone: student.phone,
+      action: 'CORRECT_CLAIMANT',
+      replacementPhone: '+201112345678',
+    },
+  ]);
 });

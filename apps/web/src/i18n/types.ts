@@ -1235,6 +1235,23 @@ export interface AppMessages {
     readonly backHomeCta: string;
   };
   readonly studentDevices: {
+    readonly reviewPhone: string;
+    readonly claimant: string;
+    readonly holder: string;
+    readonly decision: string;
+    readonly CORRECT_CLAIMANT: string;
+    readonly CORRECT_HOLDER: string;
+    readonly RELEASE: string;
+    readonly replacement: string;
+    readonly reviewDecision: string;
+    readonly confirmDecision: string;
+    readonly releaseWarning: string;
+    readonly freshCode: string;
+    readonly savingDecision: string;
+    readonly decisionSaved: string;
+    readonly phoneStale: string;
+    readonly phoneFailed: string;
+
     readonly heading: string;
     readonly query: string;
     readonly search: string;

@@ -7,6 +7,7 @@ import {
   type ResetStudentDevices,
   MAX_STUDENT_REGISTERED_DEVICES,
   STUDENT_DEVICE_QUERY_MAX_LENGTH,
+  type PhoneConflict,
   type StudentDeviceAccount,
   type StudentDeviceSearchResult,
   type SelfRemoveDeviceInput,
@@ -126,6 +127,20 @@ class DeviceRegistrationDto extends PickType(StudentDeviceDto, [
   'registrationVersion',
 ]) {}
 
+class PhoneConflictDto implements PhoneConflict {
+  @ApiProperty({ format: 'uuid' })
+  claimId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  holderId!: string;
+
+  @ApiProperty()
+  holderName!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  holderEmail!: string | null;
+}
+
 export class StudentDeviceAccountDto implements StudentDeviceAccount {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -138,6 +153,12 @@ export class StudentDeviceAccountDto implements StudentDeviceAccount {
 
   @ApiProperty({ type: String, nullable: true })
   phone!: string | null;
+
+  @ApiProperty()
+  phoneVerified!: boolean;
+
+  @ApiProperty({ type: PhoneConflictDto, nullable: true })
+  phoneConflict!: PhoneConflictDto | null;
 
   @ApiProperty({ type: [StudentDeviceDto] })
   devices!: StudentDeviceDto[];

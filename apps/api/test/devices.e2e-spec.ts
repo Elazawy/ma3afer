@@ -110,6 +110,8 @@ describe('Registered Device Limit & 30-Day Self-Removal (e2e)', () => {
       name: 'يوسف خالد',
       email: 'first@mo3afer.com',
       phone: '+201012345678',
+      phoneVerified: false,
+      phoneConflict: null,
       devices: [{ id, label, lastActiveAt, registrationVersion: 1 }],
     };
     const matches = await search('خالد')

@@ -7,6 +7,7 @@ import {
 } from '@ma3afer/shared';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
 import { type Prisma, UserRole } from '../generated/prisma/client';
+import { studentPhone } from '../phone-verification/require-verified-phone';
 import { PrismaService } from '../prisma/prisma.service';
 import { revokeDevicesInTx } from './devices.service';
 
@@ -16,7 +17,28 @@ const accountFields = {
   id: true,
   displayName: true,
   email: true,
-  studentProfile: { select: { fullNameAr: true, phone: true } },
+  studentProfile: {
+    select: {
+      fullNameAr: true,
+      phone: true,
+      phoneVerified: true,
+      verifiedPhone: true,
+      phoneChallenge: {
+        select: {
+          claimId: true,
+          phone: true,
+          holder: {
+            select: {
+              userId: true,
+              fullNameAr: true,
+              verifiedPhone: true,
+              user: { select: { email: true } },
+            },
+          },
+        },
+      },
+    },
+  },
   devices: {
     where: { status: 'ACTIVE' },
     orderBy: [{ lastActiveAt: 'desc' }, { id: 'asc' }],
@@ -32,11 +54,26 @@ const accountFields = {
 function toAccount(
   user: Prisma.UserGetPayload<{ select: typeof accountFields }>,
 ): StudentDeviceAccount {
+  const profile = user.studentProfile;
+  const challenge = profile?.phoneChallenge;
+  const holder = challenge?.holder;
   return {
     id: user.id,
     name: user.studentProfile?.fullNameAr ?? user.displayName,
     email: user.email,
-    phone: user.studentProfile?.phone ?? null,
+    phone: profile?.phone ?? null,
+    phoneVerified: profile ? studentPhone(profile).phoneVerified : false,
+    phoneConflict:
+      holder &&
+      challenge.phone === profile?.phone &&
+      holder.verifiedPhone === challenge.phone
+        ? {
+            claimId: challenge.claimId,
+            holderId: holder.userId,
+            holderName: holder.fullNameAr,
+            holderEmail: holder.user.email,
+          }
+        : null,
     devices: user.devices.map((device) => ({
       ...device,
       lastActiveAt: device.lastActiveAt.toISOString(),

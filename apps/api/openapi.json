@@ -3917,6 +3917,82 @@
         ],
         "type": "object"
       },
+      "PhoneConflictDto": {
+        "properties": {
+          "claimId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "holderEmail": {
+            "nullable": true,
+            "type": "string"
+          },
+          "holderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "holderName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "claimId",
+          "holderId",
+          "holderName",
+          "holderEmail"
+        ],
+        "type": "object"
+      },
+      "PhoneReviewDto": {
+        "properties": {
+          "action": {
+            "enum": [
+              "CORRECT_CLAIMANT",
+              "CORRECT_HOLDER",
+              "RELEASE"
+            ],
+            "type": "string"
+          },
+          "adminId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "claimId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "claimantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "holderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "replacementPhone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claimId",
+          "claimantId",
+          "holderId",
+          "phone",
+          "action",
+          "adminId",
+          "reviewedAt",
+          "replacementPhone"
+        ],
+        "type": "object"
+      },
       "PhoneVerificationDto": {
         "properties": {
           "phone": {
@@ -5648,6 +5724,45 @@
         ],
         "type": "object"
       },
+      "ResolvePhoneConflictDto": {
+        "properties": {
+          "action": {
+            "enum": [
+              "CORRECT_CLAIMANT",
+              "CORRECT_HOLDER",
+              "RELEASE"
+            ],
+            "type": "string"
+          },
+          "claimId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "claimantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "holderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "replacementPhone": {
+            "description": "Required for corrections, omitted for release",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claimId",
+          "claimantId",
+          "holderId",
+          "phone",
+          "action"
+        ],
+        "type": "object"
+      },
       "RetryLectureAttachmentUploadDto": {
         "properties": {
           "checksumSha256": {
@@ -6148,6 +6263,18 @@
           "phone": {
             "nullable": true,
             "type": "string"
+          },
+          "phoneConflict": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhoneConflictDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "phoneVerified": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -6155,6 +6282,8 @@
           "name",
           "email",
           "phone",
+          "phoneVerified",
+          "phoneConflict",
           "devices"
         ],
         "type": "object"
@@ -9578,6 +9707,50 @@
         },
         "tags": [
           "admin-payouts"
+        ]
+      }
+    },
+    "/admin/phone-conflicts/resolve": {
+      "post": {
+        "operationId": "resolvePhoneConflict",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolvePhoneConflictDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneReviewDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid decision or replacement number"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role and trusted origin required"
+          },
+          "409": {
+            "description": "Claim or holder changed since lookup"
+          }
+        },
+        "summary": "Record a reviewed phone correction without transferring verification",
+        "tags": [
+          "admin-phone-conflicts"
         ]
       }
     },

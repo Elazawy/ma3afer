@@ -100,6 +100,9 @@ model User {
   unpublishedLectures         Lecture[]            @relation("UnpublishedLectures")
   devices                     Device[]
   adminDeviceResets           AdminDeviceReset[]
+  phoneReviews                PhoneReview[] @relation("ReviewAdmin")
+  reviewedClaims              PhoneReview[] @relation("ReviewClaimant")
+  reviewedHoldings            PhoneReview[] @relation("ReviewHolder")
   ledgerAccounts              LedgerAccount[]
   rechargeCodeBatches         RechargeCodeBatch[]
   contentCodeBatches          ContentCodeBatch[]
@@ -276,7 +279,8 @@ model StudentProfile {
   track         Track      @relation(fields: [trackId], references: [id], onDelete: Restrict)
   gradeTrack    GradeTrack @relation(fields: [gradeId, trackId], references: [gradeId, trackId], onDelete: Restrict)
 
-  phoneChallenge PhoneChallenge?
+  phoneChallenge PhoneChallenge? @relation("StudentChallenge")
+  blockedClaims  PhoneChallenge[] @relation("VerifiedHolder")
   redeemedCodes  RechargeCode[]
   entitlements   Entitlement[]
 
@@ -286,13 +290,33 @@ model StudentProfile {
 
 model PhoneChallenge {
   userId      String         @id @map("user_id") @db.Uuid
-  student     StudentProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  claimId     String         @default(uuid()) @map("claim_id") @db.Uuid
+  student     StudentProfile @relation("StudentChallenge", fields: [userId], references: [userId], onDelete: Cascade)
+  holderId    String?        @map("holder_id") @db.Uuid
+  holder      StudentProfile? @relation("VerifiedHolder", fields: [holderId], references: [userId], onDelete: Cascade)
   phone       String
   digest      String?
   requestedAt DateTime       @map("requested_at")
   attempts    Int            @default(0)
 
+  @@index([phone])
   @@map("phone_challenges")
+}
+
+model PhoneReview {
+  claimId          String   @id @map("claim_id") @db.Uuid
+  adminId          String   @map("admin_id") @db.Uuid
+  claimantId       String   @map("claimant_id") @db.Uuid
+  holderId         String   @map("holder_id") @db.Uuid
+  phone            String
+  action           String
+  replacementPhone String?  @map("replacement_phone")
+  reviewedAt       DateTime @map("reviewed_at") @db.Timestamptz(3)
+  admin            User     @relation("ReviewAdmin", fields: [adminId], references: [id], onDelete: Restrict)
+  claimant         User     @relation("ReviewClaimant", fields: [claimantId], references: [id], onDelete: Restrict)
+  holder           User     @relation("ReviewHolder", fields: [holderId], references: [id], onDelete: Restrict)
+
+  @@map("phone_reviews")
 }
 
 model Device {

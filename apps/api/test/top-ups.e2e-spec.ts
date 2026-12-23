@@ -5,6 +5,7 @@ import { studentWalletSchema, topUpSchema } from '@ma3afer/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { promoteUserToAdmin } from '../src/auth/promote-admin';
 import { NotificationEmails } from '../src/notifications/notification-emails';
 import { FakeEmailClient } from './helpers/fake-email-client';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -196,6 +197,29 @@ describe('Paymob Top-Ups (PostgreSQL)', () => {
       .$queryRawUnsafe<unknown[]>(
         readFileSync(join(__dirname, '../prisma/reconcile-ledger.sql'), 'utf8'),
       );
+
+  it('hides checkout after release but settles a previously authorized payment once to the original Wallet', async () => {
+    const admin = await client.signIn('admin');
+    await promoteUserToAdmin(app.get(PrismaService), 'admin@mo3afer.com');
+    const owner = await verifiedStudent();
+    await start(owner.cookie).expect(201);
+    const claimant = await client.releasePhone(
+      admin,
+      () => whatsapp.sendCode.mock.calls.at(-1)![1],
+    );
+    await start(owner.cookie).expect(403);
+    const pending = await client.wallet(owner.cookie).expect(200);
+    expect(pending.text).not.toContain('checkoutUrl');
+    await notify().expect(200);
+    await notify().expect(200);
+    expect((await client.wallet(owner.cookie).expect(200)).body).toMatchObject({
+      balancePiasters: 12550,
+      topUps: [{ status: 'PAID' }],
+    });
+    expect(
+      (await client.wallet(claimant.cookie).expect(200)).body,
+    ).toMatchObject({ balancePiasters: 0 });
+  });
 
   it('settles concurrent successful callbacks exactly once and reconciles the receipt to Paymob Clearing', async () => {
     const { cookie, id } = await verifiedStudent();

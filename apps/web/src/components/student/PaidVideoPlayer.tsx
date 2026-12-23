@@ -1,9 +1,15 @@
 import { observeViewing } from './watch-segments';
-import { MAX_PLAYBACK_SEGMENTS, type WatchedSegments } from '@ma3afer/shared';
+import {
+  MAX_PLAYBACK_SEGMENTS,
+  type StudentProfile,
+  type WatchedSegments,
+} from '@ma3afer/shared';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Maximize, Minimize } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
+import { VerifiedPhoneAction } from './VerifiedPhoneAction';
+import { fetchStudentHome } from '@/lib/api/onboarding';
 import { fetchCurrentSession } from '@/lib/api/auth';
 import type { components, operations } from '@/lib/api/generated/schema';
 import {
@@ -134,17 +140,54 @@ function ProtectedEmbed({
   );
 }
 
+function VerifyForPlayback({
+  messages,
+  onContinue,
+}: {
+  messages: AppMessages;
+  onContinue: () => void;
+}) {
+  const [profile, setProfile] = useState<StudentProfile>();
+  useEffect(() => {
+    let active = true;
+    void fetchStudentHome().then((result) => {
+      if (active && result.state === 'ok') setProfile(result.data.profile);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return (
+    <div className="w-full space-y-3">
+      <p role="alert" className="font-semibold">
+        {messages.study.verifyPhone}
+      </p>
+      {profile && (
+        <VerifiedPhoneAction
+          messages={messages}
+          profile={profile}
+          onContinue={onContinue}
+        >
+          {messages.studentHome.phoneVerification.title}
+        </VerifiedPhoneAction>
+      )}
+    </div>
+  );
+}
+
 export function PaidVideoPlayer({
   onProgress,
   path: { courseId, lectureId, itemId },
   title,
-  copy,
+  messages,
 }: {
   onProgress: (itemId: string, progress: VideoProgressUpdate) => void;
   path: PlaybackPath;
   title: string;
-  copy: Copy;
+  messages: AppMessages;
 }) {
+  const copy = messages.study;
+  const [attempt, setAttempt] = useState(0);
   const frame = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<Playback | PlaybackMessage>(
     'loadingVideo',
@@ -290,7 +333,19 @@ export function PaidVideoPlayer({
     // Ignore a mount that was immediately discarded (including Strict Mode).
     void Promise.resolve().then(() => authorize());
     return cleanup;
-  }, [courseId, lectureId, itemId, onProgress]);
+  }, [courseId, lectureId, itemId, onProgress, attempt]);
+
+  if (state === 'verifyPhone') {
+    return (
+      <VerifyForPlayback
+        messages={messages}
+        onContinue={() => {
+          setState('loadingVideo');
+          setAttempt((value) => value + 1);
+        }}
+      />
+    );
+  }
 
   if (typeof state === 'string') {
     return (

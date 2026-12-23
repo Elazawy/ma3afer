@@ -1,8 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { asPiasters, type Piasters, type StudentWallet } from '@ma3afer/shared';
 import { AUTH_CLOCK, type AuthClock } from '../auth/clock';
-import type { Prisma } from '../generated/prisma/client';
-import { requireVerifiedPhone } from '../phone-verification/require-verified-phone';
+import type { Prisma, TopUp } from '../generated/prisma/client';
+import {
+  requireVerifiedPhone,
+  studentPhone,
+} from '../phone-verification/require-verified-phone';
 import { PrismaService } from '../prisma/prisma.service';
 import { availableTopUpMethods } from './paymob.client';
 import {
@@ -46,16 +49,40 @@ export class LedgerService {
     descriptionAr: string,
     entries: readonly Posting[],
   ) {
+    for (const entry of entries) {
+      if (entry.kind === 'STUDENT_WALLET') {
+        await requireVerifiedPhone(tx, entry.userId);
+      }
+    }
+    return this.postEntries(tx, descriptionAr, entries);
+  }
+
+  // A signed settlement completes an already authorized Top-Up. A later
+  // phone release must never strand or redirect money paid to Paymob.
+  settleTopUpInTransaction(tx: Prisma.TransactionClient, topUp: TopUp) {
+    return this.postEntries(tx, 'شحن المحفظة عبر باي موب', [
+      {
+        kind: 'STUDENT_WALLET',
+        userId: topUp.userId,
+        amountPiasters: asPiasters(topUp.amountPiasters),
+      },
+      {
+        kind: 'PAYMOB_CLEARING',
+        amountPiasters: asPiasters(-topUp.amountPiasters),
+      },
+    ]);
+  }
+
+  private async postEntries(
+    tx: Prisma.TransactionClient,
+    descriptionAr: string,
+    entries: readonly Posting[],
+  ) {
     const legs = entries.map(({ kind, userId, amountPiasters }) => ({
       account: { kind, userId: userId?.toLowerCase() ?? null },
       amountPiasters: asPiasters(amountPiasters),
     }));
     const accounts = legs.map((leg) => leg.account);
-    for (const account of accounts) {
-      if (account.kind === 'STUDENT_WALLET' && account.userId) {
-        await requireVerifiedPhone(tx, account.userId);
-      }
-    }
     await tx.ledgerAccount.createMany({
       data: accounts,
       skipDuplicates: true,
@@ -75,15 +102,13 @@ export class LedgerService {
 
   async reversePurchaseInTransaction(
     tx: Prisma.TransactionClient,
-    studentId: string,
     sale: {
       descriptionAr: string;
       entries: { accountId: string; amountPiasters: number }[];
     },
   ) {
-    await requireVerifiedPhone(tx, studentId);
-    // Reverse the validated sale on its original accounts, even if the
-    // Teacher has since changed roles and cannot open new Teacher accounts.
+    // An Admin reversal restores the original accounts even if the Student
+    // has lost verification or the Teacher has since changed roles.
     return this.postToAccounts(
       tx,
       sale.descriptionAr,
@@ -113,7 +138,7 @@ export class LedgerService {
     const now = this.clock.now();
     // A callback can commit between independent queries. Read receipts,
     // activity and balance from the same snapshot on every Wallet response.
-    const [topUps, entries, lectures, packages] =
+    const [topUps, entries, lectures, packages, profile] =
       await this.prisma.$transaction(
         [
           this.prisma.topUp.findMany({
@@ -174,9 +199,14 @@ export class LedgerService {
             },
             orderBy: { id: 'asc' },
           }),
+          this.prisma.studentProfile.findUnique({
+            where: { userId },
+            select: { phone: true, phoneVerified: true, verifiedPhone: true },
+          }),
         ],
         { isolationLevel: 'RepeatableRead' },
       );
+    const canCheckout = profile && studentPhone(profile).phoneVerified;
     const topUpMethods = availableTopUpMethods();
     const total = entries.reduce(
       (sum, entry) => sum + BigInt(entry.amountPiasters),
@@ -203,7 +233,9 @@ export class LedgerService {
       }),
       ...(topUpMethods.length > 0 && { topUpMethods }),
       ...(topUps.length > 0 && {
-        topUps: topUps.map((row) => walletTopUp(row, now)),
+        topUps: topUps.map((row) =>
+          walletTopUp(canCheckout ? row : { ...row, checkoutUrl: null }, now),
+        ),
       }),
       balancePiasters: asPiasters(Number(total)),
       activity: entries.map(({ transaction, amountPiasters }) => ({

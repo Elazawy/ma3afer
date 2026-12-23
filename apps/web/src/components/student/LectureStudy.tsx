@@ -336,7 +336,7 @@ export function LectureStudy({
                           onProgress={saveProgress}
                           path={{ courseId, lectureId, itemId: item.id }}
                           title={item.title}
-                          copy={copy}
+                          messages={messages}
                         />
                       )}
                       {item.fileName && (

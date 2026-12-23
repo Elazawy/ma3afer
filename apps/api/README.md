@@ -38,7 +38,7 @@ Set `WHATSAPP_PHONE_NUMBER_ID` to the Meta sender ID and `WHATSAPP_ACCESS_TOKEN`
 
 Use `VerifiedPhoneAction` with the Student profile and a callback for the selected Top-Up, Purchase or redemption. The prompt sends only on explicit request. Codes expire after five minutes or five incorrect attempts. The Student can request a replacement after one minute.
 
-Call `await requireVerifiedPhone(tx, user.id)` at the start of the server transaction, before creating a payment, consuming a Recharge or Content Code, or granting an Entitlement. Use the signed-in Student ID. The check holds a shared lock on the profile until commit and rejects unverified attempts with `403 VERIFIED_PHONE_REQUIRED`. The Ledger also checks every Student Wallet posting. Viewing a Wallet and playing Free Previews need no verification.
+Call `await requireVerifiedPhone(tx, user.id)` at the start of the server transaction, before creating a payment, consuming a Recharge or Content Code, or granting an Entitlement. Use the signed-in Student ID. The check holds a shared lock on the profile until commit and rejects unverified attempts with `403 VERIFIED_PHONE_REQUIRED`. The Ledger rechecks verification for Student-initiated postings. The Wallet withholds pending checkout links while unverified. Signed Paymob settlements of previously authorized Top-Ups and eligible Admin Refunds still credit the original Wallet. Viewing a Wallet and playing Free Previews need no verification.
 
 ## Admin account lookup and Registered Device resets
 

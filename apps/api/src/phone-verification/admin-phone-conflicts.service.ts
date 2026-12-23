@@ -14,8 +14,8 @@ export class AdminPhoneConflictsService {
   resolve(adminId: string, decision: ResolvePhoneConflict) {
     const { claimId, claimantId, holderId, phone, replacementPhone } = decision;
     return this.prisma.$transaction(async (tx) => {
-      // Follow playback's user-before-profile lock order. Both accounts must
-      // still be Students and match the exact claim shown during review.
+      // Follow playback's user-before-profile lock order and recheck the
+      // exact blocked claim. Promotion doesn't remove a holder's Student profile.
       await tx.$executeRaw`SELECT id FROM users
         WHERE id IN (${claimantId}::uuid, ${holderId}::uuid)
         ORDER BY id FOR NO KEY UPDATE`;
@@ -30,7 +30,7 @@ export class AdminPhoneConflictsService {
           holderId,
           phone,
           student: { phone, verifiedPhone: null, user: { role: 'STUDENT' } },
-          holder: { verifiedPhone: phone, user: { role: 'STUDENT' } },
+          holder: { verifiedPhone: phone },
         },
         select: { userId: true },
       });

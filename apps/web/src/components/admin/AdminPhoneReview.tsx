@@ -10,12 +10,21 @@ import { Button } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
 import { resolvePhoneConflict } from '@/lib/api/admin-student-devices';
 
+type BlockedClaimant = StudentDeviceAccount & {
+  phone: string;
+  phoneConflict: PhoneConflict;
+};
+
+export function hasPhoneConflict(
+  student: StudentDeviceAccount,
+): student is BlockedClaimant {
+  return !!student.phone && !!student.phoneConflict;
+}
+
 type Props = {
   messages: AppMessages;
   apiBaseUrl?: string;
-  claimant: StudentDeviceAccount;
-  phone: string;
-  conflict: PhoneConflict;
+  claimant: BlockedClaimant;
   onBack: () => void;
   onRefresh: () => void;
 };
@@ -24,11 +33,10 @@ export function AdminPhoneReview({
   messages,
   apiBaseUrl,
   claimant,
-  phone,
-  conflict,
   onBack,
   onRefresh,
 }: Props) {
+  const { phone, phoneConflict: conflict } = claimant;
   const copy = messages.studentDevices;
   const [action, setAction] = useState<ResolvePhoneConflict['action']>();
   const [replacement, setReplacement] = useState('');

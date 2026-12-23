@@ -1,4 +1,8 @@
-import { asPiasters, studentHomeResponseSchema } from '@ma3afer/shared';
+import {
+  asPiasters,
+  rechargeCodeBatchSchema,
+  studentHomeResponseSchema,
+} from '@ma3afer/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -51,13 +55,6 @@ describe('Student phone verification (PostgreSQL)', () => {
     return whatsapp.sendCode.mock.calls.at(-1)![1];
   }
 
-  const search = (cookie: string, query: string) =>
-    request(app.getHttpServer())
-      .post('/admin/student-devices/search')
-      .set('Cookie', cookie)
-      .send({ query })
-      .expect(200);
-
   async function blockedClaim() {
     const admin = await signInAdmin();
     const holder = await client.student('holder');
@@ -74,31 +71,28 @@ describe('Student phone verification (PostgreSQL)', () => {
   it('identifies only the blocked claimant and Verified Phone holder in Admin lookup', async () => {
     const { admin, holder, claimant } = await blockedClaim();
     const other = await client.student('other');
-    const result = await search(admin.cookie, '+20 (10) 1234-5678');
-    expect(result.body.students).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          id: holder.id,
-          phoneVerified: true,
-          phoneConflict: null,
-        }),
-        expect.objectContaining({
-          id: other.id,
-          phoneVerified: false,
-          phoneConflict: null,
-        }),
-        expect.objectContaining({
-          id: claimant.id,
-          phoneVerified: false,
-          phoneConflict: {
-            claimId: expect.any(String),
-            holderId: holder.id,
-            holderEmail: 'holder@mo3afer.com',
-            holderName: 'يوسف خالد',
-          },
-        }),
-      ]),
+    const result = await client.searchAccounts(
+      admin.cookie,
+      '+20 (10) 1234-5678',
     );
+    const account = (id: string) =>
+      result.students.find((student) => student.id === id);
+    expect(account(holder.id)).toMatchObject({
+      phoneVerified: true,
+      phoneConflict: null,
+    });
+    expect(account(other.id)).toMatchObject({
+      phoneVerified: false,
+      phoneConflict: null,
+    });
+    expect(account(claimant.id)).toMatchObject({
+      phoneVerified: false,
+      phoneConflict: {
+        holderId: holder.id,
+        holderEmail: 'holder@mo3afer.com',
+        holderName: 'يوسف خالد',
+      },
+    });
   });
 
   async function review() {
@@ -122,12 +116,14 @@ describe('Student phone verification (PostgreSQL)', () => {
       .set('Cookie', admin.cookie)
       .send({ valuePiasters: 1000, quantity: 1, expiresOn: '2027-01-31' })
       .expect(201);
+    const rechargeCode = rechargeCodeBatchSchema.parse(batch.body).codes[0]
+      .code;
     const redeem = () =>
       request(app.getHttpServer())
         .post('/student/recharge-codes/redeem')
         .set('Cookie', claimant.cookie)
         .send({
-          code: (batch.body as { codes: { code: string }[] }).codes[0].code,
+          code: rechargeCode,
         });
     await redeem().expect(403);
     const action = 'CORRECT_CLAIMANT';
@@ -154,7 +150,7 @@ describe('Student phone verification (PostgreSQL)', () => {
     await client.confirm(claimant.cookie, code).expect(400);
     await redeem().expect(403);
     const fresh = await send(claimant.cookie);
-    expect(whatsapp.sendCode).toHaveBeenLastCalledWith('+201112345678', fresh);
+    expect(whatsapp.sendCode.mock.calls.at(-1)?.[0]).toBe('+201112345678');
     await client.confirm(claimant.cookie, fresh).expect(200);
     const receipt = await redeem().expect(201);
     expect(receipt.body).toMatchObject({ balancePiasters: 1000 });
@@ -220,6 +216,22 @@ describe('Student phone verification (PostgreSQL)', () => {
       await client.phoneClaim(admin.cookie, 'claimant@mo3afer.com'),
     ).toEqual(claim);
     expect((await profile(holder.cookie)).phoneVerified).toBe(true);
+  });
+
+  it('can correct a claimant when the original Student holder has since become an Admin', async () => {
+    const { admin, claim, claimant } = await review();
+    await promoteUserToAdmin(app.get(PrismaService), 'holder@mo3afer.com');
+    await resolve({
+      ...claim,
+      action: 'CORRECT_CLAIMANT',
+      replacementPhone: '01112345678',
+    })
+      .set('Cookie', admin.cookie)
+      .expect(201);
+    expect(await profile(claimant.cookie)).toMatchObject({
+      phone: '+201112345678',
+      phoneVerified: false,
+    });
   });
 
   it('verifies the onboarding number once and remembers it in a new session', async () => {

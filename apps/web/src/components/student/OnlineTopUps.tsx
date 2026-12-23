@@ -45,7 +45,6 @@ export function OnlineTopUps({
 
   async function submit() {
     if (!price.ok || busy) return;
-    if (!profile.phoneVerified) onPhoneVerified?.();
     setStatus('busy');
     const result = await startTopUp(
       { method, amountPiasters: asPiasters(price.piasters) },
@@ -64,6 +63,7 @@ export function OnlineTopUps({
     <div className="mb-5 space-y-3 border-b border-line pb-5">
       {methods.length > 0 && (
         <VerifiedPhoneAction
+          onPhoneVerified={onPhoneVerified}
           messages={messages}
           apiBaseUrl={apiBaseUrl}
           profile={profile}

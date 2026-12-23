@@ -43,7 +43,7 @@ async function openWorkspace(
   account: StudentDeviceAccount = student,
   stale = false,
 ) {
-  const resets: unknown[] = [];
+  const submissions: unknown[] = [];
   vi.stubGlobal('fetch', async (req: Request) => {
     const route = new URL(req.url).pathname;
     if (route === '/auth/me')
@@ -64,7 +64,7 @@ async function openWorkspace(
     }
     if (route === '/admin/phone-conflicts/resolve') {
       const decision = await req.json();
-      resets.push(decision);
+      submissions.push(decision);
       return Response.json(
         {
           ...decision,
@@ -76,7 +76,7 @@ async function openWorkspace(
       );
     }
     if (route === '/admin/student-devices/reset') {
-      resets.push(await req.json());
+      submissions.push(await req.json());
       if (stale) return Response.json({}, { status: 404 });
       return Response.json({ ...student, devices: [safari] });
     }
@@ -96,7 +96,7 @@ async function openWorkspace(
   fireEvent.change(input, { target: { value: 'يوسف' } });
   fireEvent.click(screen.getByRole('button', { name: 'بحث' }));
   await screen.findByRole('button', { name: /other@example.com/ });
-  return resets;
+  return submissions;
 }
 
 it('lets an Admin distinguish namesakes and confirm just the selected devices in Arabic', async () => {

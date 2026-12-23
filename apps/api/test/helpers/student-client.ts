@@ -62,19 +62,36 @@ export function studentClient(
       .set('Cookie', cookie)
       .send({ code });
 
-  async function phoneClaim(cookie: string, email: string) {
+  async function searchAccounts(cookie: string, query: string) {
     const result = await request(app.getHttpServer())
       .post('/admin/student-devices/search')
       .set('Cookie', cookie)
-      .send({ query: email })
+      .send({ query })
       .expect(200);
-    const [student] = studentDeviceSearchResultSchema.parse(
-      result.body,
-    ).students;
+    return studentDeviceSearchResultSchema.parse(result.body);
+  }
+
+  async function phoneClaim(cookie: string, email: string) {
+    const {
+      students: [student],
+    } = await searchAccounts(cookie, email);
     if (!student?.phoneConflict || !student.phone)
       throw new Error('Expected blocked claim');
     const { claimId, holderId } = student.phoneConflict;
     return { claimId, holderId, claimantId: student.id, phone: student.phone };
+  }
+
+  async function releasePhone(admin: string, latestCode: () => string) {
+    const claimant = await student('claimant');
+    await requestCode(claimant.cookie).expect(200);
+    await confirm(claimant.cookie, latestCode()).expect(409);
+    const claim = await phoneClaim(admin, 'claimant@mo3afer.com');
+    await request(app.getHttpServer())
+      .post('/admin/phone-conflicts/resolve')
+      .set('Cookie', admin)
+      .send({ ...claim, action: 'RELEASE' })
+      .expect(201);
+    return claimant;
   }
 
   function wallet(cookie: string) {
@@ -98,6 +115,8 @@ export function studentClient(
   return {
     signIn,
     student,
+    releasePhone,
+    searchAccounts,
     phoneClaim,
     requestCode,
     confirm,

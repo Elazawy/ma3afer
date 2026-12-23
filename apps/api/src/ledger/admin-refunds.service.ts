@@ -160,7 +160,7 @@ export class AdminRefundsService {
 
         // Use a fresh snapshot after any lock wait.
         const { review, sale } = await this.review(tx, locked.id);
-        const { purchase, student } = review;
+        const { purchase } = review;
         if (purchase.id !== locked.id) throwPurchaseNotFound();
         if (!review.eligible) {
           throw new ConflictException({
@@ -171,7 +171,6 @@ export class AdminRefundsService {
 
         const reversal = await this.ledger.reversePurchaseInTransaction(
           tx,
-          student.id,
           sale,
         );
         await tx.purchase.update({

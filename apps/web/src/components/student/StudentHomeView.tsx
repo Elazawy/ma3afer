@@ -99,12 +99,12 @@ export function StudentHomeView({
     messages,
     apiBaseUrl,
     profile: state.data.profile,
-    onPhoneVerified: () =>
+    onPhoneVerified: (phone: string) =>
       setState({
         ...state,
         data: {
           ...state.data,
-          profile: { ...state.data.profile, phoneVerified: true },
+          profile: { ...state.data.profile, phone, phoneVerified: true },
         },
       }),
   };

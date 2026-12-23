@@ -27,7 +27,6 @@ export function StudentContentCodes({
   const busy = status === 'pending';
 
   async function redeem() {
-    if (!profile.phoneVerified) onPhoneVerified?.();
     setStatus('pending');
     const result = await redeemContentCode(code, expectedUserId, apiBaseUrl);
     if (result.ok) {
@@ -66,6 +65,7 @@ export function StudentContentCodes({
       </h2>
       <p className="text-base leading-6 text-muted">{copy.hint}</p>
       <VerifiedPhoneAction
+        onPhoneVerified={onPhoneVerified}
         messages={messages}
         profile={profile}
         apiBaseUrl={apiBaseUrl}

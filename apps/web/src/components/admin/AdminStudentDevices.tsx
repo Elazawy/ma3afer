@@ -4,7 +4,7 @@ import {
   type StudentDeviceAccount,
   type StudentDeviceSearchResult,
 } from '@ma3afer/shared';
-import { AdminPhoneReview } from './AdminPhoneReview';
+import { AdminPhoneReview, hasPhoneConflict } from './AdminPhoneReview';
 import { Button } from '@/components/ui/button';
 import { formatLocalizedTimestamp, type AppMessages } from '@/i18n';
 import {
@@ -64,13 +64,11 @@ export function AdminStudentDevices({ messages, apiBaseUrl }: Props) {
       dir="rtl"
       className="space-y-5 rounded-2xl border border-line bg-canvas p-4 sm:p-6"
     >
-      {review?.phoneConflict && review.phone ? (
+      {review && hasPhoneConflict(review) ? (
         <AdminPhoneReview
           messages={messages}
           apiBaseUrl={apiBaseUrl}
           claimant={review}
-          phone={review.phone}
-          conflict={review.phoneConflict}
           onBack={() => setReview(null)}
           onRefresh={() => {
             setReview(null);
@@ -160,7 +158,7 @@ export function AdminStudentDevices({ messages, apiBaseUrl }: Props) {
                       {copy.select}
                     </span>
                   </button>
-                  {account.phoneConflict && (
+                  {hasPhoneConflict(account) && (
                     <Button size="sm" onClick={() => setReview(account)}>
                       {copy.reviewPhone}
                       <span className="sr-only">

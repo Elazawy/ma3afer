@@ -36,7 +36,7 @@ export interface WalletProps {
   messages: AppMessages;
   apiBaseUrl?: string;
   profile: Pick<StudentProfile, 'id' | 'phone' | 'phoneVerified'>;
-  onPhoneVerified?: () => void;
+  onPhoneVerified?: (phone: string) => void;
 }
 
 function RechargeCodeForm({
@@ -58,7 +58,6 @@ function RechargeCodeForm({
   const busy = status === 'pending';
 
   async function redeem() {
-    if (!profile.phoneVerified) onPhoneVerified?.();
     setStatus('pending');
     const result = await redeemRechargeCode(code, apiBaseUrl);
     if (result.ok) {
@@ -86,6 +85,7 @@ function RechargeCodeForm({
   return (
     <div className="space-y-2 pb-5">
       <VerifiedPhoneAction
+        onPhoneVerified={onPhoneVerified}
         messages={messages}
         profile={profile}
         apiBaseUrl={apiBaseUrl}

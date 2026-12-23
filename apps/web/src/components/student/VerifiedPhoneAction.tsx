@@ -18,6 +18,7 @@ interface Props {
   apiBaseUrl?: string;
   profile: Pick<StudentProfile, 'id' | 'phone' | 'phoneVerified'>;
   onContinue: () => void;
+  onPhoneVerified?: (phone: string) => void;
   children: string;
   fields?: ReactNode;
   disabled?: boolean;
@@ -38,6 +39,7 @@ function PhoneAction({
   apiBaseUrl,
   profile,
   onContinue,
+  onPhoneVerified,
   children,
   fields,
   disabled,
@@ -92,6 +94,7 @@ function PhoneAction({
     }
     if (result.data.phoneVerified) {
       setVerified(true);
+      onPhoneVerified?.(result.data.phone);
       close();
       resume();
     } else {

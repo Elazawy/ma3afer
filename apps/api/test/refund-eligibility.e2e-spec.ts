@@ -620,6 +620,24 @@ describe('Admin Refund policy & Purchase eligibility (PostgreSQL)', () => {
     },
   );
 
+  it('returns an eligible Refund to the original Student Wallet after phone release', async () => {
+    const admin = await signInAdmin();
+    const student = await fundedStudent();
+    const { first } = await publishedCourse();
+    await setPolicy(admin, {
+      earningHoldDays: 7,
+      refundWatchThresholdPercent: 25,
+    });
+    const sale = await buyLecture(student, first.id);
+    await client.releasePhone(
+      admin,
+      () => whatsapp.sendCode.mock.calls.at(-1)![1],
+    );
+    await refund(admin, sale.purchase!.id).expect(200);
+    expect((await wallet(student.cookie)).balancePiasters).toBe(30_000);
+    await expectReconciledLedger();
+  });
+
   it('reverses the original accounts even after the Teacher becomes an Admin', async () => {
     const admin = await signInAdmin();
     const student = await fundedStudent();

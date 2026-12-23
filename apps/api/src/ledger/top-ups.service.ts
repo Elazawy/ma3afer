@@ -116,21 +116,7 @@ export class TopUpsService {
           return;
         }
         const amount = asPiasters(topUp.amountPiasters);
-        const receipt = await this.ledger.postInTransaction(
-          tx,
-          'شحن المحفظة عبر باي موب',
-          [
-            {
-              kind: 'STUDENT_WALLET',
-              userId: topUp.userId,
-              amountPiasters: amount,
-            },
-            {
-              kind: 'PAYMOB_CLEARING',
-              amountPiasters: asPiasters(-topUp.amountPiasters),
-            },
-          ],
-        );
+        const receipt = await this.ledger.settleTopUpInTransaction(tx, topUp);
         await tx.topUp.update({
           where,
           data: {

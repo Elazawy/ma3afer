@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { getMessages } from '@/i18n';
+import { studentHome } from './student-home.fixture';
 import { LectureStudy } from './LectureStudy';
 
 const phone = '+201012345678';
@@ -42,6 +43,14 @@ async function openVideo(...responses: (() => Response | Promise<Response>)[]) {
     ],
   };
   const fetch = vi.fn(async (request: Request) => {
+    if (request.url.endsWith('/student/home'))
+      return Response.json(studentHome());
+    if (request.url.includes('/student/phone-verification/'))
+      return Response.json({
+        profileId: studentHome().profile.id,
+        phone,
+        phoneVerified: request.url.endsWith('/confirm'),
+      });
     if (request.url.endsWith('/lectures/lecture'))
       return Response.json(lecture);
     if (
@@ -109,6 +118,33 @@ it.each([
     expect(screen.queryByText(phone)).toBeNull();
   },
 );
+
+it('resumes the selected video after verifying a phone corrected by support', async () => {
+  await openVideo(
+    () => Response.json({ code: 'VERIFIED_PHONE_REQUIRED' }, { status: 403 }),
+    () => grant('fresh'),
+  );
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: messages.studentHome.phoneVerification.title,
+    }),
+  );
+  await act(async () => {
+    fireEvent.click(screen.getByText('إرسال الرمز عبر واتساب'));
+  });
+  expect(screen.queryByTitle('الشرح')).toBeNull();
+  fireEvent.change(screen.getByLabelText('رمز التحقق'), {
+    target: { value: '123456' },
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByText('تأكيد ومتابعة'));
+  });
+  expect(screen.getByTitle('الشرح')).toHaveAttribute(
+    'src',
+    expect.stringContaining('token=fresh'),
+  );
+  expect(screen.getByText(phone)).toBeVisible();
+});
 
 it('removes an expired embed even when renewal hangs and never revives it from a late response', async () => {
   const pending = Promise.withResolvers<Response>();

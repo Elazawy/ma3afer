@@ -1,9 +1,14 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, PickType } from '@nestjs/swagger';
 import {
   DEVICE_ERROR_CODES,
   type DeviceLimitBlockedResponse,
   type DeviceListResponse,
   type RegisteredDevice,
+  type ResetStudentDevices,
+  MAX_STUDENT_REGISTERED_DEVICES,
+  STUDENT_DEVICE_QUERY_MAX_LENGTH,
+  type StudentDeviceAccount,
+  type StudentDeviceSearchResult,
   type SelfRemoveDeviceInput,
   type SelfRemoveDeviceResponse,
 } from '@ma3afer/shared';
@@ -100,4 +105,61 @@ export class SelfRemoveDeviceResponseDto implements SelfRemoveDeviceResponse {
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   nextSelfRemovalAvailableAt!: string | null;
+}
+
+export class StudentDeviceSearchDto {
+  @ApiProperty({ minLength: 1, maxLength: STUDENT_DEVICE_QUERY_MAX_LENGTH })
+  query!: string;
+}
+
+class StudentDeviceDto extends PickType(RegisteredDeviceDto, [
+  'id',
+  'label',
+  'lastActiveAt',
+]) {
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  registrationVersion!: number;
+}
+
+class DeviceRegistrationDto extends PickType(StudentDeviceDto, [
+  'id',
+  'registrationVersion',
+]) {}
+
+export class StudentDeviceAccountDto implements StudentDeviceAccount {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  name!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  email!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  phone!: string | null;
+
+  @ApiProperty({ type: [StudentDeviceDto] })
+  devices!: StudentDeviceDto[];
+}
+
+export class StudentDeviceSearchResultDto implements StudentDeviceSearchResult {
+  @ApiProperty({ type: [StudentDeviceAccountDto] })
+  students!: StudentDeviceAccountDto[];
+
+  @ApiProperty()
+  hasMore!: boolean;
+}
+
+export class ResetStudentDevicesDto implements ResetStudentDevices {
+  @ApiProperty({ format: 'uuid' })
+  studentId!: string;
+
+  @ApiProperty({
+    type: [DeviceRegistrationDto],
+    minItems: 1,
+    maxItems: MAX_STUDENT_REGISTERED_DEVICES,
+    uniqueItems: true,
+  })
+  devices!: DeviceRegistrationDto[];
 }

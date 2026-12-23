@@ -99,6 +99,7 @@ model User {
   unpublishedCourses          Course[]             @relation("UnpublishedCourses")
   unpublishedLectures         Lecture[]            @relation("UnpublishedLectures")
   devices                     Device[]
+  adminDeviceResets           AdminDeviceReset[]
   ledgerAccounts              LedgerAccount[]
   rechargeCodeBatches         RechargeCodeBatch[]
   contentCodeBatches          ContentCodeBatch[]
@@ -298,6 +299,7 @@ model Device {
   id               String           @id @default(uuid()) @db.Uuid
   userId           String           @map("user_id") @db.Uuid
   deviceIdentifier String           @map("device_identifier")
+  registrationVersion Int            @default(1) @map("registration_version")
   label            String
   userAgent        String?          @map("user_agent")
   status           DeviceStatus     @default(ACTIVE)
@@ -308,10 +310,24 @@ model Device {
   user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   refreshSessions  RefreshSession[]
   playbackSessions PlaybackSession[]
+  adminResets      AdminDeviceReset[]
 
   @@unique([userId, deviceIdentifier])
   @@index([userId, status])
   @@map("devices")
+}
+
+// Keep reset history even when the same Registered Device signs in again.
+model AdminDeviceReset {
+  id       String   @id @default(uuid()) @db.Uuid
+  adminId  String   @map("admin_id") @db.Uuid
+  deviceId String   @map("device_id") @db.Uuid
+  resetAt  DateTime @map("reset_at") @db.Timestamptz(3)
+  admin    User     @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  device   Device   @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+
+  @@index([deviceId, resetAt])
+  @@map("admin_device_resets")
 }
 
 model TeacherProfile {

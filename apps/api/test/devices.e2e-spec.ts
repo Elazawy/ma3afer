@@ -5,6 +5,7 @@ import {
   deviceLimitBlockedResponseSchema,
   deviceListResponseSchema,
   selfRemoveDeviceResponseSchema,
+  studentDeviceSearchResultSchema,
 } from '@ma3afer/shared';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -20,6 +21,11 @@ import {
   startAndCallbackGoogleSignIn,
 } from './helpers/auth-test-helpers';
 import { createTestApp } from './helpers/create-test-app';
+import {
+  studentClient,
+  listRegisteredDevices,
+  resetStudentDevices,
+} from './helpers/student-client';
 import { resetTestDatabase } from './helpers/test-database';
 
 const DEVICE_1 = '11111111-1111-4111-8111-111111111111';
@@ -80,6 +86,229 @@ describe('Registered Device Limit & 30-Day Self-Removal (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+  });
+
+  const http = () => request(app.getHttpServer());
+  const search = (query: string) =>
+    http().post('/admin/student-devices/search').send({ query });
+
+  async function signInAdmin() {
+    const cookie = await studentClient(app, fakeGoogle).signIn('admin');
+    const { user } = await promoteUserToAdmin(prisma, 'admin@mo3afer.com');
+    return { cookie, id: user.id };
+  }
+
+  it('finds Students by name, email and normalized mobile with only account and active device details', async () => {
+    const admin = await signInAdmin();
+    const client = studentClient(app, fakeGoogle);
+    const first = await client.student('first');
+    const second = await client.student('second', '01112345678');
+    const [{ id, label, lastActiveAt }] = (await listDevices(first.cookie))
+      .devices;
+    const account = {
+      id: first.id,
+      name: 'يوسف خالد',
+      email: 'first@mo3afer.com',
+      phone: '+201012345678',
+      devices: [{ id, label, lastActiveAt, registrationVersion: 1 }],
+    };
+    const matches = await search('خالد')
+      .set('Cookie', admin.cookie)
+      .expect('Cache-Control', /no-store/)
+      .expect(200);
+    expect(matches.body).toEqual({
+      students: [
+        account,
+        expect.objectContaining({ id: second.id, email: 'second@mo3afer.com' }),
+      ],
+      hasMore: false,
+    });
+    await client.student('anotherfirst', '01212345678');
+    for (const query of [
+      ' FIRST@MO3AFER.COM ',
+      '٠١٠ ١٢٣٤-٥٦٧٨',
+      '+201012345678',
+    ]) {
+      await search(query)
+        .set('Cookie', admin.cookie)
+        .expect(200, { students: [account], hasMore: false });
+    }
+    await search('   ').set('Cookie', admin.cookie).expect(400);
+    await search('%')
+      .set('Cookie', admin.cookie)
+      .expect(200, { students: [], hasMore: false });
+  });
+
+  const reset = (studentId: string, deviceIds: string[]) =>
+    resetStudentDevices(app, studentId, deviceIds);
+
+  const signIn = (deviceId: string, userAgent = CHROME_WIN_UA) =>
+    completeGoogleSignInFlow(
+      app,
+      fakeGoogle,
+      deviceId,
+      studentProfile,
+      '/student',
+      { deviceId, userAgent },
+    );
+
+  const listDevices = (cookie: string) => listRegisteredDevices(app, cookie);
+
+  it('frees a blocked slot during cooldown, revoking every session on just the selected device', async () => {
+    const admin = await signInAdmin();
+    const first = await signIn(DEVICE_1);
+    await onboardStudent(first.accessCookie.value);
+    const kept = await signIn(DEVICE_2, SAFARI_IPHONE_UA);
+    const cookie = 'ma3afer_access=' + kept.accessCookie.value;
+    const firstDevice = (await listDevices(cookie)).devices.find(
+      (d) => !d.isCurrent,
+    )!;
+    await http()
+      .delete('/devices/' + firstDevice.id)
+      .set('Cookie', cookie)
+      .expect(200);
+    const before = await listDevices(cookie);
+    fakeClock.advanceMs(60_000);
+    const old = await signIn(DEVICE_3);
+    const recent = await signIn(DEVICE_3);
+    const blocked = await startAndCallbackGoogleSignIn(
+      app,
+      fakeGoogle,
+      'blocked',
+      studentProfile,
+      { deviceId: DEVICE_4 },
+    );
+    expect(blocked.callbackRes.status).toBe(403);
+    expect(blocked.callbackRes.body).toMatchObject({
+      code: DEVICE_ERROR_CODES.DEVICE_LIMIT_REACHED,
+      canSelfRemove: false,
+    });
+
+    const result = await search(studentProfile.email)
+      .set('Cookie', admin.cookie)
+      .expect(200);
+    const [student] = studentDeviceSearchResultSchema.parse(
+      result.body,
+    ).students;
+    expect(student.devices).toHaveLength(2);
+    const target = student.devices.find((d) => d.label === 'Chrome · Windows')!;
+    const response = await reset(student.id, [target.id])
+      .set('Cookie', admin.cookie)
+      .expect(200);
+    expect(response.body).toEqual({
+      ...student,
+      devices: student.devices.filter((d) => d.id !== target.id),
+    });
+    for (const login of [old, recent]) {
+      await http()
+        .get('/auth/me')
+        .set('Cookie', 'ma3afer_access=' + login.accessCookie.value)
+        .expect(401);
+      await http()
+        .post('/auth/refresh')
+        .set('Cookie', 'ma3afer_refresh=' + login.refreshCookie.value)
+        .expect(401);
+    }
+    await signIn(DEVICE_4, FIREFOX_LINUX_UA);
+    const after = await listDevices(cookie);
+    expect(after).toMatchObject({
+      canSelfRemove: false,
+      lastSelfRemovedAt: before.lastSelfRemovedAt,
+      nextSelfRemovalAvailableAt: before.nextSelfRemovalAvailableAt,
+    });
+    expect(after.devices).toHaveLength(2);
+    await http()
+      .delete('/devices/' + before.devices[0].id)
+      .set('Cookie', cookie)
+      .expect(403);
+  });
+
+  it('allows only an Admin to look up or reset a Student and rejects untrusted origins', async () => {
+    const admin = await signInAdmin();
+    const client = studentClient(app, fakeGoogle);
+    const student = await client.student('student');
+    const teacher = await client.signIn('teacher');
+    await http().post('/onboarding/teacher').set('Cookie', teacher).expect(200);
+    const [device] = (await listDevices(student.cookie)).devices;
+    for (const attempt of [
+      () => search('يوسف'),
+      () => reset(student.id, [device.id]),
+    ]) {
+      await attempt().expect(401);
+      for (const cookie of [student.cookie, teacher]) {
+        await attempt().set('Cookie', cookie).expect(403);
+      }
+      await attempt()
+        .set('Cookie', admin.cookie)
+        .set('Origin', 'https://untrusted.example')
+        .expect(403);
+    }
+    const [adminDevice] = (await listDevices(admin.cookie)).devices;
+    await reset(admin.id, [adminDevice.id])
+      .set('Cookie', admin.cookie)
+      .expect(404);
+    await search('teacher@mo3afer.com')
+      .set('Cookie', admin.cookie)
+      .expect(200, { students: [], hasMore: false });
+  });
+
+  it('rolls back mixed selections and rejects stale, empty or duplicate device IDs', async () => {
+    const admin = await signInAdmin();
+    const client = studentClient(app, fakeGoogle);
+    const student = await client.student('student');
+    const other = await client.student('other', '01123456789');
+    const [own] = (await listDevices(student.cookie)).devices;
+    const [foreign] = (await listDevices(other.cookie)).devices;
+    for (const ids of [[], [own.id, own.id]]) {
+      await reset(student.id, ids).set('Cookie', admin.cookie).expect(400);
+    }
+    await reset(student.id, [own.id, foreign.id])
+      .set('Cookie', admin.cookie)
+      .expect(404);
+    expect((await listDevices(student.cookie)).devices).toEqual([own]);
+    expect((await listDevices(other.cookie)).devices).toEqual([foreign]);
+    await reset(student.id, [own.id]).set('Cookie', admin.cookie).expect(200);
+    await reset(student.id, [own.id]).set('Cookie', admin.cookie).expect(404);
+  });
+
+  it('admits only one concurrent replacement and can revoke both active devices together', async () => {
+    const admin = await signInAdmin();
+    const student = await studentClient(app, fakeGoogle).student('student');
+    await studentClient(app, fakeGoogle).signIn('student');
+    const [target] = (await listDevices(student.cookie)).devices.filter(
+      (d) => !d.isCurrent,
+    );
+    await reset(student.id, [target.id])
+      .set('Cookie', admin.cookie)
+      .expect(200);
+    const attempts = await Promise.all(
+      [DEVICE_3, DEVICE_4].map((deviceId) =>
+        startAndCallbackGoogleSignIn(
+          app,
+          fakeGoogle,
+          deviceId,
+          {
+            ...studentProfile,
+            providerId: 'student',
+            email: 'student@mo3afer.com',
+          },
+          { deviceId },
+        ),
+      ),
+    );
+    expect(attempts.map((a) => a.callbackRes.status).sort()).toEqual([
+      302, 403,
+    ]);
+    const { devices } = await listDevices(student.cookie);
+    expect(devices).toHaveLength(2);
+    const removed = await reset(
+      student.id,
+      devices.map((d) => d.id),
+    )
+      .set('Cookie', admin.cookie)
+      .expect(200);
+    expect(removed.body).toMatchObject({ devices: [] });
+    await http().get('/auth/me').set('Cookie', student.cookie).expect(401);
   });
 
   it('registers up to 2 devices, reuses an already-registered device across logins/logouts, and blocks a 3rd device', async () => {
@@ -326,7 +555,7 @@ describe('Registered Device Limit & 30-Day Self-Removal (e2e)', () => {
     fakeClock.advanceMs(2_000);
     const device3Id = parsedCooldownList.devices.find((d) => d.isCurrent)!.id;
     const removeAfterCooldown = await request(app.getHttpServer())
-      .delete(`/devices/${device3Id}`)
+      .delete(`/devices/${device3Id.toUpperCase()}`)
       .set('Cookie', [`ma3afer_access=${refreshedAccess3.value}`])
       .expect(200);
     expect(

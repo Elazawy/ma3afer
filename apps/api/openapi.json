@@ -2688,6 +2688,23 @@
         ],
         "type": "object"
       },
+      "DeviceRegistrationDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "registrationVersion": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "registrationVersion"
+        ],
+        "type": "object"
+      },
       "EnrolledStudentDto": {
         "properties": {
           "fullNameAr": {
@@ -5609,6 +5626,28 @@
         ],
         "type": "object"
       },
+      "ResetStudentDevicesDto": {
+        "properties": {
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/DeviceRegistrationDto"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "devices"
+        ],
+        "type": "object"
+      },
       "RetryLectureAttachmentUploadDto": {
         "properties": {
           "checksumSha256": {
@@ -6083,6 +6122,98 @@
         "required": [
           "lectureIds",
           "packageIds"
+        ],
+        "type": "object"
+      },
+      "StudentDeviceAccountDto": {
+        "properties": {
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/StudentDeviceDto"
+            },
+            "type": "array"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "phone",
+          "devices"
+        ],
+        "type": "object"
+      },
+      "StudentDeviceDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "example": "Chrome · Windows",
+            "type": "string"
+          },
+          "lastActiveAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "registrationVersion": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "lastActiveAt",
+          "registrationVersion"
+        ],
+        "type": "object"
+      },
+      "StudentDeviceSearchDto": {
+        "properties": {
+          "query": {
+            "maxLength": 254,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "StudentDeviceSearchResultDto": {
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/StudentDeviceAccountDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "students",
+          "hasMore"
         ],
         "type": "object"
       },
@@ -9940,6 +10071,91 @@
         "summary": "Update Earning hold days and Refund watch percentage threshold (Admin)",
         "tags": [
           "admin-refunds"
+        ]
+      }
+    },
+    "/admin/student-devices/reset": {
+      "post": {
+        "operationId": "resetStudentDevices",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetStudentDevicesDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentDeviceAccountDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid Student or device selection"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role and trusted origin required"
+          },
+          "404": {
+            "description": "Student or active Registered Device not found"
+          }
+        },
+        "summary": "Revoke selected Registered Devices without changing the self-removal cooldown",
+        "tags": [
+          "admin-student-devices"
+        ]
+      }
+    },
+    "/admin/student-devices/search": {
+      "post": {
+        "operationId": "searchStudentDevices",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentDeviceSearchDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentDeviceSearchResultDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid search term"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role and trusted origin required"
+          }
+        },
+        "summary": "Find Students and their active Registered Devices",
+        "tags": [
+          "admin-student-devices"
         ]
       }
     },

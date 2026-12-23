@@ -56,7 +56,9 @@ export type DeviceLimitBlockedResponse = z.infer<
   typeof deviceLimitBlockedResponseSchema
 >;
 
-export const deviceIdSchema = z.uuid({ error: 'معرّف الجهاز غير صالح.' });
+export const deviceIdSchema = z
+  .uuid({ error: 'معرّف الجهاز غير صالح.' })
+  .toLowerCase();
 
 export const selfRemoveDeviceInputSchema = z.object({
   deviceId: deviceIdSchema,
@@ -73,3 +75,49 @@ export const selfRemoveDeviceResponseSchema = z.object({
 export type SelfRemoveDeviceResponse = z.infer<
   typeof selfRemoveDeviceResponseSchema
 >;
+
+export const STUDENT_DEVICE_QUERY_MAX_LENGTH = 254;
+export const studentDeviceSearchSchema = z.object({
+  query: z.string().trim().min(1).max(STUDENT_DEVICE_QUERY_MAX_LENGTH),
+});
+
+const deviceRegistrationSchema = z.strictObject({
+  id: deviceIdSchema,
+  registrationVersion: z.int32().positive(),
+});
+
+export const studentDeviceAccountSchema = z.object({
+  id: z.uuid(),
+  name: z.string().nullable(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  devices: z.array(
+    deviceRegistrationSchema.extend({
+      label: z.string(),
+      lastActiveAt: z.string(),
+    }),
+  ),
+});
+export type StudentDeviceAccount = z.infer<typeof studentDeviceAccountSchema>;
+
+export const studentDeviceSearchResultSchema = z.object({
+  students: z.array(studentDeviceAccountSchema),
+  hasMore: z.boolean(),
+});
+export type StudentDeviceSearchResult = z.infer<
+  typeof studentDeviceSearchResultSchema
+>;
+
+export const resetStudentDevicesSchema = z.strictObject({
+  studentId: z.uuid(),
+  devices: z
+    .array(deviceRegistrationSchema)
+    .min(1)
+    .max(MAX_STUDENT_REGISTERED_DEVICES)
+    .refine(
+      (devices) =>
+        new Set(devices.map((device) => device.id)).size === devices.length,
+      'اختر كل جهاز مرة واحدة.',
+    ),
+});
+export type ResetStudentDevices = z.infer<typeof resetStudentDevicesSchema>;

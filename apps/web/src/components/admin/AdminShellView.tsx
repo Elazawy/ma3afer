@@ -14,6 +14,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import type { AppMessages } from '@/i18n';
 import { fetchCurrentSession } from '@/lib/api/auth';
 import { cn } from '@/lib/utils';
+import { AdminStudentDevices } from './AdminStudentDevices';
 import { AdminContentLimits } from './AdminContentLimits';
 import { AdminPlatformCommission } from './AdminPlatformCommission';
 import { AdminRefundsWorkspace } from './AdminRefundsWorkspace';
@@ -34,6 +35,7 @@ const TAB_ID_BY_SECTION = {
   platformCommission: 'admin-section-tab-platform-commission',
   refunds: 'admin-section-tab-refunds',
   payouts: 'admin-section-tab-payouts',
+  studentDevices: 'admin-section-tab-student-devices',
 };
 
 export type AdminSection = keyof typeof TAB_ID_BY_SECTION;
@@ -208,6 +210,11 @@ export function AdminShellView({
               <AdminContentLimits messages={messages} apiBaseUrl={apiBaseUrl} />
             ) : activeSection === 'platformCommission' ? (
               <AdminPlatformCommission
+                messages={messages}
+                apiBaseUrl={apiBaseUrl}
+              />
+            ) : activeSection === 'studentDevices' ? (
+              <AdminStudentDevices
                 messages={messages}
                 apiBaseUrl={apiBaseUrl}
               />

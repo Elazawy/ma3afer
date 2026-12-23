@@ -457,6 +457,8 @@ export class AuthService {
     const normalizedUa = normalizeUserAgent(userAgent);
 
     const rotationResult = await this.prisma.$transaction(async (tx) => {
+      // Serialize rotation with device removal before claiming the old session.
+      await tx.$executeRaw`SELECT id FROM users WHERE id = ${existing.userId}::uuid FOR UPDATE`;
       const claimed = await tx.refreshSession.updateMany({
         where: { id: existing.id, revokedAt: null },
         data: { revokedAt: now },

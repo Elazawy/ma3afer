@@ -1,4 +1,7 @@
-import { studentHomeResponseSchema } from '@ma3afer/shared';
+import {
+  deviceListResponseSchema,
+  studentHomeResponseSchema,
+} from '@ma3afer/shared';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -12,14 +15,21 @@ export function studentClient(
   app: INestApplication<App>,
   google: FakeGoogleOAuthClient,
 ) {
-  async function signIn(name: string) {
-    const login = await completeGoogleSignInFlow(app, google, name, {
-      providerId: name,
-      email: name + '@mo3afer.com',
-      emailVerified: true,
-      displayName: 'يوسف خالد',
-      avatarUrl: null,
-    });
+  async function signIn(name: string, deviceId?: string) {
+    const login = await completeGoogleSignInFlow(
+      app,
+      google,
+      name,
+      {
+        providerId: name,
+        email: name + '@mo3afer.com',
+        emailVerified: true,
+        displayName: 'يوسف خالد',
+        avatarUrl: null,
+      },
+      undefined,
+      { deviceId },
+    );
     return 'ma3afer_access=' + login.accessCookie.value;
   }
 
@@ -78,4 +88,29 @@ export function studentClient(
     notifications,
     teacherReport,
   };
+}
+
+export async function listRegisteredDevices(
+  app: INestApplication<App>,
+  cookie: string,
+) {
+  const response = await request(app.getHttpServer())
+    .get('/devices')
+    .set('Cookie', cookie)
+    .expect(200);
+  return deviceListResponseSchema.parse(response.body);
+}
+
+export function resetStudentDevices(
+  app: INestApplication<App>,
+  studentId: string,
+  deviceIds: string[],
+  registrationVersion = 1,
+) {
+  return request(app.getHttpServer())
+    .post('/admin/student-devices/reset')
+    .send({
+      studentId,
+      devices: deviceIds.map((id) => ({ id, registrationVersion })),
+    });
 }

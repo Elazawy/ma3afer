@@ -40,6 +40,12 @@ Use `VerifiedPhoneAction` with the Student profile and a callback for the select
 
 Call `await requireVerifiedPhone(tx, user.id)` at the start of the server transaction, before creating a payment, consuming a Recharge or Content Code, or granting an Entitlement. Use the signed-in Student ID. The check holds a shared lock on the profile until commit and rejects unverified attempts with `403 VERIFIED_PHONE_REQUIRED`. The Ledger also checks every Student Wallet posting. Viewing a Wallet and playing Free Previews need no verification.
 
+## Admin reset of Registered Devices
+
+In **أجهزة الطلاب** at `/admin/student-devices`, search by Student name, email or full Egyptian mobile number. Use the account details and last activity to confirm the selection. Search accepts local and international phone formats and Arabic digits. For more than 20 matches, narrow the query.
+
+`POST /admin/student-devices/reset` takes a Student user ID and one or two active Registered Device IDs with their registration versions from the search response. A stale or mismatched selection rejects the entire request. The transaction revokes those devices and their refresh sessions, ends any associated Playback Session and records the acting Admin, device and time in `admin_device_resets`. The Student can sign in again within the two-device limit. The 30-day self-removal clock does not change.
+
 ## Paid Video playback
 
 In the [Bunny Stream library security settings](https://github.com/BunnyWay/documentation/blob/main/stream/security-options.mdx), enable MediaCage Basic DRM and Embed View Token Authentication. Restrict allowed domains to the web app and block direct access. Configure the API with the matching `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY`, `BUNNY_STREAM_WEBHOOK_SECRET` and `BUNNY_STREAM_TOKEN_AUTH_KEY`. Use the library's token key for playback. Verify the library settings independently since a ready database record alone cannot guarantee that MediaCage is enabled.

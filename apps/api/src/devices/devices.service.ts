@@ -175,6 +175,7 @@ export class DevicesService {
         data: {
           status: DeviceStatus.ACTIVE,
           revokedAt: null,
+          registrationVersion: { increment: 1 },
           lastActiveAt: params.now,
           label,
           userAgent: normalizedUa ?? existing.userAgent,
@@ -309,43 +310,7 @@ export class DevicesService {
         });
       }
 
-      const targetDevice = await tx.device.findFirst({
-        where: {
-          id: targetDeviceId,
-          userId,
-          status: DeviceStatus.ACTIVE,
-        },
-      });
-      if (!targetDevice) {
-        throw new NotFoundException({
-          statusCode: 404,
-          error: 'Not Found',
-          code: DEVICE_ERROR_CODES.DEVICE_NOT_FOUND,
-          message: 'الجهاز المطلوب غير موجود أو تمت إزالته بالفعل.',
-        });
-      }
-
-      await tx.device.update({
-        where: { id: targetDevice.id },
-        data: {
-          status: DeviceStatus.REVOKED,
-          revokedAt: now,
-        },
-      });
-
-      await tx.playbackSession.deleteMany({
-        where: { deviceId: targetDevice.id },
-      });
-      await tx.refreshSession.updateMany({
-        where: {
-          userId,
-          deviceId: targetDevice.id,
-          revokedAt: null,
-        },
-        data: {
-          revokedAt: now,
-        },
-      });
+      await revokeDevicesInTx(tx, userId, [{ id: targetDeviceId }], now);
 
       let recordedRemovalAt: Date | null = user.lastDeviceSelfRemovedAt;
       if (user.role === UserRole.STUDENT) {
@@ -364,11 +329,39 @@ export class DevicesService {
 
       return {
         ok: true,
-        removedDeviceId: targetDevice.id,
-        removedCurrentDevice: currentDeviceId === targetDevice.id,
+        removedDeviceId: targetDeviceId,
+        removedCurrentDevice: currentDeviceId === targetDeviceId,
         lastSelfRemovedAt: nextCooldown.lastSelfRemovedAt,
         nextSelfRemovalAvailableAt: nextCooldown.nextSelfRemovalAvailableAt,
       };
     });
   }
+}
+
+/** Caller holds the user row lock. A stale or foreign selection rolls back the whole transaction. */
+export async function revokeDevicesInTx(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  devices: { id: string; registrationVersion?: number }[],
+  revokedAt: Date,
+) {
+  const revoked = await tx.device.updateMany({
+    where: { userId, OR: devices, status: DeviceStatus.ACTIVE },
+    data: { status: DeviceStatus.REVOKED, revokedAt },
+  });
+  if (revoked.count !== devices.length) {
+    throw new NotFoundException({
+      statusCode: 404,
+      error: 'Not Found',
+      code: DEVICE_ERROR_CODES.DEVICE_NOT_FOUND,
+      message: 'الجهاز المطلوب غير موجود أو تمت إزالته بالفعل.',
+    });
+  }
+
+  const ids = { in: devices.map((device) => device.id) };
+  await tx.playbackSession.deleteMany({ where: { deviceId: ids } });
+  await tx.refreshSession.updateMany({
+    where: { userId, deviceId: ids, revokedAt: null },
+    data: { revokedAt },
+  });
 }

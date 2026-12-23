@@ -598,6 +598,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/student-devices/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke selected Registered Devices without changing the self-removal cooldown */
+        post: operations["resetStudentDevices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/student-devices/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find Students and their active Registered Devices */
+        post: operations["searchStudentDevices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/teacher-applications": {
         parameters: {
             query?: never;
@@ -3269,6 +3303,11 @@ export interface components {
             /** Format: date-time */
             nextSelfRemovalAvailableAt: string | null;
         };
+        DeviceRegistrationDto: {
+            /** Format: uuid */
+            id: string;
+            registrationVersion: number;
+        };
         EnrolledStudentDto: {
             fullNameAr: string;
             /** Format: uuid */
@@ -4176,6 +4215,11 @@ export interface components {
             title: string;
             watchedPercent: number;
         };
+        ResetStudentDevicesDto: {
+            devices: components["schemas"]["DeviceRegistrationDto"][];
+            /** Format: uuid */
+            studentId: string;
+        };
         RetryLectureAttachmentUploadDto: {
             /** @description Base64-encoded SHA-256 digest of the selected PDF */
             checksumSha256: string;
@@ -4329,6 +4373,30 @@ export interface components {
                 [key: string]: string;
             };
             packageIds: string[];
+        };
+        StudentDeviceAccountDto: {
+            devices: components["schemas"]["StudentDeviceDto"][];
+            email: string | null;
+            /** Format: uuid */
+            id: string;
+            name: string | null;
+            phone: string | null;
+        };
+        StudentDeviceDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Chrome · Windows */
+            label: string;
+            /** Format: date-time */
+            lastActiveAt: string;
+            registrationVersion: number;
+        };
+        StudentDeviceSearchDto: {
+            query: string;
+        };
+        StudentDeviceSearchResultDto: {
+            hasMore: boolean;
+            students: components["schemas"]["StudentDeviceAccountDto"][];
         };
         StudentHomeResponseDto: {
             /** @example 2 */
@@ -7205,6 +7273,101 @@ export interface operations {
                 content?: never;
             };
             /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resetStudentDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetStudentDevicesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentDeviceAccountDto"];
+                };
+            };
+            /** @description Invalid Student or device selection */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role and trusted origin required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Student or active Registered Device not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    searchStudentDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentDeviceSearchDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentDeviceSearchResultDto"];
+                };
+            };
+            /** @description Invalid search term */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role and trusted origin required */
             403: {
                 headers: {
                     [name: string]: unknown;

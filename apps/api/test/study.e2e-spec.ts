@@ -17,7 +17,11 @@ import { createTestApp } from './helpers/create-test-app';
 import { FakeBunnyStorageClient } from './helpers/fake-bunny-storage.client';
 import { FakeBunnyStreamClient } from './helpers/fake-bunny-stream.client';
 import { courseFixture, publishedCourse } from './helpers/published-course';
-import { studentClient } from './helpers/student-client';
+import {
+  studentClient,
+  listRegisteredDevices,
+  resetStudentDevices,
+} from './helpers/student-client';
 import { resetTestDatabase } from './helpers/test-database';
 
 describe('Student Lecture access (PostgreSQL)', () => {
@@ -289,6 +293,29 @@ describe('Student Lecture access (PostgreSQL)', () => {
       .expect(200);
     await update(study, next.video.id, second, secondSession).expect(401);
     await startPlayback(study, video.id, owner.cookie);
+  });
+
+  it('ends playback on Admin reset even if the same Registered Device signs in again', async () => {
+    const { lecture, video, study } = await courseWithStudyItems();
+    const owner = await fundedStudent();
+    await buy(owner, lecture.id).expect(200);
+    const identifier = randomUUID();
+    const second = await client.signIn('student', identifier);
+    const session = await startPlayback(study, video.id, second);
+    const { devices } = await listRegisteredDevices(app, second);
+    const admin = await signInAdmin();
+    const resetDevice = (id: string) =>
+      resetStudentDevices(app, owner.id, [id]).set('Cookie', admin);
+    const current = devices.find((d) => d.isCurrent)!;
+    await resetDevice(devices.find((d) => !d.isCurrent)!.id).expect(200);
+    await update(study, video.id, second, session).expect(200);
+    await resetDevice(current.id).expect(200);
+    await update(study, video.id, second, session).expect(401);
+    const replacement = await client.signIn('student', identifier);
+    await update(study, video.id, replacement, session).expect(409);
+    // Another Admin's earlier selection must not remove the new registration.
+    await resetDevice(current.id).expect(404);
+    await startPlayback(study, video.id, replacement);
   });
 
   it('reports ordered Video View Counts only to the Teacher who owns the Lecture', async () => {

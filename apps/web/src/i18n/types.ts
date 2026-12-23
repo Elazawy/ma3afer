@@ -1234,6 +1234,29 @@ export interface AppMessages {
     readonly errorDescription: string;
     readonly backHomeCta: string;
   };
+  readonly studentDevices: {
+    readonly heading: string;
+    readonly query: string;
+    readonly search: string;
+    readonly searching: string;
+    readonly failed: string;
+    readonly noResults: string;
+    readonly refine: string;
+    readonly select: string;
+    readonly back: string;
+    readonly devices: string;
+    readonly empty: string;
+    readonly lastActive: string;
+    readonly review: string;
+    readonly warning: string;
+    readonly cancel: string;
+    readonly confirm: string;
+    readonly saving: string;
+    readonly saved: string;
+    readonly stale: string;
+    readonly resetFailed: string;
+    readonly refresh: string;
+  };
   readonly adminShell: {
     readonly pageTitle: string;
     readonly badge: string;
@@ -1249,6 +1272,7 @@ export interface AppMessages {
       readonly contentLimits: string;
       readonly platformCommission: string;
       readonly payouts: string;
+      readonly studentDevices: string;
       readonly refunds: string;
       readonly courses: string;
     };
